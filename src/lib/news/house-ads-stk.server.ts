@@ -561,26 +561,6 @@ export const confirmStkPaidFn = createServerFn({ method: "POST" })
         } as any);
       } catch (e) { console.error(e); }
     }
-    if (intent.feature_key === "market_order" && intent.ref_id) {
-      try {
-        const { fulfillMarketOrderPaymentFn } = await import("./minishop-complete.server");
-        await fulfillMarketOrderPaymentFn({
-          data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" },
-        } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "classified_package" && intent.ref_id) {
-      try {
-        const { fulfillClassifiedPackageFn } = await import("./classifieds-complete.server");
-        await fulfillClassifiedPackageFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" } } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "classified_featured" && intent.ref_id) {
-      try {
-        const { fulfillFeaturedListingFn } = await import("./classifieds-complete.server");
-        await fulfillFeaturedListingFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" } } as any);
-      } catch (e) { console.error(e); }
-    }
 const empKeys = ["job_premium","employer_cv_services","employer_career_advice","employer_pro","resume_search"];
     if (empKeys.includes(intent.feature_key) && intent.ref_id) {
       try {
@@ -633,7 +613,7 @@ const allRevKeys = ["homepage_takeover","directory_verified","newsletter_sponsor
         console.error("premium fulfill", e);
       }
     }
-    const dailyKeys = ["classified_bump","promoted_post","news_alerts","lead_credits","jobseeker_boost","live_pin","daily_quiz"];
+    const dailyKeys = ["promoted_post","news_alerts","lead_credits","jobseeker_boost","live_pin","daily_quiz"];
     if (dailyKeys.includes(intent.feature_key) && intent.ref_id) {
       try {
         const { fulfillDailyRevenuePaymentFn } = await import("./daily-revenue.server");

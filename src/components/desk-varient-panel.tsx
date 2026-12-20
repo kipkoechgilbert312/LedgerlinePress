@@ -3,6 +3,7 @@
  * Mount inside desk-app under tabs: Quizzes, Events, Galleries, Widgets, Nav, Import, AI, Authors, Badges, Blacklist.
  */
 import { useEffect, useState } from "react";
+import { StudioPageHeader, asList, reportDeskError } from "@/components/studio-ui";
 import {
   listQuizzesFn,
   saveQuizFn,
@@ -58,8 +59,13 @@ export function DeskVarientPanel({ initialTab = "quizzes" }: { initialTab?: Tab 
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1 border-b border-line pb-2">
+    <div className="space-y-5">
+      <StudioPageHeader
+        eyebrow="Magazine"
+        title="Magazine tools"
+        description="Quizzes, events, galleries, widgets, navigation and bulk import for the magazine."
+      />
+      <div className="flex flex-wrap gap-1.5 rounded-2xl border border-slate-200/80 bg-white p-1.5">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -96,7 +102,7 @@ function QuizzesPanel() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    listQuizzesFn({ data: true }).then(setList).catch(() => setList([]));
+    listQuizzesFn({ data: true }).then((r) => setList(asList(r))).catch((e) => { reportDeskError("magazine", e); setList([]); });
   }, []);
 
   async function create() {
@@ -127,7 +133,7 @@ function QuizzesPanel() {
       },
     });
     setMsg(res.ok ? `Saved · /quiz/${res.slug}` : res.error || "Failed");
-    if (res.ok) listQuizzesFn({ data: true }).then(setList);
+    if (res.ok) listQuizzesFn({ data: true }).then((r) => setList(asList(r)));
   }
 
   return (
@@ -192,7 +198,7 @@ function EventsPanel() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    listEventsFn({ data: true }).then(setList).catch(() => setList([]));
+    listEventsFn({ data: true }).then((r) => setList(asList(r))).catch((e) => { reportDeskError("magazine", e); setList([]); });
   }, []);
 
   async function create() {
@@ -208,7 +214,7 @@ function EventsPanel() {
       },
     });
     setMsg(res.ok ? `Saved · /event/${res.slug}` : res.error || "Failed");
-    if (res.ok) listEventsFn({ data: true }).then(setList);
+    if (res.ok) listEventsFn({ data: true }).then((r) => setList(asList(r)));
   }
 
   return (
@@ -265,7 +271,7 @@ function GalleriesPanel() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    listGalleriesFn({ data: true }).then(setList).catch(() => setList([]));
+    listGalleriesFn({ data: true }).then((r) => setList(asList(r))).catch((e) => { reportDeskError("magazine", e); setList([]); });
   }, []);
 
   async function create() {
@@ -283,7 +289,7 @@ function GalleriesPanel() {
       },
     });
     setMsg(res.ok ? `Saved · /gallery/${res.slug}` : res.error || "Failed");
-    if (res.ok) listGalleriesFn({ data: true }).then(setList);
+    if (res.ok) listGalleriesFn({ data: true }).then((r) => setList(asList(r)));
   }
 
   return (
@@ -329,14 +335,14 @@ function WidgetsPanel() {
   const [placement, setPlacement] = useState("sidebar");
 
   useEffect(() => {
-    listWidgetsFn({ data: "" }).then(setList).catch(() => setList([]));
+    listWidgetsFn({ data: "" }).then((r) => setList(asList(r))).catch((e) => { reportDeskError("magazine", e); setList([]); });
   }, []);
 
   async function create() {
     await saveWidgetFn({
       data: { title, htmlContent: html, widgetType: "html", placement, active: true },
     });
-    listWidgetsFn({ data: "" }).then(setList);
+    listWidgetsFn({ data: "" }).then((r) => setList(asList(r)));
     setTitle("");
     setHtml("");
   }
@@ -384,7 +390,7 @@ function WidgetsPanel() {
               className="text-xs text-red-600"
               onClick={async () => {
                 await deleteWidgetFn({ data: w.id });
-                listWidgetsFn({ data: "" }).then(setList);
+                listWidgetsFn({ data: "" }).then((r) => setList(asList(r)));
               }}
             >
               Delete
@@ -402,12 +408,12 @@ function NavPanel() {
   const [href, setHref] = useState("");
 
   useEffect(() => {
-    listNavFn().then(setList).catch(() => setList([]));
+    listNavFn().then((r) => setList(asList(r))).catch((e) => { reportDeskError("magazine", e); setList([]); });
   }, []);
 
   async function add() {
     await saveNavFn({ data: { label, href, sortOrder: list.length, active: true } });
-    listNavFn().then(setList);
+    listNavFn().then((r) => setList(asList(r)));
     setLabel("");
     setHref("");
   }
@@ -538,7 +544,7 @@ function AuthorsPanel() {
 
   function refresh() {
     listAuthorAppsFn()
-      .then(setList)
+      .then((r) => setList(asList(r)))
       .catch(() => setList([]));
   }
   useEffect(() => {
@@ -592,12 +598,12 @@ function BadgesPanel() {
   const [icon, setIcon] = useState("★");
 
   useEffect(() => {
-    listBadgesFn().then(setList).catch(() => setList([]));
+    listBadgesFn().then((r) => setList(asList(r))).catch((e) => { reportDeskError("magazine", e); setList([]); });
   }, []);
 
   async function add() {
     await saveBadgeFn({ data: { name, icon, color: "#8B0000" } });
-    listBadgesFn().then(setList);
+    listBadgesFn().then((r) => setList(asList(r)));
     setName("");
   }
 
@@ -639,13 +645,13 @@ function BlacklistPanel() {
 
   useEffect(() => {
     listBlacklistFn()
-      .then(setList)
+      .then((r) => setList(asList(r)))
       .catch(() => setList([]));
   }, []);
 
   async function add() {
     await addBlacklistFn({ data: { emailOrDomain: val, reason } });
-    listBlacklistFn().then(setList);
+    listBlacklistFn().then((r) => setList(asList(r)));
     setVal("");
     setReason("");
   }

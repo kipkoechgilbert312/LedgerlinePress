@@ -4,7 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 const server = () => import("./hub-categories.server");
 
 export const listHubCategoriesFn = createServerFn({ method: "GET" })
-  .validator((d: { hubKey: string; all?: boolean } = { hubKey: "soko" }) => d)
+  .validator((d: { hubKey: string; all?: boolean } = { hubKey: "events" }) => d)
   .handler(async ({ data }) => (await server()).listHubCategories(data.hubKey, Boolean(data.all)));
 
 export const adminSaveHubCategoryFn = createServerFn({ method: "POST" })

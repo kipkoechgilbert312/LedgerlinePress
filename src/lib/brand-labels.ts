@@ -14,12 +14,6 @@ export const SECTIONS = {
     href: "/jobs",
     description: "Vacancies, internships, scholarships, and employer packages.",
   },
-  sokoHub: {
-    name: "SokoHub",
-    tagline: "Buy, Sell & Advertise",
-    href: "/classifieds",
-    description: "Marketplace for goods and paid seller visibility.",
-  },
   bizConnect: {
     name: "BizConnect",
     tagline: "Business Directory",
@@ -49,12 +43,6 @@ export const SECTIONS = {
     tagline: "Freelancers & Local Services",
     href: "/services/cv-builder",
     description: "Hire professionals and promote your services.",
-  },
-  heartBridge: {
-    name: "HeartBridge",
-    tagline: "Where Hearts Connect",
-    href: "/heartbridge/home",
-    description: "Advice, reconciliation, and serious connections.",
   },
   kenyaTools: {
     name: "Kenya Tools",
@@ -112,14 +100,11 @@ export const PRIMARY_NAV = [
   { label: "Community Reporters", href: "/reporters" },
   { label: "Open Feed", href: "/open-feed" },
   { label: SECTIONS.careerBridge.name, href: SECTIONS.careerBridge.href },
-  { label: SECTIONS.sokoHub.name, href: SECTIONS.sokoHub.href },
   { label: SECTIONS.bizConnect.name, href: SECTIONS.bizConnect.href },
   { label: SECTIONS.studyHub.name, href: SECTIONS.studyHub.href },
   { label: SECTIONS.eventsHub.name, href: SECTIONS.eventsHub.href },
   { label: SECTIONS.pulse.name, href: SECTIONS.pulse.href },
   { label: SECTIONS.skillMarket.name, href: SECTIONS.skillMarket.href },
-  { label: SECTIONS.heartBridge.name, href: SECTIONS.heartBridge.href },
-  { label: "Advice Corner", href: "/heartbridge/home" },
   { label: SECTIONS.kenyaTools.name, href: SECTIONS.kenyaTools.href },
   { label: SECTIONS.hope.name, href: SECTIONS.hope.href },
   { label: "Report activity", href: "/report" },
@@ -149,13 +134,11 @@ export const FOOTER_LEGAL_LINKS = [
 
 export const FOOTER_PRODUCTS = [
   SECTIONS.careerBridge,
-  SECTIONS.sokoHub,
   SECTIONS.bizConnect,
   SECTIONS.studyHub,
   SECTIONS.eventsHub,
   SECTIONS.pulse,
   SECTIONS.skillMarket,
-  SECTIONS.heartBridge,
   SECTIONS.kenyaTools,
   SECTIONS.promotions,
 ] as const;

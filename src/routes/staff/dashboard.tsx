@@ -36,7 +36,6 @@ function StaffDash() {
         <p className="mt-1 text-xs text-mute">Capabilities: {(dash?.capabilities || []).join(", ") || "none assigned yet"}</p>
         <Link to="/desk" className={btnClass + " mt-4 inline-block"}>Open full Desk</Link>
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {m.classifieds ? <Card title="Classifieds" lines={[`Pending ${m.classifieds.pending}`, `Live ${m.classifieds.live}`, `Expired ${m.classifieds.expired}`]} href="/classifieds" /> : null}
           {m.predictions ? <Card title="Predictions" lines={[`Live ${m.predictions.live}`, `Unlocks ${m.predictions.unlocks}`, `Views ${m.predictions.views}`]} href="/predictions" /> : null}
           {m.courses ? <Card title="Courses" lines={[`Published ${m.courses.published}`, `Enrollments ${m.enrollments?.c ?? 0}`]} href="/courses" /> : null}
           {m.ads ? <Card title="Ads" lines={[`Live ${m.ads.live}`, `Pending ${m.ads.pending}`, `Clicks ${m.ads.clicks}`]} href="/advertise" /> : null}

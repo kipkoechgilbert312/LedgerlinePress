@@ -189,7 +189,7 @@ export const runScheduledSeoCrawlFn = createServerFn({ method: "POST" })
     if (!origin) throw new Error("Set site origin in SEO Intelligence settings.");
 
     const base = origin.replace(/\/$/, "");
-    const paths = ["/", "/jobs", "/classifieds", "/heartbridge", "/reporters", "/courses", "/events", "/search"];
+    const paths = ["/", "/jobs", "/reporters", "/courses", "/events", "/search"];
     try {
       const stories = await q(
         `select slug from articles where status = 'published' order by published_on desc nulls last limit 80`,

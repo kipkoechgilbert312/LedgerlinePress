@@ -935,7 +935,8 @@ export async function googleNewsSitemapXml(origin: string): Promise<string> {
     rows = (await sql`
       select title, slug, published_on, category
       from articles
-      where status = 'published' and published_on >= ${since}
+      where status in ('approved','published') and published_on >= ${since}
+        and coalesce(seo_indexable, true) = true
       order by published_on desc
       limit 1000
     `) as Record<string, any>[];
@@ -944,7 +945,7 @@ export async function googleNewsSitemapXml(origin: string): Promise<string> {
       rows = (await sql`
         select title, slug, published_at as published_on, category
         from articles
-        where status = 'published' and published_at >= ${since}
+        where status in ('approved','published') and published_at >= ${since}
         order by published_at desc
         limit 1000
       `) as Record<string, any>[];
@@ -966,7 +967,7 @@ export async function googleNewsSitemapXml(origin: string): Promise<string> {
         <news:name>Ledgerline Press</news:name>
         <news:language>en</news:language>
       </news:publication>
-      <news:publication_date>${escapeXml(pub)}</news:publication_date>
+      <news:publication_date>${escapeXml(Number.isFinite(Date.parse(pub)) ? new Date(pub).toISOString() : pub)}</news:publication_date>
       <news:title>${title}</news:title>
     </news:news>
   </url>`;

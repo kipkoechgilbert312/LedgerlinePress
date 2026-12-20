@@ -7,33 +7,120 @@ import { SiteFrame } from "@/components/site-frame";
 import { getPublicEventFn, registerForEventFn } from "@/lib/news/api-functions";
 import { btnClass, inputClass } from "@/components/ui";
 
+function siteOrigin(): string {
+  const o =
+    (typeof process !== "undefined" &&
+      (process.env.SITE_URL || process.env.BETTER_AUTH_URL || process.env.PUBLIC_SITE_URL)) ||
+    "";
+  return String(o).replace(/\/$/, "");
+}
+
+function absUrl(u: string): string {
+  if (!u) return "";
+  if (/^https?:\/\//i.test(u)) return u;
+  const o = siteOrigin();
+  return o ? `${o}${u.startsWith("/") ? u : `/${u}`}` : u;
+}
+
+function eventJsonLd(event: any, url: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: event.title,
+    description: event.description || undefined,
+    startDate: event.startsAt || undefined,
+    endDate: event.endsAt || undefined,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: event.isOnline
+      ? "https://schema.org/OnlineEventAttendanceMode"
+      : "https://schema.org/OfflineEventAttendanceMode",
+    location: event.isOnline
+      ? { "@type": "VirtualLocation", url: event.onlineUrl || url }
+      : {
+          "@type": "Place",
+          name: event.locationName || event.city || "Venue",
+          address: event.locationAddress || event.city || event.locationName || "Kenya",
+        },
+    image: event.coverImage ? [absUrl(event.coverImage)] : undefined,
+    organizer: event.organizerName ? { "@type": "Organization", name: event.organizerName } : undefined,
+    url,
+    offers: {
+      "@type": "Offer",
+      url,
+      price: event.isFree ? 0 : (event.priceCents || 0) / 100,
+      priceCurrency: event.currency || "KES",
+      availability: "https://schema.org/InStock",
+    },
+  };
+}
+
 export const Route = createFileRoute("/event/$slug")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `Event · LedgerlinePress` },
-      { name: "description", content: "Event details on LedgerlinePress Events." },
-    ],
-  }),
+  loader: async ({ params }) => {
+    try {
+      return (await getPublicEventFn({ data: { slug: params.slug } })) || null;
+    } catch {
+      return null;
+    }
+  },
+  head: ({ loaderData, params }) => {
+    const event = loaderData as any;
+    if (!event) {
+      return {
+        meta: [
+          { title: "Event not found · LedgerlinePress" },
+          { name: "robots", content: "noindex" },
+        ],
+      };
+    }
+    const url = absUrl(`/event/${params.slug}`);
+    const when = event.startsAt
+      ? new Date(event.startsAt).toLocaleDateString("en-KE", { dateStyle: "long" })
+      : "";
+    const where = event.isOnline ? "Online" : [event.locationName, event.city].filter(Boolean).join(", ");
+    const title = `${event.title}${when ? ` — ${when}` : ""} · LedgerlinePress Events`;
+    const description = (
+      event.description ||
+      `${event.title}${where ? ` in ${where}` : ""}${when ? ` on ${when}` : ""}. Details, tickets and registration on LedgerlinePress Events.`
+    ).slice(0, 300);
+    const image = absUrl(event.coverImage || "/og.jpg");
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { name: "robots", content: "index,follow,max-image-preview:large" },
+        { property: "og:type", content: "website" },
+        { property: "og:site_name", content: "LedgerlinePress" },
+        { property: "og:title", content: event.title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { property: "og:image", content: image },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:title", content: event.title },
+        { name: "twitter:description", content: description },
+        { name: "twitter:image", content: image },
+      ],
+      links: url ? [{ rel: "canonical", href: url }] : [],
+      scripts: [{ type: "application/ld+json", children: JSON.stringify(eventJsonLd(event, url)) }],
+    };
+  },
   component: EventDetailPage,
 });
 
 function EventDetailPage() {
   const { slug } = Route.useParams();
-  const [event, setEvent] = useState<any>(null);
-  const [err, setErr] = useState("");
+  const loaded = Route.useLoaderData() as any;
+  const [event, setEvent] = useState<any>(loaded);
+  const [err, setErr] = useState(loaded ? "" : "Event not found or not published.");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [msg, setMsg] = useState("");
 
+  // Loader data is authoritative; re-sync when navigating between events.
   useEffect(() => {
-    void getPublicEventFn({ data: { slug } })
-      .then((e) => {
-        if (!e) setErr("Event not found or not published.");
-        else setEvent(e);
-      })
-      .catch(() => setErr("Could not load event."));
-  }, [slug]);
+    setEvent(loaded);
+    setErr(loaded ? "" : "Event not found or not published.");
+  }, [loaded, slug]);
 
   if (err) {
     return (
@@ -65,34 +152,8 @@ function EventDetailPage() {
   const shareText = encodeURIComponent(`${event.title} — ${when}`);
   const shareUrl = encodeURIComponent(typeof window !== "undefined" ? window.location.href : "");
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: event.title,
-    startDate: event.startsAt,
-    endDate: event.endsAt || undefined,
-    eventAttendanceMode: event.isOnline
-      ? "https://schema.org/OnlineEventAttendanceMode"
-      : "https://schema.org/OfflineEventAttendanceMode",
-    location: event.isOnline
-      ? { "@type": "VirtualLocation", url: event.onlineUrl || undefined }
-      : {
-          "@type": "Place",
-          name: event.locationName,
-          address: event.locationAddress || event.city,
-        },
-    image: event.coverImage || undefined,
-    offers: {
-      "@type": "Offer",
-      price: event.isFree ? 0 : (event.priceCents || 0) / 100,
-      priceCurrency: event.currency || "KES",
-      availability: "https://schema.org/InStock",
-    },
-  };
-
   return (
     <SiteFrame>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <article className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <Link to="/events" className="text-sm font-semibold text-indigo-700 no-underline">
           ← Events

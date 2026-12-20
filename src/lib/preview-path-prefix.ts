@@ -7,9 +7,9 @@ import type { LocationRewrite } from "@tanstack/react-router";
  * client routing and generated links aligned with the public URL.
  */
 const PATH_BASED_PREVIEW_HOSTS = new Set([
-  "preview.example.com",
-  "preview.example.com",
-  "preview.example.com",
+  "preview.grokgsac.com",
+  "preview.grok.genai.mil",
+  "preview.grok.mil",
 ]);
 
 const PORT_ID_PREFIX = /^\/hds-[a-z0-9]+-\d+-[a-z0-9]+(?=\/|$)/i;

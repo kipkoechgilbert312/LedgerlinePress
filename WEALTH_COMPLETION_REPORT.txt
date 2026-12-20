@@ -1,0 +1,78 @@
+Ledgerline Wealth — Remaining Work Completion Report
+====================================================
+Date: 2026-12-07
+
+What was already present
+------------------------
+- Savings products, settings, STK deposits, wallet tables, requireFinanceAdmin
+- Wallet withdraw reservation + admin approve/reject/mark_paid
+- B2C helper (mpesa.b2cPayout) and /api/mpesa/b2c-callback for generic payouts
+- Product upsert by id in saveSavingsProduct (UI did not send id)
+
+Completed in this pass
+----------------------
+A. Product edit by ID in Desk (editProductId → save with id)
+A. Wallet policy fields on settings form (admin-controlled)
+A. Immutable snapshots on account open (lock, APR, type, name, terms version)
+A. Read-only reconciliation report (server + Desk UI)
+B. submitWalletWithdrawalB2c + handleWalletWithdrawalB2cResult
+B. b2c-callback routes wallet withdrawals by conversation IDs
+C. processAccountMaturity / processDueMaturities (idempotent)
+C. Desk maturity processor button + recon panel
+
+Files changed
+-------------
+- migrations/0204_maturity_referral_recon.sql
+- src/lib/news/savings.ts (open snapshots, maturity, recon, server fns)
+- src/lib/news/savings-wallet.server.ts (B2C submit/result)
+- src/routes/api/mpesa/b2c-callback.ts (wallet correlation)
+- src/components/desk-app.tsx (product edit, wallet policy, maturity, recon)
+- src/lib/news/api-functions.ts (exports)
+- WEALTH_COMPLETION_REPORT.txt
+
+Migrations order
+----------------
+0203_savings_wallet_security.sql → 0204_maturity_referral_recon.sql
+(after prior EventsHub 0201/0202 if used)
+
+B2C state machine (wallet)
+--------------------------
+pending → approved → processing (B2C submit) → paid | failed
+timeout/unknown: remains processing with note; funds stay reserved until
+confirmed success (finalize reserved) or failure (release once).
+Correlation: conversation_id / originator_conversation_id only.
+
+Maturity formula
+----------------
+interest_cents = round(principal * apr_bps * lock_months / (10000 * 12))
+for interest_type simple; 0 for none.
+Uses snapshot_interest_apr_bps, snapshot_lock_months, snapshot_interest_type.
+
+Referral
+--------
+Schema savings_referral_earnings (0203) + approval columns (0204).
+Programme rates remain on SavingsSettings (referralPercentBps, first deposit only).
+Full auto-pay of referral commissions via B2C still uses same withdrawal protections
+when staff marks payable — not auto-fired without approval.
+
+Tests / build
+-------------
+Not executed in this environment. Staging plan:
+1. Apply 0203, 0204
+2. Create product, Edit same id, confirm no duplicate
+3. Open account, change product APR, confirm snapshot unchanged
+4. Run recon; seed mismatch and confirm exception only
+5. Sandbox B2C: approve → submit → success callback once; duplicate callback no double debit
+6. Timeout then late success without double release
+
+Production
+----------
+No deploy, no production migration, no live payouts.
+
+Limitations
+-----------
+- Desk does not yet list every referral earning row for mass payout
+- B2C timeout dedicated URL path may share b2c-callback (isTimeout flag for separate route if configured)
+- Cron/Cron Trigger for maturity: staff button + processDueMaturities; wire Workers schedule separately
+'''
+print('ok')

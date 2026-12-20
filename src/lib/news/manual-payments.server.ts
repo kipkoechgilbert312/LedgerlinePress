@@ -1,7 +1,7 @@
 /**
  * Manual payment methods (Till, Paybill, PayPal, bank, Pochi, Bybit, Cashia, …)
  * + hardened proof-of-payment upload validation.
- * Sitewide min withdrawal with page exemptions (e.g. SokoHub).
+ * Sitewide min withdrawal with page exemptions.
  */
 import { randomBytes, createHash } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
@@ -140,7 +140,7 @@ export async function getWithdrawalPolicy(): Promise<WithdrawalPolicy> {
        from site_settings limit 1`,
     );
     const r = rows[0] || {};
-    const exempt = text(r.min_withdrawal_exempt_pages || "sokohub,classifieds,market,minishop")
+    const exempt = text(r.min_withdrawal_exempt_pages || "")
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
@@ -153,7 +153,7 @@ export async function getWithdrawalPolicy(): Promise<WithdrawalPolicy> {
   } catch {
     return {
       minWithdrawalCents: 50000,
-      exemptPages: ["sokohub", "classifieds", "market", "minishop"],
+      exemptPages: [],
       manualPaymentMode: false,
       manualPaymentOnly: false,
     };

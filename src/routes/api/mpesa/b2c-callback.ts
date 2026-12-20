@@ -57,6 +57,21 @@ export const Route = createFileRoute("/api/mpesa/b2c-callback")({
         /* ignore */
       }
 
+      // Wallet withdrawals (Ledgerline Wealth)
+      try {
+        const { handleWalletWithdrawalB2cResult } = await import("@/lib/news/savings-wallet.server");
+        await handleWalletWithdrawalB2cResult({
+          conversationId,
+          originatorConversationId: originatorId,
+          resultCode,
+          transactionId: txId,
+          resultDesc,
+          isTimeout: false,
+        });
+      } catch (we) {
+        console.error("[b2c-callback] wallet withdrawal", we);
+      }
+
       // Require at least one non-empty correlation id so we never match with %%
       if (conversationId || originatorId || txId) {
         try {

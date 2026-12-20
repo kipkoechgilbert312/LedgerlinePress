@@ -17,6 +17,7 @@ import {
   moneyFmt,
 } from "@/components/role-dashboard-kit";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
+import { ReporterSubmitForm } from "@/components/reporter-submit-form";
 
 export const Route = createFileRoute("/reporters/dashboard")({
   head: () => ({
@@ -59,7 +60,7 @@ function ReporterDashboardPage() {
 }
 
 function ReporterDashboard() {
-  const [tab, setTab] = useState<ReporterTab | "posts" | "engagement" | "payments" | "messages">("overview");
+  const [tab, setTab] = useState<ReporterTab | "posts" | "engagement" | "payments" | "messages" | "submit">("overview");
   const [data, setData] = useState<any>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -272,7 +273,7 @@ function ReporterDashboard() {
 
   function onShellTab(id: ReporterTab) {
     if (id === "submit") {
-      window.location.href = "/reporters/new";
+      setTab("submit");
       return;
     }
     if (id === "submissions") setTab("posts");
@@ -313,6 +314,16 @@ function ReporterDashboard() {
             Set payment method
           </button>
         </DashCard>
+      ) : null}
+
+      {tab === "submit" ? (
+        <ReporterSubmitForm
+            onSubmitted={() => {
+              setMsg("Update submitted for review.");
+              setTab("posts");
+              void load();
+            }}
+        />
       ) : null}
 
       {tab === "overview" ? (

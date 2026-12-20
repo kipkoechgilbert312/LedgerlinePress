@@ -126,14 +126,6 @@ export const adminSettleDailyQuizFn = createServerFn({
     return mod.adminSettleDailyQuizFn({ data });
   });
 
-export const bumpClassifiedFn = createServerFn({
-  method: "POST",
-})
-  .validator((data: { listingId: string; autoRenew?: boolean }) => data)
-  .handler(async ({ data }) => {
-    const mod = await import("./daily-revenue.server");
-    return mod.bumpClassifiedFn({ data });
-  });
 
 export const listLivePromotedPostsFn = createServerFn({
   method: "GET",

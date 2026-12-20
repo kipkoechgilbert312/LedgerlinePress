@@ -1,0 +1,127 @@
+EventsHub Security & Payment Remediation Report
+================================================
+Date: 2026-12-07
+Project: LedgerlinePress — EventsHub Parts A–E
+
+A. Audit findings (severity)
+--------------------------
+1. CRITICAL — Client paymentRef activated paid features and posted ledger
+   entries in chargeEventPostingFee, createPromotionCampaign, enableQrCheckin,
+   recordSponsorshipDeal, bookExhibitorBooth, approveVendorApplication,
+   createServiceLead, subscribeOrganizer, createCommsPackage, requestDataReport,
+   createJobFairListing, requestManagementService. Fixed: paymentRef is evidence
+   only via submitManualPaymentEvidence; activation only after verified intent.
+
+2. CRITICAL — No dedicated EventsHub STK fulfillment; risk of routing through
+   fulfillAllRevenueFn. Fixed: handleEventHubStkCallback + callback route branch
+   that skips feature_key like 'eventshub%'.
+
+3. HIGH — No amount/phone verification against stored intent on EventsHub path.
+   Fixed: expected_amount_cents vs callback Amount (KES→cents); phone mismatch
+   → review_required.
+
+4. HIGH — No ownership checks on several mutations. Fixed: assertEventOwnedBy.
+
+5. HIGH — Booth/merch/ticket capacity not atomic. Fixed: reservations +
+   conditional stock decrement; booth booked incremented only on fulfill.
+
+6. HIGH — Withdrawal race on balance. Fixed: single UPDATE ... WHERE
+   balance_cents >= amount returning.
+
+7. MEDIUM — Duplicate callbacks could double-credit. Fixed: ledger unique index
+   on (kind, provider_ref); intent fulfilled_at claim; duplicate returns ok.
+
+8. MEDIUM — Manual refs treated as paid. Fixed: eventshub_manual_payment_reviews
+   + staffVerifyManualPayment with staff role check.
+
+9. MEDIUM — QR enabled when paymentRef present without payment. Fixed: remains
+   disabled until fulfill sets qr_checkin_fee_paid.
+
+10. LOW — Hardcoded report fee. Documented; still uses constant fallback when
+    settings lack dataReportFeeCents.
+
+B. Files changed
+----------------
+- migrations/0202_eventshub_payment_security.sql (NEW)
+- src/lib/news/eventshub.server.ts (secure A–E + intent lifecycle)
+- src/lib/news/eventshub-function.ts (new server fns)
+- src/lib/news/api-functions.ts (re-exports)
+- src/routes/api/mpesa/stk-callback.ts (EventsHub branch; skip eventshub% in generic)
+- src/routes/events.dashboard.tsx (no client paymentRef activation; pending UX)
+- EVENTSHUB_SECURITY_REMEDIATION_REPORT.txt (this file)
+
+C. Payment architecture
+-----------------------
+1. createEventHubPaymentIntent — pending intent with server amount, feature_key
+   eventshub*, resource_type/id, organizer, event, expiry, idempotency_key.
+2. attachEventHubStkCheckout — after stkPush, store checkout/merchant ids → prompted.
+3. handleEventHubStkCallback — match checkout_request_id (or merchant race),
+   ResultCode===0, amount cents match, phone check, receipt reuse check →
+   fulfillEventHubIntentById.
+4. fulfillEventHubIntentById — claim intent, ledger + wallet, activate resource;
+   idempotent via fulfilled_at and unique (kind, provider_ref).
+5. Manual: submitManualPaymentEvidence → pending review; staffVerifyManualPayment
+   only staff; then creates paid intent and fulfills.
+6. Does NOT use fulfillAllRevenueFn for EventsHub.
+
+D. Authorization
+----------------
+- assertEventOwnedBy on organizer mutations.
+- staffVerifyManualPayment requires staff/admin/staff_members.
+- Intent create uses auth middleware userId; never trusts body organizerId as payer authority without ownership.
+
+E. Accounting
+-------------
+- event_ledger remains journal; event_organizers wallet.
+- Integer cents; gross = commission + processing + net enforced in postLedger.
+- Organizer credit only for marketplace kinds (ticket/booth/photo/merch/sponsorship/vendor).
+- Platform fees ledger with net=gross, no balance credit.
+- Withdrawal: atomic balance→pending.
+
+F. Database
+-----------
+- 0202 additive: intent columns, manual reviews, reservations, unique ledger index,
+  feature_stk_enabled rows for eventshub*.
+- 0201 NOT modified. 0202 NOT applied to production (authorization required).
+- Production-applied status: unknown / not applied by this work.
+
+G. Tests
+--------
+Automated tests were NOT executed in this environment (no Neon credentials /
+full app runtime for STK). Manual review checklist:
+- [ ] Forged paymentRef does not activate
+- [ ] Wrong amount → review_required
+- [ ] Unknown checkout → no fulfill
+- [ ] Duplicate callback → one ledger
+- [ ] Unauthorized organizer → rejected
+- [ ] Merch stock cannot go negative
+- [ ] Withdrawal cannot over-reserve
+- [ ] Non-EventsHub STK still routes to existing handlers
+
+Build/lint: not run here (no full node_modules install in this session).
+
+H. Deployment instructions (approval gates)
+------------------------------------------
+1. Review git diff on listed files.
+2. On Neon staging: apply 0201 only if not already applied, then 0202.
+   Verification queries:
+     select column_name from information_schema.columns where table_name='stk_payment_intents' and column_name in ('expected_amount_cents','resource_type','fulfilled_at');
+     select to_regclass('eventshub_manual_payment_reviews');
+     select indexname from pg_indexes where indexname='event_ledger_provider_ref_uidx';
+3. Deploy Workers only after staging STK sandbox test of one eventshub_promotion intent.
+4. Production migration + deploy only with explicit authorization.
+
+I. Remaining risks
+------------------
+- Sql interface has no multi-statement transaction helper on Neon path; atomicity
+  uses single-statement conditional UPDATEs + unique constraints. True BEGIN/COMMIT
+  across ledger+wallet+resource would need a pinned pool client (not exposed).
+- staff role detection tries several schema variants; confirm against production
+  staff tables.
+- STK initiation UI (phone + stkPush + attachEventHubStkCheckout) still needs
+  wiring in the dashboard for one-click pay (intents are created; push not auto).
+- Ticket purchase reservation conversion path for full ticket STK not fully
+  rewired end-to-end in this pass beyond architecture.
+- dataReportFeeCents not yet a settings column (uses fallback).
+'''
+print("report written")

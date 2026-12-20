@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { jobsSearchFn, jobMetaFn, getHome, listFeaturedEmployersFn } from "@/lib/news/api-functions";
-import { JobCard, JobRail, type JobCardModel } from "@/components/job-card";
+import { JobCard, JobRail, JobRowCard, type JobCardModel } from "@/components/job-card";
 import { detectClientCurrency, JOB_CATEGORIES } from "@/lib/news/currency-detect";
 import { PageAd } from "@/components/page-ad";
 import { DistributionPlacement } from "@/components/distribution-placement";
@@ -98,6 +98,7 @@ function JobsDiscoveryPage() {
   );
 
   const [q, setQ] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [category, setCategory] = useState("");
   const [city, setCity] = useState("");
   const [empType, setEmpType] = useState("");
@@ -334,11 +335,14 @@ function JobsDiscoveryPage() {
         <PageAd pageKey="jobs" className="mb-6" />
         <DistributionPlacement placement="jobs_top" className="mb-6" />
 
-        <div className="grid gap-8 lg:grid-cols-12">
-          {/* Filters */}
-          <aside className="lg:col-span-3">
-            <div className="sticky top-16 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Filters</h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+          <aside className="min-w-0 lg:col-span-3">
+            <button type="button" className="mb-3 flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-sm lg:hidden" onClick={() => setFiltersOpen((v) => !v)} aria-expanded={filtersOpen}>
+              <span>Filters</span>
+              <span className="text-slate-500">{filtersOpen ? "Hide" : "Show"}</span>
+            </button>
+            <div className={"space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-16 " + (filtersOpen ? "block" : "hidden lg:block")}>
+              <h2 className="hidden text-sm font-bold uppercase tracking-wide text-slate-500 lg:block">Filters</h2>
 
               <div>
                 <p className="text-xs font-semibold text-slate-700">Employment type</p>
@@ -455,7 +459,7 @@ function JobsDiscoveryPage() {
           </aside>
 
           {/* Main */}
-          <div className="lg:col-span-9">
+          <div className="min-w-0 lg:col-span-9">
             {/* Discovery rails — only if content */}
             {!q && !results ? (
               <>
@@ -524,11 +528,18 @@ function JobsDiscoveryPage() {
               </div>
 
               {filteredLocal.length ? (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredLocal.map((j, i) => (
-                    <JobCard key={j.id || j.slug} job={{ ...j, tone: i }} />
-                  ))}
-                </div>
+                <>
+                  <div className="space-y-3 md:hidden">
+                    {filteredLocal.map((j, i) => (
+                      <JobRowCard key={j.id || j.slug || i} job={j} />
+                    ))}
+                  </div>
+                  <div className="hidden gap-4 md:grid md:grid-cols-2 xl:grid-cols-3">
+                    {filteredLocal.map((j, i) => (
+                      <JobCard key={j.id || j.slug || i} job={{ ...j, tone: i }} />
+                    ))}
+                  </div>
+                </>
               ) : (
                 <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center">
                   <p className="font-semibold text-slate-800">No roles match these filters</p>

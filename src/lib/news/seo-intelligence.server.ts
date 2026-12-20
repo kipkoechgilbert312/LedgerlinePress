@@ -326,7 +326,7 @@ export const runInternalSeoAuditFn = createServerFn({ method: "POST" })
     const runId = id();
     await q(`insert into seo_audit_runs (id, status) values ($1,'running')`, [runId]);
 
-    const paths = ["/", "/jobs", "/classifieds", "/heartbridge", "/reporters", "/courses", "/events"];
+    const paths = ["/", "/jobs", "/reporters", "/courses", "/events"];
     try {
       const stories = await q(`select slug from articles where status = 'published' order by published_on desc nulls last limit 30`);
       for (const st of stories) paths.push(`/story/${text(st.slug)}`);

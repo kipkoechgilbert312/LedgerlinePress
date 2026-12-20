@@ -187,3 +187,16 @@ export const adminSetElectionPollExpiryFn = createServerFn({ method: "POST" })
     const mod = await import("./election-polls.server");
     return mod.adminSetElectionPollExpiryFn({ data, context } as any);
   });
+export const voterDashboardFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const mod = await import("./election-polls.server");
+    return mod.voterDashboardFn({ context });
+  });
+
+export const adminPollPaymentStatusFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const mod = await import("./election-polls.server");
+    return mod.adminPollPaymentStatusFn({ context });
+  });

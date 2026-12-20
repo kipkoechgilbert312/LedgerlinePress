@@ -322,17 +322,15 @@ export const saveCleanerSettingsFn = createServerFn({ method: "POST" })
         enabled = coalesce($1, enabled),
         delete_temp_files = coalesce($2, delete_temp_files),
         delete_expired_ads = coalesce($3, delete_expired_ads),
-        delete_expired_classifieds = coalesce($4, delete_expired_classifieds),
-        delete_expired_predictions = coalesce($5, delete_expired_predictions),
-        delete_old_notifications_days = coalesce($6, delete_old_notifications_days),
-        delete_old_exam_attempts_days = coalesce($7, delete_old_exam_attempts_days),
-        archive_old_stories_days = coalesce($8, archive_old_stories_days)
+        delete_expired_predictions = coalesce($4, delete_expired_predictions),
+        delete_old_notifications_days = coalesce($4, delete_old_notifications_days),
+        delete_old_exam_attempts_days = coalesce($4, delete_old_exam_attempts_days),
+        archive_old_stories_days = coalesce($4, archive_old_stories_days)
        where id = 1`,
       [
         data.enabled ?? null,
         data.deleteTempFiles ?? null,
         data.deleteExpiredAds ?? null,
-        data.deleteExpiredClassifieds ?? null,
         data.deleteExpiredPredictions ?? null,
         data.deleteOldNotificationsDays ?? null,
         data.deleteOldExamAttemptsDays ?? null,
@@ -383,13 +381,6 @@ export const runSiteCleanerFn = createServerFn({ method: "POST" })
       report.push("Expired house ads marked expired");
     }
 
-    if (!s || s.delete_expired_classifieds !== false) {
-      await q(
-        `update classified_listings set status = 'expired'
-         where status = 'live' and expires_at is not null and expires_at < now()`,
-      ).catch(() => null);
-      report.push("Expired classifieds marked expired");
-    }
 
     if (!s || s.delete_expired_predictions !== false) {
       await q(

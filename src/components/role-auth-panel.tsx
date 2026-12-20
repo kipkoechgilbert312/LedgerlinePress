@@ -32,16 +32,6 @@ const LOGIN_COPY: Record<
     subtitle: "Sign in to manage Hope submissions.",
     afterLogin: "/hope/dashboard",
   },
-  heartbridge: {
-    kicker: "Heartbridge",
-    subtitle: "Sign in to your Heartbridge workspace.",
-    afterLogin: "/heartbridge/dashboard",
-  },
-  soko_seller: {
-    kicker: "SokoHub marketplace",
-    subtitle: "Sign in to manage listings, orders, and seller tools.",
-    afterLogin: "/classifieds/dashboard",
-  },
   employer: {
     kicker: "CareerBridge · employers only",
     subtitle: "Sign in with your company employer account. Not the author or subscriber login.",
@@ -76,6 +66,11 @@ const LOGIN_COPY: Record<
     kicker: "Ledgerline Entertainment",
     subtitle: "Sign in to upload memes, videos and manage your creator dashboard.",
     afterLogin: "/entertainment/dashboard",
+  },
+  affiliate: {
+    kicker: "Affiliate programme",
+    subtitle: "Sign in to your affiliate account: referral links, commissions and withdrawals.",
+    afterLogin: "/affiliate/dashboard",
   },
   admin: {
     kicker: "Staff · newsroom desk",
@@ -128,6 +123,7 @@ function useEnabledSocialProviders() {
 
 function destFor(kind: ContributorKind, postLogin: string) {
   if (kind === "employer") return "/employer/dashboard";
+  if (kind === "affiliate") return "/affiliate/dashboard";
   if (kind === "admin") return "/desk";
   if (kind === "author") return "/author/dashboard";
   if (kind === "open_feed") return "/open-feed/creator";

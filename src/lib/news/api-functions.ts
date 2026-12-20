@@ -1082,6 +1082,16 @@ export {
   savingsAdminSaveProductFn,
   savingsAdminConfirmDepositFn,
   savingsAdminResolveWithdrawalFn,
+  savingsAdminProcessMaturityFn,
+  savingsAdminReconciliationFn,
+  savingsAdminListReferralsFn,
+  savingsAdminReferralActionFn,
+  savingsAdminBulkApproveReferralsFn,
+  savingsAdminAccountsFn,
+  savingsAdminDepositsFn,
+  savingsAdminRejectDepositFn,
+  savingsAdminAccountDeepDiveFn,
+  savingsAdminProcessAccountFn,
 } from "./savings";
 
 
@@ -1281,9 +1291,6 @@ export {
   getFeaturePaymentMethodsFn,
   getHomepageWidgetsFn,
   getArticleRecommendationsFn,
-  listClassifiedsFn,
-  getClassifiedFn,
-  createClassifiedFn,
   listCoursesFn,
   getCourseFn,
   listDirectoryFn,
@@ -1302,7 +1309,6 @@ export {
   adminSetFeaturePaymentFn,
   adminListSpaceRequestsFn,
   adminUpdateSpaceRequestFn,
-  adminModerateClassifiedFn,
   adminSaveCourseFn
 } from "./revenue-features-function";
 
@@ -1663,25 +1669,6 @@ export {
   adminPublishNewsletterIssueFn,
 } from "./newsletter-tiers-function";
 
-export {
-  marketSettingsFn,
-  listMarketCategoriesFn,
-  listMarketListingsFn,
-  getMarketListingFn,
-  submitMarketVerificationFn,
-  updateSellerProfileFn,
-  listSellerPlansFn,
-  subscribeSellerPlanFn,
-  createMarketListingFn,
-  buyMarketListingFn,
-  myMarketDashboardFn,
-  listDealPackagesFn,
-  listMarketDealsFn,
-  createMarketDealFn,
-  redeemMarketDealFn,
-  adminReviewMarketVerificationFn,
-  adminSetMarketSettingsFn,
-} from "./market-function";
 
 export {
   listProductSourcesFn,
@@ -1708,21 +1695,6 @@ export {
   adminSetProductSyncSettingsFn,
 } from "./product-sync-function";
 
-export {
-  heartBridgeSettingsFn,
-  listHeartBridgeFn,
-  getHeartBridgeRequestFn,
-  createHeartBridgeRequestFn,
-  toggleHeartBridgeLikeFn,
-  reactHeartBridgeFn,
-  addHeartBridgeCommentFn,
-  shareHeartBridgeFn,
-  reportHeartBridgeFn,
-  recordHeartBridgeUnlockFn,
-  adminListHeartBridgeModerationFn,
-  adminReviewHeartBridgeFn,
-  adminSetHeartBridgeSettingsFn,
-} from "./heartbridge-function";
 
 export {
   siteActionSettingsFn,
@@ -1735,17 +1707,6 @@ export {
   adminSetSiteActionSettingsFn,
 } from "./verification-function";
 
-export {
-  reactHeartBridgeCommentFn,
-  listHeartBridgeProfilesFn,
-  getHeartBridgeProfileFn,
-  saveMyHeartBridgeProfileFn,
-  likeHeartBridgeProfileFn,
-  recordContactUnlockFn,
-  myHeartBridgeDashboardFn,
-  adminFeatureHeartBridgeStoryFn,
-  adminApproveHeartBridgeProfileFn,
-} from "./heartbridge-function";
 
 export {
   submitSiteReportFn,
@@ -1988,4 +1949,40 @@ export {
   requestEventWithdrawalFn,
   listOrganizerWithdrawalsFn,
   issueFreeTicketFn,
+  // Parts A–E
+  createPromotionCampaignFn,
+  listPromotionCampaignsFn,
+  chargeEventPostingFeeFn,
+  enableQrCheckinFn,
+  checkInTicketFn,
+  createSponsorshipOpportunityFn,
+  listSponsorshipOpportunitiesFn,
+  recordSponsorshipDealFn,
+  createExhibitorBoothFn,
+  listExhibitorBoothsFn,
+  bookExhibitorBoothFn,
+  applyAsVendorFn,
+  listVendorApplicationsFn,
+  approveVendorApplicationFn,
+  registerServiceProviderFn,
+  listServiceProvidersFn,
+  createServiceLeadFn,
+  recordVenueReferralFn,
+  subscribeOrganizerFn,
+  getOrganizerSubscriptionFn,
+  issueEventHubCertificateFn,
+  listCertificatesFn,
+  createInvitationFn,
+  createCommsPackageFn,
+  addPhotoListingFn,
+  addMerchandiseFn,
+  requestMediaPackageFn,
+  requestDataReportFn,
+  createJobFairListingFn,
+  listOrganizerMarketplaceFn,
+  requestManagementServiceFn,
+  createEventHubPaymentIntentFn,
+  attachEventHubStkCheckoutFn,
+  submitManualPaymentEvidenceFn,
+  staffVerifyManualPaymentFn,
 } from "./eventshub-function";

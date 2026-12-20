@@ -1,6 +1,6 @@
 /**
  * Primary public registration — matches LedgerlinePress create-account mockup.
- * Role selector for Reader, Author, Community Reporter, Hope, Heartbridge.
+ * Role selector for Reader, Author, Community Reporter, Hope.
  * Employers use /register/employer (completely separate form).
  */
 import { useEffect, useState } from "react";
@@ -14,9 +14,7 @@ type AccountType =
   | "author"
   | "community_reporter"
   | "hope_contributor"
-  | "heartbridge"
   | "employer"
-  | "soko_seller"
   | "career_seeker"
   | "savings"
   | "business_connect"
@@ -32,10 +30,8 @@ const ACCOUNT_TYPES: {
   { id: "author", title: "Author / Writer", blurb: "File stories and use the writing desk.", icon: "✍️" },
   { id: "community_reporter", title: "Community Reporter", blurb: "Local tips and field reports.", icon: "📡" },
   { id: "hope_contributor", title: "Hope Contributor", blurb: "Hope and recovery stories.", icon: "💜" },
-  { id: "heartbridge", title: "HeartBridge", blurb: "Advice Corner and member introductions.", icon: "❤️" },
   { id: "employer", title: "Employer", blurb: "CareerBridge hiring and applicant tools.", icon: "🏢" },
   { id: "career_seeker", title: "Job seeker", blurb: "Apply for jobs and manage your CV.", icon: "💼" },
-  { id: "soko_seller", title: "SokoHub seller", blurb: "List goods and manage marketplace orders.", icon: "🛒" },
   { id: "savings", title: "Wealth Builder", blurb: "Fixed-term wealth products and deposits.", icon: "💰" },
   { id: "business_connect", title: "Business Connect", blurb: "Business listings and connections.", icon: "🤝" },
 ];
@@ -83,8 +79,7 @@ export function CreateAccountPanel() {
   const needsPitch =
     accountType === "author" ||
     accountType === "community_reporter" ||
-    accountType === "hope_contributor" ||
-    accountType === "heartbridge";
+    accountType === "hope_contributor";
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -174,9 +169,7 @@ export function CreateAccountPanel() {
         author: "/login/author",
         community_reporter: "/login/reporter",
         hope_contributor: "/login/hope",
-        heartbridge: "/login/heartbridge",
         employer: "/login/employer",
-        soko_seller: "/login/soko",
         career_seeker: "/login/seeker",
         savings: "/login/savings",
         business_connect: "/login/business",

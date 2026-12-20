@@ -26,6 +26,7 @@ temp/
 *.sqlite3
 *.db
 *.dump
+*.bak
 
 # Operating system files
 .DS_Store
@@ -34,6 +35,7 @@ public/uploads/**
 !public/uploads/.gitkeep
 
 # Backup files
+*.backup
 
 # TanStack Router generated files
 /src/routeTree.gen.ts

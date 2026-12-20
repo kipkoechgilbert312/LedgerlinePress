@@ -15,5 +15,15 @@
     "SITE_URL": "https://ledgerlinepress.kipkoechgilbert372.workers.dev",
     "FOUNDING_ADMIN_EMAIL": "kipkoechgilbert372@gmail.com",
     "VITE_AUTH_ENABLED": "true"
+  },
+  // Daily 03:00 UTC — maturity processor. Pair with CRON_SECRET env (wrangler secret).
+  // Cloudflare Cron Triggers invoke the Worker scheduled handler; TanStack Start
+  // serves HTTP. Use Cron Triggers + a fetch to SITE_URL/api/cron/maturity with
+  // header x-cron-secret, or an external scheduler hitting the same URL.
+  // Example secret: wrangler secret put CRON_SECRET
+  "triggers": {
+    "crons": [
+      "0 3 * * *"
+    ]
   }
 }

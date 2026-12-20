@@ -79,6 +79,18 @@ function buildBody(title, dek, sections) {
 }
 
 async function main() {
+  // SAFETY: this catalogue is TEMPLATED demo filler with random stock photos. Publishing it
+  // as indexable content on a live site invites AdSense "low value content" rejection and
+  // Google scaled-content demotion. It must be opted into explicitly, and even then the
+  // articles are inserted as NON-indexable / not news-eligible so they stay out of sitemaps.
+  if (process.env.ALLOW_DEMO_SEED !== "1") {
+    console.error(
+      "[seed] Refusing to run: this seeds 180 templated demo articles.\n" +
+        "       For local demos only, run:  ALLOW_DEMO_SEED=1 npm run seed:editorial\n" +
+        "       For a real launch, publish original articles instead.",
+    );
+    process.exit(1);
+  }
   console.log("Articles in catalog:", CATALOG.length);
   const client = new Client({
     connectionString: DATABASE_URL,
@@ -121,7 +133,7 @@ async function main() {
          ) values (
            $1,$2,$3,$4,$5,$6,$7,'approved',
            true,false,0,$8, now() - ($9||' hours')::interval,
-           $10,$11,$12,$13,$14, true, true
+           $10,$11,$12,$13,$14, false, false
          )
          on conflict (slug) do update set
            title=excluded.title, dek=excluded.dek, body=excluded.body, category=excluded.category,

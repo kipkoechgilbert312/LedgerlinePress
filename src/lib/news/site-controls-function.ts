@@ -4,9 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 const server = () => import("./site-controls.server");
 
 export const DASHBOARD_KEYS = [
-  { key: "heartbridge", label: "HeartBridge / Advice" },
   { key: "reporters", label: "Community Reporters" },
-  { key: "classifieds", label: "SokoHub / Classifieds" },
   { key: "jobs", label: "CareerBridge / Jobs" },
   { key: "courses", label: "StudyHub / Courses" },
   { key: "open_feed", label: "Open feed" },

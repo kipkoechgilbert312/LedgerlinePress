@@ -1,0 +1,35 @@
+/* Add-to-Home-Screen page. Visibility follows the classes the page's script sets on <html>:
+   device-desktop | device-tablet | device-phone and ios-27-plus | ios-below-27. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #0b0b0c; color: #f7f4ef; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { padding: env(safe-area-inset-top, 0) 20px env(safe-area-inset-bottom, 0); line-height: 1.5; }
+.page { max-width: 560px; margin: 0 auto; padding: 32px 0 48px; }
+.glass { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 20px; }
+.glass--icon { width: 72px; height: 72px; padding: 0; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.muted { color: rgba(247,244,239,0.6); font-size: 14px; }
+.copy h1 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; margin: 0 0 8px; }
+.powered { font-size: 12px; color: rgba(247,244,239,0.45); margin-top: 24px; }
+.steps { display: grid; gap: 12px; margin: 20px 0; }
+.step { background: rgba(255,255,255,0.05); border-radius: 16px; padding: 14px 16px; }
+.step .plus-icon, .add-label, .add-text { font-weight: 600; }
+.ob-img { display: block; width: 100%; height: auto; border-radius: 12px; margin-top: 12px; }
+
+/* Desktop: the page asks the visitor to open it on a phone. */
+.content-desktop { display: none; }
+.device-desktop .content-desktop { display: block; }
+.device-desktop .content:not(.content-desktop) { display: none; }
+.desktop-note, .desktop-open { display: none; }
+.device-desktop .desktop-note, .device-desktop .desktop-open { display: block; }
+
+/* Device-specific location and mock-ups. */
+.loc { display: none; }
+.device-phone .loc-phone, .device-tablet .loc-ipad { display: inline; }
+.ob-phone, .ob-ipad { display: none; }
+.device-phone .ob-phone, .device-tablet .ob-ipad { display: block; }
+
+/* iOS version-specific steps. */
+.step-ios27, .step-ios-legacy { display: none; }
+.ios-27-plus .step-ios27, .ios-below-27 .step-ios-legacy { display: block; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

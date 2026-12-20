@@ -50,10 +50,10 @@ export function AuthorStudioShell({
   return (
     <div className="fixed inset-0 z-[80] flex bg-[#f4f6f9]">
       {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col bg-[#0b1220] text-slate-200 md:flex lg:w-64">
+      <aside className="hidden w-60 shrink-0 flex-col bg-gradient-to-b from-[#12141d] to-[#0b0d13] text-slate-200 md:flex lg:w-64">
         <div className="border-b border-white/10 px-4 py-5">
-          <p className="font-serif text-lg font-semibold tracking-tight text-white">LedgerlinePress</p>
-          <p className="text-[11px] text-slate-400">Author workspace</p>
+          <p className="font-serif text-[17px] font-semibold tracking-tight text-white">LedgerlinePress</p>
+          <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#6b6f86]">Author workspace</p>
         </div>
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
           {SIDEBAR.map((item) => (
@@ -62,10 +62,10 @@ export function AuthorStudioShell({
               type="button"
               onClick={() => onTab(item.id)}
               className={
-                "flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm transition " +
+                "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition duration-150 " +
                 (active === item.id
-                  ? "bg-white/15 font-semibold text-white"
-                  : "text-slate-300 hover:bg-white/5 hover:text-white")
+                  ? "bg-white/[0.08] font-semibold text-white shadow-inner shadow-black/20"
+                  : "text-[#9a9db3] hover:bg-white/[0.04] hover:text-white")
               }
             >
               <span className="w-5 text-center text-xs opacity-80">{item.icon}</span>
@@ -242,12 +242,17 @@ export function PortfolioRow({
   canReedit?: boolean;
 }) {
   return (
-    <article className="flex gap-3 border-b border-slate-100 py-3">
+    <article className="flex gap-4 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-slate-300">
+      <PortfolioThumb title={title} src={thumb} />
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-bold leading-snug text-slate-900 line-clamp-2">{title}</h3>
         <p className="mt-1 text-[11px] text-slate-400">
           {date || ""}
-          {status ? ` · ${status}` : ""}
+          {status ? (
+            <span className="ml-2 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold capitalize text-slate-700 ring-1 ring-slate-200">
+              {status.replace(/_/g, " ")}
+            </span>
+          ) : null}
         </p>
         {rejectionNote ? (
           <p className="mt-1.5 rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-950">
@@ -270,11 +275,6 @@ export function PortfolioRow({
           ) : null}
         </p>
       </div>
-      {thumb ? (
-        <img src={thumb} alt="" className="h-14 w-20 rounded-lg object-cover" loading="lazy" />
-      ) : (
-        <div className="h-14 w-20 rounded-lg bg-slate-100" />
-      )}
     </article>
   );
 }
@@ -386,6 +386,25 @@ export function EditorialKanban({
           </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Cover thumbnail for a portfolio row. Neutral tile when the story has no image. */
+export function PortfolioThumb({ title, src }: { title: string; src?: string }) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className="h-20 w-24 shrink-0 rounded-xl bg-slate-100 object-cover ring-1 ring-slate-200/80"
+      />
+    );
+  }
+  return (
+    <div className="flex h-20 w-24 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 font-serif text-xl text-slate-400 ring-1 ring-slate-200/80">
+      {(title || "•").slice(0, 1).toUpperCase()}
     </div>
   );
 }

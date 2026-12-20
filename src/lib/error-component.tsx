@@ -1,4 +1,5 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 
 const FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -9,7 +10,22 @@ function errorMessage(error: unknown): string {
   return FALLBACK_MESSAGE;
 }
 
+/** Errors a plain reload fixes (stale JS after an update, dropped connection). */
+const RECOVERABLE =
+  /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Failed to fetch|Load failed|NetworkError|ChunkLoadError/i;
+
 export function AppErrorComponent({ error }: ErrorComponentProps) {
+  useEffect(() => {
+    if (!RECOVERABLE.test(errorMessage(error))) return;
+    try {
+      const last = Number(sessionStorage.getItem("ll-error-reload-at") || 0);
+      if (Date.now() - last < 30_000) return; // never reload in a loop
+      sessionStorage.setItem("ll-error-reload-at", String(Date.now()));
+    } catch {
+      return;
+    }
+    window.location.reload();
+  }, [error]);
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-paper px-6 text-center text-ink">
       <span className="text-claret" aria-hidden="true">

@@ -119,8 +119,7 @@ export const adminSetDailyRevenueSettingFn = createServerFn({ method: "POST" })
 export const adminListDailyRevenueOrdersFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    const [bumps, promos, alerts, leads, boosts, pins, quizzes] = await Promise.all([
-      q(`select 'classified_bump' as kind, id, user_id, amount_cents, status, created_at from classified_bump_orders order by created_at desc limit 30`).catch(() => []),
+    const [promos, alerts, leads, boosts, pins, quizzes] = await Promise.all([
       q(`select 'promoted_post' as kind, id, user_id, amount_cents, status, created_at from promoted_posts order by created_at desc limit 30`).catch(() => []),
       q(`select 'news_alerts' as kind, id, user_id, amount_cents, status, created_at from news_alert_subs order by created_at desc limit 30`).catch(() => []),
       q(`select 'lead_credits' as kind, id, user_id, amount_cents, status, created_at from lead_credit_orders order by created_at desc limit 30`).catch(() => []),
@@ -128,75 +127,10 @@ export const adminListDailyRevenueOrdersFn = createServerFn({ method: "GET" })
       q(`select 'live_pin' as kind, id, user_id, amount_cents, status, created_at from live_pins order by created_at desc limit 30`).catch(() => []),
       q(`select 'daily_quiz' as kind, id, user_id, amount_cents, status, created_at from daily_quiz_entries order by created_at desc limit 30`).catch(() => []),
     ]);
-    const orders = [...bumps, ...promos, ...alerts, ...leads, ...boosts, ...pins, ...quizzes].sort(
+    const orders = [...promos, ...alerts, ...leads, ...boosts, ...pins, ...quizzes].sort(
       (a: any, b: any) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
     return { orders: orders.slice(0, 80) };
-  });
-
-// ─── 1. Classified bump ──────────────────────────────────────────────────────
-
-export const bumpClassifiedFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { listingId: string; autoRenew?: boolean }) => d)
-  .handler(async ({ data, context }) => {
-    const userId = userIdOf(context);
-    if (!userId) throw new Error("Sign in required");
-    const cfg = await requireFeature("classified_bump");
-    const listing = await q1(`select id, user_id from classified_listings where id = $1`, [
-      data.listingId,
-    ]);
-    if (!listing) throw new Error("Listing not found");
-    if ((listing as any).user_id !== userId && !isStaff(context)) {
-      throw new Error("Not your listing");
-    }
-    const orderId = crypto.randomUUID();
-    const amount = Number(cfg.price_cents || 5000);
-    const hours = Number(cfg.duration_hours || 24);
-    await q(
-      `insert into classified_bump_orders (id, listing_id, user_id, amount_cents, hours, auto_renew, status)
-       values ($1,$2,$3,$4,$5,$6,'pending')`,
-      [orderId, data.listingId, userId, amount, hours, !!data.autoRenew],
-    );
-    return {
-      ok: true,
-      orderId,
-      amountCents: amount,
-      featureKey: "classified_bump",
-      message: "Complete payment to bump your listing.",
-    };
-  });
-
-export const fulfillClassifiedBumpFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { orderId: string; paymentRef?: string }) => d)
-  .handler(async ({ data }) => {
-    const order = await q1(`select * from classified_bump_orders where id = $1`, [data.orderId]);
-    if (!order) throw new Error("Order not found");
-    if ((order as any).status === "paid") return { ok: true, message: "Already active" };
-    const hours = Number((order as any).hours || 24);
-    await q(
-      `update classified_bump_orders set status = 'paid', paid_at = now(), payment_ref = $2 where id = $1`,
-      [data.orderId, data.paymentRef || ""],
-    );
-    await q(
-      `update classified_listings set
-         bumped_until = greatest(coalesce(bumped_until, now()), now()) + ($2 || ' hours')::interval,
-         bump_auto_renew = $3,
-         updated_at = now()
-       where id = $1`,
-      [(order as any).listing_id, String(hours), !!(order as any).auto_renew],
-    ).catch(async () => {
-      await q(
-        `update classified_listings set
-           bumped_until = greatest(coalesce(bumped_until, now()), now()) + ($2 || ' hours')::interval,
-           bump_auto_renew = $3
-         where id = $1`,
-        [(order as any).listing_id, String(hours), !!(order as any).auto_renew],
-      );
-    });
-    await markRevenue("classified_bump", data.orderId, Number((order as any).amount_cents), "Classified bump");
-    return { ok: true, message: "Listing bumped to the top." };
   });
 
 // ─── 2. Promoted posts ───────────────────────────────────────────────────────
@@ -764,19 +698,6 @@ export const fulfillDailyRevenuePaymentFn = createServerFn({ method: "POST" })
     const ref = data.paymentRef || "";
     const id = data.orderId;
     switch (data.featureKey) {
-      case "classified_bump": {
-        const order = await q1(`select * from classified_bump_orders where id = $1`, [id]);
-        if (!order) throw new Error("Order not found");
-        if ((order as any).status === "paid") return { ok: true };
-        const hours = Number((order as any).hours || 24);
-        await q(`update classified_bump_orders set status='paid', paid_at=now(), payment_ref=$2 where id=$1`, [id, ref]);
-        await q(
-          `update classified_listings set bumped_until = greatest(coalesce(bumped_until, now()), now()) + ($2 || ' hours')::interval, bump_auto_renew=$3 where id=$1`,
-          [(order as any).listing_id, String(hours), !!(order as any).auto_renew],
-        ).catch(() => null);
-        await markRevenue("classified_bump", id, Number((order as any).amount_cents), "Classified bump");
-        return { ok: true, message: "Listing bumped." };
-      }
       case "promoted_post": {
         const row = await q1(`select * from promoted_posts where id = $1`, [id]);
         if (!row) throw new Error("Not found");

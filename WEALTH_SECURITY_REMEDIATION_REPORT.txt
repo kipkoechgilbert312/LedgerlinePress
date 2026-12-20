@@ -1,0 +1,89 @@
+Ledgerline Wealth / Savings Wallet — Security Remediation Report
+================================================================
+Date: 2026-12-07
+
+A. Files changed
+----------------
+- migrations/0203_savings_wallet_security.sql (NEW)
+- src/lib/db.ts — withTransaction() for Neon + PGLite
+- src/lib/news/savings.ts — SavingsSettings wallet policy fields; requireFinanceAdmin;
+  saveSavingsSettings persists wallet flags; confirmSavingsDeposit checkout match
+- src/lib/news/savings-wallet.server.ts — full rewrite of deposit/credit/transfer/withdraw
+- src/lib/news/savings-wallet-function.ts — admin verify/resolve/list exports
+- src/routes/api/mpesa/stk-callback.ts — wallet STK handler; durable events;
+  no loose paymentRef matching for savings
+
+B. Migrations
+-------------
+0203_savings_wallet_security.sql (additive):
+- wallet settings columns + terms version + withdraw min/fee
+- deposit verification columns, unique checkout/receipt/idem indexes
+- savings_wallet_withdrawals table (full lifecycle)
+- reserved_cents on wallets
+- account term snapshots
+- savings_deposits checkout columns
+- finance_audit_log, savings_referral_earnings, mpesa_callback_events
+NOT applied to production.
+
+C. Financial flows repaired
+---------------------------
+Deposit: initiate creates pending/stk_sent only; client paymentRef never marks paid.
+STK: handleSavingsWalletStkCallback exact checkout + amount + phone → provider_confirmed → optional auto-credit.
+Credit: only provider_confirmed|verified; withTransaction + conditional claim; no pending/stk_sent credit.
+Admin credit: requireFinanceAdmin first.
+Transfer wallet→lock: atomic balance debit + locked credit.
+Withdrawal: reserves funds, creates savings_wallet_withdrawals row; admin approve/reject/mark_paid with state guards; reject releases once.
+
+D. Security
+-----------
+requireFinanceAdmin: profiles.role in (admin, super_admin) only — fail closed.
+adminCreditSavingsWalletDepositFn requires finance admin.
+Customer cannot credit deposits.
+Ownership: transfers/withdrawals use authenticated userId only.
+
+E. Idempotency / concurrency
+----------------------------
+withTransaction on Neon (dedicated pool client BEGIN/COMMIT) and PGLite.
+Conditional UPDATE ... WHERE status IN (...) RETURNING for credits and claims.
+Unique indexes on checkout, receipt, withdrawal idempotency/provider_ref.
+Duplicate credit returns { duplicate: true }.
+
+F. Payment provider
+-------------------
+Wallet STK: checkout primary key; amount KES*100 === expected_amount_cents.
+Phone mismatch → review_required.
+Original savings: confirmSavingsDeposit({ checkoutRequestId }) — not receipt/merchant alone from callback.
+mpesa_callback_events for durable receive (retry workflow scaffold).
+B2C payout auto-initiation not fully wired (admin mark_paid with provider ref after manual/B2C).
+
+G. Admin / customer
+-------------------
+Policy fields on SavingsSettings (no any-casts in wallet server).
+Admin: list deposits, verify, credit, list/resolve withdrawals.
+Customer: available / reserved / locked exposed; deposit statuses pending_verification.
+
+H. Tests executed
+-----------------
+Not run in this environment (no Neon / full Node test runner session).
+Mandatory: authorize non-admin credit fails; pending deposit cannot credit;
+wrong amount STK → review; duplicate callback one credit; withdrawal reject releases once.
+
+I. Build
+--------
+Not executed here. Run locally: npm test / npm run build after migration on staging.
+
+J. Known limitations
+--------------------
+- Desk UI product ID edit and full reconciliation UI not expanded in desk-app.tsx this pass
+  (server policy + queues are ready; wire Desk to adminVerifyWalletDepositFn / adminResolveWalletWithdrawalFn).
+- B2C result/timeout callback handlers for wallet withdrawals not fully implemented.
+- Original Savings maturity processor / referral ledger posting partially schema-ready.
+- PGLite FOR UPDATE may be no-op; conditional updates still protect double-credit.
+- Production migrations and deploy NOT performed.
+
+K. Deployment readiness
+-----------------------
+Staging only after review. Apply 0203 on staging Neon, run STK sandbox deposit,
+verify non-admin cannot credit, then seek explicit production approval.
+'''
+print('report ok')

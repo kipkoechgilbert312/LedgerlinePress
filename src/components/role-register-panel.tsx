@@ -16,8 +16,6 @@ export type ContributorKind =
   | "author"
   | "community_reporter"
   | "hope_contributor"
-  | "heartbridge"
-  | "soko_seller"
   | "employer"
   | "open_feed"
   | "savings"
@@ -26,7 +24,8 @@ export type ContributorKind =
   | "subscriber"
   | "admin"
   | "entertainment"
-  | "event_organizer";
+  | "event_organizer"
+  | "affiliate";
 
 const COPY: Record<
   ContributorKind,
@@ -69,26 +68,6 @@ const COPY: Record<
     dashboardHref: "/hope/dashboard",
     loginHref: "/login/hope",
     earnNote: "Hope monetization is optional and controlled in Hope settings.",
-  },
-  heartbridge: {
-    title: "Heartbridge account",
-    kicker: "Care & support",
-    blurb:
-      "Create a Heartbridge account for care stories, partner tools, and the Heartbridge dashboard.",
-    dashboard: "Heartbridge dashboard",
-    dashboardHref: "/heartbridge/dashboard",
-    loginHref: "/login/heartbridge",
-    earnNote: "Partner and campaign earnings follow Heartbridge programme rules.",
-  },
-  soko_seller: {
-    title: "SokoHub seller account",
-    kicker: "SokoHub marketplace",
-    blurb:
-      "Register as a SokoHub seller to list goods, manage orders, boost visibility, and track sales from your seller dashboard.",
-    dashboard: "SokoHub dashboard",
-    dashboardHref: "/classifieds/dashboard",
-    loginHref: "/login/soko",
-    earnNote: "Listing fees, boosts, and renewals use the payment methods enabled by admin.",
   },
   employer: {
     title: "Employer account",
@@ -160,6 +139,16 @@ const COPY: Record<
     loginHref: "/login/entertainment",
     earnNote: "Creator earnings follow Entertainment monetisation rules set by admin.",
   },
+  affiliate: {
+    title: "Affiliate account",
+    kicker: "Affiliate programme",
+    blurb:
+      "Create a separate affiliate account to get your referral link, track commissions and request withdrawals. It is independent of your reader, author and other service accounts.",
+    dashboard: "Affiliate dashboard",
+    dashboardHref: "/affiliate/dashboard",
+    loginHref: "/login/affiliate",
+    earnNote: "Commissions follow the published affiliate rules and are paid after validation.",
+  },
   admin: {
     title: "Staff access",
     kicker: "Desk",
@@ -187,14 +176,13 @@ export function preferredRoleFor(kind: ContributorKind): string {
     author: "author",
     community_reporter: "community_reporter",
     hope_contributor: "hope_contributor",
-    heartbridge: "heartbridge",
-    soko_seller: "soko_seller",
     employer: "employer",
     open_feed: "open_feed",
     savings: "savings",
     career_seeker: "seeker",
     business_connect: "business",
     subscriber: "subscriber",
+    affiliate: "affiliate",
     admin: "admin",
     entertainment: "entertainment",
     event_organizer: "event_organizer",
@@ -439,7 +427,7 @@ export function RoleRegisterPanel({
         window.location.assign(next);
       }, kind === "employer" ? 600 : 800);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed.");
+      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -558,7 +546,7 @@ export function RoleRegisterPanel({
           <form
             onSubmit={onSubmit}
             className="space-y-5 rounded-2xl border border-line bg-card p-6 shadow-sm sm:p-8"
-          >
+           noValidate>
             {error ? (
               <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                 {error}
@@ -637,7 +625,7 @@ export function RoleRegisterPanel({
                     <button
                       type="button"
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-mute hover:text-ink"
-                      onClick={() => setShowPw((v) => !v)}
+                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowPw((v) => !v); }}
                     >
                       {showPw ? "Hide" : "Show"}
                     </button>
@@ -854,7 +842,7 @@ export function RoleRegisterPanel({
       <form
         onSubmit={onSubmit}
         className="space-y-4 rounded-3xl border border-line bg-card p-6 shadow-sm sm:p-8"
-      >
+       noValidate>
         <p className="text-sm font-semibold text-ink">Create your account</p>
         {error ? (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
@@ -1020,8 +1008,6 @@ export const ROLE_LOGIN_PATHS: Record<ContributorKind, string> = {
   author: "/login/author",
   community_reporter: "/login/reporter",
   hope_contributor: "/login/hope",
-  heartbridge: "/login/heartbridge",
-  soko_seller: "/login/soko",
   employer: "/login/employer",
   open_feed: "/login/open-feed",
   savings: "/login/savings",
@@ -1031,14 +1017,13 @@ export const ROLE_LOGIN_PATHS: Record<ContributorKind, string> = {
   admin: "/login/admin",
   entertainment: "/login/entertainment",
   event_organizer: "/login/events",
+  affiliate: "/login/affiliate",
 };
 
 export const ROLE_REGISTER_PATHS: Record<ContributorKind, string> = {
   author: "/register/author",
   community_reporter: "/register/reporter",
   hope_contributor: "/register/hope",
-  heartbridge: "/register/heartbridge",
-  soko_seller: "/register/soko",
   employer: "/register/employer",
   open_feed: "/register/open-feed",
   savings: "/register/savings",
@@ -1048,4 +1033,5 @@ export const ROLE_REGISTER_PATHS: Record<ContributorKind, string> = {
   admin: "/login/admin",
   entertainment: "/register/entertainment",
   event_organizer: "/register/events",
+  affiliate: "/register/affiliate",
 };

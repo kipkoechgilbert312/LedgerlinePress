@@ -136,7 +136,7 @@ export function OpenFeedLeftNav({
         ])}
 
         <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-          Connected ecosystem: Newsroom · HeartBridge · CareerBridge · SokoHub
+          Connected ecosystem: Newsroom · CareerBridge
         </div>
       </div>
     </aside>
@@ -163,7 +163,6 @@ export function OpenFeedRightRail({
             {(trending.length ? trending : [
               { id: "1", title: "County development priorities", meta: "Public interest · Kenya" },
               { id: "2", title: "Youth employment opportunities", meta: "CareerBridge · trending" },
-              { id: "3", title: "Local business of the week", meta: "SokoHub · community" },
             ]).map((t) => (
               <li key={t.id} className="border-b border-slate-100 pb-2 last:border-0">
                 <p className="text-sm font-medium text-slate-800">{t.title}</p>

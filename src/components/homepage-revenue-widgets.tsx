@@ -30,7 +30,7 @@ export function HomepageRevenueWidgets() {
     );
   }
 
-  const { features = [], classifieds = [], courses = [], directory = [], widgets = [] } = data;
+  const { features = [], courses = [], directory = [], widgets = [] } = data;
   const show = (key: string) => widgets.find((w: any) => w.slot_key === key)?.enabled !== false;
 
   return (
@@ -64,43 +64,6 @@ export function HomepageRevenueWidgets() {
         </section>
       ) : null}
 
-      {/* Classifieds strip */}
-      {show("classifieds_strip") ? (
-        <section className="mx-auto max-w-6xl px-3">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-xl text-claret">Latest classifieds</h2>
-            <Link to="/classifieds" className="text-sm text-claret underline">
-              See all
-            </Link>
-          </div>
-          <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
-            {(classifieds.length ? classifieds : placeholderCards(3, "Listing coming soon")).map(
-              (l: any, i: number) =>
-                l.slug ? (
-                  <Link
-                    key={l.id || i}
-                    to="/classifieds/$slug"
-                    params={{ slug: l.slug }}
-                    className="min-w-[200px] max-w-[220px] shrink-0 rounded-xl border border-line bg-card p-3"
-                  >
-                    {l.featured ? (
-                      <span className="text-[10px] font-semibold text-claret">Featured</span>
-                    ) : null}
-                    <p className="font-semibold text-sm line-clamp-2">{l.title}</p>
-                    <p className="mt-1 text-xs text-mute">{l.city || "Kenya"}</p>
-                    <p className="mt-1 text-sm text-claret">
-                      {l.price_cents > 0 ? `KSh ${(l.price_cents / 100).toLocaleString()}` : "—"}
-                    </p>
-                  </Link>
-                ) : (
-                  <div key={i} className="min-w-[200px] shrink-0 rounded-xl border border-dashed border-line p-3 text-sm text-mute">
-                    {l.title}
-                  </div>
-                ),
-            )}
-          </div>
-        </section>
-      ) : null}
 
       {/* Courses */}
       {show("courses_strip") ? (

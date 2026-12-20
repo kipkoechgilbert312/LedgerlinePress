@@ -2,7 +2,7 @@
  * Fair home-page rotation
  * -----------------------
  * Goal: many services & content kinds (editorial, premium, sponsored, ads,
- * polls, jobs, hope, heartbridge, reporters, classifieds, courses, …)
+ * polls, jobs, hope, reporters, courses, …)
  * cannot all fit above the fold at once — but over time / refreshes /
  * scroll windows, every lane must get visible slots.
  *
@@ -23,9 +23,7 @@ export type FairLaneId =
   | "service"
   | "reporter"
   | "hope"
-  | "heartbridge"
   | "job"
-  | "classified"
   | "course"
   | "event"
   | "directory"
@@ -62,8 +60,6 @@ export const DEFAULT_LANE_WEIGHTS: LaneWeight[] = [
   { lane: "service", weight: 1 },
   { lane: "reporter", weight: 1 },
   { lane: "hope", weight: 1 },
-  { lane: "heartbridge", weight: 1 },
-  { lane: "classified", weight: 1 },
   { lane: "course", weight: 1 },
   { lane: "event", weight: 1 },
   { lane: "directory", weight: 1 },
@@ -201,8 +197,6 @@ export const HOME_SERVICES: { href: string; label: string; lane: FairLaneId }[] 
   { href: "/polls", label: "Elections & Polls", lane: "poll" },
   { href: "/reporters", label: "Community Reporters", lane: "reporter" },
   { href: "/jobs", label: "CareerBridge", lane: "job" },
-  { href: "/classifieds", label: "SokoHub", lane: "classified" },
-  { href: "/heartbridge/home", label: "HeartBridge", lane: "heartbridge" },
   { href: "/hope", label: "Hope Stories", lane: "hope" },
   { href: "/directory", label: "BizConnect", lane: "directory" },
   { href: "/courses", label: "StudyHub", lane: "course" },

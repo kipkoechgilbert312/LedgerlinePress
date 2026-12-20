@@ -18,7 +18,6 @@ import { DashboardShell, DashCard, DashStat } from "@/components/dashboard-shell
 import { RequireAuth, SignedIn, SignedOut, RedirectToSignIn, SessionLoading } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { serviceKeyFromAuthEmail, isServiceAuthEmail } from "@/lib/auth/service-identity";
-import { navigateToResolvedDashboard } from "@/lib/auth/resolve-dashboard";
 import {
   loadDeskFn,
   paymentFn,
@@ -28,6 +27,7 @@ import {
 import { btnClass, inputClass, Field } from "@/components/ui";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { RoleEnhancements, RoleQuickActions } from "@/components/role-dashboard-kit";
+import { StudioPageHeader, StudioStatTile } from "@/components/studio-ui";
 
 export const Route = createFileRoute("/author/dashboard")({
   head: () => ({
@@ -38,6 +38,9 @@ export const Route = createFileRoute("/author/dashboard")({
   }),
   component: AuthorDashboardPage,
 });
+
+/** Roles that may open the author workspace. Anyone else is redirected to their own dashboard. */
+const AUTHOR_WORKSPACE_ROLES = new Set(["author", "columnist", "specialist", "recipe_chef", "editor", "admin", "super_admin", "superadmin"]);
 
 /**
  * Soft auth gate — never bounce authors to homepage.
@@ -55,13 +58,6 @@ function AuthorDashboardPage() {
     return () => window.clearTimeout(t);
   }, [isPending]);
 
-  // Staff never paint author studio — resolve once to /desk
-  useEffect(() => {
-    if (!user?.id) return;
-    void navigateToResolvedDashboard({ fallbackPath: "/author/dashboard" }).then((path) => {
-      if (path === "/author/dashboard") return;
-    });
-  }, [user?.id]);
 
   // Cap session spinner — never block for minutes
   if (isPending && !waited) {
@@ -126,19 +122,8 @@ function money(cents: number, currency = "KES") {
 function AuthorDashboard() {
   const [tab, setTab] = useState<StudioTab | "stories" | "monitor">("overview");
   const [portfolioFilter, setPortfolioFilter] = useState<"published" | "review" | "draft" | "rejected">("review");
-  const [data, setData] = useState<any>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      for (let i = 0; i < sessionStorage.length; i++) {
-        const k = sessionStorage.key(i) || "";
-        if (k.startsWith("ll-dash:author:")) {
-          const v = sessionStorage.getItem(k);
-          if (v) return JSON.parse(v);
-        }
-      }
-    } catch { /* */ }
-    return null;
-  });
+  const [data, setData] = useState<any>(null);
+  const [notAuthor, setNotAuthor] = useState(false);
   const [methods, setMethods] = useState<any[]>([]);
   const [country, setCountry] = useState("KE");
   const [msg, setMsg] = useState("");
@@ -235,7 +220,14 @@ function AuthorDashboard() {
       const timeoutPromise = new Promise<never>((_, rej) =>
         window.setTimeout(() => rej(new Error("Dashboard is taking too long. Tap Retry or Write a story.")), 12_000),
       );
-      const d = await Promise.race([deskPromise, timeoutPromise]);
+      const d: any = await Promise.race([deskPromise, timeoutPromise]);
+      const role = String(d?.profile?.role || "").toLowerCase();
+      if (!AUTHOR_WORKSPACE_ROLES.has(role)) {
+        // Not an author account. Show it instead of redirecting: automatic redirects here looped.
+        setNotAuthor(true);
+        setData(null);
+        return;
+      }
       setData(d);
       setMsg("");
       try {
@@ -318,6 +310,21 @@ function AuthorDashboard() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (notAuthor) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#f5f7fb] px-4">
+        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center">
+          <h1 className="font-serif text-2xl text-ink">This is not an author account</h1>
+          <p className="mt-2 text-sm text-mute">Your account does not have author access yet. You can open your own dashboard or apply to write.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <a href="/my-dashboard" className="rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white">My dashboard</a>
+            <a href="/register/author" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Apply to write</a>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!data && !msg) {
@@ -432,19 +439,24 @@ function AuthorDashboard() {
 
       {tab === "overview" ? (
         <>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Newsroom authors only — manage articles, track performance, and claim rewards when enabled.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white" onClick={() => setTab("compose" as any)}>Submit news</button>
-              <button type="button" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold" onClick={() => setTab("stories")}>My articles</button>
-              <button type="button" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold" onClick={() => setTab("monitor" as any)}>Analytics</button>
-            </div>
-          </div>
+          <StudioPageHeader
+            eyebrow="Author studio"
+            title="Your newsroom"
+            description="Write, track performance and claim rewards when they are enabled. Newsroom authors only."
+            actions={
+              <>
+                <button type="button" className="rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-slate-800" onClick={() => setTab("compose" as any)}>Submit news</button>
+                <button type="button" className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={() => setTab("stories")}>My articles</button>
+                <button type="button" className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={() => setTab("monitor" as any)}>Analytics</button>
+                <a href="/author/statements" className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Statements</a>
+              </>
+            }
+          />
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StudioStat label="Stories" value={storyList.length} tone="default" />
-            <StudioStat label="Views" value={totalViews} tone="green" />
-            <StudioStat label="Published" value={publishedStories.length} tone="blue" />
-            <StudioStat label="Balance" value={money(balance, currency)} tone="amber" />
+            <StudioStatTile label="Stories" value={storyList.length} tone="default" />
+            <StudioStatTile label="Views" value={totalViews.toLocaleString()} tone="green" />
+            <StudioStatTile label="Published" value={publishedStories.length} tone="indigo" />
+            <StudioStatTile label="Balance" value={money(balance, currency)} tone="amber" />
           </div>
           {(data?.chrome?.rates?.authorDailyArticleLimit > 0) ? (
             <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-950">
@@ -452,7 +464,7 @@ function AuthorDashboard() {
               (set by admin). Staff accounts are unlimited.
             </p>
           ) : null}
-          <h2 className="text-sm font-bold text-slate-800">Editorial feed center</h2>
+          <h3 className="pt-2 text-[15px] font-semibold text-slate-900">Editorial feed center</h3>
           <EditorialKanban pending={draftStories} review={reviewStories} approved={publishedStories} rejected={rejectedStories} />
           <ComposePromoCard />
           <ContentMonitorPanel title="Last 7 days" defaultDays={7} />
@@ -671,9 +683,8 @@ function AuthorDashboard() {
       ) : null}
 
 {tab === "stories" ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">Portfolio</h2>
-          <p className="text-xs text-slate-500">Published, under review, and draft work.</p>
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <StudioPageHeader eyebrow="Your work" title="My articles" description="Published, under review, and draft work." />
           <div className="mt-3">
             <PortfolioTabs value={portfolioFilter} onChange={setPortfolioFilter} />
           </div>

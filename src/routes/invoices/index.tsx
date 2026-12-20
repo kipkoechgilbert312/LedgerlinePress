@@ -179,10 +179,6 @@ function InvoicesPage() {
       <p className="mt-8 text-xs text-mute">
         <Link to="/jobs" className="text-claret">
           Jobs
-        </Link>{" "}
-        ·{" "}
-        <Link to="/classifieds" className="text-claret">
-          Classifieds
         </Link>
       </p>
       {msg ? <p className="mt-4 text-sm text-emerald-800">{msg}</p> : null}

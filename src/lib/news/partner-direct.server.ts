@@ -1,6 +1,6 @@
 /**
  * Paid partner direct-receive: pay agreed fee + partner agreement approval
- * → may publish personal till/phone on tips, jobs, courses, classifieds, shop.
+ * → may publish personal till/phone on tips, jobs, courses.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -71,7 +71,7 @@ export const submitPartnerAgreementFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
-      activities: string[]; // tips | jobs | courses | classifieds | shop | other
+      activities: string[]; // tips | jobs | courses | other
       statement?: string;
       termsVersion: string;
     }) => d,

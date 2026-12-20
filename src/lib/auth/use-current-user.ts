@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { authClient, authEnabled } from "./client";
 
 /** Normalized user shape used across the app, auth on or off. */
@@ -63,8 +63,34 @@ export function useCurrentUserState(): CurrentUserState {
   return useSessionUserState();
 }
 
+/**
+ * Longest the UI may wait for `/api/auth/get-session` before treating the visitor
+ * as signed out. Without this cap a stalled request leaves `isPending` true
+ * forever and dashboards sit on "Opening your dashboard…" with no way out.
+ */
+const SESSION_RETRY_MS = 4000;
+const SESSION_GIVE_UP_MS = 9000;
+
 function useSessionUserState(): CurrentUserState {
   const { data, isPending } = authClient.useSession();
+  const [gaveUp, setGaveUp] = useState(false);
+
+  useEffect(() => {
+    if (!isPending) {
+      setGaveUp(false);
+      return;
+    }
+    // One quiet retry, then stop waiting.
+    const retry = window.setTimeout(() => {
+      void authClient.getSession().catch(() => {});
+    }, SESSION_RETRY_MS);
+    const giveUp = window.setTimeout(() => setGaveUp(true), SESSION_GIVE_UP_MS);
+    return () => {
+      window.clearTimeout(retry);
+      window.clearTimeout(giveUp);
+    };
+  }, [isPending]);
+
   const id = data?.user.id;
   const displayName = data?.user.name ?? null;
   const primaryEmail = data?.user.email ?? null;
@@ -73,7 +99,8 @@ function useSessionUserState(): CurrentUserState {
     () => (id ? { id, displayName, primaryEmail, profileImageUrl, isDevFallback: false } : null),
     [id, displayName, primaryEmail, profileImageUrl],
   );
-  return useMemo(() => ({ user, isPending }), [user, isPending]);
+  const pending = isPending && !gaveUp;
+  return useMemo(() => ({ user, isPending: pending }), [user, pending]);
 }
 
 /**

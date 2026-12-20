@@ -22,26 +22,7 @@ function pathSchemas(pathname: string, base: string) {
   const p = pathname.replace(/\/+$/, "") || "/";
   const schemas: Record<string, unknown>[] = [];
 
-  schemas.push({
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "LedgerlinePress",
-    url: base,
-    logo: `${base}/logo.svg`,
-    sameAs: [],
-  });
-
-  schemas.push({
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "LedgerlinePress",
-    url: base,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${base}/search?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
-  });
+  // Organization + WebSite JSON-LD are rendered server-side from the root route.
 
   // Breadcrumbs for every path segment
   const parts = p.split("/").filter(Boolean);
@@ -80,27 +61,11 @@ function pathSchemas(pathname: string, base: string) {
       about: "Memes, comedy and viral entertainment",
     });
   }
-  if (p.startsWith("/heartbridge")) {
-    schemas.push({
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: "HeartBridge",
-      url: `${base}${p}`,
-    });
-  }
   if (p.startsWith("/savings") || p.startsWith("/wealth")) {
     schemas.push({
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       name: "Wealth Builder",
-      url: `${base}${p}`,
-    });
-  }
-  if (p.startsWith("/classifieds")) {
-    schemas.push({
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: "SokoHub Marketplace",
       url: `${base}${p}`,
     });
   }

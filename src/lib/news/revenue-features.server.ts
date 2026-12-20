@@ -1,5 +1,5 @@
 /**
- * Revenue features: registry, nav, terms, classifieds, courses,
+ * Revenue features: registry, nav, terms, courses,
  * directory, newsletter, leads, space requests, tips, recommendations.
  */
 import { createServerFn } from "@tanstack/react-start";
@@ -97,11 +97,6 @@ export const getHomepageWidgetsFn = createServerFn({ method: "GET" }).handler(as
     const widgets = await q(
       `select * from homepage_widgets where enabled = true order by sort_order`,
     );
-    const classifieds = await q(
-      `select id, title, slug, price_cents, currency, city, image_urls, featured
-       from classified_listings where status = 'live'
-       order by featured desc, coalesce(bumped_at, created_at) desc limit 12`,
-    );
     const courses = await q(
       `select id, title, slug, summary, cover_url, price_cents, currency
        from courses where published = true
@@ -117,9 +112,9 @@ export const getHomepageWidgetsFn = createServerFn({ method: "GET" }).handler(as
        from feature_registry where enabled = true and homepage_show = true
        order by sort_order`,
     );
-    return { widgets, classifieds, courses, directory, features };
+    return { widgets, courses, directory, features };
   } catch {
-    return { widgets: [], classifieds: [], courses: [], directory: [], features: [] };
+    return { widgets: [], courses: [], directory: [], features: [] };
   }
 });
 
@@ -149,12 +144,6 @@ export const getArticleRecommendationsFn = createServerFn({ method: "GET" })
           items = await q(
             `select id, title, slug, summary, cover_url, price_cents from courses
              where published = true order by featured desc, created_at desc limit $1`,
-            [max],
-          );
-        } else if (rule.feature_key === "classifieds") {
-          items = await q(
-            `select id, title, slug, price_cents, city from classified_listings
-             where status = 'live' order by featured desc, created_at desc limit $1`,
             [max],
           );
         } else if (rule.feature_key === "directory") {
@@ -189,90 +178,6 @@ export const getArticleRecommendationsFn = createServerFn({ method: "GET" })
     } catch {
       return { blocks: [] };
     }
-  });
-
-// ─── Classifieds ────────────────────────────────────────────────────────────
-
-export const listClassifiedsFn = createServerFn({ method: "GET" })
-  .validator((d: { category?: string; q?: string; page?: number }) => d)
-  .handler(async ({ data }) => {
-    try {
-      const cats = await q(
-        `select * from classified_categories where enabled = true order by sort_order`,
-      );
-      let sql = `select l.*, c.name as category_name from classified_listings l
-        left join classified_categories c on c.id = l.category_id
-        where l.status = 'live'`;
-      const params: any[] = [];
-      if (data.category) {
-        params.push(data.category);
-        sql += ` and (c.slug = $${params.length} or l.category_id = $${params.length})`;
-      }
-      if (data.q) {
-        params.push(`%${data.q}%`);
-        sql += ` and (l.title ilike $${params.length} or l.body_md ilike $${params.length})`;
-      }
-      sql += ` order by l.featured desc, coalesce(l.bumped_at, l.created_at) desc limit 40`;
-      const listings = await q(sql, params);
-      return { categories: cats, listings };
-    } catch {
-      return { categories: [], listings: [] };
-    }
-  });
-
-export const getClassifiedFn = createServerFn({ method: "GET" })
-  .validator((d: { slug: string }) => d)
-  .handler(async ({ data }) => {
-    try {
-      const listing = await q1(
-        `select l.*, c.name as category_name from classified_listings l
-         left join classified_categories c on c.id = l.category_id
-         where l.slug = $1`,
-        [data.slug],
-      );
-      if (listing) {
-        await q(`update classified_listings set views = views + 1 where id = $1`, [listing.id]);
-      }
-      return { listing };
-    } catch {
-      return { listing: null };
-    }
-  });
-
-export const createClassifiedFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    title: string;
-    bodyMd?: string;
-    categoryId?: string;
-    priceCents?: number;
-    city?: string;
-    phone?: string;
-    imageUrls?: string[];
-  }) => d)
-  .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
-    if (!userId) throw new Error("Sign in required");
-    const slug = slugify(data.title) + "-" + Date.now().toString(36);
-    const id = crypto.randomUUID();
-    await q(
-      `insert into classified_listings
-       (id, user_id, category_id, title, slug, body_md, price_cents, city, phone, image_urls, status, expires_at)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending', now() + interval '30 days')`,
-      [
-        id,
-        userId,
-        data.categoryId || "",
-        data.title,
-        slug,
-        data.bodyMd || "",
-        data.priceCents || 0,
-        data.city || "",
-        data.phone || "",
-        JSON.stringify(data.imageUrls || []),
-      ],
-    );
-    return { id, slug, message: "Listing submitted for review." };
   });
 
 // ─── Courses ────────────────────────────────────────────────────────────────
@@ -662,16 +567,6 @@ export const adminUpdateSpaceRequestFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminModerateClassifiedFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; status: string }) => d)
-  .handler(async ({ data }) => {
-    await q(`update classified_listings set status = $2, updated_at = now() where id = $1`, [
-      data.id,
-      data.status,
-    ]);
-    return { ok: true };
-  });
 
 export const adminSaveCourseFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

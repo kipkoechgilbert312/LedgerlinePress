@@ -6,6 +6,19 @@ const SLOT = /^\d{6,14}$/;
 export function useAdsense(client: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled || !CLIENT.test(client)) return;
+    // Consent-aware serving: without explicit "accept all", request non-personalized ads only.
+    try {
+      const w = window as Window & { adsbygoogle?: any[] & { requestNonPersonalizedAds?: number } };
+      w.adsbygoogle = w.adsbygoogle || ([] as any);
+      const apply = () => {
+        const level = localStorage.getItem("ll-cookie-consent");
+        (w.adsbygoogle as any).requestNonPersonalizedAds = level === "all" ? 0 : 1;
+      };
+      apply();
+      window.addEventListener("ll-cookie-consent", apply);
+    } catch {
+      /* storage blocked: leave AdSense defaults */
+    }
     if (document.getElementById("ledgerline-adsense")) return;
     const script = document.createElement("script");
     script.id = "ledgerline-adsense";

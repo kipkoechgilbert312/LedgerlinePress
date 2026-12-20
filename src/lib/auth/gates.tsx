@@ -1,9 +1,38 @@
-import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { Navigate } from "@tanstack/react-router";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Navigate, useLocation } from "@tanstack/react-router";
 import { AUTH_PROVIDERS, authEnabled, signIn, signOut } from "./client";
 import { hasGateSessionMarker } from "./gate-session-marker";
 import { resolveSignInGateState } from "./sign-in-gate";
 import { useCurrentUser, useCurrentUserState } from "./use-current-user";
+import { serviceKeyFromAuthEmail } from "./service-identity";
+
+/** Affiliate sessions may only open affiliate pages; other services need a different sign-in. */
+const AFFILIATE_SCOPE_PREFIXES = ["/affiliate", "/ref/", "/login/affiliate", "/register/affiliate"];
+
+export function affiliateScopeBlocks(user: unknown, pathname: string): boolean {
+  const email = String((user as any)?.primaryEmail || (user as any)?.email || "");
+  if (!email || serviceKeyFromAuthEmail(email) !== "affiliate") return false;
+  return !AFFILIATE_SCOPE_PREFIXES.some((p) => pathname.startsWith(p));
+}
+
+export function AffiliateScopeNotice() {
+  return (
+    <main className="flex min-h-[50vh] items-center justify-center bg-[#f5f8fa] px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-[#eff2f5] bg-white p-6 text-center shadow-sm">
+        <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">Affiliate account</p>
+        <h1 className="mt-2 text-xl font-semibold text-slate-900">This page belongs to another service</h1>
+        <p className="mt-2 text-sm text-slate-500">
+          You are signed in to the Affiliate programme. Affiliate accounts open affiliate pages only. Sign out to use another LedgerlinePress service.
+        </p>
+        <div className="mt-4 flex flex-col gap-2">
+          <a href="/affiliate/dashboard" className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Affiliate dashboard</a>
+          <DashboardSignOutButton className="w-full" />
+        </div>
+      </div>
+    </main>
+  );
+}
+
 
 const subscribeToNothing = () => () => {};
 const noGateSessionOnServer = () => false;
@@ -11,8 +40,16 @@ const noGateSessionOnServer = () => false;
 /** Where `RedirectToSignIn` sends signed-out visitors. */
 export const SIGN_IN_PATH = "/login";
 
-/** Visible while the session is resolving — never a blank screen. */
+/**
+ * Visible while the session is resolving — never a blank screen, and never a
+ * dead end: if loading drags on, the card offers Reload / Sign in / Home.
+ */
 export function SessionLoading({ label = "Opening your dashboard…" }: { label?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSlow(true), 7000);
+    return () => window.clearTimeout(t);
+  }, []);
   return (
     <main className="flex min-h-[50vh] items-center justify-center bg-[#f5f8fa] px-4">
       <div className="w-full max-w-sm rounded-2xl border border-[#eff2f5] bg-white p-6 text-center shadow-sm">
@@ -21,6 +58,26 @@ export function SessionLoading({ label = "Opening your dashboard…" }: { label?
         <div className="mx-auto mt-4 h-2 w-full overflow-hidden rounded-full bg-[#eff2f5]">
           <div className="h-full w-1/2 animate-pulse rounded-full bg-claret" />
         </div>
+        {slow ? (
+          <div className="mt-4 text-sm text-slate-600">
+            <p>This is taking longer than usual.</p>
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                className="rounded-lg bg-claret px-3 py-1.5 text-xs font-semibold text-white"
+                onClick={() => window.location.reload()}
+              >
+                Reload
+              </button>
+              <a href={SIGN_IN_PATH} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                Sign in
+              </a>
+              <a href="/" className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                Home
+              </a>
+            </div>
+          </div>
+        ) : null}
       </div>
     </main>
   );
@@ -38,6 +95,8 @@ export function SignedIn({
   loading?: ReactNode;
 }) {
   const { user, isPending } = useCurrentUserState();
+  const pathname = useLocation().pathname;
+  if (user && affiliateScopeBlocks(user, pathname)) return <AffiliateScopeNotice />;
   // Pending: paint children immediately (dashboards use cache). Explicit loading prop still allowed.
   if (isPending) return <>{loading !== undefined ? loading : children}</>;
   return user ? <>{children}</> : null;
@@ -77,6 +136,8 @@ export function RequireAuth({
   redirectTo?: string;
 }) {
   const { user, isPending } = useCurrentUserState();
+  const pathname = useLocation().pathname;
+  if (user && affiliateScopeBlocks(user, pathname)) return <AffiliateScopeNotice />;
   // Optimistic: if session is still resolving, render the dashboard shell immediately
   // (dashboards hydrate from cache). Only redirect once we know the visitor is signed out.
   if (!isPending && !user) {

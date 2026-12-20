@@ -496,42 +496,6 @@ Hope Stories highlight resilience, kindness and community transformation without
 
 Administrators manage categories, verification and any reward rules.`,
   },
-  heartbridge_guide: {
-    title: "HeartBridge community standards",
-    summary: "Advice, introductions, privacy and paid access rules.",
-    body: `## Purpose
-
-HeartBridge hosts relationship advice, reconciliation stories and optional personal introductions.
-
-## Privacy
-
-- Members control what is public versus unlockable
-- Private phone numbers and photos stay protected until rules and payments (if enabled) allow access
-- Harassment, non-consensual image sharing and scams are prohibited
-
-## Advice posts
-
-Be honest, respectful and avoid presenting personal opinion as professional clinical advice unless you are qualified and clearly identified.
-
-Administrators moderate content and configure paid unlock settings.`,
-  },
-  sokohub_guide: {
-    title: "SokoHub seller guide",
-    summary: "Listing quality, prohibited items and boost packages.",
-    body: `## Listing quality
-
-- Accurate title, price, location and contact path
-- Clear photos you have rights to use
-- Honest condition and availability
-
-## Prohibited
-
-Illegal goods, fraud, weapons where restricted, and misleading pricing.
-
-## Visibility
-
-Featured and package boosts are optional products configured by administrators. Approval may be required before a listing goes live.`,
-  },
   bizconnect_guide: {
     title: "BizConnect directory guide",
     summary: "How businesses get listed, verified and discovered.",

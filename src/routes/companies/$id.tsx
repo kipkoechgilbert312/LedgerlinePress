@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { cleanText, pageMeta } from "@/lib/news/seo-engine";
 import { SiteFrame } from "@/components/site-frame";
 import { getVerifiedCompanyFn } from "@/lib/news/api-functions";
 
@@ -10,16 +11,16 @@ export const Route = createFileRoute("/companies/$id")({
       return { company: null, jobs: [] };
     }
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      {
-        title: loaderData?.company
-          ? `${loaderData.company.name} · Verified employer · CareerBridge`
-          : "Company · CareerBridge",
-      },
-      { name: "description", content: (loaderData?.company?.about || "").slice(0, 160) },
-    ],
-  }),
+  head: ({ loaderData, params }) => {
+    const c: any = (loaderData as any)?.company;
+    return pageMeta({
+      title: c?.name ? `${c.name} · Verified employer` : "Company",
+      description: cleanText(c?.about, 160),
+      path: `/companies/${params.id}`,
+      image: c?.logoUrl || c?.logo || "",
+      noindex: !c?.name,
+    });
+  },
   component: CompanyDetailPage,
 });
 

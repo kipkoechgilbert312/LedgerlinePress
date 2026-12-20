@@ -3,6 +3,9 @@
  */
 import { getSql } from "@/lib/db";
 import { cpmForCountry } from "./settings-extra";
+import { isWithinQualifyingWindow } from "./qualifying-window";
+import { categoryRateBps } from "./category-rates.server";
+import { applyCategoryRate } from "./category-rates";
 
 function text(v: unknown) { return v == null ? "" : String(v); }
 function num(v: unknown) { const n = typeof v === "number" ? v : Number(v); return Number.isFinite(n) ? n : 0; }
@@ -26,18 +29,31 @@ export async function registerPaidView(input: PaidViewInput): Promise<{ ok: bool
   const settings = await sql`
     select paid_view_min_seconds, paid_view_max_per_ip, paid_view_require_js,
       paid_view_block_vpn, paid_view_block_adblock, recaptcha_secret_key, recaptcha_min_score,
-      recaptcha_on_view, cpm_enabled
+      recaptcha_on_view, cpm_enabled, evergreen_qualifying_enabled, qualifying_window_days
     from site_settings where id = 1
   `;
   const s = settings[0] || {};
   const minSec = num(s.paid_view_min_seconds) || 15;
   const maxPerIp = num(s.paid_view_max_per_ip) || 3;
 
-  const art = await sql`select id, author_id, status from articles where id = ${input.articleId}`;
+  const art = await sql`select id, author_id, status, published_at, created_at, category from articles where id = ${input.articleId}`;
   if (!art[0] || text(art[0].status) !== "approved") {
     return { ok: false, message: "Article not payable." };
   }
   const authorId = text(art[0].author_id);
+
+  // Qualifying window: admins decide whether articles keep earning for life or for a set number of days.
+  const window = isWithinQualifyingWindow(
+    new Date(art[0].published_at || art[0].created_at).getTime(),
+    Date.now(),
+    {
+      evergreenEnabled: s.evergreen_qualifying_enabled == null ? true : flag(s.evergreen_qualifying_enabled),
+      windowDays: num(s.qualifying_window_days),
+    },
+  );
+  if (!window.ok) {
+    return { ok: false, message: "This article is past its qualifying window and no longer earns reader rewards." };
+  }
 
   // Author earnings disabled?
   const author = await sql`select earnings_disabled, status from profiles where user_id = ${authorId}`;
@@ -103,7 +119,8 @@ export async function registerPaidView(input: PaidViewInput): Promise<{ ok: bool
   const cpm = await cpmForCountry(input.country || "");
   const amountCents = cpm > 0 ? Math.max(0, Math.floor(cpm / 1000)) : 0;
   // If CPM disabled, fall back to existing view rate later via store credit
-  const finalAmount = amountCents;
+  // Category rate: 1.0x unless an admin has set a different rate for this article's category.
+  const finalAmount = applyCategoryRate(amountCents, await categoryRateBps(text(art[0].category)));
 
   await logView(sql, input, authorId, finalAmount, "");
   if (finalAmount > 0) {

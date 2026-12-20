@@ -1,7 +1,7 @@
 /**
  * EventsHub organizer studio — activation, events, tickets, earnings, withdrawals.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   Ticket,
@@ -22,6 +22,7 @@ import { AuthModalTrigger } from "@/components/auth-modal";
 import { btnClass, inputClass, areaClass } from "@/components/ui";
 import {
   myEventsHubFn,
+  getEventHubSettingsFn,
   organizerSaveEventFn,
   getOrganizerProfileFn,
   confirmOrganizerActivationFn,
@@ -32,6 +33,20 @@ import {
   requestEventWithdrawalFn,
   listOrganizerWithdrawalsFn,
   uploadImageFn,
+  createPromotionCampaignFn,
+  enableQrCheckinFn,
+  createSponsorshipOpportunityFn,
+  createExhibitorBoothFn,
+  approveVendorApplicationFn,
+  listServiceProvidersFn,
+  createServiceLeadFn,
+  subscribeOrganizerFn,
+  issueEventHubCertificateFn,
+  addMerchandiseFn,
+  addPhotoListingFn,
+  requestDataReportFn,
+  listOrganizerMarketplaceFn,
+  checkInTicketFn,
 } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/events/dashboard")({
@@ -47,14 +62,32 @@ function kes(cents: number, currency = "KES") {
 
 function Page() {
   const { user, isPending } = useCurrentUserState();
+  const [tab, setTab] = useState<EventTab>("overview");
   // Clear one-shot redirect guard once we land on the studio
+  async function loadMarketplace() {
+    try {
+      const m = await listOrganizerMarketplaceFn();
+      setMarketplace(m);
+    } catch { /* */ }
+  }
+
+  useEffect(() => {
+    void getEventHubSettingsFn().then(setSettingsHub).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (["exhibitors", "vendors", "sponsorship", "certificates", "merchandise", "photos", "services"].includes(tab)) {
+      void loadMarketplace();
+    }
+  }, [tab]);
+
   useEffect(() => {
     try {
       sessionStorage.removeItem("ll-events-redirecting");
     } catch { /* */ }
   }, []);
-  const [tab, setTab] = useState<EventTab>("overview");
   const [data, setData] = useState<any>(null);
+  const [autoApproveEvents, setAutoApproveEvents] = useState(false);
   const [profile, setProfile] = useState<any>(null);
   const [tickets, setTickets] = useState<any[]>([]);
   const [ledger, setLedger] = useState<any[]>([]);
@@ -69,6 +102,21 @@ function Page() {
   ]);
   const [ticketEventId, setTicketEventId] = useState("");
   const [wdAmount, setWdAmount] = useState("");
+  const [marketplace, setMarketplace] = useState<any>(null);
+  const [promoKind, setPromoKind] = useState<"featured" | "package" | "banner">("featured");
+  const [promoEventId, setPromoEventId] = useState("");
+  const [promoDays, setPromoDays] = useState("7");
+  const [promoBudget, setPromoBudget] = useState("");
+  const [sponsorTitle, setSponsorTitle] = useState("");
+  const [sponsorAsk, setSponsorAsk] = useState("");
+  const [boothName, setBoothName] = useState("");
+  const [boothPrice, setBoothPrice] = useState("");
+  const [certName, setCertName] = useState("");
+  const [certEventId, setCertEventId] = useState("");
+  const [checkinCode, setCheckinCode] = useState("");
+  const [merchName, setMerchName] = useState("");
+  const [merchPrice, setMerchPrice] = useState("");
+  const [settingsHub, setSettingsHub] = useState<any>(null);
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -99,13 +147,186 @@ function Page() {
   });
   const [activationRef, setActivationRef] = useState("");
 
+  // ── Create-event: autosave + draft tracking ─────────────────────────────
+  const [eventId, setEventId] = useState<string>("");
+  const [eventStatus, setEventStatus] = useState<string>("");
+  const eventLocked = eventStatus === "published" || eventStatus === "pending";
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [savedAt, setSavedAt] = useState("");
+  const [busy, setBusy] = useState<"" | "draft" | "publish">("");
+  const savingRef = useRef(false);
+  const queuedRef = useRef(false);
+  const lastSavedRef = useRef("");
+  const restoredRef = useRef(false);
+  const draftKey = user ? `ll-eventhub-draft:${(user as any).id || "me"}` : "";
+
+  // Restore an unsaved local draft once (survives refresh / crash / lost connection).
+  useEffect(() => {
+    if (!user || restoredRef.current) return;
+    restoredRef.current = true;
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d?.form && (d.form.title || d.form.description)) {
+        setForm((f) => ({ ...f, ...d.form }));
+        if (Array.isArray(d.ticketDraft)) setTicketDraft(d.ticketDraft);
+        if (d.eventId) setEventId(String(d.eventId));
+        if (d.eventStatus) setEventStatus(String(d.eventStatus));
+        lastSavedRef.current = JSON.stringify(d.form);
+      }
+    } catch {
+      /* ignore corrupt local draft */
+    }
+  }, [user, draftKey]);
+
+  function blankForm() {
+    return {
+      title: "", description: "", category: "Community", city: "", locationName: "",
+      locationAddress: "", startsAt: "", endsAt: "", coverImage: "", gallery: [] as string[],
+      chiefGuests: [] as { name: string; title: string; photoUrl: string }[],
+      isOnline: false, isFree: true, priceCents: 0, organizerName: "", organizerContact: "",
+      payoutMpesa: "", payoutBank: "",
+    };
+  }
+
+  function startNewEvent() {
+    setForm(blankForm());
+    setEventId("");
+    setEventStatus("");
+    setSaveState("idle");
+    setSavedAt("");
+    lastSavedRef.current = "";
+    try {
+      if (draftKey) localStorage.removeItem(draftKey);
+    } catch { /* */ }
+    setMsg("");
+    setErr("");
+    setTab("create");
+  }
+
+  function editEvent(e: any) {
+    if (e.status === "pending" || e.status === "published") return;
+    setForm({
+      ...blankForm(),
+      title: e.title || "",
+      description: e.description || "",
+      category: e.category || "Community",
+      city: e.city || "",
+      locationName: e.locationName || "",
+      locationAddress: e.locationAddress || "",
+      startsAt: e.startsAt ? String(e.startsAt).slice(0, 16) : "",
+      endsAt: e.endsAt ? String(e.endsAt).slice(0, 16) : "",
+      coverImage: e.coverImage || "",
+      gallery: Array.isArray(e.gallery) ? e.gallery : [],
+      chiefGuests: Array.isArray(e.chiefGuests) ? e.chiefGuests : [],
+      isOnline: Boolean(e.isOnline),
+      isFree: e.isFree !== false,
+      priceCents: Number(e.priceCents) || 0,
+      organizerName: e.organizerName || "",
+      organizerContact: e.organizerContact || "",
+      ...({ body: e.body || "" } as any),
+    });
+    setEventId(e.id);
+    setEventStatus(e.status || "draft");
+    lastSavedRef.current = "";
+    setSaveState("idle");
+    setMsg("");
+    setErr("");
+    setTab("create");
+  }
+
+  function buildPayload(submitForReview: boolean) {
+    return {
+      id: eventId || undefined,
+      title: form.title,
+      description: form.description,
+      body: (form as any).body || "",
+      category: form.category,
+      city: form.city,
+      locationName: form.locationName,
+      locationAddress: form.locationAddress,
+      startsAt: form.startsAt,
+      endsAt: form.endsAt,
+      coverImage: form.coverImage,
+      isOnline: form.isOnline,
+      isFree: form.isFree,
+      priceCents: form.isFree ? 0 : Number(form.priceCents) || 0,
+      organizerName: form.organizerName,
+      organizerContact: form.organizerContact,
+      chiefGuests: form.chiefGuests.filter((g) => g.name.trim()),
+      gallery: form.gallery,
+      submitForReview,
+    };
+  }
+
+  // Local backup: written shortly after every change.
+  useEffect(() => {
+    if (!user || !draftKey || tab !== "create") return;
+    if (!form.title && !form.description && !(form as any).body) return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ form, ticketDraft, eventId, eventStatus }));
+      } catch { /* storage full / blocked */ }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [form, ticketDraft, eventId, eventStatus, tab, user, draftKey]);
+
+  // Server autosave: drafts only (never touches a live or pending event).
+  useEffect(() => {
+    if (!user || tab !== "create") return;
+    if (form.title.trim().length < 3) return;
+    if (eventStatus === "published" || eventStatus === "pending") return;
+    const snapshot = JSON.stringify(form);
+    if (snapshot === lastSavedRef.current) return;
+    const t = setTimeout(() => void autosaveDraft(), 3000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, ticketDraft, tab, user, eventStatus, eventId]);
+
+  async function autosaveDraft() {
+    if (savingRef.current) {
+      queuedRef.current = true;
+      return;
+    }
+    savingRef.current = true;
+    setSaveState("saving");
+    const snapshot = JSON.stringify(form);
+    try {
+      const res: any = await organizerSaveEventFn({ data: buildPayload(false) } as any);
+      if (res?.id) setEventId(res.id);
+      if (res?.status) setEventStatus(res.status);
+      if (!form.isFree && res?.id) {
+        await saveTicketTypesFn({
+          data: {
+            eventId: res.id,
+            types: ticketDraft.map((t) => ({ name: t.name, priceCents: t.priceCents, capacity: t.capacity })),
+          },
+        }).catch(() => null);
+      }
+      lastSavedRef.current = snapshot;
+      setSaveState("saved");
+      setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    } catch {
+      setSaveState("error");
+    } finally {
+      savingRef.current = false;
+      if (queuedRef.current) {
+        queuedRef.current = false;
+        setTimeout(() => void autosaveDraft(), 500);
+      }
+    }
+  }
+
   async function refresh() {
     try {
-      const [stats, prof] = await Promise.all([
+      const [stats, prof, settings] = await Promise.all([
         myEventsHubFn(),
         getOrganizerProfileFn().catch(() => null),
+        getEventHubSettingsFn().catch(() => null),
       ]);
       setData(stats);
+      setAutoApproveEvents(settings?.autoApproveEvents === true);
       setProfile(prof);
       if (prof) {
         setPayoutForm((f) => ({
@@ -223,34 +444,28 @@ function Page() {
   const needActivation = Boolean(profile?.activationRequired);
 
   async function save(submitForReview: boolean) {
+    if (busy) return;
+    if (eventLocked) {
+      setErr(eventStatus === "published"
+        ? "This event is published and is read-only."
+        : "This event is under review and cannot be edited until an administrator returns it for editing.");
+      return;
+    }
     setMsg("");
     setErr("");
+    setBusy(submitForReview ? "publish" : "draft");
+    // Wait for any in-flight autosave so we never create a second copy of the event.
+    for (let i = 0; i < 40 && savingRef.current; i++) await new Promise((r) => setTimeout(r, 150));
+    savingRef.current = true;
     try {
+      if (form.title.trim().length < 3) throw new Error("Add an event title (at least 3 characters).");
+      if (submitForReview && !form.startsAt) throw new Error("Choose a start date and time before publishing.");
       if (needActivation && submitForReview) {
         throw new Error("Activate your account first — fee is shown on the dashboard.");
       }
-      const res = await organizerSaveEventFn({
-        data: {
-          title: form.title,
-          description: form.description,
-          body: (form as any).body || "",
-          category: form.category,
-          city: form.city,
-          locationName: form.locationName,
-          locationAddress: form.locationAddress,
-          startsAt: form.startsAt,
-          endsAt: form.endsAt,
-          coverImage: form.coverImage,
-          isOnline: form.isOnline,
-          isFree: form.isFree,
-          priceCents: form.isFree ? 0 : Number(form.priceCents) || 0,
-          organizerName: form.organizerName,
-          organizerContact: form.organizerContact,
-          chiefGuests: form.chiefGuests.filter((g) => g.name.trim()),
-          gallery: form.gallery,
-          submitForReview,
-        },
-      });
+      const res: any = await organizerSaveEventFn({ data: buildPayload(submitForReview) } as any);
+      setEventId(res.id);
+      setEventStatus(res.status);
       // Save ticket types for paid events
       if (!form.isFree && res.id) {
         await saveTicketTypesFn({
@@ -264,12 +479,29 @@ function Page() {
           },
         }).catch(() => null);
       }
-      setMsg(submitForReview ? `Submitted for review (${res.status}).` : `Saved as ${res.status}.`);
+      lastSavedRef.current = JSON.stringify(form);
+      setSaveState("saved");
+      setSavedAt(new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+      setMsg(
+        submitForReview
+          ? res.status === "published"
+            ? "Event published — it is now live on EventsHub."
+            : "Your event is now under review."
+          : `Draft saved (${res.status}).`,
+      );
       setTicketEventId(res.id);
+      if (submitForReview) {
+        try {
+          if (draftKey) localStorage.removeItem(draftKey);
+        } catch { /* */ }
+      }
       await refresh();
       setTab("listings");
     } catch (e: any) {
       setErr(e?.message || "Save failed");
+    } finally {
+      savingRef.current = false;
+      setBusy("");
     }
   }
 
@@ -345,7 +577,7 @@ const activationBanner = needActivation ? (
             <button
               type="button"
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700"
-              onClick={() => setTab("create")}
+              onClick={startNewEvent}
             >
               <Plus className="h-4 w-4" />
               Create event
@@ -485,7 +717,7 @@ const activationBanner = needActivation ? (
             <button
               type="button"
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700"
-              onClick={() => setTab("create")}
+              onClick={startNewEvent}
             >
               <Plus className="h-4 w-4" />
               New event
@@ -506,7 +738,7 @@ const activationBanner = needActivation ? (
                     "absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white " +
                     (e.status === "published" ? "bg-emerald-500" : e.status === "pending" ? "bg-amber-500" : "bg-slate-500")
                   }>
-                    {e.status || "draft"}
+                    {e.status === "pending" ? "Under review" : e.status || "draft"}
                   </span>
                 </div>
                 <div className="p-4">
@@ -519,6 +751,15 @@ const activationBanner = needActivation ? (
                       <Link to="/event/$slug" params={{ slug: e.slug }} className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100">
                         Public page
                       </Link>
+                    ) : null}
+                    {e.status === "draft" || e.status === "rejected" ? (
+                    <button
+                      type="button"
+                      className="rounded-lg bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                      onClick={() => editEvent(e)}
+                    >
+                      Edit
+                    </button>
                     ) : null}
                     <button
                       type="button"
@@ -550,7 +791,7 @@ const activationBanner = needActivation ? (
               <button
                 type="button"
                 className="mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white"
-                onClick={() => setTab("create")}
+                onClick={startNewEvent}
               >
                 <Plus className="h-4 w-4" /> Create event
               </button>
@@ -561,7 +802,8 @@ const activationBanner = needActivation ? (
 
       {tab === "create" ? (
         <div className="space-y-3 rounded-2xl border border-indigo-100 bg-white p-5">
-          <h2 className="font-semibold">Create event</h2>
+          <h2 className="font-semibold">{eventId ? "Edit event" : "Create event"}{eventStatus ? ` · ${eventStatus}` : ""}</h2>
+            <fieldset disabled={eventLocked} className="contents">
           <input className={inputClass + " w-full"} placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
           <textarea className={areaClass + " w-full"} rows={3} placeholder="Short description (shown on cards)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           <textarea className={areaClass + " w-full"} rows={5} placeholder="Full event details — what happens, who should attend, schedule notes" value={(form as any).body || ""} onChange={(e) => setForm({ ...form, body: e.target.value } as any)} />
@@ -591,7 +833,6 @@ const activationBanner = needActivation ? (
               <input
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="mt-1 block w-full text-sm"
                 disabled={uploading}
                 onChange={(e) => {
@@ -678,7 +919,6 @@ const activationBanner = needActivation ? (
                   <input
                     type="file"
                     accept="image/*"
-                    capture="environment"
                     className="block w-full text-xs"
                     disabled={uploading}
                     onChange={(e) => {
@@ -742,21 +982,52 @@ const activationBanner = needActivation ? (
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnClass} onClick={() => void save(false)}>
-              Save draft
-            </button>
-            <button
-              type="button"
-              className={btnClass + " bg-indigo-700 text-white"}
-              disabled={needActivation}
-              onClick={() => void save(true)}
-            >
-              Submit for approval
-            </button>
-          </div>
+            </fieldset>
+            <div className="flex flex-wrap items-center gap-2">
+              {eventLocked ? (
+                <p className={`w-full rounded-lg p-3 text-sm ${
+                  eventStatus === "published"
+                    ? "bg-emerald-50 text-emerald-800"
+                    : "bg-amber-50 text-amber-800"
+                }`}>
+                  {eventStatus === "published"
+                    ? "Published — this event is live and read-only. You cannot edit it."
+                    : "Under review — editing is locked until an administrator returns the event for editing."}
+                </p>
+              ) : (
+                <>
+                  <button type="button" className={btnClass}
+                    disabled={busy !== "" || uploading}
+                    onClick={() => void save(false)}>
+                    {busy === "draft" ? "Saving…" : "Save draft"}
+                  </button>
+                  <button type="button"
+                    className={btnClass + " bg-indigo-700 text-white"}
+                    disabled={busy !== "" || uploading}
+                    onClick={() => void save(true)}>
+                    {busy === "publish" ? (autoApproveEvents ? "Publishing…" : "Submitting…") : autoApproveEvents ? "Publish event" : "Submit for review"}
+                  </button>
+                  <span className="ml-auto text-xs text-slate-500" aria-live="polite">
+                    {saveState === "saving" ? "Autosaving…"
+                      : saveState === "saved" ? `Draft autosaved ${savedAt}`
+                      : saveState === "error" ? "Autosave failed — your work is kept on this device"
+                      : form.title.trim().length >= 3 ? "Autosave on"
+                      : "Add a title to start autosaving"}
+                  </span>
+                </>
+              )}
+              <button type="button"
+                className="text-xs text-slate-500 underline"
+                onClick={startNewEvent}>
+                Start new event
+              </button>
+            </div>
+          {err ? <p className="text-sm text-red-700">{err}</p> : null}
+          {msg ? <p className="text-sm text-green-800">{msg}</p> : null}
           {needActivation ? (
-            <p className="text-xs text-amber-800">Activate your account to submit events for approval.</p>
+            <p className="text-xs text-amber-800">
+              Activate your account (banner above) before publishing. Drafts save and autosave freely.
+            </p>
           ) : null}
         </div>
       ) : null}
@@ -915,10 +1186,210 @@ const activationBanner = needActivation ? (
       ) : null}
 
       {tab === "promotions" ? (
-        <p className="rounded-2xl border bg-white p-5 text-sm text-mute">
-          Featured and sponsored placements are priced by administrators. Purchase options appear here when desk
-          packages are enabled.
-        </p>
+        <div className="space-y-4">
+          <div className="rounded-2xl border bg-white p-5 space-y-3">
+            <h2 className="font-semibold">Promote event (A2–A4)</h2>
+            <p className="text-sm text-mute">Featured / package / banner. Default featured fee KES {((settingsHub?.featuredFeeCents || 100000) / 100).toLocaleString()}.</p>
+            <select className={inputClass + " w-full"} value={promoEventId} onChange={(e) => setPromoEventId(e.target.value)}>
+              <option value="">Select event</option>
+              {(data?.events || []).map((e: any) => (
+                <option key={e.id} value={e.id}>{e.title}</option>
+              ))}
+            </select>
+            <select className={inputClass + " w-full"} value={promoKind} onChange={(e) => setPromoKind(e.target.value as any)}>
+              <option value="featured">Featured</option>
+              <option value="package">Promotion package</option>
+              <option value="banner">Banner</option>
+            </select>
+            <input className={inputClass + " w-full"} placeholder="Days" value={promoDays} onChange={(e) => setPromoDays(e.target.value)} />
+            <input className={inputClass + " w-full"} placeholder="Budget cents (package/banner)" value={promoBudget} onChange={(e) => setPromoBudget(e.target.value)} />
+            <button type="button" className={btnClass + " bg-indigo-700 text-white"} onClick={() => {
+              if (!promoEventId) return setErr("Select an event");
+              void createPromotionCampaignFn({ data: { eventId: promoEventId, kind: promoKind, days: Number(promoDays) || 7, budgetCents: Number(promoBudget) || undefined } })
+                .then((r: any) => { setMsg(`Promotion OK. Fee KES ${(r.feeCents || 0) / 100}`); return refresh(); })
+                .catch((e: any) => setErr(e?.message || "Failed"));
+            }}>Submit promotion</button>
+          </div>
+          <div className="rounded-2xl border bg-white p-5 space-y-2">
+            <h3 className="font-semibold text-sm">QR check-in (B9)</h3>
+            <button type="button" className={btnClass + " bg-emerald-700 text-white"} onClick={() => {
+              if (!promoEventId) return setErr("Select an event");
+              void enableQrCheckinFn({ data: { eventId: promoEventId } })
+                .then((r: any) => setMsg(`QR enabled. Fee KES ${(r.feeCents || 0) / 100}`))
+                .catch((e: any) => setErr(e?.message || "Failed"));
+            }}>Enable QR check-in</button>
+            <div className="flex gap-2 pt-2">
+              <input className={inputClass + " flex-1"} placeholder="Ticket code" value={checkinCode} onChange={(e) => setCheckinCode(e.target.value)} />
+              <button type="button" className={btnClass + " bg-slate-800 text-white"} onClick={() =>
+                void checkInTicketFn({ data: { code: checkinCode } }).then((r: any) => setMsg(`Checked in: ${r.attendeeName || r.ticketId}`)).catch((e: any) => setErr(e?.message || "Failed"))
+              }>Check in</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === "exhibitors" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Exhibitor booths (C12)</h2>
+          <select className={inputClass + " w-full"} value={promoEventId} onChange={(e) => setPromoEventId(e.target.value)}>
+            <option value="">Select event</option>
+            {(data?.events || []).map((e: any) => (<option key={e.id} value={e.id}>{e.title}</option>))}
+          </select>
+          <input className={inputClass + " w-full"} placeholder="Booth name" value={boothName} onChange={(e) => setBoothName(e.target.value)} />
+          <input className={inputClass + " w-full"} placeholder="Price (cents)" value={boothPrice} onChange={(e) => setBoothPrice(e.target.value)} />
+          <button type="button" className={btnClass + " bg-indigo-700 text-white"} onClick={() => {
+            if (!promoEventId || !boothName) return setErr("Event and name required");
+            void createExhibitorBoothFn({ data: { eventId: promoEventId, name: boothName, priceCents: Number(boothPrice) || 100000 } })
+              .then(() => { setMsg("Booth created"); setBoothName(""); return loadMarketplace(); })
+              .catch((e: any) => setErr(e?.message || "Failed"));
+          }}>Add booth</button>
+          <ul className="text-sm space-y-1">{(marketplace?.booths || []).map((b: any) => (
+            <li key={b.id} className="flex justify-between border-b py-1"><span>{b.name}</span><span>KES {(Number(b.price_cents) / 100).toLocaleString()} · {b.booked}/{b.capacity || 1}</span></li>
+          ))}</ul>
+        </div>
+      ) : null}
+
+      {tab === "vendors" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Vendor applications (C13)</h2>
+          <ul className="text-sm space-y-2">{(marketplace?.vendors || []).map((v: any) => (
+            <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 border rounded-xl p-3">
+              <div><p className="font-medium">{v.business_name}</p><p className="text-xs text-mute">{v.category} · {v.status}</p></div>
+              {(v.status === "pending" || v.status === "approved") ? (
+                <button type="button" className={btnClass + " bg-emerald-700 text-white text-xs"} onClick={() =>
+                  void approveVendorApplicationFn({ data: { applicationId: v.id } })
+                    .then(() => { setMsg("Vendor paid"); return loadMarketplace(); })
+                    .catch((e: any) => setErr(e?.message || "Failed"))
+                }>Approve & mark paid</button>
+              ) : null}
+            </li>
+          ))}
+          {!(marketplace?.vendors || []).length ? <li className="text-mute">No applications yet.</li> : null}
+          </ul>
+        </div>
+      ) : null}
+
+      {tab === "sponsorship" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Sponsorship (C11)</h2>
+          <select className={inputClass + " w-full"} value={promoEventId} onChange={(e) => setPromoEventId(e.target.value)}>
+            <option value="">Select event</option>
+            {(data?.events || []).map((e: any) => (<option key={e.id} value={e.id}>{e.title}</option>))}
+          </select>
+          <input className={inputClass + " w-full"} placeholder="Title" value={sponsorTitle} onChange={(e) => setSponsorTitle(e.target.value)} />
+          <input className={inputClass + " w-full"} placeholder="Asking cents" value={sponsorAsk} onChange={(e) => setSponsorAsk(e.target.value)} />
+          <button type="button" className={btnClass + " bg-indigo-700 text-white"} onClick={() => {
+            if (!promoEventId || !sponsorTitle) return setErr("Required");
+            void createSponsorshipOpportunityFn({ data: { eventId: promoEventId, title: sponsorTitle, askingCents: Number(sponsorAsk) || 50000, tier: "gold" } })
+              .then(() => { setMsg("Opportunity published"); setSponsorTitle(""); return loadMarketplace(); })
+              .catch((e: any) => setErr(e?.message || "Failed"));
+          }}>Publish</button>
+          <ul className="text-sm space-y-1">{(marketplace?.sponsors || []).map((s: any) => (
+            <li key={s.id} className="border-b py-1 flex justify-between"><span>{s.title}</span><span>KES {(Number(s.asking_cents) / 100).toLocaleString()}</span></li>
+          ))}</ul>
+        </div>
+      ) : null}
+
+      {tab === "services" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Service providers (C14)</h2>
+          <button type="button" className={btnClass + " bg-slate-800 text-white"} onClick={() =>
+            void listServiceProvidersFn({ data: {} }).then((rows: any) => setMarketplace((m: any) => ({ ...(m || {}), providers: rows }))).catch((e: any) => setErr(e?.message || "Failed"))
+          }>Load providers</button>
+          <ul className="text-sm space-y-2">{(marketplace?.providers || []).map((pr: any) => (
+            <li key={pr.id} className="flex justify-between border rounded-xl p-3">
+              <div><p className="font-medium">{pr.display_name}</p><p className="text-xs text-mute">{pr.category}</p></div>
+              <button type="button" className={btnClass + " text-xs bg-indigo-600 text-white"} onClick={() =>
+                void createServiceLeadFn({ data: { providerId: pr.id, eventId: promoEventId || undefined } })
+                  .then((r: any) => setMsg(`Lead fee KES ${(r.feeCents || 0) / 100}`))
+                  .catch((e: any) => setErr(e?.message || "Failed"))
+              }>Request lead</button>
+            </li>
+          ))}</ul>
+        </div>
+      ) : null}
+
+      {tab === "certificates" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Certificates (D18)</h2>
+          <select className={inputClass + " w-full"} value={certEventId} onChange={(e) => setCertEventId(e.target.value)}>
+            <option value="">Select event</option>
+            {(data?.events || []).map((e: any) => (<option key={e.id} value={e.id}>{e.title}</option>))}
+          </select>
+          <input className={inputClass + " w-full"} placeholder="Attendee name" value={certName} onChange={(e) => setCertName(e.target.value)} />
+          <button type="button" className={btnClass + " bg-indigo-700 text-white"} onClick={() => {
+            if (!certEventId || !certName) return setErr("Required");
+            void issueEventHubCertificateFn({ data: { eventId: certEventId, attendeeName: certName } })
+              .then((r: any) => { setMsg(`Cert ${r.certificateCode}`); setCertName(""); return loadMarketplace(); })
+              .catch((e: any) => setErr(e?.message || "Failed"));
+          }}>Issue certificate</button>
+          <ul className="text-sm space-y-1">{(marketplace?.certificates || []).map((c: any) => (
+            <li key={c.id} className="border-b py-1">{c.attendee_name} · {c.certificate_code}</li>
+          ))}</ul>
+        </div>
+      ) : null}
+
+      {tab === "subscriptions" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Subscriptions (D16)</h2>
+          <p className="text-sm text-mute">Pro KES {((settingsHub?.subscriptionProCents || 99900) / 100).toLocaleString()}/mo · Business KES {((settingsHub?.subscriptionBusinessCents || 249900) / 100).toLocaleString()}/mo</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btnClass + " bg-indigo-600 text-white"} onClick={() =>
+              void subscribeOrganizerFn({ data: { plan: "professional" } })
+                .then((r: any) => setMsg(`Pro until ${r.endsAt}`)).catch((e: any) => setErr(e?.message || "Failed"))
+            }>Professional</button>
+            <button type="button" className={btnClass + " bg-violet-700 text-white"} onClick={() =>
+              void subscribeOrganizerFn({ data: { plan: "business" } })
+                .then((r: any) => setMsg(`Business until ${r.endsAt}`)).catch((e: any) => setErr(e?.message || "Failed"))
+            }>Business</button>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === "merchandise" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Merchandise (E22)</h2>
+          <select className={inputClass + " w-full"} value={promoEventId} onChange={(e) => setPromoEventId(e.target.value)}>
+            <option value="">Select event</option>
+            {(data?.events || []).map((e: any) => (<option key={e.id} value={e.id}>{e.title}</option>))}
+          </select>
+          <input className={inputClass + " w-full"} placeholder="Item name" value={merchName} onChange={(e) => setMerchName(e.target.value)} />
+          <input className={inputClass + " w-full"} placeholder="Price cents" value={merchPrice} onChange={(e) => setMerchPrice(e.target.value)} />
+          <button type="button" className={btnClass + " bg-indigo-700 text-white"} onClick={() => {
+            if (!promoEventId || !merchName) return setErr("Required");
+            void addMerchandiseFn({ data: { eventId: promoEventId, name: merchName, priceCents: Number(merchPrice) || 150000, stock: 50 } })
+              .then(() => { setMsg("Listed"); setMerchName(""); return loadMarketplace(); })
+              .catch((e: any) => setErr(e?.message || "Failed"));
+          }}>List item</button>
+          <ul className="text-sm space-y-1">{(marketplace?.merch || []).map((m: any) => (
+            <li key={m.id} className="border-b py-1 flex justify-between"><span>{m.name}</span><span>KES {(Number(m.price_cents) / 100).toLocaleString()}</span></li>
+          ))}</ul>
+        </div>
+      ) : null}
+
+      {tab === "photos" ? (
+        <div className="rounded-2xl border bg-white p-5 space-y-3">
+          <h2 className="font-semibold">Photo sales (E21) & data reports (E25)</h2>
+          <select className={inputClass + " w-full"} value={promoEventId} onChange={(e) => setPromoEventId(e.target.value)}>
+            <option value="">Select event</option>
+            {(data?.events || []).map((e: any) => (<option key={e.id} value={e.id}>{e.title}</option>))}
+          </select>
+          <button type="button" className={btnClass + " bg-indigo-700 text-white"} onClick={() => {
+            if (!promoEventId) return setErr("Select event");
+            void addPhotoListingFn({ data: { eventId: promoEventId, imageUrl: "/placeholder-photo.jpg", title: "Event photo", priceCents: 50000 } })
+              .then(() => { setMsg("Photo listed"); return loadMarketplace(); })
+              .catch((e: any) => setErr(e?.message || "Failed"));
+          }}>Add photo listing</button>
+          <ul className="text-sm space-y-1">{(marketplace?.photos || []).map((ph: any) => (
+            <li key={ph.id} className="border-b py-1 flex justify-between"><span>{ph.title || ph.id}</span><span>KES {(Number(ph.price_cents) / 100).toLocaleString()}</span></li>
+          ))}</ul>
+          <button type="button" className={btnClass + " bg-slate-700 text-white"} onClick={() => {
+            if (!promoEventId) return setErr("Select event");
+            void requestDataReportFn({ data: { eventId: promoEventId } })
+              .then((r: any) => setMsg(`Report ready. Tickets: ${r.payload?.ticketsSold ?? 0}`))
+              .catch((e: any) => setErr(e?.message || "Failed"));
+          }}>Generate data report</button>
+        </div>
       ) : null}
 
       {tab === "analytics" ? (

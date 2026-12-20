@@ -1,0 +1,84 @@
+LEDGERLINEPRESS — CRON + LEGACY PAYOUT STRUCTURED-ID REMEDIATION
+================================================================
+Date: 2026-12-07
+
+1. Cloudflare Cron Trigger: scheduled() → HTTP maturity bridge
+--------------------------------------------------------------
+Implemented:
+
+- src/server.ts — custom TanStack Start Cloudflare Worker entrypoint.
+  - export default { fetch: handler.fetch, scheduled(...) }
+  - scheduled() POSTs to ${SITE_URL|CRON_ORIGIN}/api/cron/maturity
+  - Auth: x-cron-secret header from env.CRON_SECRET (or MATURITY_CRON_SECRET)
+  - ctx.waitUntil(task) so the invocation is not abandoned
+  - Timeout 25s, non-2xx and network errors logged as failures
+  - Logs: correlation ID, status, elapsed — never the secret
+  - Cron expression "0 3 * * *" only (03:00 UTC = 06:00 EAT)
+  - No self-trigger loop (scheduled is not invoked by the HTTP route)
+
+- wrangler.jsonc
+  - "main": "src/server.ts" (was @tanstack/react-start/server-entry)
+  - triggers.crons: ["0 3 * * *"] unchanged
+  - CRON_SECRET remains a wrangler secret (not in vars)
+
+- /api/cron/maturity HTTP route preserved for manual/external use.
+
+Tests: scripts/cron-maturity-bridge.test.mjs
+  - POST + secret header
+  - waitUntil usage
+  - non-2xx failure
+  - network error
+  - secret not in logs
+  - abort when secret missing
+
+Verification (do not deploy without approval):
+  1. npm run build
+  2. wrangler deploy (or dev)
+  3. Confirm Worker has scheduled handler (dashboard or wrangler triggers)
+  4. curl local scheduled: /cdn-cgi/local/scheduled?cron=0+3+*+*+*
+  5. Check logs for job=cron/maturity success/failure (no secret)
+
+2. Legacy payouts.detail → structured IDs
+-----------------------------------------
+Implemented:
+
+- migrations/0206_payouts_structured_ids_backfill.sql
+  - Ensures conversation_id, originator_conversation_id, provider_tx_id,
+    provider, provider_reference, correlation_status
+  - Unique partial indexes for exact callback matching
+  - payout_reconciliation_queue for admin review
+
+- scripts/backfill-payout-structured-ids.mjs
+  - --dry-run (default) / --apply
+  - Extracts only high-confidence labelled or shape-matched IDs
+  - Never invents IDs; never changes status/amounts/balances
+  - Preserves original detail
+  - Duplicate / ambiguous → needs_review + queue row
+  - Idempotent
+
+- b2c-callback already uses exact structured columns only (no ILIKE)
+
+Tests: scripts/backfill-payout-ids.test.mjs
+
+Dry-run:
+  DATABASE_URL=... node scripts/backfill-payout-structured-ids.mjs --dry-run
+Output: JSON summary { total, already_structured, successfully_backfilled,
+  no_identifiers, ambiguous, duplicate_conflicts, needs_review }
+
+Apply only after review and explicit approval.
+
+3. Acceptance
+-------------
+- scheduled() invokes /api/cron/maturity with secret server-side
+- Maturity route remains idempotent
+- Legacy rows safely backfilled where confident; others queued
+- Callback matching exact structured IDs only
+- No historical detail or balances silently changed
+- docs/complete-build-pad.bin untouched
+
+Remaining limitations
+---------------------
+- Full production TypeScript/build verification requires project node_modules
+  and was not run in this packaging environment.
+- Production migration and --apply backfill require explicit operator approval.
+- Admin UI for payout_reconciliation_queue is not included (table + script only).

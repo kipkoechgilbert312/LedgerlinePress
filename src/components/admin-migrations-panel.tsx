@@ -68,7 +68,7 @@ export function AdminMigrationsPanel() {
       <div>
         <h2 className="text-lg font-semibold">Database migrations</h2>
         <p className="text-xs text-mute mt-1">
-          Apply all SQL migrations from the admin dashboard — including HeartBridge, verification,
+          Apply all SQL migrations from the admin dashboard — including verification,
           moderation, and code-backup migrations. Same files as{" "}
           <code className="text-[11px]">migrations/*.sql</code>. No terminal required.
           Already-applied files are skipped safely. Use <strong>Run all pending</strong> after deploys.

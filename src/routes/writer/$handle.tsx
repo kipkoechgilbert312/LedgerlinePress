@@ -1,16 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { cleanText, compactSchema, pageMeta, profilePageSchema, siteOrigin } from "@/lib/news/seo-engine";
 import { Byline, SiteFrame } from "@/components/site-frame";
 import { getWriter } from "@/lib/news/api-functions";
 import { categoryLabel } from "@/lib/news/format";
 
 export const Route = createFileRoute("/writer/$handle")({
   loader: ({ params }) => getWriter({ data: params.handle }),
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: loaderData ? `${(loaderData as any).name} · Ledgerline` : "Writer · Ledgerline" },
-      { name: "description", content: (loaderData as any)?.bio || "A Ledgerline correspondent." },
-    ],
-  }),
+  head: ({ loaderData, params }) => {
+    const w: any = loaderData;
+    const name = w?.name || "";
+    return pageMeta({
+      title: name ? `${name} · Writer` : "Writer profile",
+      description: cleanText(w?.bio, 160) || (name ? `Articles and reporting by ${name} on LedgerlinePress.` : ""),
+      path: `/writer/${params.handle}`,
+      image: w?.avatarUrl || w?.avatar || "",
+      type: "profile",
+      noindex: !name,
+      jsonLd: compactSchema(profilePageSchema({ url: `${siteOrigin()}/writer/${params.handle}`, name, description: w?.bio, image: w?.avatarUrl || w?.avatar || "" })),
+    });
+  },
   component: WriterPage,
 });
 

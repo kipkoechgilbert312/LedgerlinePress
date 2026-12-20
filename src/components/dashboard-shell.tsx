@@ -64,7 +64,7 @@ export function DashboardShell({
               </span>
             </div>
             <nav className="space-y-0.5 px-2 pb-6">
-              {sidebarItems!.map((item) => {
+              {(sidebarItems ?? []).map((item) => {
                 const on = activeTab === item.id;
                 const inner = (
                   <span
@@ -131,7 +131,7 @@ export function DashboardShell({
                 className="flex gap-1 overflow-x-auto border-t border-[#eff2f5] bg-[#f9fafb] px-3 py-2 sm:px-5"
                 aria-label="Dashboard sections"
               >
-                {tabs.map((t) => {
+                {(tabs ?? []).map((t) => {
                   const on = activeTab === t.id;
                   return (
                     <button

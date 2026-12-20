@@ -46,34 +46,8 @@ export const getArticleRecommendationsFn = createServerFn({ method: "GET" })
     return mod.getArticleRecommendationsFn({ data });
   });
 
-export const listClassifiedsFn = createServerFn({ method: "GET" })
-  .validator((d: { category?: string; q?: string; page?: number }) => d)
-  .handler(async ({ data }) => {
-    const mod = await import("./revenue-features.server");
-    return mod.listClassifiedsFn({ data });
-  });
 
-export const getClassifiedFn = createServerFn({ method: "GET" })
-  .validator((d: { slug: string }) => d)
-  .handler(async ({ data }) => {
-    const mod = await import("./revenue-features.server");
-    return mod.getClassifiedFn({ data });
-  });
 
-export const createClassifiedFn = createServerFn({ method: "POST" })
-  .validator((d: {
-    title: string;
-    bodyMd?: string;
-    categoryId?: string;
-    priceCents?: number;
-    city?: string;
-    phone?: string;
-    imageUrls?: string[];
-  }) => d)
-  .handler(async ({ data }) => {
-    const mod = await import("./revenue-features.server");
-    return mod.createClassifiedFn({ data });
-  });
 
 export const listCoursesFn = createServerFn({ method: "GET" })
   .handler(async () => {
@@ -231,12 +205,6 @@ export const adminUpdateSpaceRequestFn = createServerFn({ method: "POST" })
     return mod.adminUpdateSpaceRequestFn({ data });
   });
 
-export const adminModerateClassifiedFn = createServerFn({ method: "POST" })
-  .validator((d: { id: string; status: string }) => d)
-  .handler(async ({ data }) => {
-    const mod = await import("./revenue-features.server");
-    return mod.adminModerateClassifiedFn({ data });
-  });
 
 export const adminSaveCourseFn = createServerFn({ method: "POST" })
   .validator((d: {

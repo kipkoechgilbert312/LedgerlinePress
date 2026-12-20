@@ -1,12 +1,9 @@
-import { AuthModalTrigger } from "@/components/auth-modal";
 import { getChromeSettingsFn } from "@/lib/news/nav-layout-function";
 import { PresenceBeacon, ReturnVisitGoodie } from "@/components/keep-reading-engine";
-import type { ReactNode } from "react";
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { IdleLogoutWatcher } from "@/components/idle-logout";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { SignedIn, SignedOut } from "@/lib/auth/gates";
 import type { Chrome } from "@/lib/news/types";
 import { DEFAULT_CHROME, mergeChrome } from "@/lib/news/safe-chrome";
 import { DEFAULT_CATEGORIES } from "@/lib/news/categories";
@@ -35,8 +32,56 @@ const DESK_ROLES = new Set([
   "career_adviser",
   "football_analyst",
   "hope_contributor",
-  "heartbridge",
 ]);
+
+/** Account types for the header menu: label, sign-in route, register route. Plain links, so it works even before JavaScript loads. */
+const ACCOUNT_TYPES: { label: string; login: string; register: string | null }[] = [
+  { label: "Reader", login: "/login", register: "/register/reader" },
+  { label: "Author", login: "/login/author", register: "/register/author" },
+  { label: "Reporter", login: "/login/reporter", register: "/register/reporter" },
+  { label: "Employer", login: "/login/employer", register: "/register/employer" },
+  { label: "Job seeker", login: "/login/seeker", register: "/register/seeker" },
+  { label: "Hope", login: "/login/hope", register: "/register/hope" },
+  { label: "Wealth", login: "/login/savings", register: "/register/savings" },
+  { label: "Business", login: "/login/business", register: "/register/business" },
+  { label: "Entertainment", login: "/login/entertainment", register: "/register/entertainment" },
+  { label: "EventsHub", login: "/login/events", register: "/register/events" },
+  { label: "Affiliate", login: "/login/affiliate", register: "/register/affiliate" },
+  { label: "Staff", login: "/login/admin", register: null },
+];
+
+function AccountTypeMenu() {
+  return (
+    <div className="flex items-center gap-2">
+      <details className="relative">
+        <summary className="cursor-pointer list-none rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white sm:px-4 sm:text-sm">
+          Sign in
+        </summary>
+        <div className="absolute right-0 z-[120] mt-2 max-h-[70vh] w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+          <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Choose account type</p>
+          {ACCOUNT_TYPES.map((t) => (
+            <a key={t.label} href={t.login} className="block rounded-lg px-3 py-2 text-sm text-slate-800 hover:bg-slate-100">
+              {t.label}
+            </a>
+          ))}
+        </div>
+      </details>
+      <details className="relative hidden sm:block">
+        <summary className="cursor-pointer list-none rounded-full border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 sm:px-4 sm:text-sm">
+          Create account
+        </summary>
+        <div className="absolute right-0 z-[120] mt-2 max-h-[70vh] w-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+          <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Choose account type</p>
+          {ACCOUNT_TYPES.filter((t) => t.register).map((t) => (
+            <a key={t.label} href={t.register!} className="block rounded-lg px-3 py-2 text-sm text-slate-800 hover:bg-slate-100">
+              {t.label}
+            </a>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
 
 export function SiteFrame({
   chrome: chromeProp,
@@ -203,24 +248,10 @@ export function SiteFrame({
 
             {/* Auth / actions */}
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-              <SignedOut>
-                <AuthModalTrigger
-                  mode="login"
-                  kind="author"
-                  className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white sm:px-4 sm:text-sm"
-                >
-                  Sign in
-                </AuthModalTrigger>
-                <AuthModalTrigger
-                  mode="register"
-                  kind="author"
-                  className="hidden rounded-full border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-900 sm:inline-flex sm:px-4 sm:text-sm"
-                >
-                  Register
-                </AuthModalTrigger>
-              </SignedOut>
-              <SignedIn>
-                {/* Public site: Dashboard only — Sign out lives inside each dashboard */}
+              {/* Dashboard ONLY once a real session is confirmed; otherwise always Sign in / Register
+                  (the old <SignedIn> rendered "Dashboard" while the session was still loading,
+                  so signed-out visitors saw it and it led nowhere). */}
+              {user ? (
                 <a
                   href={(() => {
                     try {
@@ -238,7 +269,9 @@ export function SiteFrame({
                 >
                   Dashboard
                 </a>
-              </SignedIn>
+              ) : (
+                <AccountTypeMenu />
+              )}
             </div>
           </div>
 
@@ -278,24 +311,6 @@ export function SiteFrame({
               }
             >
               Entertainment
-            </Link>
-            <Link
-              to="/classifieds"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/classifieds") ? "bg-teal-700 text-white" : "bg-card text-ink border border-line hover:border-teal-700")
-              }
-            >
-              SokoHub
-            </Link>
-            <Link
-              to="/heartbridge"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/heartbridge") ? "bg-fuchsia-700 text-white" : "bg-card text-ink border border-line hover:border-fuchsia-700")
-              }
-            >
-              HeartBridge
             </Link>
             <Link
               to="/hope"
@@ -363,13 +378,13 @@ export function SiteFrame({
               Jobs
             </Link>
             <Link
-              to="/classifieds"
+              to="/recipes"
               className={
                 "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/classifieds") ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
+                (path.startsWith("/recipes") ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
               }
             >
-              SokoHub
+              Recipes
             </Link>
           </nav>
         </header>
