@@ -1,0 +1,88 @@
+-- Content Intelligence, Revival & Rediscovery (additive, idempotent)
+-- Does not replace content_engagement_* or discovery tables.
+
+create table if not exists content_revival_campaigns (
+  id text primary key,
+  title text not null default '',
+  objective text not null default '',
+  status text not null default 'draft',
+  created_by text,
+  tenant_id text,
+  started_at timestamptz,
+  ended_at timestamptz,
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists content_revival_actions (
+  id text primary key,
+  campaign_id text,
+  content_type text not null default 'article',
+  content_id text not null,
+  content_slug text not null default '',
+  content_title text not null default '',
+  classification text not null default 'underexposed',
+  strategy text not null default 'homepage_rediscovery',
+  label_key text not null default 'worth_revisiting',
+  status text not null default 'proposed',
+  evidence jsonb not null default '{}'::jsonb,
+  proposal text not null default '',
+  result_note text not null default '',
+  error_detail text not null default '',
+  approved_by text,
+  executed_by text,
+  baseline jsonb not null default '{}'::jsonb,
+  measured jsonb not null default '{}'::jsonb,
+  priority int not null default 5,
+  frequency_cap int not null default 3,
+  impressions_served int not null default 0,
+  last_shown_at timestamptz,
+  expires_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists cra_status_idx on content_revival_actions (status, priority, last_shown_at);
+create index if not exists cra_content_idx on content_revival_actions (content_type, content_id);
+create index if not exists cra_label_idx on content_revival_actions (label_key, status);
+
+create table if not exists content_revival_events (
+  id text primary key,
+  action_id text not null,
+  event_type text not null,
+  detail text not null default '',
+  actor_id text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists cre_action_idx on content_revival_events (action_id, created_at desc);
+
+create table if not exists content_media_audit (
+  id text primary key,
+  content_type text not null default 'article',
+  content_id text not null,
+  field_name text not null default 'cover_url',
+  media_url text not null default '',
+  status text not null default 'unknown',
+  http_status int,
+  mime_type text not null default '',
+  failure_reason text not null default '',
+  suggested_url text not null default '',
+  repaired_url text not null default '',
+  repaired_by text,
+  checked_at timestamptz not null default now(),
+  unique (content_type, content_id, field_name)
+);
+
+create table if not exists content_rediscovery_log (
+  id text primary key,
+  action_id text not null,
+  placement text not null default '',
+  viewer_key text not null default '',
+  event_type text not null default 'impression',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists crl_action_idx on content_rediscovery_log (action_id, created_at desc);
+create index if not exists crl_viewer_idx on content_rediscovery_log (viewer_key, action_id, event_type);

@@ -1,0 +1,17 @@
+EventsHub fixes applied 2026-12-06T11:37:57+00:00:
+- Fixed redirect loop on EventsHub organizer login/dashboard (guards + session flag)
+- Added EventsHub to main login/register dropdown (ROLE_TABS)
+- kindFromAuthPath recognizes /login/events and /register/events
+- Admin can enable automatic event approval (auto_approve_events setting)
+- Organizer submit respects auto-approve → publishes immediately when enabled
+- Public events page polls every 25s so new events appear without manual refresh
+- Horizontal category chips placed under Upcoming Events title (grid moves up)
+- Dashboard clears redirect guard on load
+
+
+EventsHub login loop — root-cause fix (follow-up):
+- src/routes/events.tsx: /events is the parent route of /events/dashboard but had no <Outlet />, so after login the
+  public Upcoming Events page rendered instead of the organizer studio (looked like a login loop). Now renders the child.
+- src/routes/login.tsx: same missing <Outlet /> — /login/events showed the generic reader login. Now renders the child.
+- src/routeTree.gen.ts is auto-generated (it was stale/hand-edited: no /login/events or /register/events). Restart
+  `npm run dev` / run `npm run build` so it regenerates before testing.

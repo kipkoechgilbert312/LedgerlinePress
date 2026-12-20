@@ -1,0 +1,36 @@
+LedgerlinePress — full update pack (Nov 11 2026)
+
+Registration (separate forms — not shared):
+  /register              → hub
+  /register/author       → authors only
+  /register/reporter     → community reporters only
+  /register/hope         → Hope only
+  /register/heartbridge  → Heartbridge only
+  /join                  → author pathway (links to all types)
+  /subscribe             → readers (email only)
+  Country + phone on role registration and reader join
+
+Editors:
+  Markdown / richtext / block: phone gallery/camera upload PRIMARY
+  URL paste is optional secondary
+  Toolbar for bold/headings — no need to type ** or ##
+  Front page cards strip **, ##, HTML via stripMarkdownPlain + server card()
+
+Community reporters:
+  /reporters/new Submit an update uses auth + submitCommunityReportCore
+  Phone photo attach (up to 6)
+  List posts via listCommunityReporterPostsInternal
+
+Elections / polls:
+  Front nav chip + ElectionPollsHome strip
+  Candidate photos, party, vote, timer, unlock fee, winner flowers
+
+Ads:
+  Empty ADVERTISEMENT shells not rendered when no creatives
+
+Currency:
+  Admin base currency + FX API / manual rates
+  Country → currency mapping
+
+Chrome safety:
+  getHome / Home / desk optional-chain — no undefined.chrome crashes

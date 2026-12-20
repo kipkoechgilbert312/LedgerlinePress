@@ -1,0 +1,22 @@
+Role-specific dashboards (Nov 11 2026)
+
+Each role has its OWN home — not a shared screen:
+
+  Author            → /author/dashboard   (writing desk remains /desk as a tool)
+  Community reporter→ /reporters/dashboard
+  Hope contributor  → /hope/dashboard
+  HeartBridge       → /heartbridge/dashboard
+  Staff/admin/editor→ /desk
+
+Smart entry: /my-dashboard routes by profile role.
+
+Shared UI kit only (not shared content): src/components/role-dashboard-kit.tsx
+  - RoleActivityGrid (monitor activity)
+  - RoleEarningsPanel (shows earnings only when LedgerlinePress admin enabled)
+  - RoleEnhancements (growth checklist)
+  - RoleQuickActions
+
+Earnings gates:
+  - Authors: desk rates / admin earnings settings
+  - Reporters: community_reporters_rewards_enabled
+  - Hope: hope_earnings_enabled + hope_earnings_allowed on profile

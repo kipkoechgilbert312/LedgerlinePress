@@ -1,0 +1,57 @@
+Varient (CodeCanyon) → LedgerlinePress editor & post UX — Nov 11 2026
+======================================================================
+
+Source reviewed: codecanyon Varient v3.1.1 (CodeIgniter 4, TinyMCE, multi-format posts).
+
+What was empty (restored)
+-------------------------
+- src/lib/news/admin-earnings-ads-function.ts  (server-fn wrappers)
+- docs/CONTENT_MONITOR.md
+- docs/RELIABILITY.md
+- repair-reports/route-audit.txt / typescript.txt (placeholders)
+
+New / upgraded components (Varient parity for the editor)
+---------------------------------------------------------
+1. src/components/post-format-picker.tsx
+   - Card grid for formats: article, gallery, video, audio, recipe,
+     trivia_quiz, personality_quiz, poll, event, sorted_list, table_of_contents
+   - Matches Varient admin/post/post_format.php UX
+
+2. src/components/post-compose-sidebar.tsx
+   - Featured image, summary, tags, category
+   - Visibility + schedule + breaking / featured / slider flags
+   - SEO meta title / description / keywords / canonical
+   - Video URL / audio URL slots (format-aware)
+
+3. src/components/article-editor.tsx (upgraded)
+   - Sticky full toolbar: Bold, Italic, Strike, H2–H4, Quote, Code,
+     Code block, HR, Link, Bullet / Numbered / Task lists, Image upload
+   - Optional ✨ AI Writer button (onAiWriter prop) — same placement as
+     Varient _text_editor.php AI trigger
+   - Still stores Markdown-compatible content for SEO/rendering
+
+Already in Ledgerline (see docs/VARIENT_FEATURE_MAP.md)
+------------------------------------------------------
+Quizzes, events, galleries, audio posts, bulk CSV import, AI keys,
+Google News sitemap, pay-per-post, badges, email blacklist, become-author,
+navigation builder, recipes, polls, breaking ticker, RSS, tags, dark mode.
+
+Wiring notes for Desk compose
+-----------------------------
+In desk-app (or writer compose route):
+
+  import { PostFormatPicker } from "@/components/post-format-picker";
+  import { PostComposeSidebar } from "@/components/post-compose-sidebar";
+  import { ArticleEditor } from "@/components/article-editor";
+
+  // 1) Show PostFormatPicker when starting a new post
+  // 2) Layout: main column = title + ArticleEditor; aside = PostComposeSidebar
+  // 3) Pass onAiWriter={() => open AI magazine modal} when AI keys configured
+
+Migrations required (if not applied): 0039, 0041, 0042, 0121.
+
+Important
+---------
+Varient is a full PHP CMS (~100MB with vendor assets). Ledgerline is a
+TanStack Start / React platform. Features are ported to this architecture;
+TinyMCE itself is not bundled — the Markdown/rich toolbar is the React equivalent.

@@ -1,0 +1,212 @@
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { Navigate } from "@tanstack/react-router";
+import { AUTH_PROVIDERS, authEnabled, signIn, signOut } from "./client";
+import { hasGateSessionMarker } from "./gate-session-marker";
+import { resolveSignInGateState } from "./sign-in-gate";
+import { useCurrentUser, useCurrentUserState } from "./use-current-user";
+
+const subscribeToNothing = () => () => {};
+const noGateSessionOnServer = () => false;
+
+/** Where `RedirectToSignIn` sends signed-out visitors. */
+export const SIGN_IN_PATH = "/login";
+
+/** Visible while the session is resolving — never a blank screen. */
+export function SessionLoading({ label = "Opening your dashboard…" }: { label?: string }) {
+  return (
+    <main className="flex min-h-[50vh] items-center justify-center bg-[#f5f8fa] px-4">
+      <div className="w-full max-w-sm rounded-2xl border border-[#eff2f5] bg-white p-6 text-center shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-widest text-claret">LedgerlinePress</p>
+        <h1 className="mt-2 font-serif text-xl text-ink">{label}</h1>
+        <div className="mx-auto mt-4 h-2 w-full overflow-hidden rounded-full bg-[#eff2f5]">
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-claret" />
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * Render children only when signed in.
+ * While the session is still loading, show a spinner (not a blank page).
+ */
+export function SignedIn({
+  children,
+  loading,
+}: {
+  children: ReactNode;
+  loading?: ReactNode;
+}) {
+  const { user, isPending } = useCurrentUserState();
+  // Pending: paint children immediately (dashboards use cache). Explicit loading prop still allowed.
+  if (isPending) return <>{loading !== undefined ? loading : children}</>;
+  return user ? <>{children}</> : null;
+}
+
+/**
+ * Render children only once we KNOW the visitor is signed out.
+ * Hidden while the session is still loading (avoids flash).
+ */
+export function SignedOut({ children }: { children: ReactNode }) {
+  const { user, isPending } = useCurrentUserState();
+  if (isPending || user) return null;
+  return <>{children}</>;
+}
+
+export function RedirectToSignIn({
+  to = SIGN_IN_PATH,
+  search,
+}: {
+  to?: string;
+  search?: Record<string, unknown>;
+}) {
+  return <Navigate to={to} search={search as any} />;
+}
+
+/**
+ * Guard a dashboard/route: loading → redirect if signed out → children if signed in.
+ * Prefer this over nesting SignedIn + SignedOut (which used to render a blank page).
+ */
+export function RequireAuth({
+  children,
+  loadingLabel = "Opening your dashboard…",
+  redirectTo = SIGN_IN_PATH,
+}: {
+  children: ReactNode;
+  loadingLabel?: string;
+  redirectTo?: string;
+}) {
+  const { user, isPending } = useCurrentUserState();
+  // Optimistic: if session is still resolving, render the dashboard shell immediately
+  // (dashboards hydrate from cache). Only redirect once we know the visitor is signed out.
+  if (!isPending && !user) {
+    if (typeof window !== "undefined") {
+      const path = window.location.pathname + window.location.search;
+      try {
+        sessionStorage.setItem("ll-post-login-redirect", path);
+      } catch {
+        /* */
+      }
+    }
+    return <RedirectToSignIn to={redirectTo} />;
+  }
+  return <>{children}</>;
+}
+
+export function SignInGate({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
+  const { user, isPending } = useCurrentUserState();
+  const state = resolveSignInGateState({ isPending, hasUser: user !== null });
+  if (state === "pending") return <>{children}</>;
+  if (state === "signed_in") return <>{children}</>;
+  return <>{fallback ?? <SignInButtons />}</>;
+}
+
+export function SignInButtons() {
+  return (
+    <div className="flex w-full max-w-sm flex-col gap-2">
+      {AUTH_PROVIDERS.map((p) => (
+        <button
+          key={p.providerId}
+          type="button"
+          onClick={() => signIn(p.providerId, { callbackURL: "/" })}
+          className="w-full cursor-pointer rounded-md border border-neutral-300 px-4 py-2 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+        >
+          Continue with {p.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function UserButton({ showSignOut = false }: { showSignOut?: boolean } = {}) {
+  const user = useCurrentUser();
+  const [signingOut, setSigningOut] = useState(false);
+  const gateSession = useSyncExternalStore(
+    subscribeToNothing,
+    hasGateSessionMarker,
+    noGateSessionOnServer,
+  );
+  if (!user) return null;
+  const label = user.displayName ?? user.primaryEmail ?? "Account";
+  return (
+    <div className="flex items-center gap-2">
+      <a
+        href="/my-dashboard"
+        className="flex items-center gap-2 rounded-full pr-1 transition hover:opacity-90"
+        title="Open your dashboard"
+        aria-label={`${label} — open dashboard`}
+      >
+        {user.profileImageUrl ? (
+          <img src={user.profileImageUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-black/10 text-sm font-medium dark:bg-white/20">
+            {label.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <span className="text-sm font-medium hover:text-claret hover:underline underline-offset-4">
+          {label}
+        </span>
+      </a>
+      {showSignOut && authEnabled && !gateSession ? (
+        <button
+          type="button"
+          disabled={signingOut}
+          onClick={() => {
+            setSigningOut(true);
+            void signOut({ redirectTo: "/" } as any)
+              .then(() => {
+                try {
+                  window.location.href = "/";
+                } catch {
+                  /* */
+                }
+              })
+              .catch(() => setSigningOut(false));
+          }}
+          className="cursor-pointer text-sm underline-offset-4 opacity-70 hover:underline disabled:cursor-wait disabled:no-underline"
+        >
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Explicit sign-out for dashboards only — always returns to homepage. */
+export function DashboardSignOutButton({ className = "" }: { className?: string }) {
+  const [signingOut, setSigningOut] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={signingOut}
+      className={
+        className ||
+        "cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+      }
+      onClick={() => {
+        setSigningOut(true);
+        void signOut()
+          .then(() => {
+            try {
+              sessionStorage.clear();
+            } catch {
+              /* */
+            }
+            window.location.href = "/";
+          })
+          .catch(() => {
+            setSigningOut(false);
+            window.location.href = "/";
+          });
+      }}
+    >
+      {signingOut ? "Signing out…" : "Sign out"}
+    </button>
+  );
+}

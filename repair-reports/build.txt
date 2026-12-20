@@ -1,0 +1,358 @@
+
+> build
+> vite build
+
+Warning: Route file "/root/LedgerlinePress/src/routes/rss[.]xml.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/-rss[.]xml.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/b2c-callback.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-b2c-callback.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/c2b-confirmation.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-c2b-confirmation.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/stk-callback.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-stk-callback.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/c2b-validation.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-c2b-validation.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/paypal/webhook.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/paypal/-webhook.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/rss[.]xml.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/-rss[.]xml.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/b2c-callback.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-b2c-callback.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/stk-callback.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-stk-callback.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/c2b-confirmation.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-c2b-confirmation.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/paypal/webhook.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/paypal/-webhook.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/c2b-validation.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-c2b-validation.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/rss[.]xml.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/-rss[.]xml.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/c2b-validation.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-c2b-validation.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/b2c-callback.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-b2c-callback.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/stk-callback.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-stk-callback.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/paypal/webhook.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/paypal/-webhook.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+Warning: Route file "/root/LedgerlinePress/src/routes/api/mpesa/c2b-confirmation.ts" does not export a Route. This file will not be included in the route tree.
+
+If this file is not intended to be a route, you can exclude it using one of these options:
+  1. Rename the file to "/root/LedgerlinePress/src/routes/api/mpesa/-c2b-confirmation.ts" (prefix with "-")
+  2. Use 'routeFileIgnorePattern' in your config to match this file
+
+Current configuration:
+  routeFileIgnorePrefix: "-"
+  routeFileIgnorePattern: undefined
+vite v8.3.4 building client environment for production...
+transforming...
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/reader-earn.ts:722:41 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/reader-earn.ts:730:34 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/reader-earn.ts:750:38 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/reader-earn.ts:758:35 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/reader-earn.ts:773:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/reader-earn.ts:781:42 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/payment-gateways.ts:566:37 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/payment-gateways.ts:574:36 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/payment-gateways.ts:591:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:878:34 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:886:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:901:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:909:28 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:924:28 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:932:30 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:947:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:955:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:963:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:971:26 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:975:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:983:30 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:991:28 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:999:27 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1003:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1007:38 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1015:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1030:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1052:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1279:36 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1294:36 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1302:39 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1317:39 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-extended.ts:1327:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/batch-payouts.ts:456:42 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/batch-payouts.ts:483:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/cms-pages.ts:582:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/cms-pages.ts:586:30 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/cms-pages.ts:594:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/cms-pages.ts:606:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:779:40 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:787:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:795:26 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:799:27 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:807:26 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:811:34 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:819:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:827:36 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:835:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:843:35 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:865:31 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/finalize.ts:882:30 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:967:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:971:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:978:35 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:993:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1000:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1008:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1017:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1021:30 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1030:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1038:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1067:37 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1089:38 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1098:27 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1106:33 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1131:32 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1150:29 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1174:34 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin tanstack-start-core::server-fn:client] /root/LedgerlinePress/src/lib/news/social-feed.ts:1270:37 createServerFn().inputValidator() is deprecated. Use createServerFn().validator() instead.
+[plugin rolldown:vite-resolve] Module "node:crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/src/lib/news/registration.ts". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "node:crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/src/lib/news/services.ts". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mailer/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/shared/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "util" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mailer/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "util" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/shared/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "events" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mailer/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "fs" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/shared/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mailer/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "net" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mailer/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "net" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/shared/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "dns" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mailer/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "events" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/ses-transport/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "os" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/shared/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "dns" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/shared/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "events" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-pool/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "https" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "events" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-transport/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "net" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "http" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "zlib" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "child_process" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/sendmail-transport/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/fetch/cookies.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/xoauth2/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/xoauth2/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "path" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-funcs/mime-types.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-node/le-windows.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "net" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/http-proxy-client.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "url" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/http-proxy-client.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "tls" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/http-proxy-client.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "fs" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "path" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "os" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "net" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "events" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "tls" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "events" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-pool/pool-resource.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/sign.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "fs" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-node/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-node/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/message-parser.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-node/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/smtp-connection/data-stream.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/relaxed-body.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "crypto" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/dkim/relaxed-body.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/base64/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/qp/index.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-node/le-unix.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin rolldown:vite-resolve] Module "stream" has been externalized for browser compatibility, imported by "/root/LedgerlinePress/node_modules/nodemailer/lib/mime-node/last-newline.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+✓ 3238 modules transformed.
+rendering chunks...
+✗ Build failed in 46.97s
+[33m[PLUGIN_TIMINGS] [0mJavaScript callbacks ran for 44.9s of this 46.9s build (96%).
+The slowest callbacks, timed inside each callback (the wait before a callback starts is excluded, the time it awaits is included):
+  - plugin @tailwindcss/vite:generate:build transform (31%, 14.4s, 1 call)
+  - plugin tanstack-start-core::server-fn:client transform (29%, 13.8s, 115 calls)
+  - plugin tanstack-router:code-splitter:compile-reference-file transform (25%, 11.8s, 177 calls)
+  - plugin tanstack-router:code-splitter:compile-virtual-file transform (16%, 7.5s, 174 calls)
+  - plugin vite:asset-import-meta-url transform (14%, 6.3s, 2 calls)
+  - plugin tanstack-start-core:import-protection generateBundle (5%, 2.2s, 1 call)
+  - plugin tanstack-start-core:import-protection-transform-cache transform (3%, 1.3s, 3099 calls)
+These rows add up to more than the total. Callbacks can overlap, so the same time counts for more than one row.
+2 callbacks are listed without a time. Their calls overlapped, so the time inside one call includes work from other calls. To find their cost, profile the build with `node --cpu-prof`:
+  - plugin tanstack-start-core:import-protection resolveId (9784 calls)
+  - plugin vite:asset load (134 calls)
+See https://rolldown.rs/reference/InputOptions.checks#bundlertimings for more details.
+
+error during build:
+Build failed with 1 error:
+
+[plugin tanstack-start-core:import-protection]
+RolldownError: 
+[import-protection] Import denied in client environment
+
+  Denied by file pattern: **/*.server.*
+  Importer: src/routes/alerts.tsx:36:25
+  Import: "@/lib/news/daily-revenue.server"
+  Resolved: src/lib/news/daily-revenue.server.ts
+
+  Trace:
+    1. src/router.tsx:4:28 (entry) (import "./routeTree.gen")
+    2. src/routeTree.gen.ts:7:45 (import "./routes/alerts")
+    3. src/routes/alerts.tsx:36:25 (import "@/lib/news/daily-revenue.server")
+
+  Code:
+    34 |     if (!user) { setMsg("Sign in first."); return; }
+    35 |     try {
+  > 36 |       const res = await subscribeNewsAlertsFn({ data: { channel, phone, planId } });
+       |                         ^
+    37 |       setOrderId(res.orderId);
+    38 |       setAmount(res.amountCents);
+
+  src/routes/alerts.tsx:36:25
+
+  Suggestions:
+    - Use createServerFn().handler(() => ...) to keep the logic on the server and call it from the client via an RPC bridge
+    - Use createServerOnlyFn(() => ...) to mark it as server-only (it will throw if accidentally called from the client)
+    - Use createIsomorphicFn().client(() => ...).server(() => ...) to provide separate client and server implementations
+    - Move the server-only import out of this file into a separate .server.ts module that is not imported by any client code
+    at error (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/logs-D6uA606S.mjs:166:24)
+    at PluginContextImpl.error (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/bindingify-input-options-C0gEvtnB.mjs:291:10)
+    at PluginContextImpl.generateBundle (file:///root/LedgerlinePress/node_modules/@tanstack/start-plugin-core/dist/esm/vite/import-protection-plugin/plugin.js:1028:51)
+    at async plugin (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/bindingify-input-options-C0gEvtnB.mjs:1897:3)
+    at async plugin.<computed> (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/bindingify-input-options-C0gEvtnB.mjs:2316:12)
+    at aggregateBindingErrorsIntoJsError (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/error-Dsqzw0Oa.mjs:49:18)
+    at unwrapBindingResult (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/error-Dsqzw0Oa.mjs:19:128)
+    at #build (file:///root/LedgerlinePress/node_modules/rolldown/dist/shared/rolldown-D_vNlorD.mjs:133:34)
+    at async buildEnvironment (file:///root/LedgerlinePress/node_modules/vite/dist/node/chunks/node.js:34716:66)
+    at async Object.build (file:///root/LedgerlinePress/node_modules/vite/dist/node/chunks/node.js:35137:19)
+    at async buildStartViteEnvironments (file:///root/LedgerlinePress/node_modules/@tanstack/start-plugin-core/dist/esm/vite/planning.js:95:23)
+    at async Object.buildApp (file:///root/LedgerlinePress/node_modules/@tanstack/start-plugin-core/dist/esm/vite/plugin.js:113:8)
+    at async Object.buildApp (file:///root/LedgerlinePress/node_modules/vite/dist/node/chunks/node.js:35129:6)
+    at async CAC.<anonymous> (file:///root/LedgerlinePress/node_modules/vite/dist/node/cli.js:780:3) {
+  errors: [Getter/Setter]
+}

@@ -1,0 +1,13 @@
+Fair home rotation (Nov 11 2026)
+
+Formula: weighted interleaved round-robin + time-bucket seed (12 min).
+
+Lanes: editorial, premium, sponsored, promoted, service, reporter, hope,
+heartbridge, job, classified, course, event, directory, poll, ad.
+
+1) Service discovery chips — spotlightWindow shows 10 of many services, rotates by bucket.
+2) Widget blocks — order rotates (elections, promoted, community network, jobs strip, etc.).
+3) Latest mix feed — fairInterleave so stories, premium, sponsored, service cards and ads
+   share slots; load more reveals deeper lanes. Ads never stack back-to-back.
+
+Existing features remain intact.

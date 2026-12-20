@@ -1,0 +1,8 @@
+LedgerlinePress update pack — Nov 10 2026
+- Empty advertisement shells removed (global, page, dashboard)
+- Country + phone on registration
+- Site currency + FX rates (API + manual overrides)
+- Chrome undefined crashes hardened (home, story, desk, getHome)
+- Community reporter Submit an update uses authenticated server core
+- Elections & Polls on front page nav + enhanced ElectionPollsHome strip
+- Polls: candidate photos/party, vote, timer, unlock fee, auto-winner + flowers

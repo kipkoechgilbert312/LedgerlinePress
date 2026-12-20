@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ledgerlinepress",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "main": "@tanstack/react-start/server-entry",
+  "observability": {
+    "enabled": true
+  },
+  "workers_dev": true,
+  "vars": {
+    "BETTER_AUTH_URL": "https://ledgerlinepress.kipkoechgilbert372.workers.dev",
+    "SITE_URL": "https://ledgerlinepress.kipkoechgilbert372.workers.dev",
+    "FOUNDING_ADMIN_EMAIL": "kipkoechgilbert372@gmail.com",
+    "VITE_AUTH_ENABLED": "true"
+  }
+}
