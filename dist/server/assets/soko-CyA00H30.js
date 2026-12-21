@@ -1,0 +1,11 @@
+import { t as require_jsx_runtime } from "./jsx-runtime-jFalHeq5.js";
+import { t as RoleAuthPanel } from "./role-auth-panel-BaHOcrnv.js";
+//#region src/routes/login/soko.tsx?tsr-split=component
+var import_jsx_runtime = require_jsx_runtime();
+var SplitComponent = function Login() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RoleAuthPanel, { kind: "soko_seller" });
+};
+//#endregion
+export { SplitComponent as component };
+
+//# sourceMappingURL=soko-CyA00H30.js.map

@@ -1,0 +1,1 @@
+var e=`To reach Ledgerline, use the Contact form, Help & Support, or email. In-app messaging is limited to staff and promoted contributors.`;export{e as t};

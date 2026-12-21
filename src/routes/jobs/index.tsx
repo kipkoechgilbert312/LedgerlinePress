@@ -260,28 +260,29 @@ function JobsDiscoveryPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdJobs) }}
       />
 
-      {/* Hero */}
-      <section className="border-b border-slate-200 bg-gradient-to-b from-[#0b1220] to-[#152238] text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-200">CareerBridge</p>
-          <h1 className="mt-2 max-w-2xl font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+      {/* Hero — premium dark */}
+      <section className="relative overflow-hidden border-b border-slate-800 bg-[#0a0f1a] text-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-teal-900/20 via-transparent to-transparent" />
+        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-teal-400/90">CareerBridge</p>
+          <h1 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight leading-[1.15] sm:text-4xl lg:text-[2.75rem]">
             Find work that fits your ambition
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-slate-400">
             Search verified employers across Kenya and beyond. Filter by salary, location and type.{" "}
-            <strong className="font-semibold text-white">Never pay to apply.</strong>
+            <strong className="font-medium text-slate-100">Never pay to apply.</strong>
           </p>
 
-          <div className="mt-6 rounded-2xl border border-white/10 bg-white/95 p-3 shadow-xl backdrop-blur sm:p-4">
-            <div className="grid gap-2 md:grid-cols-12">
+          <div className="mt-8 rounded-2xl border border-white/10 bg-white p-3 shadow-2xl shadow-black/20 sm:p-4">
+            <div className="grid gap-2.5 md:grid-cols-12">
               <input
-                className={inputClass + " md:col-span-4 border-slate-200 bg-white text-slate-900"}
+                className={inputClass + " md:col-span-4 border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"}
                 placeholder="Job title, skill or company"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
               <input
-                className={inputClass + " md:col-span-3 border-slate-200 bg-white text-slate-900"}
+                className={inputClass + " md:col-span-3 border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"}
                 placeholder="Location"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
@@ -308,21 +309,21 @@ function JobsDiscoveryPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void runServerSearch()}
-                className="md:col-span-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-500 disabled:opacity-60"
+                className="md:col-span-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-500 disabled:opacity-60"
               >
                 {busy ? "Searching…" : "Search jobs"}
               </button>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-slate-600">
-              <span className="rounded-full bg-slate-100 px-2.5 py-1">Currency hint: {visitorCurrency}</span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1">{all.length} open roles loaded</span>
-              <Link to="/career-resources" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline">
+            <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">Currency: {visitorCurrency}</span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{all.length} open roles</span>
+              <Link to="/career-resources" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline transition hover:bg-teal-100">
                 Career resources
               </Link>
-              <Link to="/services/cv-builder" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline">
+              <Link to="/services/cv-builder" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline transition hover:bg-teal-100">
                 CV builder
               </Link>
-              <Link to="/careers" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline">
+              <Link to="/careers" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline transition hover:bg-teal-100">
                 Career advice
               </Link>
             </div>
@@ -330,15 +331,15 @@ function JobsDiscoveryPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <PageAd pageKey="jobs" className="mb-6" />
-        <DistributionPlacement placement="jobs_top" className="mb-6" />
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <PageAd pageKey="jobs" className="mb-8" />
+        <DistributionPlacement placement="jobs_top" className="mb-8" />
 
-        <div className="grid gap-8 lg:grid-cols-12">
+        <div className="grid gap-10 lg:grid-cols-12">
           {/* Filters */}
           <aside className="lg:col-span-3">
-            <div className="sticky top-16 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h2 className="text-sm font-bold uppercase tracking-wide text-slate-500">Filters</h2>
+            <div className="sticky top-16 space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">Filters</h2>
 
               <div>
                 <p className="text-xs font-semibold text-slate-700">Employment type</p>
@@ -524,15 +525,15 @@ function JobsDiscoveryPage() {
               </div>
 
               {filteredLocal.length ? (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {filteredLocal.map((j, i) => (
                     <JobCard key={j.id || j.slug} job={{ ...j, tone: i }} />
                   ))}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center">
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 py-16 text-center">
                   <p className="font-semibold text-slate-800">No roles match these filters</p>
-                  <p className="mt-1 text-sm text-slate-500">Try widening location or salary range.</p>
+                  <p className="mt-1.5 text-sm text-slate-500">Try widening location or salary range.</p>
                 </div>
               )}
             </section>
@@ -584,11 +585,11 @@ function Promo({
   return (
     <a
       href={href}
-      className="rounded-2xl border border-slate-200 bg-white p-5 no-underline shadow-sm transition hover:border-teal-300"
+      className="group rounded-xl border border-slate-200/80 bg-white p-5 no-underline shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
     >
-      <p className="font-semibold text-slate-900">{title}</p>
-      <p className="mt-1 text-sm text-slate-500">{body}</p>
-      <p className="mt-3 text-sm font-semibold text-teal-800">{cta} →</p>
+      <p className="font-semibold tracking-tight text-slate-900">{title}</p>
+      <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{body}</p>
+      <p className="mt-4 text-sm font-semibold text-teal-700 transition group-hover:text-teal-800">{cta} →</p>
     </a>
   );
 }

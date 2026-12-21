@@ -1,0 +1,11 @@
+import { t as require_jsx_runtime } from "./jsx-runtime-jFalHeq5.js";
+import { t as RoleAuthPanel } from "./role-auth-panel-BaHOcrnv.js";
+//#region src/routes/login/seeker.tsx?tsr-split=component
+var import_jsx_runtime = require_jsx_runtime();
+var SplitComponent = function Login() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RoleAuthPanel, { kind: "career_seeker" });
+};
+//#endregion
+export { SplitComponent as component };
+
+//# sourceMappingURL=seeker-y9uX9NTZ.js.map
