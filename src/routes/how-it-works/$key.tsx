@@ -5,6 +5,7 @@ import { btnClass } from "@/components/ui";
 
 /** Map feature key → service URL to return to after reading */
 const SERVICE_HREF: Record<string, string> = {
+  classifieds: "/classifieds",
   courses: "/courses",
   directory: "/directory",
   newsletter: "/newsletter",
@@ -20,6 +21,7 @@ const SERVICE_HREF: Record<string, string> = {
 };
 
 const SERVICE_LABEL: Record<string, string> = {
+  classifieds: "Classifieds",
   courses: "Courses",
   directory: "Directory",
   newsletter: "Newsletter",

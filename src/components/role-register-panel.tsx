@@ -26,8 +26,7 @@ export type ContributorKind =
   | "subscriber"
   | "admin"
   | "entertainment"
-  | "event_organizer"
-  | "affiliate";
+  | "event_organizer";
 
 const COPY: Record<
   ContributorKind,
@@ -161,16 +160,6 @@ const COPY: Record<
     loginHref: "/login/entertainment",
     earnNote: "Creator earnings follow Entertainment monetisation rules set by admin.",
   },
-  affiliate: {
-    title: "Affiliate account",
-    kicker: "Affiliate programme",
-    blurb:
-      "Create a separate affiliate account to get your referral link, track commissions and request withdrawals.",
-    dashboard: "Affiliate dashboard",
-    dashboardHref: "/affiliate/dashboard",
-    loginHref: "/login/affiliate",
-    earnNote: "Commissions follow the published affiliate rules.",
-  },
   admin: {
     title: "Staff access",
     kicker: "Desk",
@@ -207,7 +196,6 @@ export function preferredRoleFor(kind: ContributorKind): string {
     business_connect: "business",
     subscriber: "subscriber",
     admin: "admin",
-    affiliate: "affiliate",
     entertainment: "entertainment",
     event_organizer: "event_organizer",
   };
@@ -1046,7 +1034,6 @@ export const ROLE_LOGIN_PATHS: Record<ContributorKind, string> = {
 };
 
 export const ROLE_REGISTER_PATHS: Record<ContributorKind, string> = {
-  affiliate: "/register/affiliate",
   author: "/register/author",
   community_reporter: "/register/reporter",
   hope_contributor: "/register/hope",

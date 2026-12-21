@@ -33,8 +33,8 @@ import { betterAuth } from "better-auth";
 import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
-import { createHash, randomBytes } from "node:crypto";
-import { createNeonPool } from "../neon-workers";
+import { randomBytes } from "node:crypto";
+import { Pool } from "@neondatabase/serverless";
 import { ensureDbReady, getPglite } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
 import { sendAuthEmail } from "./send-auth-email";
@@ -143,7 +143,7 @@ const appUserInfoUrl = `${issuerBase}/api/auth/oauth2/userinfo`;
 // schema from `migrations/auth/0001_auth.sql`, copied into `migrations/` when
 // the app turns sign-in on.
 const database = databaseUrl
-  ? (createNeonPool(databaseUrl) as any)
+  ? new Pool({ connectionString: databaseUrl })
   : { dialect: pgliteDialect(() => getPglite()), type: "postgres" as const };
 
 /** Session token cookie name — also read by the live-preview popup completion page. */
@@ -173,30 +173,11 @@ const appOAuthPlugin = authConfigured
     })
   : null;
 
-/**
- * Signing secret. BETTER_AUTH_SECRET wins. If it is missing on a deployed worker we derive a
- * STABLE secret from DATABASE_URL instead of a random one: a random per-isolate secret makes every
- * isolate reject the cookies minted by another one, so sign-in "succeeds" and the next request
- * is signed out again (login silently bounces back to an empty form).
- */
-function stableAuthSecret(): string {
-  const configured = env("BETTER_AUTH_SECRET");
-  if (configured) return configured;
-  if (databaseUrl) {
-    console.error(
-      "[auth] BETTER_AUTH_SECRET is not set — using a secret derived from DATABASE_URL. " +
-        "Run `wrangler secret put BETTER_AUTH_SECRET` to set your own.",
-    );
-    return createHash("sha256").update("ledgerline-auth-secret:" + databaseUrl).digest("hex");
-  }
-  return previewAuthSecret();
-}
-
 export const auth = betterAuth({
   baseURL,
   // Deployed apps inject BETTER_AUTH_SECRET. Preview: process-stable secret on
   // globalThis so HMR doesn't invalidate PGLite-backed sessions (see above).
-  secret: stableAuthSecret(),
+  secret: env("BETTER_AUTH_SECRET") ?? previewAuthSecret(),
   database,
 
   // CSRF / origin check for credentialed auth POSTs (email sign-up/sign-in, …).

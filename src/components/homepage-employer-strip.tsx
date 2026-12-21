@@ -43,23 +43,20 @@ export function HomepageEmployerStrip() {
     <section className="space-y-6">
       {jobs.length ? (
         <div>
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="flex items-baseline justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8FB8FF]">CareerBridge</p>
-              <h2 className="mt-1 font-serif text-2xl font-semibold tracking-tight text-white">Hiring now</h2>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-300">
+                CareerBridge
+              </p>
+              <h2 className="text-sm font-semibold text-white">Hiring now</h2>
             </div>
-            <Link
-              to="/jobs"
-              className="inline-flex items-center gap-1 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white transition hover:border-white/50 hover:bg-white/5"
-            >
-              All jobs <span aria-hidden>→</span>
+            <Link to="/jobs" className="text-xs text-teal-200 underline hover:text-white">
+              All jobs →
             </Link>
           </div>
-          <div className="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3 [scrollbar-width:thin]">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {jobs.map((j) => (
-              <div key={j.id} className="snap-start min-w-[280px] sm:min-w-0">
-                <JobCard job={toCard(j)} />
-              </div>
+              <JobCard key={j.id} job={toCard(j)} />
             ))}
           </div>
         </div>

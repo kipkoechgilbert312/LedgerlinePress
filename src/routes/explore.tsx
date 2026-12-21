@@ -10,7 +10,7 @@ export const Route = createFileRoute("/explore")({
       {
         name: "description",
         content:
-          "CareerBridge, BizConnect, StudyHub, EventsHub, Pulse, Kenya Tools, and more.",
+          "CareerBridge, SokoHub, BizConnect, StudyHub, EventsHub, Pulse, HeartBridge, Kenya Tools, and more.",
       },
     ],
   }),

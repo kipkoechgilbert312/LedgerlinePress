@@ -70,7 +70,7 @@ export function AdminShell({
   const widthClass = minimized ? "w-[78px]" : "w-[260px]";
 
   return (
-    <div className="ll-admin min-h-screen bg-[#f6f7fb] text-[#181c32] antialiased">
+    <div className="ll-admin min-h-screen bg-[#f5f8fa] text-[#181c32]">
       {/* Mobile overlay */}
       {mobileOpen ? (
         <button
@@ -89,32 +89,31 @@ export function AdminShell({
           " " +
           (mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")
         }
-        style={{ background: "linear-gradient(180deg, #11131a 0%, #0c0d12 100%)" }}
+        style={{ backgroundColor: "#0b0c10" }}
       >
-        <div className="flex items-center gap-3 border-b border-white/5 px-5 pb-5 pt-6">
+        <div className="flex items-center gap-3 px-5 pb-6 pt-7">
           <Link to={brandHref} className="flex min-w-0 items-center gap-3 no-underline">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#9b1d43] to-[#6b1230] font-serif text-base font-bold text-white shadow-lg shadow-black/30">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#7f1733] text-sm font-bold text-white">
               L
             </span>
             {!minimized ? (
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate font-serif text-[17px] font-semibold tracking-tight text-[#f5f5f7]">{brand}</span>
-                <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#6b6f86]">Operations desk</span>
+              <span className="truncate text-lg font-bold tracking-tight text-[#f1f1f4]">
+                {brand}
               </span>
             ) : null}
           </Link>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 pb-6">
-          {(groups ?? []).map((g, gi) => (
+          {groups.map((g, gi) => (
             <div key={gi} className="mb-4">
               {g.heading && !minimized ? (
-                <div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#5d6079]">
+                <div className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#565674]">
                   {g.heading}
                 </div>
               ) : null}
               <ul className="space-y-0.5">
-                {(g.items ?? []).map((item) => {
+                {g.items.map((item) => {
                   const active = activeId === item.id;
                   const inner = (
                     <>
@@ -134,10 +133,10 @@ export function AdminShell({
                     </>
                   );
                   const cls =
-                    "relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 transition duration-150 " +
+                    "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 transition " +
                     (active
-                      ? "bg-white/[0.07] text-white shadow-inner shadow-black/20 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-[#c2185b]"
-                      : "text-[#9a9db3] hover:bg-white/[0.04] hover:text-[#eceef5]");
+                      ? "bg-[#7f1733]/15 text-white"
+                      : "text-[#a1a5b7] hover:bg-white/5 hover:text-[#f1f1f4]");
                   if (item.href && !onNavigate) {
                     return (
                       <li key={item.id}>
@@ -186,7 +185,7 @@ export function AdminShell({
           (minimized ? "lg:pl-[78px]" : "lg:pl-[260px]")
         }
       >
-        <header className="sticky top-0 z-30 border-b border-[#e7eaf2] bg-white/80 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-[#eff2f5] bg-white/95 backdrop-blur">
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
             <button
               type="button"
@@ -260,7 +259,7 @@ export function AdminStatCards({
   };
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {(items ?? []).map((it) => (
+      {items.map((it) => (
         <div
           key={it.label}
           className="rounded-xl border border-[#eff2f5] bg-white p-5 shadow-sm"
@@ -346,14 +345,6 @@ export function groupsFromTabs(
   const cms = new Set(["CMS", "Pages", "Typography"]);
   const products = new Set([
     "Entertainment",
-    "Events",
-    "Community reporters",
-    "Recipes",
-    "Statements",
-    "Rewards",
-    "EventsHub marketplace",
-    "EventsHub analytics",
-    "Community",
     "Discovery",
     "Intelligence",
     "Employers",
@@ -449,14 +440,6 @@ function defaultIcon(tab: string): string {
     Intelligence: "🧠",
     Employers: "🏛",
     "Wealth / Savings": "🏦",
-    Events: "🎟",
-    "Community reporters": "📰",
-    Recipes: "🍲",
-    Statements: "🧾",
-    Rewards: "🏆",
-    "EventsHub marketplace": "🎪",
-    "EventsHub analytics": "📈",
-    Community: "🏘️",
     "Reader earn": "🪙",
     Community: "🕸",
     Services: "⚙",

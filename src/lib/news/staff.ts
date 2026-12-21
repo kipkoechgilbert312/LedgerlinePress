@@ -75,36 +75,20 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "super_admin":
       return [
         ...writer,
-        "Events",
-        "Community reporters",
-        "Recipes",
-        "Statements",
-        "Rewards",
-        "EventsHub marketplace",
-        "EventsHub analytics",
-        "Community",
         "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
-        "Setup", "Wealth / Savings", "Support", "Reader earn", "Typography", "Profile", "Settings", "Security", "System",
+        "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
         "Super admin",
       ];
     case "admin":
       return [
         ...writer,
-        "Events",
-        "Community reporters",
-        "Recipes",
-        "Statements",
-        "Rewards",
-        "EventsHub marketplace",
-        "EventsHub analytics",
-        "Community",
         "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
-        "Setup", "Wealth / Savings", "Support", "Reader earn", "Typography", "Profile", "Settings", "Security", "System",
+        "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
       ];
     case "editor":
-      return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Community", "Support"];
+      return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Support"];
     case "accountant":
       return ["Overview", "Payroll", "Float", "Claims", "Wealth / Savings", "Support", "Notifications", "Messages"];
     case "support":

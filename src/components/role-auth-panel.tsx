@@ -77,11 +77,6 @@ const LOGIN_COPY: Record<
     subtitle: "Sign in to upload memes, videos and manage your creator dashboard.",
     afterLogin: "/entertainment/dashboard",
   },
-  affiliate: {
-    kicker: "Affiliate programme",
-    subtitle: "Sign in to your affiliate account: referral links, commissions and withdrawals.",
-    afterLogin: "/affiliate/dashboard",
-  },
   admin: {
     kicker: "Staff · newsroom desk",
     subtitle: "Sign in to the LedgerlinePress control desk. Staff and administrators only.",
@@ -133,7 +128,6 @@ function useEnabledSocialProviders() {
 
 function destFor(kind: ContributorKind, postLogin: string) {
   if (kind === "employer") return "/employer/dashboard";
-  if (kind === "affiliate") return "/affiliate/dashboard";
   if (kind === "admin") return "/desk";
   if (kind === "author") return "/author/dashboard";
   if (kind === "open_feed") return "/open-feed/creator";

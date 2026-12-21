@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { SessionLoading } from "@/lib/auth/gates";
 import { btnClass } from "@/components/ui";
 import { personalGreeting } from "@/lib/greeting";
 import { navigateToResolvedDashboard, resolveDashboardDestination } from "@/lib/auth/resolve-dashboard";
@@ -33,6 +32,9 @@ const ROLE_HOME: Record<string, { href: string; label: string; blurb: string }> 
   reporter: { href: "/reporters/dashboard", label: "Reporter desk", blurb: "Tips and field updates." },
   hope_contributor: { href: "/hope/dashboard", label: "Hope desk", blurb: "Hope story workspace." },
   hope: { href: "/hope/dashboard", label: "Hope desk", blurb: "Hope story workspace." },
+  heartbridge: { href: "/heartbridge/dashboard", label: "HeartBridge", blurb: "Care workspace." },
+  soko_seller: { href: "/classifieds/dashboard", label: "SokoHub", blurb: "Listings and orders." },
+  seller: { href: "/classifieds/dashboard", label: "SokoHub", blurb: "Listings and orders." },
   employer: { href: "/employer/dashboard", label: "Employer", blurb: "Jobs and applicants." },
   career_seeker: { href: "/seeker/dashboard", label: "Seeker", blurb: "Applications and CV." },
   seeker: { href: "/seeker/dashboard", label: "Seeker", blurb: "Applications and CV." },
@@ -76,12 +78,10 @@ function MyDashboardRedirect() {
         }
         const path = await navigateToResolvedDashboard({
           preferredRole: preferred || undefined,
-          // Never default to /desk (staff only): if the role cannot be resolved we stay
-          // here and show the manual dashboard links below.
           fallbackPath:
             preferred === "event_organizer" || preferred === "events" || preferred === "organizer"
               ? "/events/dashboard"
-              : "/my-dashboard",
+              : "/desk",
         });
         if (cancelled) return;
         setRole(path.includes("/desk") ? "admin" : path);
@@ -98,7 +98,19 @@ function MyDashboardRedirect() {
     };
   }, [user?.id]);
 
-  if (isPending) return <SessionLoading />;
+  if (isPending) {
+    return (
+      <main className="flex min-h-[70vh] items-center justify-center bg-[#f5f8fa] px-4">
+        <div className="w-full max-w-sm rounded-2xl border border-[#eff2f5] bg-white p-6 text-center shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-widest text-claret">LedgerlinePress</p>
+          <h1 className="mt-2 font-serif text-xl text-ink">Opening your dashboard…</h1>
+          <div className="mx-auto mt-4 h-2 w-full overflow-hidden rounded-full bg-[#eff2f5]">
+            <div className="h-full w-1/2 animate-pulse rounded-full bg-claret" />
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (!user) {
     return (
@@ -122,9 +134,7 @@ function MyDashboardRedirect() {
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <p className="text-xs font-semibold uppercase tracking-widest text-claret">Welcome back</p>
         <h1 className="mt-2 font-serif text-2xl sm:text-3xl">{greetLine}</h1>
-        <p className="mt-2 text-sm text-mute">
-          {tried && !info ? "Choose your dashboard below." : "Opening your dashboard…"}
-        </p>
+        <p className="mt-2 text-sm text-mute">Opening your dashboard…</p>
         {err ? <p className="mt-2 text-sm text-red-700">{err}</p> : null}
         {info ? (
           <p className="mt-3 text-sm text-mute">
@@ -154,7 +164,11 @@ function MyDashboardRedirect() {
             Go to {info.label}
           </a>
         ) : null}
-
+        {tried && !info ? (
+          <a href="/desk" className={btnClass + " mt-6 inline-block bg-claret text-white"}>
+            Open desk
+          </a>
+        ) : null}
       </div>
     </SiteFrame>
   );

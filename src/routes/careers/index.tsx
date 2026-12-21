@@ -34,7 +34,7 @@ function CareersPage() {
         </div>
         <h1 className="font-serif text-3xl text-claret">Careers</h1>
         <p className="mt-1 text-sm text-mute">
-          Work with our team on predictions, courses, and more. This is different from the public{" "}
+          Work with our team on predictions, classifieds, courses, and more. This is different from the public{" "}
           <Link to="/jobs" className="text-claret underline">Jobs</Link> board for employers.
         </p>
         <p className="mt-2">

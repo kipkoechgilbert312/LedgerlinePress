@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { cleanText, compactSchema, courseSchema, pageMeta, siteOrigin } from "@/lib/news/seo-engine";
 import { SiteFrame } from "@/components/site-frame";
 import { getHome, getCourseFn, getFeaturePaymentMethodsFn, getCourseLearningPublicFn } from "@/lib/news/api-functions";
 import { btnClass } from "@/components/ui";
@@ -21,17 +20,9 @@ export const Route = createFileRoute("/courses/$slug")({
       slug: params.slug,
     };
   },
-  head: ({ loaderData, params }) => {
-    const c: any = (loaderData as any)?.course;
-    return pageMeta({
-      title: c?.title ? `${c.title} · Course` : "Course",
-      description: cleanText(c?.summary || c?.description, 160),
-      path: `/courses/${params.slug}`,
-      image: c?.image || c?.coverImage || "",
-      noindex: !c?.title,
-      jsonLd: compactSchema(courseSchema({ url: `${siteOrigin()}/courses/${params.slug}`, name: c?.title || "", description: c?.summary || c?.description, providerName: c?.providerName || c?.provider_name || "" })),
-    });
-  },
+  head: ({ loaderData }) => ({
+    meta: [{ title: `${loaderData?.course?.title || "Course"} · Ledgerline` }],
+  }),
   component: CourseDetail,
 });
 

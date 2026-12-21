@@ -318,7 +318,7 @@ function chromeOf(s: Settings): Chrome {
     autoApproveThreshold: s.autoApproveThreshold,
     requirePhoneOtp: s.requirePhoneOtp,
     requireEmailVerify: s.requireEmailVerify,
-    categories: Array.isArray(s.categories) ? s.categories : [],
+    categories: s.categories,
     socialLinks: s.socialLinks,
   };
 }
@@ -901,16 +901,8 @@ export async function fetchStory(slug: string, origin: string, userId?: string |
     });
   }
   const jsonLd = JSON.stringify([jsonLdObj, breadcrumbLd]).replace(/</g, "\u003c");
-  // Respect the per-article "indexable" switch (also set false for demo/seed content).
-  let seoIndexable = true;
-  try {
-    const ix = await (sql as any)`select coalesce(seo_indexable, true) as v from articles where id = ${base.id}`;
-    seoIndexable = ix[0]?.v !== false;
-  } catch {
-    /* older schema without seo_indexable */
-  }
   const story: StoryDetail = {
-    ...base, body, jsonLd, canonical, commentList, seoIndexable,
+    ...base, body, jsonLd, canonical, commentList,
     videoUrl, qualityReport: "", seoTitle, seoDescription,
     shareDescription: text(bodyRows[0]?.share_description),
     shareImage: text(bodyRows[0]?.share_image),
@@ -1157,22 +1149,25 @@ export async function fetchSitemap() {
 
 export async function sitemapXml(origin: string): Promise<string> {
   // Sitemap index — children are split by content type for large catalogues.
-  // No fake <lastmod>: a constant "today" on every child teaches Google to ignore lastmod.
+  const now = new Date().toISOString().slice(0, 10);
   const parts = [
     "/sitemap/core.xml",
     "/sitemap/stories.xml",
-    "/sitemap/news.xml",
-    "/sitemap/jobs.xml",
     "/sitemap/writers.xml",
     "/sitemap/services.xml",
     "/sitemap/providers.xml",
     "/sitemap/categories.xml",
+    "/sitemap/news.xml",
     "/sitemap/locations.xml",
     "/sitemap/landings.xml",
     "/sitemap/images.xml",
-    "/sitemap/events.xml",
   ];
-  const body = parts.map((path) => `  <sitemap><loc>${origin}${path}</loc></sitemap>`).join("\n");
+  const body = parts
+    .map(
+      (path) =>
+        `  <sitemap><loc>${origin}${path}</loc><lastmod>${now}</lastmod></sitemap>`,
+    )
+    .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>\n`;
 }
 
@@ -1181,26 +1176,6 @@ function xmlUrl(loc: string, lastmod?: string | null, changefreq?: string, prior
   const cf = changefreq ? `<changefreq>${changefreq}</changefreq>` : "";
   const pr = priority ? `<priority>${priority}</priority>` : "";
   return `  <url><loc>${loc}</loc>${lm}${cf}${pr}</url>`;
-}
-
-/** Events sitemap: published events from the last 30 days onward, with real last-modified dates. */
-export async function sitemapEventsXml(origin: string): Promise<string> {
-  let body = "";
-  try {
-    const sql = await getSql();
-    const ev = await sql<{ slug: string; starts_at: string | null; published_at: string | null }>`
-      select slug, starts_at::text as starts_at, published_at::text as published_at from events
-      where status = 'published' and slug <> ''
-        and (starts_at is null or starts_at >= now() - interval '30 days')
-      order by starts_at desc nulls last limit 5000
-    `;
-    body = ev
-      .map((e) => xmlUrl(`${origin}/event/${e.slug}`, e.published_at, "daily", "0.7"))
-      .join("\n");
-  } catch {
-    /* events table not migrated yet */
-  }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
 
 export async function sitemapCoreXml(origin: string): Promise<string> {
@@ -1223,7 +1198,9 @@ export async function sitemapCoreXml(origin: string): Promise<string> {
     "/careers",
     "/entertainment",
     "/entertainment/competitions",
+    "/heartbridge",
     "/hope",
+    "/classifieds",
     "/directory",
     "/events",
     "/courses",
@@ -1237,6 +1214,7 @@ export async function sitemapCoreXml(origin: string): Promise<string> {
     "/spaces",
     "/spaces/search",
     "/compare",
+    "/search",
     ...data.chrome.categories.map((c) => `/section/${c.slug}`),
   ];
   const body = paths.map((path) => xmlUrl(`${origin}${path}`, null, "daily", "0.8")).join("\n");
@@ -1244,23 +1222,9 @@ export async function sitemapCoreXml(origin: string): Promise<string> {
 }
 
 export async function sitemapStoriesXml(origin: string): Promise<string> {
-  const sql = await getSql();
-  let rows: { slug: string; updated_at: string | null }[] = [];
-  try {
-    rows = await sql<{ slug: string; updated_at: string | null }>`
-      select slug, coalesce(updated_at, published_at, created_at)::text as updated_at
-      from articles
-      where status in ('approved','published') and coalesce(seo_indexable, true) = true
-      order by coalesce(published_at, created_at) desc
-      limit 45000
-    `;
-  } catch {
-    // Older schema without seo_indexable / updated_at — fall back to the plain listing.
-    const data = await fetchSitemap();
-    rows = data.stories.map((s) => ({ slug: s.slug, updated_at: null }));
-  }
-  const body = rows
-    .map((r) => xmlUrl(`${origin}/story/${r.slug}`, r.updated_at, "weekly", "0.7"))
+  const data = await fetchSitemap();
+  const body = data.stories
+    .map((s) => xmlUrl(`${origin}/story/${s.slug}`, (s as { updatedAt?: string }).updatedAt || null, "weekly", "0.7"))
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
@@ -1340,19 +1304,6 @@ Disallow: /complete-profile
 Disallow: /advertise/dashboard
 Disallow: /wallet
 Disallow: /author/
-Disallow: /my-dashboard
-Disallow: /messages
-Disallow: /notifications
-Disallow: /bookmarks
-Disallow: /referrals
-Disallow: /invoices
-Disallow: /ref/
-Disallow: /search
-Disallow: /affiliate/dashboard
-Disallow: /events/dashboard
-Disallow: /hope/dashboard
-Disallow: /reporters/dashboard
-Disallow: /space-dashboard
 
 # Search engines
 User-agent: Googlebot
@@ -1369,13 +1320,11 @@ Sitemap: ${o}/sitemap/core.xml
 Sitemap: ${o}/sitemap/news.xml
 Sitemap: ${o}/sitemap/images.xml
 Sitemap: ${o}/sitemap/stories.xml
-Sitemap: ${o}/sitemap/jobs.xml
 Sitemap: ${o}/sitemap/categories.xml
 Sitemap: ${o}/sitemap/locations.xml
 Sitemap: ${o}/sitemap/landings.xml
 Sitemap: ${o}/sitemap/services.xml
 Sitemap: ${o}/sitemap/providers.xml
-Sitemap: ${o}/sitemap/events.xml
 Sitemap: ${o}/google-news.xml
 Sitemap: ${o}/rss.xml
 Sitemap: ${o}/atom.xml
@@ -1561,7 +1510,7 @@ export async function recordShare(userId: string, slug: string): Promise<void> {
     returning article_id
   `;
   if (!inserted.length) return;
-  // The article count is incremented by recordShareEvent, so a share is counted once.
+  await sql`update articles set shares = shares + 1 where id = ${article.id}`;
   if (userId === article.author_id) return;
   const settings = await readSettings(sql);
   await award(
@@ -1587,77 +1536,62 @@ async function readChromeCached(sql: Awaited<ReturnType<typeof getSql>>): Promis
   return value;
 }
 
-/**
- * Every role a profile may hold. MUST stay a superset of
- * migrations/0208_profiles_role_affiliate.sql (+ 0235), otherwise widening the
- * constraint at runtime fails for existing affiliate / heartbridge / soko_seller /
- * community rows.
- */
-const PROFILE_ROLES = [
-  "subscriber", "author", "editor", "admin", "super_admin",
-  "accountant", "support", "technical", "marketer",
-  "career_adviser", "football_analyst", "columnist", "specialist",
-  "recipe_chef", "employer",
-  "community_reporter", "hope_contributor", "heartbridge",
-  "soko_seller", "open_feed", "savings", "seeker", "business",
-  "affiliate", "event_organizer", "entertainment", "advertiser", "community",
-  "career_seeker", "business_connect",
-];
-
-/**
- * Make sure profiles.role accepts every role above.
- *
- * Cheap on the hot path: ONE read-only query. DDL only runs when the live
- * constraint is genuinely missing a role, as a single atomic statement with a
- * short lock timeout and NOT VALID (never scans or fails on existing rows), and
- * a failed attempt backs off for a minute instead of retrying on every request.
- *
- * (The previous version dropped the constraint and re-added a narrower list on
- * every call; the re-add failed on existing rows, so each ensureProfile — i.e.
- * every dashboard open and every signed-in page — ran exclusive-lock DDL on
- * `profiles` and could hang the whole site.)
+/** Widen profiles.role check so employer / pathway roles never violate profiles_role_check.
+ * IMPORTANT: getSql() only exposes tagged templates + .query() — there is no .unsafe().
+ * All DDL must use sql.query().
  */
 let _roleConstraintReady = false;
-let _roleConstraintRetryAt = 0;
 export async function ensureProfilesRoleConstraint(): Promise<void> {
   if (_roleConstraintReady) return;
-  if (Date.now() < _roleConstraintRetryAt) return;
   try {
     const sql = await getSql();
-    const cons = await sql.query<{ def: string }>(
-      `select pg_get_constraintdef(oid) as def from pg_constraint
-       where conrelid = 'profiles'::regclass and contype = 'c'
-         and conname = 'profiles_role_check'`,
-    );
-    const def = String(cons?.[0]?.def || "");
-    const missing = PROFILE_ROLES.filter((r) => !def.includes(`'${r}'`));
-    if (def && missing.length === 0) {
-      _roleConstraintReady = true;
-      return;
+    // Drop any existing role check constraints (name may differ from profiles_role_check)
+    try {
+      const cons = await sql.query<{ conname: string }>(
+        `select conname from pg_constraint
+         where conrelid = 'profiles'::regclass and contype = 'c'
+           and pg_get_constraintdef(oid) ilike '%role%'`,
+      );
+      for (const c of cons || []) {
+        const name = String(c.conname || "").replace(/[^a-zA-Z0-9_]/g, "");
+        if (!name) continue;
+        try {
+          await sql.query(`alter table profiles drop constraint if exists ${name}`);
+        } catch (e) {
+          console.error("[ensureProfilesRoleConstraint] drop", name, e);
+        }
+      }
+    } catch (e) {
+      console.error("[ensureProfilesRoleConstraint] list constraints", e);
     }
-    const list = PROFILE_ROLES.map((r) => `'${r}'`).join(", ");
+    try {
+      await sql.query(`alter table profiles drop constraint if exists profiles_role_check`);
+    } catch {
+      /* */
+    }
     await sql.query(`
-      do $$
-      begin
-        set local lock_timeout = '3s';
-        alter table profiles drop constraint if exists profiles_role_check;
-        alter table profiles add constraint profiles_role_check
-          check (role in (${list})) not valid;
-      end
-      $$
+      alter table profiles add constraint profiles_role_check check (role in (
+        'subscriber', 'author', 'editor', 'admin', 'super_admin',
+        'accountant', 'support', 'technical', 'marketer',
+        'career_adviser', 'football_analyst', 'columnist', 'specialist',
+        'recipe_chef', 'employer',
+        'community_reporter', 'hope_contributor', 'heartbridge',
+        'soko_seller', 'open_feed', 'savings', 'seeker', 'business',
+        'event_organizer', 'entertainment', 'advertiser'
+      ))
     `);
+    // Ensure employer pathway columns exist
     try {
       await sql.query(`alter table profiles add column if not exists job_role text not null default ''`);
       await sql.query(`alter table profiles add column if not exists account_type text not null default ''`);
       await sql.query(`alter table profiles add column if not exists company_name text not null default ''`);
     } catch {
-      /* columns already exist or cannot be added right now — ignore */
+      /* older PG without IF NOT EXISTS for columns — ignore */
     }
     _roleConstraintReady = true;
   } catch (e) {
     console.error("[ensureProfilesRoleConstraint]", e);
-    // Back off so a failing attempt can never run on every request.
-    _roleConstraintRetryAt = Date.now() + 60_000;
+    // Do not set ready flag — retry next time
   }
 }
 
@@ -1938,6 +1872,7 @@ export async function ensureProfile(
       reporter: "community_reporter",
       hope_contributor: "hope_contributor",
       hope: "hope_contributor",
+      heartbridge: "heartbridge",
       employer: "employer",
       event_organizer: "event_organizer",
       organizer: "event_organizer",
@@ -3592,6 +3527,7 @@ export async function decideApplication(userId: string, targetId: string, approv
       target.role === "author" ||
       target.role === "community_reporter" ||
       target.role === "hope_contributor" ||
+      target.role === "heartbridge" ||
       target.job_role === "employer";
     const nextRole = keepRole
       ? target.role === "subscriber" && target.job_role === "employer"
@@ -3643,7 +3579,7 @@ export async function setMember(
     "subscriber", "author", "employer", "editor", "admin", "super_admin",
     "accountant", "support", "technical", "marketer",
     "career_adviser", "football_analyst", "columnist", "specialist", "recipe_chef",
-    "community_reporter", "hope_contributor",
+    "community_reporter", "hope_contributor", "heartbridge",
   ];
   if (!allowedRoles.includes(role)) throw new DeskError("Unknown role.");
   if (status !== "active" && status !== "blocked") throw new DeskError("Unknown status.");
@@ -3685,7 +3621,6 @@ export async function setMember(
     if (/profiles_role_check|check constraint/i.test(msg)) {
       // Force widen constraint and retry once
       _roleConstraintReady = false;
-      _roleConstraintRetryAt = 0;
       await ensureProfilesRoleConstraint();
       await runUpdate();
     } else {

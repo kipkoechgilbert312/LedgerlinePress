@@ -810,24 +810,32 @@ export async function adminCreditEntertainmentEarnings(
 ) {
   const staffId = requireUser(context);
   await requireStaff(staffId);
-
   const target = text(data.userId);
   const amount = Math.round(num(data.amountCents));
-
-  if (!target || amount === 0) {
-    throw new Error("User and non-zero amount required");
+  if (!target || amount === 0) throw new Error("User and non-zero amount required");
+  try {
+    await q(
+      `insert into earnings (id, user_id, amount_cents, status, source, ref_key, note, created_at)
+       values ($1,$2,$3,'available','entertainment',$4,$5,now())`,
+      [
+        id(),
+        target,
+        amount,
+        `ent:manual:${Date.now()}`,
+        text(data.note).slice(0, 200) || "Entertainment admin credit",
+      ],
+    );
+  } catch (e: any) {
+    // Minimal fallback schema
+    try {
+      await q(
+        `insert into earnings (id, user_id, amount_cents, status, created_at)
+         values ($1,$2,$3,'available',now())`,
+        [id(), target, amount],
+      );
+    } catch (e2: any) {
+      throw new Error(e2?.message || e?.message || "Could not credit earnings");
+    }
   }
-
-  const note =
-    text(data.note).slice(0, 200) ||
-    "Entertainment admin credit";
-
-  await q(
-    `insert into earnings
-      (id, user_id, amount_cents, kind, ref_key, status, note, created_at)
-     values ($1, $2, $3, 'entertainment', $4, 'available', $5, now())`,
-    [id(), target, amount, `ent:manual:${id()}`, note],
-  );
-
   return { ok: true };
 }

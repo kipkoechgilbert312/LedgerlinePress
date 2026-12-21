@@ -50,6 +50,7 @@ export type SiteActionSettings = {
   defaultAvatarStyle: "full" | "half";
   allowImageUploads: boolean;
   allowImageUrls: boolean;
+  heartbridgeAllowPostImages: boolean;
 };
 
 export async function getSiteActionSettings(): Promise<SiteActionSettings> {
@@ -57,7 +58,7 @@ export async function getSiteActionSettings(): Promise<SiteActionSettings> {
     const rows = await q(
       `select require_sign_in_for_actions, verification_enabled, verification_fee_cents,
               verification_required_for_dashboard, verification_instructions_md, default_avatar_style,
-              allow_image_uploads, allow_image_urls
+              allow_image_uploads, allow_image_urls, heartbridge_allow_post_images
        from site_settings limit 1`,
     );
     const r = rows[0] || {};
@@ -71,6 +72,7 @@ export async function getSiteActionSettings(): Promise<SiteActionSettings> {
       defaultAvatarStyle: text(r.default_avatar_style) === "full" ? "full" : "half",
       allowImageUploads: flag(r.allow_image_uploads),
       allowImageUrls: r.allow_image_urls == null ? true : flag(r.allow_image_urls),
+      heartbridgeAllowPostImages: flag(r.heartbridge_allow_post_images),
     };
   } catch {
     return {
@@ -82,6 +84,7 @@ export async function getSiteActionSettings(): Promise<SiteActionSettings> {
       defaultAvatarStyle: "half",
       allowImageUploads: false,
       allowImageUrls: true,
+      heartbridgeAllowPostImages: false,
     };
   }
 }
@@ -300,6 +303,7 @@ export const adminSetSiteActionSettingsFn = createServerFn({ method: "POST" })
       defaultAvatarStyle: string;
       allowImageUploads: boolean;
       allowImageUrls: boolean;
+      heartbridgeAllowPostImages: boolean;
     }>) => d,
   )
   .handler(async ({ data, context }) => {
@@ -314,7 +318,8 @@ export const adminSetSiteActionSettingsFn = createServerFn({ method: "POST" })
          verification_instructions_md = coalesce($5, verification_instructions_md),
          default_avatar_style = coalesce($6, default_avatar_style),
          allow_image_uploads = coalesce($7, allow_image_uploads),
-         allow_image_urls = coalesce($8, allow_image_urls)
+         allow_image_urls = coalesce($8, allow_image_urls),
+         heartbridge_allow_post_images = coalesce($9, heartbridge_allow_post_images)
        where true`,
       [
         data.requireSignInForActions == null ? null : data.requireSignInForActions,
@@ -325,6 +330,7 @@ export const adminSetSiteActionSettingsFn = createServerFn({ method: "POST" })
         data.defaultAvatarStyle ?? null,
         data.allowImageUploads == null ? null : data.allowImageUploads,
         data.allowImageUrls == null ? null : data.allowImageUrls,
+        data.heartbridgeAllowPostImages == null ? null : data.heartbridgeAllowPostImages,
       ],
     );
     return { ok: true };

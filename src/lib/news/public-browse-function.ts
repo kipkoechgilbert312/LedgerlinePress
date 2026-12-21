@@ -77,8 +77,6 @@ export const getCategoryPageFn = createServerFn({ method: "GET" })
     return { chrome, cat, stories };
   });
 
-const tagSlugOf = (t: string) => t.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
-
 export const getTagPageFn = createServerFn({ method: "GET" })
   .validator((d: { tag: string }) => d)
   .handler(async ({ data }) => {
@@ -95,12 +93,11 @@ export const getTagPageFn = createServerFn({ method: "GET" })
                to_char(coalesce(a.published_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as published_on,
                coalesce(p.display_name, 'Staff') as author_name
         from articles a
-        join article_tags at on at.article_id = a.id
-        join tags t on t.id = at.tag_id
         left join profiles p on p.user_id = a.author_id
-        where a.status in ('approved','published') and t.slug = ${tagSlugOf(tag)}
+        where a.status in ('approved','published')
+          and (a.tags::text ilike ${like} or a.title ilike ${like})
         order by coalesce(a.published_at, a.created_at) desc
-        limit 60
+        limit 40
       `;
       return {
         chrome: home?.chrome || null,

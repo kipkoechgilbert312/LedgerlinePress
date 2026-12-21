@@ -65,21 +65,6 @@ import { MarkdownEditor } from "@/components/markdown-editor";
 import { ArticleEditor, SourcesEditor } from "@/components/article-editor";
 import { PostFormatPicker, type PostFormatId } from "@/components/post-format-picker";
 import { PostComposeSidebar, type ComposeSidebarValue } from "@/components/post-compose-sidebar";
-import { AffiliateNetworkAdmin } from "@/components/affiliate-network-admin";
-import { SavingsOperationsPanel } from "@/components/savings-operations-panel";
-import { DeskTabBoundary } from "@/components/desk-tab-boundary";
-import { StoryListingsEditor } from "@/components/story-listings-editor";
-import { DeskErrorBanner, StudioEmpty, StudioError, StudioPageHeader, StudioPanel, StudioStatTile, asList, reportDeskError } from "@/components/studio-ui";
-import { EventsAdminPanel } from "@/components/events-admin-panel";
-import { CommunityReportersAdminPanel } from "@/components/community-reporters-admin-panel";
-import { RecipesAdminPanel } from "@/components/recipes-admin-panel";
-import { CreatorStatementsAdminPanel } from "@/components/creator-statements-admin-panel";
-import { RewardProgrammePanel } from "@/components/reward-programme-panel";
-import { EventhubMarketplaceAdminPanel } from "@/components/eventhub-marketplace-admin-panel";
-import { EventhubAnalyticsPanel } from "@/components/eventhub-analytics-panel";
-import { CommunityAdminPanel } from "@/components/community-admin-panel";
-import { QualifyingWindowPanel } from "@/components/qualifying-window-panel";
-import { CategoryRatesPanel } from "@/components/category-rates-panel";
 
 const WRITER = ["Overview", "Stories", "Earnings", "Comments", "Payouts", "Referrals", "Notifications", "Messages", "Subscriptions", "My topics"];
 const EDITOR_EXTRA = ["Graphics"];
@@ -102,7 +87,7 @@ function PayoutMethodSelect({
       if (cc) {
         try {
           await m.setMyCountryFn({ data: { country: cc } });
-        } catch (e) { reportDeskError("Payout methods", e, true); }
+        } catch { /* */ }
       }
       const mine = await m.myPaymentMethodsFn();
       setCountry(String(mine.country || cc || "KE").toUpperCase().slice(0, 2) || "KE");
@@ -110,7 +95,7 @@ function PayoutMethodSelect({
         setMethods(mine.methods.map((x: any) => ({ code: x.code, name: x.name })));
         return;
       }
-    } catch (e) { reportDeskError("Payout methods", e, true); }
+    } catch { /* */ }
     try {
       const { withdrawalMethodsFn } = await import("@/lib/news/api-functions");
       const rows = await withdrawalMethodsFn();
@@ -222,8 +207,7 @@ function buildInstantDeskShell(user: { id: string; name?: string; displayName?: 
       userId: user.id,
       displayName: name,
       handle: "",
-      role: "",
-      instant: true,
+      role: "author",
       status: "active",
       bio: "",
       payment: null,
@@ -301,10 +285,10 @@ export function DeskApp() {
           try {
             const parsed = JSON.parse(v) as DeskData;
             if (parsed && (parsed as any).profile) return parsed;
-          } catch (e) { reportDeskError("Desk session", e, true); }
+          } catch { /* */ }
         }
       }
-    } catch (e) { reportDeskError("Desk session", e, true); }
+    } catch { /* */ }
     return null;
   });
   const [deskRefreshing, setDeskRefreshing] = useState(false);
@@ -357,7 +341,7 @@ export function DeskApp() {
           if (!cancel) setFounding(true);
         }
       })
-      .catch((e) => reportDeskError("founding status", e));
+      .catch(() => {});
     setDeskRefreshing(true);
     void loadDeskFn()
       .then((desk) => {
@@ -469,7 +453,7 @@ export function DeskApp() {
       activeId={tab}
       onNavigate={(id) => {
         setTab(id);
-        try { sessionStorage.setItem("ll-desk-tab", id); } catch (e) { reportDeskError("Desk tab memory", e, true); }
+        try { sessionStorage.setItem("ll-desk-tab", id); } catch { /* */ }
         setError("");
         setNote("");
       }}
@@ -538,8 +522,6 @@ export function DeskApp() {
           </a>
         </div>
       </div>
-        <DeskErrorBanner />
-        <DeskTabBoundary key={tab} label={tab}>
         {tab === "Overview" ? <><div className="mb-6 space-y-4">{["admin","super_admin","editor"].includes(desk.profile.role) ? <AdminOverviewStats /> : null}<ContentMonitorPanel title="Your content engagement" /></div><Overview data={desk} busy={busy} act={act} /></> : null}
         {tab === "Stories" ? <Stories data={desk} busy={busy} act={act} /> : null}
         {tab === "Jobs" ? <JobsDesk /> : null}
@@ -594,24 +576,15 @@ export function DeskApp() {
         {tab === "Profile" ? <AdminProfilePanel displayName={desk.profile.displayName} handle={desk.profile.handle} /> : null}
         {tab === "Security" ? <Security data={desk} /> : null}
         {tab === "Super admin" && desk.profile.role === "super_admin" ? <SuperAdminPanel /> : null}
-        {tab === "Affiliates" ? <AffiliateNetworkAdmin footer={<AffiliateLinksTab />} /> : null}
+        {tab === "Affiliates" ? <AffiliatesTab /> : null}
         {tab === "Social" ? <SocialLinksTab /> : null}
-        {tab === "Community reporters" ? <CommunityReportersAdminPanel /> : null}
-        {tab === "Recipes" ? <RecipesAdminPanel /> : null}
-        {tab === "Statements" ? <CreatorStatementsAdminPanel /> : null}
-        {tab === "Rewards" ? <RewardProgrammePanel /> : null}
-        {tab === "EventsHub marketplace" ? <EventhubMarketplaceAdminPanel /> : null}
-        {tab === "EventsHub analytics" ? <EventhubAnalyticsPanel /> : null}
-        {tab === "Community" ? <CommunityAdminPanel /> : null}
-        {tab === "Events" ? <><EventsAdminPanel /><EventHubSettingsPanel /></> : null}
-        {tab === "Savings" || tab === "Wealth / Savings" ? <SavingsAdminTab /> : null}
+        {tab === "Savings" ? <SavingsAdminTab /> : null}
         {tab === "Setup" ? <OneClickSetupTab /> : null}
         {tab === "Typography" ? <TypographyTab /> : null}
         {tab === "Settings" ? <SiteSettingsTab /> : null}
         {tab === "Reader earn" ? (["admin","super_admin"].includes(desk.profile.role) ? <ReaderEarnAdminTab /> : <ReaderEarnUserPanel />) : null}
         {tab === "Community" ? <CommunityAdminTab /> : null}
         {tab === "System" ? <SystemTab /> : null}
-        </DeskTabBoundary>
       </div>
     </AdminShell>
   );
@@ -620,46 +593,45 @@ export function DeskApp() {
 
 function AdminOverviewStats() {
   const [snap, setSnap] = useState<any>(null);
-  const [failed, setFailed] = useState("");
-  const load = () => {
-    setFailed("");
+  useEffect(() => {
     void import("@/lib/news/api-functions")
       .then(({ adminSiteSnapshotFn }) => adminSiteSnapshotFn())
       .then(setSnap)
-      .catch((e: any) => setFailed(e?.message || "Could not load site statistics."));
-  };
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      .catch(() => {});
   }, []);
-  if (failed) return <StudioError message={failed} onRetry={load} />;
   if (!snap) {
     return (
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl bg-slate-100" />
-        ))}
+      <div className="grid gap-3 sm:grid-cols-4">
+        <div className="h-20 rounded-xl border border-line bg-card" />
+        <div className="h-20 rounded-xl border border-line bg-card" />
+        <div className="h-20 rounded-xl border border-line bg-card" />
+        <div className="h-20 rounded-xl border border-line bg-card" />
       </div>
     );
   }
   return (
-    <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StudioStatTile label="Readers & members" value={Number(snap.usersTotal || 0).toLocaleString()} tone="indigo" />
-        <StudioStatTile label="Published stories" value={Number(snap.postsPublished || 0).toLocaleString()} tone="green" />
-        <StudioStatTile label="Awaiting review" value={Number(snap.postsPending || 0).toLocaleString()} tone="amber" hint="Needs an editor" />
-        <StudioStatTile label="Visits, last 7 days" value={Number(snap.visits7d || 0).toLocaleString()} tone="default" />
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ["Users", snap.usersTotal],
+          ["Published", snap.postsPublished],
+          ["Pending", snap.postsPending],
+          ["Visits 7d", snap.visits7d],
+        ].map(([l, v]) => (
+          <div key={String(l)} className="rounded-xl border border-line bg-card p-4">
+            <p className="text-xs uppercase text-mute">{l}</p>
+            <p className="font-serif text-2xl">{Number(v || 0).toLocaleString()}</p>
+          </div>
+        ))}
       </div>
       {snap.topCountries?.length ? (
-        <StudioPanel title="Where readers are" description="Top locations over the recent period">
-          <div className="flex flex-wrap gap-2">
-            {snap.topCountries.slice(0, 6).map((c: any) => (
-              <span key={c.country} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-                {c.country} <span className="text-slate-400">· {c.count}</span>
-              </span>
-            ))}
-          </div>
-        </StudioPanel>
+        <p className="text-xs text-mute">
+          Top locations:{" "}
+          {snap.topCountries
+            .slice(0, 5)
+            .map((c: any) => `${c.country} (${c.count})`)
+            .join(" · ")}
+        </p>
       ) : null}
     </div>
   );
@@ -677,9 +649,6 @@ function Overview({
   const [pitch, setPitch] = useState(data.profile.applicationNote);
   const [bio, setBio] = useState(data.profile.bio);
   const currency = (data.chrome?.rates?.currency || "KES");
-  if ((data as any)?.profile?.instant) {
-    return <DeskOpeningScreen />;
-  }
   if (data.profile.role === "subscriber") {
     return (
       <section className="max-w-2xl space-y-4">
@@ -864,7 +833,7 @@ function AdminPostsPanel() {
                         try {
                           sessionStorage.setItem("ll-edit-story-id", String(r.id));
                           sessionStorage.setItem("ll-desk-tab", "Stories");
-                        } catch (e) { reportDeskError("Story shortcut", e, true); }
+                        } catch { /* */ }
                         window.dispatchEvent(new CustomEvent("ll-edit-story", { detail: { id: r.id } }));
                         window.dispatchEvent(new CustomEvent("ll-desk-tab", { detail: { tab: "Stories" } }));
                       }}
@@ -1104,14 +1073,9 @@ function Stories({
   const isStaff = ["admin", "super_admin", "editor"].includes(String(data.profile.role || ""));
   return (
     <section className="space-y-8">
-      <StudioPageHeader
-        eyebrow="Newsroom"
-        title="Stories"
-        description="Write, save and send stories to the desk. Drafts autosave on this device until you save them."
-      />
       {isStaff ? <AdminPostsPanel /> : null}
       <form
-        className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6"
+        className="space-y-4 rounded-2xl border border-line bg-card/60 p-5 shadow-sm sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           if (locked) return;
@@ -1146,7 +1110,7 @@ function Stories({
               await act(Promise.resolve({ ok: true as const, message: (result as any).message || (submit ? "Sent to the editor." : "Draft saved.") }));
               try {
                 localStorage.removeItem(autosaveKey);
-              } catch (e) { reportDeskError("Story autosave", e, true); }
+              } catch { /* */ }
               setDraft(emptyStoryDraft(data));
               setShowPreview(false);
               setAutoNote("");
@@ -1156,9 +1120,9 @@ function Stories({
           })();
         }}
       >
-        <h3 className="font-serif text-xl font-semibold tracking-tight text-slate-900">
+        <h2 className="font-serif text-3xl tracking-tight">
           {draft.id ? (locked ? "View story" : "Edit story") : "New story"}
-        </h3>
+        </h2>
         <p className="mt-1 text-sm text-mute">
           Add a headline, short summary, section, and story body. Attach images from your phone or computer. Save a draft anytime, or send to the editor when ready.
         </p>
@@ -1307,7 +1271,6 @@ function Stories({
               <Field label="Tags (comma-separated)">
                 <input className={inputClass} value={draft.tags} disabled={locked || busy}
                   onChange={(e) => setDraft({ ...draft, tags: e.target.value })} placeholder="politics, kenya, counties" />
-                <StoryListingsEditor articleId={draft.id || ""} disabled={locked || busy} />
                 <SourcesEditor
                   sources={draft.sources || []}
                   disabled={locked || busy}
@@ -1455,18 +1418,10 @@ function Stories({
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between pt-2">
-        <h3 className="text-[15px] font-semibold text-slate-900">Your stories</h3>
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{(data.stories || []).length}</span>
-      </div>
-      <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-        {(data.stories || []).length === 0 ? (
-          <li className="px-6 py-10 text-center text-sm text-slate-500">No stories yet. Start with the form above.</li>
-        ) : null}
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
+        {(data.stories || []).length === 0 ? <li className="py-4 text-sm text-mute">No stories yet.</li> : null}
         {(data.stories || []).map((story) => (
-          <li key={story.id} className="grid grid-cols-[72px_1fr] items-start gap-4 px-5 py-4 transition hover:bg-slate-50/70 sm:grid-cols-[96px_1fr]">
-            <StoryThumb story={story} />
-            <div className="min-w-0">
+          <li key={story.id} className="py-3">
             <button
               type="button"
               className="text-left"
@@ -1494,9 +1449,8 @@ function Stories({
             >
               <p className="font-serif text-xl">{story.title || "Untitled"}</p>
             </button>
-            <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              <StoryStatusPill status={story.status} />
-              <span>{categoryLabel(story.category)} · {money(story.earned, (data.chrome?.rates?.currency || "KES"))}</span>
+            <p className="text-sm text-mute">
+              {statusLabel(story.status)} · {categoryLabel(story.category)} · {money(story.earned, (data.chrome?.rates?.currency || "KES"))}
               {(story as any).authorName || (story as any).authorHandle
                 ? ` · ${(story as any).authorName || (story as any).authorHandle}`
                 : ""}
@@ -1584,7 +1538,6 @@ function Stories({
                 ) : null}
               </div>
             ) : null}
-            </div>
           </li>
         ))}
       </ul>
@@ -1645,8 +1598,8 @@ function Comments({
   const [reply, setReply] = useState<Record<string, string>>({});
   return (
     <section className="space-y-4">
-      <StudioPageHeader eyebrow="Readers" title="Comments on your stories" description="Reply to readers on the stories you published." />
-      {(data.threads || []).length === 0 ? <StudioEmpty title="Nothing to reply to yet" body="Comments on your published stories will show up here." /> : null}
+      <h2 className="font-serif text-3xl">Comments on your stories</h2>
+      {(data.threads || []).length === 0 ? <p className="text-sm text-mute">Nothing to reply to yet.</p> : null}
       <ul className="space-y-4">
         {(data.threads || []).map((thread) => (
           <li key={thread.id} className="border border-line bg-card p-4">
@@ -1830,14 +1783,14 @@ function Queue({
 }) {
   return (
     <section className="space-y-6">
-      <StudioPageHeader
-        eyebrow="Editorial"
-        title="Review queue"
-        description="Approve, request revision, or decline filings from authors."
-        actions={<span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-100">{(data.queue || []).length} waiting</span>}
-      />
+      <div>
+        <h2 className="font-serif text-3xl tracking-tight">Review queue</h2>
+        <p className="mt-1 text-sm text-mute">Approve, request revision, or decline filings from authors.</p>
+      </div>
       {(data.queue || []).length === 0 ? (
-        <StudioEmpty title="Nothing is waiting for review" body="New filings from authors appear here as soon as they are sent to the desk." />
+        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-mute">
+          Nothing is waiting for review.
+        </p>
       ) : null}
       {(data.queue || []).map((story) => (
         <QueueItem key={story.id} story={story} busy={busy} act={act} />
@@ -1902,14 +1855,10 @@ function QueueItem({
     setEditing(false);
   }
   return (
-    <article className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/60 px-5 py-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-claret">
-          {categoryLabel(story.category)} · {story.authorName}
-        </p>
-        <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200">Waiting review</span>
-      </div>
-      <div className="p-5">
+    <article className="overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-sm">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-claret">
+        {categoryLabel(story.category)} · {story.authorName}
+      </p>
       {!editing ? (
         <>
           <h3 className="mt-1 font-serif text-2xl tracking-tight text-ink">{title}</h3>
@@ -1964,10 +1913,10 @@ function QueueItem({
         <input type="checkbox" checked={monetized} onChange={(e) => setMonetized(e.target.checked)} />
         Allow advertising on this story once it is approved
       </label>
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
-          className={btnClass + " rounded-xl"}
+          className={btnClass}
           disabled={busy}
           onClick={() =>
             void (async () => {
@@ -1980,7 +1929,7 @@ function QueueItem({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className={btnLine}
           disabled={busy}
           onClick={() => void act(reviewFn({ data: { id: story.id, decision: "revision", note, monetized: false } }))}
         >
@@ -1988,13 +1937,12 @@ function QueueItem({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-50"
+          className={btnLine}
           disabled={busy}
           onClick={() => void act(reviewFn({ data: { id: story.id, decision: "rejected", note, monetized: false } }))}
         >
           Decline
         </button>
-      </div>
       </div>
     </article>
   );
@@ -2017,7 +1965,7 @@ function People({
   if (!isDeskStaff) {
     return (
       <section className="space-y-4">
-        <StudioPageHeader eyebrow="People" title="People" />
+        <h2 className="font-serif text-2xl">People</h2>
         <p className="text-sm text-mute">
           Inviting staff or changing roles is limited to LedgerlinePress admins and editors.
           Authors invite other writers from the author dashboard (author invite codes only).
@@ -2191,6 +2139,7 @@ function MemberRow({
           <option value="employer">Employer</option>
           <option value="community_reporter">Community reporter</option>
           <option value="hope_contributor">Hope contributor</option>
+          <option value="heartbridge">Heartbridge</option>
           {actorRole === "admin" || actorRole === "super_admin" ? (
             <>
               <option value="editor">Editor</option>
@@ -2251,9 +2200,7 @@ function Rates({
         void act(ratesFn({ data: form }));
       }}
     >
-      <StudioPageHeader eyebrow="Money" title="Earning rules" />
-      <QualifyingWindowPanel />
-      <CategoryRatesPanel />
+      <h2 className="font-serif text-3xl">Earning rules</h2>
       <p className="text-sm text-mute">
         Enter cents. 50000 with currency KES is {money(50000, "KES")}. New events use the new rate. The ledger is not
         rewritten.
@@ -2345,7 +2292,7 @@ function Pages({
         void act(pagesFn({ data: form as any }));
       }}
     >
-      <h3 className="font-serif text-xl font-semibold text-slate-900">Newsroom pages</h3>
+      <h2 className="font-serif text-3xl">Newsroom pages</h2>
       <p className="text-sm text-mute">
         Google wants a real about page, contact details, a privacy policy that mentions ads, and terms. Edit them
         here before you apply.
@@ -2526,7 +2473,7 @@ function Advertising({
   return (
     <div className="max-w-2xl space-y-8">
       <div>
-        <StudioPageHeader eyebrow="Money" title="Advertising networks" />
+        <h2 className="font-serif text-3xl">Advertising networks</h2>
         <p className="mt-2 text-sm text-mute">
           Monetize with Google AdSense, Adsterra, PropellerAds, house ads, or any custom HTML/JS. Paste network
           header scripts and placement codes below — nothing is hard-coded.
@@ -2662,7 +2609,7 @@ function Payroll({
   return (
     <section className="space-y-6">
       <div>
-        <StudioPageHeader eyebrow="Money" title="Payroll" />
+        <h2 className="font-serif text-3xl">Payroll</h2>
         <p className="mt-2 max-w-2xl text-sm text-mute">
           On the payout day, if automatic approval is on, every active writer with payment details and a balance over
           the minimum is marked paid. Ledgerline does not send M-Pesa or PayPal by itself. Use this list to pay from
@@ -2960,7 +2907,7 @@ function AnalyticsTab() {
         const [data, countries, snapshot] = await Promise.all([
           analyticsFn(),
           countryStatsFn(),
-          adminSiteSnapshotFn().catch((e) => { reportDeskError("site statistics", e); return null; }),
+          adminSiteSnapshotFn().catch(() => null),
         ]);
         setReport(data);
         setMembers(countries || []);
@@ -2976,7 +2923,7 @@ function AnalyticsTab() {
   return (
     <section className="space-y-8">
       <div>
-        <h3 className="font-serif text-xl font-semibold text-slate-900">Site performance</h3>
+        <h2 className="font-serif text-3xl">Site performance</h2>
         <p className="mt-2 text-sm text-mute">Registered users, posts, traffic, and visitor locations.</p>
       </div>
       {snap ? (
@@ -3378,8 +3325,8 @@ function FloatTab() {
       floatAccountsFn(),
       floatLedgerFn({ data: { accountId: selected || undefined, limit: 40 } }),
     ]);
-    setAccounts(asList(accs));
-    setLedger(asList(led));
+    setAccounts(accs);
+    setLedger(led);
   }
 
   useEffect(() => {
@@ -3987,7 +3934,7 @@ function MyTopicsTab() {
         setMax(data.settings?.maxAuthorTopics || 4);
         const a = data.settings?.allowedCategories || [];
         setAllowed(a.length ? a : ALL);
-      } catch (e) { reportDeskError("topic settings", e); }
+      } catch { /* */ }
     })();
   }, []);
   function toggle(t: string) {
@@ -4013,7 +3960,7 @@ function MyTopicsTab() {
   const unlimited = max >= 50;
   return (
     <section className="max-w-lg space-y-4">
-      <StudioPageHeader eyebrow="Coverage" title="My topics" />
+      <h2 className="font-serif text-3xl">My topics</h2>
       <p className="text-sm text-mute">
         {unlimited
           ? "As admin or editor you have no topic limit — select any sections you cover."
@@ -4064,15 +4011,15 @@ function NotificationsTab() {
   }, []);
   async function markRead(id: string) {
     try {
-      const { markNotificationReadFn } = await import("@/lib/news/course-learning-function");
+      const { markNotificationReadFn } = await import("@/lib/news/api-functions");
       await markNotificationReadFn({ data: { id } });
       await load();
       setPopup(null);
-    } catch (e) { reportDeskError("notification update", e); }
+    } catch { /* */ }
   }
   return (
     <section className="space-y-4">
-      <StudioPageHeader eyebrow="Inbox" title="Notifications" />
+      <h2 className="font-serif text-3xl">Notifications</h2>
       <p className="text-sm text-mute">
         Approvals, rejections, awards (in your country currency), and account updates. Unread approval or award
         items open as a popup.
@@ -4090,7 +4037,7 @@ function NotificationsTab() {
         </div>
       ) : null}
       <ul className="divide-y divide-line border-y border-line">
-        {items.length === 0 ? <li className="px-6 py-10 text-center text-sm text-slate-500">No notifications yet.</li> : null}
+        {items.length === 0 ? <li className="py-4 text-sm text-mute">No notifications yet.</li> : null}
         {items.map((n) => (
           <li key={n.id} className={"py-3 text-sm " + (n.read ? "" : "bg-card")}>
             <p className="font-semibold">
@@ -4128,7 +4075,7 @@ function MessagesTab() {
       const api = await import("@/lib/news/api-functions");
       const [msgs, session] = await Promise.all([
         api.listMessagesFn(),
-        api.ensureProfileFn({ data: { referralCode: "", inviteCode: "" } }).catch((e) => { reportDeskError("your profile", e); return null; }),
+        api.ensureProfileFn({ data: { referralCode: "", inviteCode: "" } }).catch(() => null),
       ]);
       setItems(Array.isArray(msgs) ? msgs : []);
       const r = String((session as any)?.role || "").toLowerCase();
@@ -4137,7 +4084,7 @@ function MessagesTab() {
         try {
           // Reuse people list from desk if available via a light query through listMessages metadata is not enough —
           // load contributor handles for direct admin → user messages.
-          const desk = await api.loadDeskFn().catch((e) => { reportDeskError("messages", e); return null; });
+          const desk = await api.loadDeskFn().catch(() => null);
           const list = ((desk as any)?.people || []) as any[];
           setPeople(
             list
@@ -4194,7 +4141,7 @@ function MessagesTab() {
 
   return (
     <section className="space-y-4 max-w-2xl">
-      <StudioPageHeader eyebrow="Inbox" title="Message box" />
+      <h2 className="font-serif text-3xl">Message box</h2>
       <p className="text-sm text-mute">
         {isAdmin
           ? "Message any member, broadcast to all authors, or review notes sent to the admin desk."
@@ -4306,7 +4253,7 @@ function SubscriptionsTab() {
   }
   return (
     <section className="space-y-4 max-w-lg">
-      <StudioPageHeader eyebrow="Audience" title="Subscriptions" description="Email topics readers can subscribe to." />
+      <h2 className="font-serif text-3xl">Email topics</h2>
       <p className="text-sm text-mute">
         Choose what you want by email (football, politics, etc.). Unsubscribe anytime by turning a topic off.
         You still see all public posts while browsing the site.
@@ -4344,12 +4291,6 @@ function SavingsAdminTab() {
   const [plock, setPlock] = useState("3");
   const [papr, setPapr] = useState("8");
   const [psummary, setPsummary] = useState("");
-  const [editProductId, setEditProductId] = useState<string | null>(null);
-  const [pactive, setPactive] = useState(true);
-  const [pmin, setPmin] = useState("0");
-  const [pmax, setPmax] = useState("0");
-  const [referralRows, setReferralRows] = useState<any[]>([]);
-  const [selectedReferrals, setSelectedReferrals] = useState<string[]>([]);
 
   async function reload() {
     const { savingsAdminSettingsFn } = await import("@/lib/news/api-functions");
@@ -4370,7 +4311,6 @@ function SavingsAdminTab() {
 
   return (
     <section className="space-y-8">
-      <SavingsOperationsPanel />
       <div>
         <h2 className="font-serif text-3xl">Ledgerline Wealth</h2>
         <p className="mt-2 text-sm text-mute">
@@ -4430,37 +4370,6 @@ function SavingsAdminTab() {
           <input type="checkbox" checked={Boolean(settings.referralOnlyOnFirstDeposit)} onChange={(e) => setS("referralOnlyOnFirstDeposit", e.target.checked)} />
           Referral only on referee&apos;s first deposit
         </label>
-
-        <h4 className="pt-2 font-semibold text-sm">Wallet policy</h4>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={Boolean(settings.walletEnabled !== false)} onChange={(e) => setS("walletEnabled", e.target.checked)} />
-          Wallet deposits enabled
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={Boolean(settings.walletWithdrawEnabled)} onChange={(e) => setS("walletWithdrawEnabled", e.target.checked)} />
-          Wallet withdrawals enabled
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={Boolean(settings.walletDepositWithdrawable)} onChange={(e) => setS("walletDepositWithdrawable", e.target.checked)} />
-          Wallet deposits withdrawable (policy)
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={Boolean(settings.autoCreditOnStk !== false)} onChange={(e) => setS("autoCreditOnStk", e.target.checked)} />
-          Auto-credit after verified STK
-        </label>
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={Boolean(settings.autoCreditOnVerify !== false)} onChange={(e) => setS("autoCreditOnVerify", e.target.checked)} />
-          Auto-credit after admin verify
-        </label>
-        <Field label="Terms version (snapshot on account open)">
-          <input className={inputClass} value={String(settings.currentTermsVersion ?? "1")} onChange={(e) => setS("currentTermsVersion", e.target.value)} />
-        </Field>
-        <Field label="Min wallet withdraw (cents)">
-          <input className={inputClass} type="number" value={String(settings.minWalletWithdrawCents ?? 10000)} onChange={(e) => setS("minWalletWithdrawCents", Number(e.target.value))} />
-        </Field>
-        <Field label="Wallet withdraw fee (cents)">
-          <input className={inputClass} type="number" value={String(settings.walletWithdrawFeeCents ?? 0)} onChange={(e) => setS("walletWithdrawFeeCents", Number(e.target.value))} />
-        </Field>
         <Field label="No transport fee note">
           <input className={inputClass} value={String(settings.noTransportFeeNote ?? "")} onChange={(e) => setS("noTransportFeeNote", e.target.value)} />
         </Field>
@@ -4494,95 +4403,57 @@ function SavingsAdminTab() {
 
       <div className="space-y-3 rounded border border-line p-4">
         <h3 className="font-serif text-xl">Products (high yield, standard, …)</h3>
-        <p className="text-xs text-mute">{editProductId ? `Editing product ${editProductId}` : "Add a new product, or click Edit on a row."}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Name"><input className={inputClass} value={pname} onChange={(e) => setPname(e.target.value)} placeholder="High yield" /></Field>
           <Field label="Lock months"><input className={inputClass} type="number" value={plock} onChange={(e) => setPlock(e.target.value)} /></Field>
           <Field label="APR %"><input className={inputClass} type="number" step="0.01" value={papr} onChange={(e) => setPapr(e.target.value)} /></Field>
           <Field label="Summary"><input className={inputClass} value={psummary} onChange={(e) => setPsummary(e.target.value)} /></Field>
-          <Field label="Min deposit (cents)"><input className={inputClass} type="number" value={pmin} onChange={(e) => setPmin(e.target.value)} /></Field>
-          <Field label="Max deposit (cents)"><input className={inputClass} type="number" value={pmax} onChange={(e) => setPmax(e.target.value)} /></Field>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={pactive} onChange={(e) => setPactive(e.target.checked)} />
-            Active
-          </label>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={btnClass}
-            disabled={busy || !pname.trim()}
-            onClick={() => void (async () => {
-              setBusy(true); setErr(""); setMsg("");
-              try {
-                const { savingsAdminSaveProductFn } = await import("@/lib/news/api-functions");
-                await savingsAdminSaveProductFn({
-                  data: {
-                    id: editProductId || undefined,
-                    name: pname,
-                    summary: psummary,
-                    lockMonths: Number(plock) || 3,
-                    interestAprBps: Math.round(Number(papr) * 100) || 0,
-                    minDepositCents: Number(pmin) || 0,
-                    maxDepositCents: Number(pmax) || 0,
-                    active: pactive,
-                  },
-                });
-                setPname(""); setPsummary(""); setEditProductId(null); setPactive(true);
-                setMsg(editProductId ? "Product updated." : "Product created.");
-                await reload();
-              } catch (e) {
-                setErr(e instanceof Error ? e.message : "Product save failed");
-              } finally {
-                setBusy(false);
-              }
-            })()}
-          >
-            {editProductId ? "Save product changes" : "Add product"}
-          </button>
-          {editProductId ? (
-            <button type="button" className={btnClass} onClick={() => { setEditProductId(null); setPname(""); setPsummary(""); }}>
-              Cancel edit
-            </button>
-          ) : null}
-        </div>
+        <button
+          type="button"
+          className={btnClass}
+          disabled={busy || !pname.trim()}
+          onClick={() => void (async () => {
+            setBusy(true); setErr(""); setMsg("");
+            try {
+              const { savingsAdminSaveProductFn } = await import("@/lib/news/api-functions");
+              await savingsAdminSaveProductFn({
+                data: {
+                  name: pname,
+                  summary: psummary,
+                  lockMonths: Number(plock) || 3,
+                  interestAprBps: Math.round(Number(papr) * 100) || 0,
+                  active: true,
+                },
+              });
+              setPname(""); setPsummary("");
+              setMsg("Product saved.");
+              await reload();
+            } catch (e) {
+              setErr(e instanceof Error ? e.message : "Product save failed");
+            } finally {
+              setBusy(false);
+            }
+          })()}
+        >
+          Add / update product
+        </button>
         <table className="mt-4 w-full min-w-[36rem] text-left text-sm">
           <thead>
             <tr className="border-b border-line text-mute">
               <th className="py-2">Name</th>
-              <th>Slug</th>
               <th>Lock</th>
               <th>APR</th>
               <th>Active</th>
-              <th />
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
               <tr key={p.id} className="border-b border-line">
                 <td className="py-2">{p.name}</td>
-                <td className="text-xs text-mute">{p.slug}</td>
                 <td>{p.lockMonths} mo</td>
                 <td>{(p.interestAprBps / 100).toFixed(2)}%</td>
                 <td>{p.active ? "Yes" : "No"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="text-xs text-indigo-700 underline"
-                    onClick={() => {
-                      setEditProductId(p.id);
-                      setPname(p.name || "");
-                      setPlock(String(p.lockMonths ?? 3));
-                      setPapr(String(((p.interestAprBps || 0) / 100).toFixed(2)));
-                      setPsummary(p.summary || "");
-                      setPmin(String(p.minDepositCents ?? 0));
-                      setPmax(String(p.maxDepositCents ?? 0));
-                      setPactive(p.active !== false);
-                    }}
-                  >
-                    Edit
-                  </button>
-                </td>
               </tr>
             ))}
           </tbody>
@@ -4637,193 +4508,6 @@ function SavingsAdminTab() {
           </tbody>
         </table>
       </div>
-
-      <div className="space-y-3 rounded border border-line p-4">
-        <h3 className="font-serif text-xl">Referral commissions</h3>
-        <p className="text-xs text-mute">Earned → approve to payable → mark paid after payout. Bulk approve selects earned rows only.</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={btnClass}
-            disabled={busy}
-            onClick={() => void (async () => {
-              setBusy(true); setErr("");
-              try {
-                const { savingsAdminListReferralsFn } = await import("@/lib/news/api-functions");
-                const rows = await savingsAdminListReferralsFn({ data: {} });
-                setReferralRows(rows || []);
-                setSelectedReferrals([]);
-                setMsg(`Loaded ${(rows || []).length} commission rows.`);
-              } catch (e) {
-                setErr(e instanceof Error ? e.message : "Load failed");
-              } finally {
-                setBusy(false);
-              }
-            })()}
-          >
-            Load commissions
-          </button>
-          <button
-            type="button"
-            className={btnClass}
-            disabled={busy || selectedReferrals.length === 0}
-            onClick={() => void (async () => {
-              setBusy(true); setErr("");
-              try {
-                const { savingsAdminBulkApproveReferralsFn } = await import("@/lib/news/api-functions");
-                const r = await savingsAdminBulkApproveReferralsFn({ data: { ids: selectedReferrals } });
-                setMsg(`Bulk approve processed ${r.count} rows.`);
-                const { savingsAdminListReferralsFn } = await import("@/lib/news/api-functions");
-                setReferralRows(await savingsAdminListReferralsFn({ data: {} }) || []);
-                setSelectedReferrals([]);
-              } catch (e) {
-                setErr(e instanceof Error ? e.message : "Bulk failed");
-              } finally {
-                setBusy(false);
-              }
-            })()}
-          >
-            Bulk approve selected
-          </button>
-        </div>
-        <table className="w-full min-w-[40rem] text-left text-sm">
-          <thead>
-            <tr className="border-b border-line text-mute">
-              <th className="py-2" />
-              <th>Referrer</th>
-              <th>Deposit</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {referralRows.length === 0 ? (
-              <tr><td colSpan={6} className="py-3 text-mute">No rows loaded.</td></tr>
-            ) : (
-              referralRows.map((row) => (
-                <tr key={row.id} className="border-b border-line">
-                  <td className="py-2">
-                    {row.status === "earned" ? (
-                      <input
-                        type="checkbox"
-                        checked={selectedReferrals.includes(row.id)}
-                        onChange={(e) => {
-                          setSelectedReferrals((prev) =>
-                            e.target.checked ? [...prev, row.id] : prev.filter((x) => x !== row.id),
-                          );
-                        }}
-                      />
-                    ) : null}
-                  </td>
-                  <td className="text-xs">{String(row.referrer_user_id || "").slice(0, 12)}</td>
-                  <td className="text-xs">{String(row.deposit_id || "").slice(0, 12)}</td>
-                  <td>{((Number(row.amount_cents) || 0) / 100).toLocaleString()}</td>
-                  <td>{row.status}</td>
-                  <td className="space-x-2">
-                    {row.status === "earned" || row.status === "held" ? (
-                      <button
-                        type="button"
-                        className="text-xs text-indigo-700 underline"
-                        onClick={() => void (async () => {
-                          const { savingsAdminReferralActionFn } = await import("@/lib/news/api-functions");
-                          await savingsAdminReferralActionFn({ data: { earningId: row.id, action: "approve" } });
-                          const { savingsAdminListReferralsFn } = await import("@/lib/news/api-functions");
-                          setReferralRows(await savingsAdminListReferralsFn({ data: {} }) || []);
-                        })()}
-                      >
-                        Approve
-                      </button>
-                    ) : null}
-                    {row.status === "payable" ? (
-                      <button
-                        type="button"
-                        className="text-xs text-emerald-700 underline"
-                        onClick={() => void (async () => {
-                          const ref = window.prompt("Payout reference (M-Pesa receipt / internal ref)") || "";
-                          const { savingsAdminReferralActionFn } = await import("@/lib/news/api-functions");
-                          await savingsAdminReferralActionFn({ data: { earningId: row.id, action: "mark_paid", payoutRef: ref } });
-                          const { savingsAdminListReferralsFn } = await import("@/lib/news/api-functions");
-                          setReferralRows(await savingsAdminListReferralsFn({ data: {} }) || []);
-                        })()}
-                      >
-                        Mark paid
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="space-y-3 rounded border border-line p-4">
-        <h3 className="font-serif text-xl">Maturity processor</h3>
-        <p className="text-xs text-mute">Processes due accounts using immutable term snapshots. Safe to re-run (idempotent).</p>
-        <button
-          type="button"
-          className={btnClass}
-          disabled={busy}
-          onClick={() => void (async () => {
-            setBusy(true); setErr(""); setMsg("");
-            try {
-              const { savingsAdminProcessMaturityFn } = await import("@/lib/news/api-functions");
-              const r = await savingsAdminProcessMaturityFn({ data: { limit: 50 } });
-              setMsg(`Maturity run: ${r.processed} accounts checked.`);
-              await reload();
-            } catch (e) {
-              setErr(e instanceof Error ? e.message : "Maturity failed");
-            } finally {
-              setBusy(false);
-            }
-          })()}
-        >
-          Process due maturities
-        </button>
-      </div>
-
-      <div className="space-y-3 rounded border border-line p-4">
-        <h3 className="font-serif text-xl">Reconciliation (read-only)</h3>
-        <p className="text-xs text-mute">Compares independent totals. Does not change balances.</p>
-        <button
-          type="button"
-          className={btnClass}
-          disabled={busy}
-          onClick={() => void (async () => {
-            setBusy(true); setErr(""); setMsg("");
-            try {
-              const { savingsAdminReconciliationFn } = await import("@/lib/news/api-functions");
-              const r = await savingsAdminReconciliationFn();
-              setStats((s: any) => ({ ...(s || {}), recon: r }));
-              setMsg(`Reconciliation generated at ${r.generatedAt}`);
-            } catch (e) {
-              setErr(e instanceof Error ? e.message : "Recon failed");
-            } finally {
-              setBusy(false);
-            }
-          })()}
-        >
-          Run reconciliation report
-        </button>
-        {stats?.recon ? (
-          <div className="space-y-2 text-sm">
-            <p>Wallet available: {(stats.recon.wallet?.balanceCents / 100).toLocaleString()} {stats.recon.currency}</p>
-            <p>Locked: {(stats.recon.wallet?.lockedCents / 100).toLocaleString()} · Reserved: {(stats.recon.wallet?.reservedCents / 100).toLocaleString()}</p>
-            <p>Accounts principal: {(stats.recon.accountsPrincipalCents / 100).toLocaleString()}</p>
-            <p>Pending deposits: {stats.recon.deposits?.pendingCount} · Credited: {stats.recon.deposits?.creditedCount}</p>
-            <p>Overdue maturity: {stats.recon.overdueMaturityCount}</p>
-            <ul className="list-disc pl-5">
-              {(stats.recon.exceptions || []).map((ex: any, i: number) => (
-                <li key={i} className={ex.severity === "high" ? "text-claret" : ""}>
-                  [{ex.severity}] {ex.type}: {ex.detail}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
-
     </section>
   );
 }
@@ -4854,7 +4538,7 @@ function StaffAdminTab() {
   return (
     <section className="space-y-6">
       <div>
-        <StudioPageHeader eyebrow="Team" title="Staff & roles" />
+        <h2 className="font-serif text-3xl">Staff & roles</h2>
         <p className="mt-2 text-sm text-mute">
           Add team members by promoting an existing account (they must sign up first), assign a role and duties,
           or ban/disable access. Each role opens a tailored desk (customer care, accountant, technical, marketer, …).
@@ -5052,7 +4736,7 @@ function SupportDeskTab({ role }: { role: string }) {
   return (
     <section className="space-y-6">
       <div>
-        <StudioPageHeader eyebrow="Care" title="Support desk" />
+        <h2 className="font-serif text-3xl">Support desk</h2>
         <p className="mt-2 text-sm text-mute">
           Customer care answers members, helps with registration or payments, and escalates to technical, finance, or other departments.
           Departments see escalations and can reply with internal notes or public updates.
@@ -6315,7 +5999,7 @@ function SiteSettingsTab() {
 }
 
 
-function AffiliateLinksTab() {
+function AffiliatesTab() {
   const [links, setLinks] = useState<{ id: string; code: string; title: string; destinationUrl: string; network: string; clicks: number; enabled: boolean }[]>([]);
   const [title, setTitle] = useState("");
   const [code, setCode] = useState("");
@@ -6328,9 +6012,8 @@ function AffiliateLinksTab() {
   async function refresh() {
     try {
       const { affiliateLinksFn } = await import("@/lib/news/api-functions");
-      setLinks(asList(await affiliateLinksFn()));
-    } catch (e) {
-      reportDeskError("article links", e);
+      setLinks(await affiliateLinksFn());
+    } catch {
       setLinks([]);
     }
   }
@@ -6357,7 +6040,7 @@ function AffiliateLinksTab() {
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="font-serif text-3xl">Article product links</h2>
+        <h2 className="font-serif text-3xl">Affiliate links</h2>
         <p className="mt-2 text-sm text-mute">
           Create tracked short links. Use <code className="text-ink">/go/your-code</code> in articles.
           Clicks are counted. Add a disclosure in the article (e.g. “This post contains affiliate links”).
@@ -6423,7 +6106,7 @@ function JobCategoriesAdminPanel({ onChanged }: { onChanged?: () => void }) {
     try {
       const { jobMetaFn } = await import("@/lib/news/api-functions");
       const m = await jobMetaFn();
-      setRows(asList(m?.categories));
+      setRows(m.categories || []);
     } catch {
       setRows([]);
     }
@@ -6632,13 +6315,12 @@ function JobsDesk() {
   async function refresh() {
     try {
       const { jobMetaFn, myJobsFn, companyApplicationsFn, interviewsFn, myApplicationsFn } = await import("@/lib/news/api-functions");
-      const jm: any = await jobMetaFn();
-      setMeta({ categories: asList(jm?.categories), cities: asList(jm?.cities) });
-      setMyJobs(asList(await myJobsFn()));
-      setApps(asList(await companyApplicationsFn()));
-      setInterviews(asList(await interviewsFn({ data: "company" })));
-      setMyApps(asList(await myApplicationsFn()));
-    } catch (e) { reportDeskError("jobs", e); }
+      setMeta(await jobMetaFn());
+      setMyJobs(await myJobsFn());
+      setApps(await companyApplicationsFn());
+      setInterviews(await interviewsFn({ data: "company" }));
+      setMyApps(await myApplicationsFn());
+    } catch { /* */ }
   }
 
   useEffect(() => { void refresh(); }, []);
@@ -6668,13 +6350,13 @@ function JobsDesk() {
             <Field label="Category">
               <select className={inputClass} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
                 <option value="">Select</option>
-                {asList(meta.categories).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {meta.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>
             <Field label="City">
               <select className={inputClass} value={cityId} onChange={(e) => setCityId(e.target.value)}>
                 <option value="">Select</option>
-                {asList(meta.cities).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {meta.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </Field>
             <Field label="Type">
@@ -7044,7 +6726,7 @@ function ContributorsAdmin() {
   return (
     <section className="space-y-6">
       <div>
-        <StudioPageHeader eyebrow="People" title="Contributors" />
+        <h2 className="font-serif text-2xl">Contributors</h2>
         <p className="mt-1 text-sm text-mute">
           Manage career advisers, football analysts, columnists, and other specialists. Limit their
           categories, choose which editors they may use, set review rules, and allow or block earnings.
@@ -7211,11 +6893,12 @@ function BreakingAdmin() {
   }
   return (
     <section className="mx-auto max-w-3xl space-y-6">
-      <StudioPageHeader
-        eyebrow="Editorial"
-        title="Breaking & headlines"
-        description="Write the headline, optional story body, and images. Publishing creates a live story page so the ticker link does not 404."
-      />
+      <div>
+        <h2 className="font-serif text-3xl tracking-tight">Breaking & headlines</h2>
+        <p className="mt-1 text-sm text-mute">
+          Write the headline, optional story body, and images. Publishing creates a live story page so the ticker link does not 404.
+        </p>
+      </div>
       {msg ? (
         <p className="rounded-lg border border-line bg-card px-3 py-2 text-sm font-semibold text-claret">{msg}</p>
       ) : null}
@@ -7460,11 +7143,12 @@ function PollsAdmin() {
 
   return (
     <section className="space-y-8 max-w-3xl">
-      <StudioPageHeader
-        eyebrow="Editorial"
-        title="Polls & elections"
-        description="Create image polls (Mbappé vs Messi, Chelsea vs Fiorentina) and text polls. Active polls appear on the home page."
-      />
+      <div>
+        <h2 className="font-serif text-2xl">Polls &amp; elections</h2>
+        <p className="mt-1 text-sm text-mute">
+          Create image polls (Mbappé vs Messi, Chelsea vs Fiorentina) and text polls. Active polls appear on the home page.
+        </p>
+      </div>
 
       {msg ? (
         <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{msg}</p>
@@ -8860,7 +8544,7 @@ function BatchPayoutTaxPanel() {
       const data = await m.listEligiblePayoutsFn();
       setRows(data.rows || []);
       setTax(data.tax);
-    } catch (e) { reportDeskError("payout batch", e); }
+    } catch { /* */ }
   }
   useEffect(() => { void load(); }, []);
 
@@ -9339,7 +9023,7 @@ function FinalizeAdminPanel() {
     void (async () => {
       try {
         const m = await import("@/lib/news/api-functions");
-        const scopeRes = await m.registrationScopeFn().catch((e) => { reportDeskError("registration settings", e); return null; });
+        const scopeRes = await m.registrationScopeFn().catch(() => null);
         setScope(
           scopeRes && typeof scopeRes === "object"
             ? {
@@ -9349,13 +9033,13 @@ function FinalizeAdminPanel() {
               }
             : { scope: "worldwide", countries: [], blockAllUsers: false },
         );
-        const trafficRes = await m.adminTrafficFn().catch((e) => { reportDeskError("traffic", e); return null; });
+        const trafficRes = await m.adminTrafficFn().catch(() => null);
         setTraffic(trafficRes && typeof trafficRes === "object" ? trafficRes : null);
         try {
-          const x = await m.siteExtrasFn().catch((e) => { reportDeskError("site extras", e); return null; });
+          const x = await m.siteExtrasFn().catch(() => null);
           if (x && typeof x.requireEmailVerification === "boolean") setRequireEmailVerification(x.requireEmailVerification);
-        } catch (e) { reportDeskError("site extras", e); }
-      } catch (e) { reportDeskError("site settings", e); }
+        } catch { /* */ }
+      } catch { /* */ }
     })();
   }, []);
 
@@ -9462,7 +9146,7 @@ function EventHubSettingsPanel() {
   const [msg, setMsg] = useState("");
   useEffect(() => {
     void import("@/lib/news/api-functions").then(async (m) => {
-      const s = await m.getEventHubSettingsFn().catch((e) => { reportDeskError("EventsHub settings", e); return null; });
+      const s = await m.getEventHubSettingsFn().catch(() => null);
       if (s) setForm({
         activationFeeCents: s.activationFeeCents ?? 0,
         activationEnabled: s.activationEnabled !== false,
@@ -9559,11 +9243,13 @@ function EventsModerationPanel() {
 
 function HubCategoriesCmsPanel() {
   const HUBS = [
+    { key: "soko", label: "SokoHub" },
+    { key: "heartbridge", label: "HeartBridge" },
     { key: "hope", label: "Hope Stories" },
     { key: "directory", label: "BizConnect" },
     { key: "events", label: "EventsHub" },
   ];
-  const [hub, setHub] = useState("hope");
+  const [hub, setHub] = useState("soko");
   const [rows, setRows] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
   const [form, setForm] = useState({ id: "", slug: "", name: "", sortOrder: 0, enabled: true });
@@ -9610,7 +9296,7 @@ function HubCategoriesCmsPanel() {
     <div className="mt-8 space-y-4 border-t border-line pt-6">
       <h3 className="font-serif text-2xl">Hub categories (navbar feeds)</h3>
       <p className="text-sm text-mute">
-        Horizontal categories on Hope, BizConnect and Events public pages. Programme / how-it-works copy stays under Me and CMS pages.
+        Horizontal categories on SokoHub, HeartBridge, Hope, BizConnect and Events public pages. Programme / how-it-works copy stays under Me and CMS pages.
       </p>
       <div className="flex flex-wrap gap-2">
         {HUBS.map((h) => (
@@ -9928,7 +9614,7 @@ function CmsPagesPanel() {
   async function loadList() {
     const m = await import("@/lib/news/api-functions");
     setPages(await m.listCmsPagesFn());
-    const ex = await m.siteExtrasFn().catch((e) => { reportDeskError("site extras", e); return null; });
+    const ex = await m.siteExtrasFn().catch(() => null);
     setExtras(
       ex && typeof ex === "object"
         ? {
@@ -10374,77 +10060,5 @@ function TypographyTab() {
         {busy ? "Saving…" : "Save typography"}
       </button>
     </div>
-  );
-}
-
-
-/** Shown until the real profile role has loaded, so no one sees another role's workspace. */
-function DeskOpeningScreen() {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setSlow(true), 12000);
-    return () => window.clearTimeout(t);
-  }, []);
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f6f7fb] px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Desk</p>
-        <h1 className="mt-2 font-serif text-xl text-slate-900">Opening your studio…</h1>
-        <div className="mx-auto mt-5 h-1 w-full overflow-hidden rounded-full bg-slate-100">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-indigo-600" />
-        </div>
-        {slow ? (
-          <div className="mt-5 space-y-3 text-sm text-slate-600">
-            <p>This is taking longer than usual.</p>
-            <button type="button" className="rounded-lg border border-slate-300 px-4 py-2 font-semibold" onClick={() => window.location.reload()}>
-              Try again
-            </button>
-          </div>
-        ) : null}
-      </div>
-    </main>
-  );
-}
-
-/** Cover thumbnail for a story row. Falls back to a neutral tile when there is no image. */
-function StoryThumb({ story }: { story: any }) {
-  const src = story.coverUrl || story.cover_url || story.imageUrl || story.image || (Array.isArray(story.photos) ? story.photos[0] : "") || "";
-  if (src) {
-    return (
-      <img
-        src={String(src)}
-        alt=""
-        loading="lazy"
-        className="h-[72px] w-full rounded-xl bg-slate-100 object-cover ring-1 ring-slate-200/80 sm:h-[96px]"
-      />
-    );
-  }
-  return (
-    <div className="flex h-[72px] w-full items-center justify-center rounded-xl bg-gradient-to-br from-slate-100 to-slate-50 font-serif text-lg text-slate-400 ring-1 ring-slate-200/80 sm:h-[96px]">
-      {String(story.title || "•").slice(0, 1).toUpperCase()}
-    </div>
-  );
-}
-
-const STORY_PILL: Record<string, string> = {
-  published: "bg-emerald-50 text-emerald-800 ring-emerald-200",
-  approved: "bg-sky-50 text-sky-800 ring-sky-200",
-  pending: "bg-amber-50 text-amber-900 ring-amber-200",
-  review: "bg-amber-50 text-amber-900 ring-amber-200",
-  revision: "bg-orange-50 text-orange-900 ring-orange-200",
-  draft: "bg-slate-100 text-slate-700 ring-slate-200",
-  rejected: "bg-rose-50 text-rose-800 ring-rose-200",
-  declined: "bg-rose-50 text-rose-800 ring-rose-200",
-  soft_rejected: "bg-rose-50 text-rose-800 ring-rose-200",
-};
-
-/** Status pill with a colour that matches the status meaning. */
-function StoryStatusPill({ status }: { status: string }) {
-  const key = String(status || "").toLowerCase();
-  const cls = STORY_PILL[key] || "bg-slate-100 text-slate-700 ring-slate-200";
-  return (
-    <span className={"inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 " + cls}>
-      {statusLabel(status)}
-    </span>
   );
 }

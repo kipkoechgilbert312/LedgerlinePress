@@ -209,6 +209,15 @@ export async function getStaffDashboardFn({ context }: { context?: any } = {}) {
     const isAdmin = profile?.role === "admin" || profile?.role === "super_admin";
     const metrics: Record<string, any> = {};
 
+    if (isAdmin || caps.includes("classifieds")) {
+      metrics.classifieds = await q1(
+        `select
+           count(*) filter (where status = 'pending')::int as pending,
+           count(*) filter (where status = 'live')::int as live,
+           count(*) filter (where status = 'expired')::int as expired
+         from classified_listings`,
+      ).catch(() => ({ pending: 0, live: 0, expired: 0 }));
+    }
     if (isAdmin || caps.includes("predictions")) {
       metrics.predictions = await q1(
         `select

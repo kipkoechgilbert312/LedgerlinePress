@@ -1,10 +1,9 @@
 /**
  * Fair home feed — full front-page round-robin:
  * editorial posts, premium, sponsored, ads, service hubs, jobs, hope, events,
- * courses, polls, open feed, savings… so every lane gets visibility
+ * classifieds, courses, polls, open feed, savings… so every lane gets visibility
  * over time. Weights/settings managed by LedgerlinePress admin.
  */
-import { JobRowCard } from "@/components/job-card";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { StoryCard } from "@/lib/news/types";
@@ -184,14 +183,18 @@ export function FairHomeFeed({
       }
     }
 
-    // Service hubs (StudyHub, Events, career services, CareerBridge, …)
+    // Service hubs (StudyHub, Events, career services, Soko, CareerBridge, …)
     for (const svc of SERVICE_SPOTLIGHTS) {
       const lane: FairLaneId =
         svc.id.includes("job")
           ? "job"
-          : svc.id.includes("hope")
+          : svc.id.includes("soko")
+            ? "classified"
+            : svc.id.includes("hope")
               ? "hope"
-              : svc.id.includes("learn")
+              : svc.id.includes("hb")
+                ? "heartbridge"
+                : svc.id.includes("learn")
                   ? "course"
                   : svc.id.includes("event")
                     ? "event"
@@ -318,7 +321,70 @@ export function FairHomeFeed({
           );
         }
         if (p.kind === "job") {
-          return <JobRowCard key={it.id} job={p.job || {}} />;
+          const j = p.job || {};
+          const title = j.title || "Open role";
+          const company = j.companyName || j.company_name || "Employer";
+          const place = j.city || j.location || "Kenya";
+          const type = String(j.employmentType || j.employment_type || "").replace(/_/g, " ");
+          const urgent = Boolean(j.isUrgent || j.urgent || j.priority === "urgent");
+          const premium = Boolean(j.isPremium || j.is_premium || j.premium);
+          const salaryMin = j.salaryMin ?? j.salary_min;
+          const salaryMax = j.salaryMax ?? j.salary_max;
+          const cur = j.currency || "KES";
+          let salary = "";
+          if (salaryMin || salaryMax) {
+            const fmt = (n: number) => Number(n).toLocaleString("en-KE", { maximumFractionDigits: 0 });
+            if (salaryMin && salaryMax && salaryMin !== salaryMax)
+              salary = `${cur} ${fmt(Number(salaryMin))} – ${fmt(Number(salaryMax))}`;
+            else salary = `${cur} ${fmt(Number(salaryMin || salaryMax))}`;
+          }
+          return (
+            <Link
+              key={it.id}
+              to="/jobs/$slug"
+              params={{ slug: String(j.slug || "") }}
+              className="group block overflow-hidden bg-gradient-to-r from-teal-50/90 via-white to-emerald-50/40 px-3 py-4 transition hover:from-teal-50 hover:to-emerald-50"
+            >
+              <div className="flex gap-3">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-[10px] font-black uppercase tracking-wide text-white shadow-md">
+                  {String(company).slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {urgent ? (
+                      <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                        Urgent
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-teal-700/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-teal-900">
+                        Now hiring
+                      </span>
+                    )}
+                    {premium ? (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-900">
+                        Featured
+                      </span>
+                    ) : null}
+                    {type ? <span className="text-[11px] capitalize text-mute">{type}</span> : null}
+                  </div>
+                  <h3 className="mt-1.5 text-[16px] font-bold leading-snug text-ink group-hover:text-teal-900">
+                    {title}
+                  </h3>
+                  <p className="mt-0.5 text-[13px] text-mute">
+                    {company} · {place}
+                  </p>
+                  {salary ? (
+                    <p className="mt-1.5 text-sm font-semibold text-teal-900">{salary}</p>
+                  ) : (
+                    <p className="mt-1.5 text-sm text-mute">Competitive package</p>
+                  )}
+                  <p className="mt-2 text-[12px] font-semibold text-teal-800 group-hover:underline">
+                    View role &amp; apply →
+                  </p>
+                </div>
+              </div>
+            </Link>
+          );
         }
         if (p.kind === "story") {
           const story = p.story as StoryCard;

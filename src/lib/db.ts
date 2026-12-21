@@ -1,5 +1,4 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
-import { AsyncLocalStorage } from "node:async_hooks";
 
 /** Which database backend is active. */
 export type DbSource = "neon" | "pglite";
@@ -59,7 +58,6 @@ export interface Sql {
  */
 const globalRef = globalThis as typeof globalThis & {
   __pgSqlPromise__?: Promise<Sql>;
-  __pgPool__?: any;
   __pgliteInstance__?: Promise<import("@electric-sql/pglite").PGlite>;
   __pgliteMigrateChain__?: Promise<void>;
 };
@@ -103,18 +101,14 @@ function createNeonSql(): Promise<Sql> {
   globalRef.__pgSqlPromise__ ??= (async () => {
     // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
     // pooled endpoint. One pool per process; warm serverless instances reuse it.
-    // On Cloudflare Workers a shared socket pool hangs across requests, so
-    // createNeonPool() returns a request-safe pool there (see neon-workers.ts).
-    const { createNeonPool } = await import("./neon-workers");
-    const pool = createNeonPool(databaseUrl as string) as any;
-    globalRef.__pgPool__ = pool;
+    const { Pool } = await import("@neondatabase/serverless");
+    const pool = new Pool({ connectionString: databaseUrl });
     return toSql(async <T>(text: string, params: unknown[]) => {
       const res = await pool.query(text, params);
       return res.rows as T[];
     });
   })().catch((err) => {
     globalRef.__pgSqlPromise__ = undefined;
-    globalRef.__pgPool__ = undefined;
     throw err;
   });
   return globalRef.__pgSqlPromise__;
@@ -264,68 +258,4 @@ export async function getDb() {
       return { rows, rowCount: rows.length };
     },
   };
-}
-
-
-/**
- * Run work inside a single-connection transaction (Neon pool client or PGLite).
- * All statements share one connection — required for true atomicity.
- * Nested withTransaction is not supported; throws if already in a transaction
- * context on the same call stack (documented limitation).
- */
-const txScope = new AsyncLocalStorage<true>();
-
-/** True while code runs inside withTransaction. Used to refuse nested transactions. */
-export function isInTransaction(): boolean {
-  return txScope.getStore() === true;
-}
-
-/**
- * Runs fn inside one database transaction. Nested withTransaction is not supported: a second
- * connection would wait on locks held by the outer transaction. Pass the `sql` handle you were
- * given to the inner function instead.
- */
-export async function withTransaction<T>(fn: (sql: Sql) => Promise<T>): Promise<T> {
-  if (isInTransaction()) {
-    throw new Error("Nested withTransaction is not supported. Pass the transaction handle to the inner function instead.");
-  }
-  return txScope.run(true, () => runTransaction(fn));
-}
-
-async function runTransaction<T>(fn: (sql: Sql) => Promise<T>): Promise<T> {
-  await getSql(); // ensure backend init / migrations
-  if (dbSource === "neon") {
-    const pool = globalRef.__pgPool__;
-    if (!pool) throw new Error("Neon pool not initialized");
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const txSql = toSql(async <R>(text: string, params: unknown[]) => {
-        const res = await client.query(text, params);
-        return res.rows as R[];
-      });
-      const result = await fn(txSql);
-      await client.query("COMMIT");
-      return result;
-    } catch (e) {
-      try {
-        await client.query("ROLLBACK");
-      } catch {
-        /* ignore rollback errors */
-      }
-      throw e;
-    } finally {
-      client.release();
-    }
-  }
-  // PGLite
-  const pg = await globalRef.__pgliteInstance__;
-  if (!pg) throw new Error("PGLite not initialized");
-  return pg.transaction(async (tx) => {
-    const txSql = toSql(async <R>(text: string, params: unknown[]) => {
-      const res = await tx.query(text, params);
-      return (res.rows ?? res) as R[];
-    });
-    return fn(txSql);
-  }) as Promise<T>;
 }

@@ -1203,6 +1203,9 @@ export {
   getFeaturePaymentMethodsFn,
   getHomepageWidgetsFn,
   getArticleRecommendationsFn,
+  listClassifiedsFn,
+  getClassifiedFn,
+  createClassifiedFn,
   listCoursesFn,
   getCourseFn,
   listDirectoryFn,
@@ -1221,6 +1224,7 @@ export {
   adminSetFeaturePaymentFn,
   adminListSpaceRequestsFn,
   adminUpdateSpaceRequestFn,
+  adminModerateClassifiedFn,
   adminSaveCourseFn,
 } from "./revenue-features.server";
 
@@ -1641,6 +1645,25 @@ export {
   adminPublishNewsletterIssueFn,
 } from "./newsletter-tiers.server";
 
+export {
+  marketSettingsFn,
+  listMarketCategoriesFn,
+  listMarketListingsFn,
+  getMarketListingFn,
+  submitMarketVerificationFn,
+  updateSellerProfileFn,
+  listSellerPlansFn,
+  subscribeSellerPlanFn,
+  createMarketListingFn,
+  buyMarketListingFn,
+  myMarketDashboardFn,
+  listDealPackagesFn,
+  listMarketDealsFn,
+  createMarketDealFn,
+  redeemMarketDealFn,
+  adminReviewMarketVerificationFn,
+  adminSetMarketSettingsFn,
+} from "./market.server";
 
 export {
   listProductSourcesFn,
@@ -1667,6 +1690,21 @@ export {
   adminSetProductSyncSettingsFn,
 } from "./product-sync.server";
 
+export {
+  heartBridgeSettingsFn,
+  listHeartBridgeFn,
+  getHeartBridgeRequestFn,
+  createHeartBridgeRequestFn,
+  toggleHeartBridgeLikeFn,
+  reactHeartBridgeFn,
+  addHeartBridgeCommentFn,
+  shareHeartBridgeFn,
+  reportHeartBridgeFn,
+  recordHeartBridgeUnlockFn,
+  adminListHeartBridgeModerationFn,
+  adminReviewHeartBridgeFn,
+  adminSetHeartBridgeSettingsFn,
+} from "./heartbridge.server";
 
 export {
   siteActionSettingsFn,
@@ -1679,6 +1717,17 @@ export {
   adminSetSiteActionSettingsFn,
 } from "./verification.server";
 
+export {
+  reactHeartBridgeCommentFn,
+  listHeartBridgeProfilesFn,
+  getHeartBridgeProfileFn,
+  saveMyHeartBridgeProfileFn,
+  likeHeartBridgeProfileFn,
+  recordContactUnlockFn,
+  myHeartBridgeDashboardFn,
+  adminFeatureHeartBridgeStoryFn,
+  adminApproveHeartBridgeProfileFn,
+} from "./heartbridge.server";
 
 export {
   submitSiteReportFn,

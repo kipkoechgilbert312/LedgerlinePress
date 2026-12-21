@@ -7,7 +7,7 @@
  *   {serviceKey}--{local_at_domain}@identity.ledgerline.press
  *
  * Humans always type their real email. Login/register UIs transform it using
- * the active service key (from the pathway: author, employer, …).
+ * the active service key (from the pathway: author, heartbridge, employer, …).
  *
  * Uniqueness = UNIQUE(service_key, normalized_human_email).
  * The same human email may exist once per service, never twice inside one service.
@@ -46,9 +46,6 @@ export const SERVICE_KEYS: Record<string, string> = {
   event_organizer: "events",
   organizer: "events",
   events: "events",
-  affiliate: "affiliate",
-  affiliates: "affiliate",
-  affiliate_programme: "affiliate",
 };
 
 /** Human-readable labels for modals / docs. */
@@ -56,6 +53,8 @@ export const SERVICE_LABELS: Record<string, string> = {
   author: "Author",
   community_reporter: "Community reporter",
   hope_contributor: "Hope contributor",
+  heartbridge: "HeartBridge",
+  soko_seller: "SokoHub seller",
   employer: "Employer",
   open_feed: "Open Feed",
   savings: "Wealth Builder",
@@ -69,7 +68,6 @@ export const SERVICE_LABELS: Record<string, string> = {
   event_organizer: "EventsHub organizer",
   organizer: "EventsHub organizer",
   events: "EventsHub",
-  affiliate: "Affiliate programme",
 };
 
 export function normalizeHumanEmail(email: string): string {
@@ -131,6 +129,8 @@ export function kindFromAuthPath(pathname: string): string {
   if (p.includes("/login/author") || p.includes("/register/author")) return "author";
   if (p.includes("/login/reporter") || p.includes("/register/reporter")) return "community_reporter";
   if (p.includes("/login/hope") || p.includes("/register/hope")) return "hope_contributor";
+  if (p.includes("/login/heartbridge") || p.includes("/register/heartbridge")) return "heartbridge";
+  if (p.includes("/login/soko") || p.includes("/register/soko")) return "soko_seller";
   if (p.includes("/login/employer") || p.includes("/register/employer")) return "employer";
   if (p.includes("/login/open-feed") || p.includes("/register/open-feed")) return "open_feed";
   if (p.includes("/login/savings") || p.includes("/register/savings")) return "savings";

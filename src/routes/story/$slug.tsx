@@ -25,13 +25,10 @@ import {
 } from "@/lib/news/api-functions";
 import { contextualAdForArticleFn } from "@/lib/news/api-functions";
 import { categoryLabel, relativeTime } from "@/lib/news/format";
-import { authorLinkText, topicLinkText } from "@/lib/news/internal-links";
-import { StoryTopicsAndListings } from "@/components/story-topics";
 import { renderMarkdown } from "@/components/markdown-editor";
-import { ReadTracker } from "@/components/read-tracker";
+import { PaidViewTracker } from "@/components/paid-view-tracker";
 import { EarnByReading, tryClaimReaderAction } from "@/components/earn-by-reading";
 import { ShareButtons } from "@/components/share-buttons";
-import { recordArticleShareFn } from "@/lib/news/share-tracking-function";
 import { OperaEngagementBar, OperaReadNext } from "@/components/opera-engagement-bar";
 import { ArticleRecommendations } from "@/components/article-recommendations";
 import { CrossDiscoveryRail } from "@/components/cross-discovery-rail";
@@ -120,14 +117,7 @@ export const Route = createFileRoute("/story/$slug")({
       meta: [
         { title: `${title} · ${siteName}` },
         { name: "description", content: description },
-        {
-          name: "robots",
-          content: !story
-            ? "noindex"
-            : (story as any).seoIndexable === false
-              ? "noindex,follow"
-              : "index,follow,max-image-preview:large",
-        },
+        { name: "robots", content: story ? "index,follow" : "noindex" },
         // Open Graph — Facebook, LinkedIn, WhatsApp, etc.
         { property: "og:site_name", content: siteName },
         { property: "og:title", content: title },
@@ -151,10 +141,9 @@ export const Route = createFileRoute("/story/$slug")({
         { name: "twitter:image:alt", content: title },
       ],
       links: url ? [{ rel: "canonical", href: url }] : [],
-      // NewsArticle + BreadcrumbList JSON-LD is emitted once, by the server-built `story.jsonLd`
-      // block in the page body (richer: breadcrumbs, recipe, sponsored). Emitting it here too
-      // produced duplicate structured data.
-      scripts: [],
+      scripts: jsonLd
+        ? [{ type: "application/ld+json", children: JSON.stringify(jsonLd) }]
+        : [],
     };
   },
   component: StoryRoute,
@@ -220,19 +209,7 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
 
   async function onShare(channel: string) {
     const shareUrl = (url && url.startsWith("http")) ? url : (typeof window !== "undefined" ? window.location.href : `/story/${story.slug}`);
-    // Count the share on the server, for anonymous and signed-in readers alike.
-    // The number on screen changes only when the server has counted it.
-    const visitorKey =
-      localStorage.getItem("ll-vid") ||
-      (() => {
-        const id = crypto.randomUUID();
-        localStorage.setItem("ll-vid", id);
-        return id;
-      })();
-    try {
-      const counted: any = await recordArticleShareFn({ data: { slug: story.slug, channel, visitorKey } });
-      if (counted?.counted && typeof counted.shares === "number") setShareCount(counted.shares);
-    } catch { /* sharing still works if counting fails */ }
+    setShareCount((n) => n + 1);
     if (user) {
       try {
         const res = await shareFn({ data: story.slug });
@@ -257,12 +234,6 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
   }
 
   const relatedList = Array.isArray(related) ? related : [];
-  const sharePageUrl =
-    (typeof url === "string" && url.startsWith("http") ? url : undefined) ||
-    (typeof window !== "undefined" ? window.location.href : `/story/${story.slug}`);
-  const facebookShareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(sharePageUrl)}`;
-  const xShareUrl = `https://twitter.com/intent/tweet?url=${encodeURIComponent(sharePageUrl)}&text=${encodeURIComponent(story.title || "")}`;
-
   const leftRelated = relatedList.slice(0, 5);
   const rightRelated = relatedList.slice(5, 12);
 
@@ -348,8 +319,6 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
           likesCount={likeCount}
           sharesCount={shareCount}
           liked={liked}
-          facebookShareUrl={facebookShareUrl}
-          xShareUrl={xShareUrl}
           onLike={() => {
             const nextLiked = !liked;
             setLiked(nextLiked);
@@ -467,7 +436,7 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
               </ul>
             </footer>
           ) : null}
-          <ReadTracker articleId={story.id} />
+          <PaidViewTracker articleId={story.id} />
           {productLinks.length ? (
             <ArticleProductCards
               articleId={story.id}
@@ -482,8 +451,6 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
             <p className="mb-2 text-xs font-semibold tracking-widest text-mute uppercase">Share</p>
             <ReportInaccuracy articleId={story.id} title={story.title} />
           <ShareButtons
-            entityType="article"
-            entityId={story.id}
             url={story.canonical || (typeof window !== "undefined" ? window.location.href : `/story/${story.slug}`)}
             title={story.title}
             description={(story as any).shareDescription || (story as any).seoDescription || story.dek || ""}
@@ -502,19 +469,6 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
             <span className="h-5 w-1 rounded-full bg-[#b80000]" />
             <h2 className="font-serif text-xl font-bold text-[#0a0a0a] sm:text-2xl">You may like</h2>
           </div>
-          <StoryTopicsAndListings storyId={story.id} tags={Array.isArray((story as any).tagsList) ? (story as any).tagsList : []} />
-          <nav aria-label="Keep exploring this story's topic and author" className="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {story.category ? (
-              <Link to="/section/$category" params={{ category: story.category }} className="font-semibold text-claret hover:underline">
-                {topicLinkText(story.category)}
-              </Link>
-            ) : null}
-            {story.authorHandle ? (
-              <Link to="/writer/$handle" params={{ handle: story.authorHandle }} className="font-semibold text-claret hover:underline">
-                {authorLinkText(story.authorName, story.authorHandle)}
-              </Link>
-            ) : null}
-          </nav>
           <ul className="divide-y divide-neutral-100 border-t border-neutral-100">
             {related.slice(0, 6).map((item: any) => {
               const img =

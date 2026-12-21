@@ -435,6 +435,11 @@ export const adminResolveVerificationFn = createServerFn({ method: "POST" })
     const row = await q1(`select * from content_verification_queue where id = $1`, [data.id]);
     // Best-effort: mark related content live/rejected by type
     if (row && data.status === "approved") {
+      if (row.content_type === "classified") {
+        await q(`update classified_listings set status = 'live' where id = $1`, [
+          row.content_id,
+        ]).catch(() => null);
+      }
       if (row.content_type === "story") {
         await q(`update stories set status = 'published' where id = $1`, [row.content_id]).catch(
           () => null,
@@ -445,6 +450,11 @@ export const adminResolveVerificationFn = createServerFn({ method: "POST" })
       }
     }
     if (row && data.status === "rejected") {
+      if (row.content_type === "classified") {
+        await q(`update classified_listings set status = 'rejected' where id = $1`, [
+          row.content_id,
+        ]).catch(() => null);
+      }
     }
     return { ok: true };
   });

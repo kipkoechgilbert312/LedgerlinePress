@@ -21,22 +21,15 @@ import { renderInstallPage } from "./app-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-// Run with a blank site identity: the tests must not read the live src/lib/og/site.json.
-process.chdir(mkdtempSync(join(tmpdir(), "app-pwa-test-cwd-")));
-
-const EXT_DISABLED = "third-party branding script disabled by policy (readAppExtensionsEnabled() returns false)";
-const HOST_DOMAIN = "expects the app.me platform domain; set VITE_PUBLIC_HOSTNAME and VITE_OG_SERVICE_URL in the deployment, then update these expectations";
-
 test("injects before </head>", () => {
   const out = injectAppPwaHead("<html><head><title>x</title></head><body></body></html>");
   assert.match(out, /rel="manifest"/);
   assert.match(out, /apple-touch-icon/);
-  // Third-party branding script is disabled by policy; it must not be injected.
-  assert.doesNotMatch(out, /app-builder\/extensions\.js/);
+  assert.match(out, /app-builder\/extensions\.js/);
   assert.ok(out.indexOf("manifest") < out.indexOf("</head>"));
 });
 
-test("injects the extensions script without a project id", { skip: EXT_DISABLED }, () => {
+test("injects the extensions script without a project id", () => {
   const out = injectAppPwaHead("<html><head></head></html>", {
     appName: "Demo",
     projectId: "",
@@ -47,7 +40,7 @@ test("injects the extensions script without a project id", { skip: EXT_DISABLED 
   assert.doesNotMatch(out, /property="app:app_id"/);
 });
 
-test("injects project id on the script and meta when provided", { skip: EXT_DISABLED }, () => {
+test("injects project id on the script and meta when provided", () => {
   const out = injectAppPwaHead("<html><head></head></html>", {
     appName: "Demo",
     projectId: "proj-123",
@@ -130,7 +123,7 @@ test("does not duplicate twitter:card or og:title", () => {
   assert.equal(twice.split('property="og:title"').length - 1, 1);
 });
 
-test("a baked site.image is treated as a custom card", { skip: HOST_DOMAIN }, () => {
+test("a baked site.image is treated as a custom card", () => {
   const out = injectAppPwaHead("<html><head></head></html>", {
     host: "wild-race.example.com",
     cwd: mkdtempSync(join(tmpdir(), "app-og-image-only-")),
@@ -140,7 +133,7 @@ test("a baked site.image is treated as a custom card", { skip: HOST_DOMAIN }, ()
   assert.doesNotMatch(out, /og\.app\.me/);
 });
 
-test("baked identity does not need a workspace filesystem", { skip: HOST_DOMAIN }, () => {
+test("baked identity does not need a workspace filesystem", () => {
   const empty = mkdtempSync(join(tmpdir(), "app-og-empty-"));
   const out = injectAppPwaHead("<html><head></head></html>", {
     host: "wild-race.example.com",
@@ -153,7 +146,7 @@ test("baked identity does not need a workspace filesystem", { skip: HOST_DOMAIN 
   assert.doesNotMatch(out, /og\.app\.me/);
 });
 
-test("a public card file wins over a baked site without card=custom", { skip: HOST_DOMAIN }, () => {
+test("a public card file wins over a baked site without card=custom", () => {
   // Deploy middleware always passes a baked `site`. If that snapshot missed
   // the file, public/og.jpg must still beat the og.example.com placeholder.
   const root = mkdtempSync(join(tmpdir(), "app-og-card-"));
@@ -168,7 +161,7 @@ test("a public card file wins over a baked site without card=custom", { skip: HO
   assert.doesNotMatch(out, /og\.app\.me/);
 });
 
-test("public/og.png wins when jpg is absent", { skip: HOST_DOMAIN }, () => {
+test("public/og.png wins when jpg is absent", () => {
   const root = mkdtempSync(join(tmpdir(), "app-og-png-"));
   mkdirSync(join(root, "public"));
   writeFileSync(join(root, "public/og.png"), "x");
@@ -214,7 +207,7 @@ test("snapshotOgIdentity stamps banner from public/x-banner.jpg", () => {
   assert.equal(site.banner, "/x-banner.jpg");
 });
 
-test("emits x:game:image for a public host when site.banner is set", { skip: HOST_DOMAIN }, () => {
+test("emits x:game:image for a public host when site.banner is set", () => {
   const html = "<html><head><meta property=\"x:game:image\" content=\"old\"></head></html>";
   const out = injectAppPwaHead(html, {
     host: "wild-race.example.com",
@@ -264,7 +257,7 @@ test("rejects Vercel system hosts as og:image origins", () => {
   assert.equal(publicAppHost("wild-race.example.com"), "wild-race.example.com");
 });
 
-test("published VITE_PUBLIC_HOSTNAME wins over request Host for og:image", { skip: HOST_DOMAIN }, () => {
+test("published VITE_PUBLIC_HOSTNAME wins over request Host for og:image", () => {
   const prev = process.env.VITE_PUBLIC_HOSTNAME;
   process.env.VITE_PUBLIC_HOSTNAME = "app.example.com";
   try {
@@ -309,7 +302,7 @@ test("vercel Host without a public hostname emits no og:image", () => {
   }
 });
 
-test("emits og:image for a public host and prefers a custom card", { skip: HOST_DOMAIN }, () => {
+test("emits og:image for a public host and prefers a custom card", () => {
   const placeholder = injectAppPwaHead("<html><head></head></html>", {
     appName: "Wild Race",
     host: "wild-race.example.com",
@@ -330,7 +323,7 @@ test("emits og:image for a public host and prefers a custom card", { skip: HOST_
   assert.match(custom, /property="og:type" content="x:game"/);
 });
 
-test("placeholder og:image appends site.color when it is 6-digit hex", { skip: HOST_DOMAIN }, () => {
+test("placeholder og:image appends site.color when it is 6-digit hex", () => {
   const themed = injectAppPwaHead("<html><head></head></html>", {
     host: "wild-race.example.com",
     site: { title: "Wild Race", color: "#FF4D2E" },
@@ -406,7 +399,7 @@ test("omits the extensions script when the deployer disables it", () => {
   }
 });
 
-test("keeps the extensions script on commercial when the deployer enables it", { skip: EXT_DISABLED }, () => {
+test("keeps the extensions script on commercial when the deployer enables it", () => {
   const previous = process.env.VITE_APP_EXTENSIONS;
   process.env.VITE_APP_EXTENSIONS = "1";
   try {
@@ -422,7 +415,7 @@ test("keeps the extensions script on commercial when the deployer enables it", {
   }
 });
 
-test("does not duplicate the extensions script", { skip: EXT_DISABLED }, () => {
+test("does not duplicate the extensions script", () => {
   const ctx = { appName: "Demo", projectId: "proj-123" };
   const once = injectAppPwaHead("<html><head></head></html>", ctx);
   const twice = injectAppPwaHead(once, ctx);

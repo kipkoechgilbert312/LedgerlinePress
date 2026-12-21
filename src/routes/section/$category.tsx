@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { pageMeta } from "@/lib/news/seo-engine";
 import { Byline, SiteFrame } from "@/components/site-frame";
 import { getSection } from "@/lib/news/api-functions";
 import { stripMarkdownPlain } from "@/components/markdown-safe";
@@ -13,15 +12,21 @@ export const Route = createFileRoute("/section/$category")({
       return null;
     }
   },
-  head: ({ loaderData, params }) => {
-    const label = (loaderData as any)?.label || "";
-    return pageMeta({
-      title: label ? `${label} news and reporting` : "Section",
-      description: label ? `The latest ${label.toLowerCase()} reporting, analysis and updates on LedgerlinePress.` : "",
-      path: `/section/${params.category}`,
-      noindex: !label,
-    });
-  },
+  head: ({ loaderData }) => ({
+    meta: [
+      {
+        title: loaderData?.label
+          ? `${loaderData.label} · Ledgerline`
+          : "Section · Ledgerline",
+      },
+      {
+        name: "description",
+        content: loaderData?.label
+          ? `${loaderData.label} reporting from Ledgerline.`
+          : "Section",
+      },
+    ],
+  }),
   component: SectionPage,
 });
 

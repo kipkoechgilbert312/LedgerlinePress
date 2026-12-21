@@ -96,6 +96,16 @@ const DEFAULT_LINKS: Omit<MeLink, "id">[] = [
   },
   {
     groupKey: "products",
+    label: "SokoHub marketplace",
+    href: "/classifieds",
+    summary:
+      "Buy and sell locally. Sellers post listings with honest prices and media rights. Featured boosts and packages are optional products configured by administrators; prohibited goods are not allowed.",
+    pageSlug: "sokohub_guide",
+    sortOrder: 40,
+    enabled: true,
+  },
+  {
+    groupKey: "products",
     label: "EventsHub",
     href: "/eventshub",
     summary:
@@ -142,6 +152,16 @@ const DEFAULT_LINKS: Omit<MeLink, "id">[] = [
       "Memes, comedy and viral posts from creators. Upload and earnings live in Creator Studio when enabled. Content must be original or rights-cleared and must not violate house or advertising policies.",
     pageSlug: "entertainment_guide",
     sortOrder: 10,
+    enabled: true,
+  },
+  {
+    groupKey: "hubs",
+    label: "HeartBridge",
+    href: "/heartbridge",
+    summary:
+      "Relationship advice, reconciliation stories and optional introductions. Privacy controls protect sensitive profile fields; harassment and non-consensual sharing are prohibited.",
+    pageSlug: "heartbridge_guide",
+    sortOrder: 20,
     enabled: true,
   },
   {
@@ -238,6 +258,15 @@ const DEFAULT_LINKS: Omit<MeLink, "id">[] = [
     summary: "Upload memes and videos, track engagement and manage payouts when creator earnings are enabled by admin.",
     pageSlug: "entertainment_guide",
     sortOrder: 40,
+    enabled: true,
+  },
+  {
+    groupKey: "join",
+    label: "Join HeartBridge",
+    href: "/register/heartbridge",
+    summary: "Register a HeartBridge account to post advice or introductions under community standards and privacy controls.",
+    pageSlug: "heartbridge_guide",
+    sortOrder: 50,
     enabled: true,
   },
   {

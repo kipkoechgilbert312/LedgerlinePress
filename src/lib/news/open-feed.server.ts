@@ -81,7 +81,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published'
+           where sp.status = 'published'
              and sp.user_id in (
                select following_id from open_feed_follows where follower_id = $2
                union
@@ -95,7 +95,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published' and coalesce(sp.location_name, '') <> ''
+           where sp.status = 'published' and coalesce(sp.location_name, '') <> ''
            order by sp.created_at desc limit $1`,
           [limit],
         );
@@ -104,7 +104,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published'
+           where sp.status = 'published'
            order by (coalesce(sp.likes,0)*2 + coalesce(sp.comments,0)*3 + coalesce(sp.shares,0)*4) desc, sp.created_at desc
            limit $1`,
           [limit],
@@ -115,7 +115,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published'
+           where sp.status = 'published'
              and (sp.body ilike '%news%' or sp.body ilike '%update%' or coalesce(sp.activity,'') = 'news')
            order by sp.created_at desc limit $1`,
           [limit],
@@ -125,7 +125,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published' and coalesce(sp.comments,0) > 0
+           where sp.status = 'published' and coalesce(sp.comments,0) > 0
            order by sp.comments desc, sp.created_at desc limit $1`,
           [limit],
         );
@@ -135,7 +135,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published'
+           where sp.status = 'published'
              and (p.open_feed_visible is null or p.open_feed_visible = true)
            order by
              case when sp.live_status = 'live' then 0 else 1 end,
@@ -152,7 +152,7 @@ export const openFeedFn = async ({ data, context }: { data: any; context: unknow
           `select sp.*, p.display_name, p.handle, coalesce(p.avatar_url, '') as avatar_url
            from social_posts sp
            join profiles p on p.user_id = sp.user_id
-           where sp.is_community_update = false and sp.status = 'published'
+           where sp.status = 'published'
            order by sp.created_at desc limit $1`,
           [limit],
         );
@@ -474,7 +474,7 @@ export const liveNowFn = async () => {
       `select sp.id, sp.body, sp.user_id, sp.created_at, p.display_name, p.handle
        from social_posts sp
        join profiles p on p.user_id = sp.user_id
-       where sp.is_community_update = false and sp.live_status = 'live' and sp.status = 'published'
+       where sp.live_status = 'live' and sp.status = 'published'
        order by sp.live_started_at desc nulls last
        limit 20`,
     );

@@ -85,6 +85,7 @@ function ReportForm() {
           <option value="user">A member / account</option>
           <option value="post">A post or story</option>
           <option value="comment">A comment</option>
+          <option value="profile">A HeartBridge profile</option>
           <option value="job">A job listing</option>
           <option value="other">Something else</option>
         </select>

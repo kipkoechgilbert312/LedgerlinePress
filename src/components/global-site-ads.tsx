@@ -21,7 +21,9 @@ function pageKeyFromPath(pathname: string): string {
   if (p.startsWith("/community")) return "community";
   if (p.startsWith("/jobs") || p.startsWith("/careers") || p.startsWith("/companies")) return "jobs";
   if (p.startsWith("/entertainment")) return "entertainment";
+  if (p.startsWith("/heartbridge")) return "heartbridge";
   if (p.startsWith("/savings")) return "savings";
+  if (p.startsWith("/classifieds")) return "classifieds";
   if (p.startsWith("/directory")) return "directory";
   if (p.startsWith("/events")) return "events";
   if (p.startsWith("/courses")) return "courses";
@@ -54,6 +56,7 @@ function distPlacementFor(pageKey: string): string | null {
     home: "home_sponsored",
     jobs: "jobs_promo",
     entertainment: "entertainment_feed",
+    classifieds: "marketplace",
     story: "story_inline",
     section: "home_rail",
     global: "home_rail",

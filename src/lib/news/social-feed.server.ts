@@ -374,14 +374,14 @@ export async function listFeed(opts: {
           select sp.*, p.display_name, p.handle, p.avatar_url
           from social_posts sp
           join profiles p on p.user_id = sp.user_id
-          where sp.is_community_update = false and sp.status = 'published' and sp.category = ${cat} and sp.created_at < ${cursor}
+          where sp.status = 'published' and sp.category = ${cat} and sp.created_at < ${cursor}
           order by sp.created_at desc limit ${limit + 1}
         `
       : await sql`
           select sp.*, p.display_name, p.handle, p.avatar_url
           from social_posts sp
           join profiles p on p.user_id = sp.user_id
-          where sp.is_community_update = false and sp.status = 'published' and sp.created_at < ${cursor}
+          where sp.status = 'published' and sp.created_at < ${cursor}
           order by sp.created_at desc limit ${limit + 1}
         `
     : cat
@@ -389,14 +389,14 @@ export async function listFeed(opts: {
           select sp.*, p.display_name, p.handle, p.avatar_url
           from social_posts sp
           join profiles p on p.user_id = sp.user_id
-          where sp.is_community_update = false and sp.status = 'published' and sp.category = ${cat}
+          where sp.status = 'published' and sp.category = ${cat}
           order by sp.created_at desc limit ${limit + 1}
         `
       : await sql`
           select sp.*, p.display_name, p.handle, p.avatar_url
           from social_posts sp
           join profiles p on p.user_id = sp.user_id
-          where sp.is_community_update = false and sp.status = 'published'
+          where sp.status = 'published'
           order by sp.created_at desc limit ${limit + 1}
         `;
 

@@ -1,6 +1,6 @@
 /**
  * Shared building blocks for role-specific dashboards.
- * Each role (author, reporter, hope, staff) gets its own page —
+ * Each role (author, reporter, hope, heartbridge, staff) gets its own page —
  * this kit only shares UI patterns, not the same screen.
  */
 import type { ReactNode } from "react";
@@ -24,7 +24,7 @@ export function RoleActivityGrid({
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {(items ?? []).map((it) => (
+      {items.map((it) => (
         <DashStat key={it.label} label={it.label} value={it.value} hint={it.hint} />
       ))}
     </div>
@@ -65,9 +65,9 @@ export function RoleEarningsPanel({
       <p className="text-2xl font-semibold text-ink">{moneyFmt(balanceCents, currency)}</p>
       <p className="text-xs text-mute">Available balance</p>
       {children}
-      {(ledger?.length ?? 0) > 0 ? (
+      {ledger.length > 0 ? (
         <ul className="mt-4 divide-y divide-line text-sm">
-          {(ledger ?? []).slice(0, 20).map((row, i) => (
+          {ledger.slice(0, 20).map((row, i) => (
             <li key={row.id || i} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 <span className="font-medium">{row.kind || "credit"}</span>
@@ -96,7 +96,7 @@ export function RoleEnhancements({
   return (
     <DashCard title={title} description="Track what improves reach, quality, and payouts when admin enables them.">
       <ul className="space-y-2">
-        {(items ?? []).map((it) => (
+        {items.map((it) => (
           <li
             key={it.label}
             className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-line bg-paper/80 px-3 py-2.5 text-sm"
@@ -127,7 +127,7 @@ export function RoleQuickActions({
 }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {(actions ?? []).map((a) => (
+      {actions.map((a) => (
         <Link
           key={a.href + a.label}
           to={a.href}

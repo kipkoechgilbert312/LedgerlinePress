@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { cpSync as __cpSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -60,9 +59,8 @@ test("an explicit process-env override wins over the file", () => {
   assert.equal(merged.PATH, "/usr/bin");
 });
 
-test("with no app-env file, sign-in stays on (empty app env)", () => {
-  // The code treats only an explicit VITE_AUTH_ENABLED=false as off, so a missing file keeps auth on.
-  assert.deepEqual(readAppEnv(makeWorkspace(undefined)), {});
+test("the template ships auth off", () => {
+  assert.deepEqual(readAppEnv(projectRoot()), { VITE_AUTH_ENABLED: "false" });
 });
 
 test("vite loadEnv resolves the wrapped value", () => {
@@ -76,10 +74,8 @@ test("vite loadEnv resolves the wrapped value", () => {
 });
 
 test("the wrapped command runs with the app env applied", async () => {
-  const ws = makeWorkspace('{"VITE_AUTH_ENABLED":"false"}');
-  __cpSync(join(projectRoot(), "scripts"), join(ws, "scripts"), { recursive: true });
   const { stdout } = await execFileAsync(process.execPath, [
-    join(ws, "scripts/with-app-env.mjs"),
+    WRAPPER,
     process.execPath,
     "-e",
     PRINT_FLAG,
@@ -118,11 +114,10 @@ test("a signal-killed command is never reported as success", async () => {
 });
 
 test("the CLI still runs when invoked through a symlinked path", async () => {
-  // node realpaths import.meta.url but not process.argv[1]; the wrapper must still run.
-  const ws = makeWorkspace('{"VITE_AUTH_ENABLED":"false"}');
-  __cpSync(join(projectRoot(), "scripts"), join(ws, "scripts"), { recursive: true });
+  // node realpaths import.meta.url but not process.argv[1], so a raw comparison
+  // turns the wrapper into a no-op that exits 0 without starting anything.
   const link = join(mkdtempSync(join(tmpdir(), "app-env-link-")), "scripts");
-  symlinkSync(join(ws, "scripts"), link);
+  symlinkSync(join(projectRoot(), "scripts"), link);
   const { stdout } = await execFileAsync(process.execPath, [
     join(link, "with-app-env.mjs"),
     process.execPath,

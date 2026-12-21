@@ -226,32 +226,13 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
       }
 
 
-      // EventsHub dedicated fulfillment (never via fulfillAllRevenueFn)
-      // Match by checkout_request_id; verify ResultCode, amount, phone inside handler.
-      try {
-        const { handleEventHubStkCallback } = await import("@/lib/news/eventshub.server");
-        await handleEventHubStkCallback({
-          checkoutRequestId: checkoutId,
-          merchantRequestId: merchantId,
-          resultCode,
-          amountKes: amount,
-          mpesaReceipt,
-          phone,
-          raw: JSON.stringify(body).slice(0, 4000),
-        });
-      } catch (eh) {
-        console.error("[stk-callback] eventshub", eh);
-      }
-
       // Complete revenue suite auto-fulfill via stk_payment_intents
-      // Skip feature_key values that start with eventshub (handled above).
       if (resultCode === 0 && checkoutId) {
         try {
           const intents = await sql`
             select feature_key, ref_id, checkout_request_id
             from stk_payment_intents
             where checkout_request_id = ${checkoutId} and status in ('prompted','pending')
-              and feature_key not like 'eventshub%'
           `;
           for (const it of intents) {
             const fk = String(it.feature_key || "");
@@ -265,7 +246,6 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
               await sql`
                 update stk_payment_intents set status = 'paid', paid_at = now()
                 where checkout_request_id = ${checkoutId}
-                  and feature_key not like 'eventshub%'
               `;
             } catch (re) {
               console.error("[stk-callback] revenue", fk, re);
@@ -276,42 +256,16 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
         }
       }
 
-      // Durable callback event (retryable if later posting fails)
-      try {
-        await sql`
-          insert into mpesa_callback_events (
-            id, source, checkout_request_id, merchant_request_id, result_code,
-            amount_kes, mpesa_receipt, phone, raw_json, process_status
-          ) values (
-            ${crypto.randomUUID()}, 'stk', ${checkoutId}, ${merchantId}, ${resultCode},
-            ${amount}, ${mpesaReceipt}, ${phone}, ${JSON.stringify(body).slice(0, 4000)}, 'received'
-          )
-        `;
-      } catch {
-        /* migration 0203 may not be applied yet */
-      }
-
-      // Savings wallet deposits — exact checkout match (never loose paymentRef)
-      try {
-        const { handleSavingsWalletStkCallback } = await import("@/lib/news/savings-wallet.server");
-        await handleSavingsWalletStkCallback({
-          checkoutRequestId: checkoutId,
-          merchantRequestId: merchantId,
-          resultCode,
-          amountKes: amount,
-          mpesaReceipt,
-          phone,
-          raw: JSON.stringify(body).slice(0, 4000),
-        });
-      } catch (we) {
-        console.error("[stk-callback] savings-wallet", we);
-      }
-
-      // Original fixed-term Savings deposits — match by stored checkout_request_id only
-      if (resultCode === 0 && checkoutId) {
+      // Confirm savings deposit if payment_ref matches checkout / receipt
+      if (resultCode === 0) {
         try {
           const { confirmSavingsDeposit } = await import("@/lib/news/savings");
-          await confirmSavingsDeposit({ checkoutRequestId: checkoutId, mpesaReceipt, amountKes: amount });
+          const refs = [mpesaReceipt, checkoutId, merchantId].filter(Boolean);
+          for (const r of refs) {
+            try {
+              await confirmSavingsDeposit({ paymentRef: r });
+            } catch { /* not a savings ref */ }
+          }
         } catch (se) {
           console.error("[stk-callback] savings", se);
         }

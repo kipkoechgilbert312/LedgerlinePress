@@ -39,42 +39,18 @@ function HopeDashboard() {
   const [idUrl, setIdUrl] = useState("");
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
-  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setError("");
-    let done = false;
-    const timer = setTimeout(() => {
-      if (done) return;
-      done = true;
-      setError("Your Hope dashboard is taking longer than expected. Check your connection and try again.");
-    }, 15000);
     void myHopeDashboardFn()
-      .then((d) => {
-        if (done) return;
-        done = true;
-        setData(d);
-      })
-      .catch((e) => {
-        if (done) return;
-        done = true;
-        setError(e instanceof Error ? e.message : "Sign in required");
-      })
-      .finally(() => clearTimeout(timer));
-    return () => {
-      done = true;
-      clearTimeout(timer);
-    };
-  }, [attempt]);
+      .then(setData)
+      .catch((e) => setError(e instanceof Error ? e.message : "Sign in required"));
+  }, []);
 
   if (error && !data) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <p className="text-red-700">{error}</p>
-        <button type="button" className={btnClass + " mt-4"} onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </button>
-        <Link to="/register/hope" className="mt-4 block text-claret underline">
+        <Link to="/register/hope" className="mt-4 inline-block text-claret underline">
           Register for Hope
         </Link>
       </div>

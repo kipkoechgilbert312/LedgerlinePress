@@ -62,6 +62,7 @@ export const adminSetSiteActionSettingsFn = createServerFn({ method: "POST" })
     defaultAvatarStyle: string;
     allowImageUploads: boolean;
     allowImageUrls: boolean;
+    heartbridgeAllowPostImages: boolean;
   }>) => d)
   .handler(async ({ data }) => {
     const m = await import("./verification.server");

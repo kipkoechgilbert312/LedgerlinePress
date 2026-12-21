@@ -197,7 +197,7 @@ export async function saveOpenFeedSettings(context: unknown, data: any) {
   return { ok: true };
 }
 
-export async function creditAuthor(authorId: string, kind: string, amount: number, postId: string) {
+async function creditAuthor(authorId: string, kind: string, amount: number, postId: string) {
   if (!authorId || amount <= 0) return;
   await ensureOpenFeedSchema();
   await q(
@@ -641,20 +641,14 @@ export async function engageLikeRobust(context: unknown, postId: string, reactio
     await q(`update social_posts set likes = greatest(coalesce(likes,1)-1,0) where id = $1`, [postId]).catch(() => null);
     return { ok: true, liked: false };
   }
-  // Count only a genuinely new like. `xmax = 0` is true only when this statement inserted the row,
-  // so two concurrent taps cannot both increment the counter.
-  let inserted = false;
   try {
-    const rows = await q<{ inserted: boolean }>(
+    await q(
       `insert into social_likes (user_id, post_id, reaction) values ($1,$2,$3)
-       on conflict (user_id, post_id) do update set reaction = excluded.reaction
-       returning (xmax = 0) as inserted`,
+       on conflict (user_id, post_id) do update set reaction = excluded.reaction`,
       [userId, postId, text(reaction).slice(0, 16) || "like"],
     );
-    inserted = rows[0]?.inserted === true;
   } catch {
-    // older PK was (post_id, user_id); no RETURNING flag here, so use the pre-check result
-    inserted = !existing.length;
+    // older PK was (post_id, user_id)
     await q(`delete from social_likes where user_id = $1 and post_id = $2`, [userId, postId]).catch(() => null);
     await q(
       `insert into social_likes (user_id, post_id, reaction) values ($1,$2,$3)`,
@@ -666,12 +660,12 @@ export async function engageLikeRobust(context: unknown, postId: string, reactio
       );
     });
   }
-  if (inserted) {
+  if (!existing.length) {
     await q(`update social_posts set likes = coalesce(likes,0)+1 where id = $1`, [postId]).catch(() => null);
   }
   const post = await q<{ user_id: string }>(`select user_id from social_posts where id = $1`, [postId]);
   const settings = await getOpenFeedSettings();
-  if (post[0]?.user_id && text(post[0].user_id) !== userId && inserted) {
+  if (post[0]?.user_id && text(post[0].user_id) !== userId && !existing.length) {
     await creditAuthor(text(post[0].user_id), "like", settings.earnPerLikeCents, postId);
   }
   return { ok: true, liked: true, reaction };

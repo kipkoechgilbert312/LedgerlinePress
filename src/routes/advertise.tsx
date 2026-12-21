@@ -235,6 +235,10 @@ function AdvertisePage() {
               <p className="text-sm font-semibold text-ink">Jobs boost</p>
               <p className="text-xs text-mute">Premium placement on CareerBridge.</p>
             </Link>
+            <Link to="/classifieds" className="rounded-xl border border-line px-3 py-3 hover:border-claret/50">
+              <p className="text-sm font-semibold text-ink">Classifieds bump</p>
+              <p className="text-xs text-mute">Push a SokoHub listing to the top for 24h.</p>
+            </Link>
             <Link to="/leads" className="rounded-xl border border-line px-3 py-3 hover:border-claret/50">
               <p className="text-sm font-semibold text-ink">Lead marketplace</p>
               <p className="text-xs text-mute">Consent-based enquiries for providers.</p>

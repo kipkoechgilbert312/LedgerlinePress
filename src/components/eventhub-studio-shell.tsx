@@ -36,15 +36,7 @@ export type EventTab =
   | "promotions"
   | "analytics"
   | "profile"
-  | "payout"
-  | "exhibitors"
-  | "vendors"
-  | "sponsorship"
-  | "certificates"
-  | "services"
-  | "subscriptions"
-  | "merchandise"
-  | "photos";
+  | "payout";
 
 type NavItem = {
   id: EventTab;
@@ -59,14 +51,6 @@ const NAV: NavItem[] = [
   { id: "create", label: "Create Event", icon: PlusCircle, section: "Events" },
   { id: "tickets", label: "Ticket Management", icon: Ticket, section: "Events" },
   { id: "attendees", label: "Bookings & Attendees", icon: Users, section: "Events" },
-  { id: "exhibitors", label: "Exhibitors", icon: Users, section: "Marketplace" },
-  { id: "vendors", label: "Vendors", icon: Users, section: "Marketplace" },
-  { id: "sponsorship", label: "Sponsorship", icon: Megaphone, section: "Marketplace" },
-  { id: "services", label: "Services", icon: Users, section: "Marketplace" },
-  { id: "certificates", label: "Certificates", icon: Ticket, section: "Premium" },
-  { id: "subscriptions", label: "Subscriptions", icon: CreditCard, section: "Premium" },
-  { id: "merchandise", label: "Merchandise", icon: Wallet, section: "Premium" },
-  { id: "photos", label: "Photo Sales", icon: BarChart3, section: "Premium" },
   { id: "earnings", label: "Revenue & Payouts", icon: Wallet, section: "Finance" },
   { id: "payments", label: "Payment History", icon: CreditCard, section: "Finance" },
   { id: "withdrawals", label: "Withdrawals", icon: Banknote, section: "Finance" },
@@ -76,7 +60,7 @@ const NAV: NavItem[] = [
   { id: "payout", label: "Settings", icon: Settings, section: "Account" },
 ];
 
-const SECTIONS = ["Main", "Events", "Marketplace", "Premium", "Finance", "Growth", "Account"];
+const SECTIONS = ["Main", "Events", "Finance", "Growth", "Account"];
 
 export function EventHubStudioShell({
   active,

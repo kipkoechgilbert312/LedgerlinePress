@@ -5,18 +5,6 @@ import { hasGateSessionMarker } from "./gate-session-marker";
 import { resolveSignInGateState } from "./sign-in-gate";
 import { useCurrentUser, useCurrentUserState } from "./use-current-user";
 
-import { serviceKeyFromAuthEmail } from "./service-identity";
-
-/** Affiliate sessions may only open affiliate pages. */
-const AFFILIATE_SCOPE_PREFIXES = ["/affiliate", "/ref/", "/login/affiliate", "/register/affiliate"];
-
-export function affiliateScopeBlocks(user: unknown, pathname: string): boolean {
-  const email = String((user as any)?.primaryEmail || (user as any)?.email || "");
-  if (!email || serviceKeyFromAuthEmail(email) !== "affiliate") return false;
-  return !AFFILIATE_SCOPE_PREFIXES.some((p) => pathname.startsWith(p));
-}
-
-
 const subscribeToNothing = () => () => {};
 const noGateSessionOnServer = () => false;
 

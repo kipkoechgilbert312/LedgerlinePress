@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { pageMeta } from "@/lib/news/seo-engine";
 import { SiteFrame } from "@/components/site-frame";
 import { getTagPageFn } from "@/lib/news/api-functions";
 import { categoryLabel } from "@/lib/news/format";
@@ -12,15 +11,9 @@ export const Route = createFileRoute("/tag/$tag")({
       return { chrome: null, tag: params.tag, stories: [] };
     }
   },
-  head: ({ loaderData, params }) => {
-    const tag = (loaderData as any)?.tag || params.tag || "";
-    return pageMeta({
-      title: `${tag} · Tag`,
-      description: tag ? `Stories tagged “${tag}” on LedgerlinePress.` : "",
-      path: `/tag/${params.tag}`,
-      noindex: !tag,
-    });
-  },
+  head: ({ loaderData }) => ({
+    meta: [{ title: `Tag: ${(loaderData as any)?.tag || ""} · LedgerlinePress` }],
+  }),
   component: TagPage,
 });
 

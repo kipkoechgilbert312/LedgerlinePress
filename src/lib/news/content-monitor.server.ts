@@ -252,6 +252,37 @@ export async function myContentMonitorFn(userId: string, data?: { days?: number;
       } catch {
         /* */
       }
+      try {
+        const hb = await q(
+          `select id, title, coalesce(likes,0)::int as likes, coalesce(comments_count,0)::int as comments
+           from heartbridge_requests where user_id = $1 order by created_at desc limit 20`,
+          [userId],
+        ).catch(() =>
+          q(
+            `select id, title, coalesce(likes,0)::int as likes, coalesce(comments_count,0)::int as comments
+             from heartbridge_stories where author_id = $1 order by created_at desc limit 20`,
+            [userId],
+          ).catch(() => []),
+        );
+        for (const h of hb) {
+          items.push({
+            contentType: "heartbridge",
+            contentId: text(h.id),
+            title: text(h.title),
+            views: 0,
+            likes: num(h.likes),
+            comments: num(h.comments),
+            shares: 0,
+            clicks: 0,
+            reactions: 0,
+            total: num(h.likes) + num(h.comments),
+          });
+          totals.likes += num(h.likes);
+          totals.comments += num(h.comments);
+        }
+      } catch {
+        /* */
+      }
     }
 
     return {

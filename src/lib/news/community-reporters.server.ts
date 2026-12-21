@@ -281,7 +281,6 @@ export async function submitCommunityReportCore(
     consentNote?: string;
   },
 ) {
-  await (await import("./community-reporters-admin.server")).assertReporterNotSuspended(userId);
   if (!userId) throw new Error("Sign in required to submit a community update.");
   await assertServiceAccess(userId);
   try {

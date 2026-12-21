@@ -91,11 +91,8 @@ test("only a divergence warns the smoke verdict", () => {
 });
 
 test("the build side resolves the template's shipped app-env", () => {
-  // No .app/app-env.json: sign-in stays on. Only an explicit "false" turns it off.
-  const ws = mkdtempSync(join(tmpdir(), "auth-env-"));
-  assert.equal(buildAuthEnabled(ws, {}), true);
-  assert.equal(buildAuthEnabled(ws, { VITE_AUTH_ENABLED: "false" }), false);
-  assert.equal(buildAuthEnabled(ws, { VITE_AUTH_ENABLED: "true" }), true);
+  assert.equal(buildAuthEnabled(projectRoot(), {}), false);
+  assert.equal(buildAuthEnabled(projectRoot(), { VITE_AUTH_ENABLED: "true" }), true);
 });
 
 test("the CLI reports rather than silently passing when run via a symlink", async () => {

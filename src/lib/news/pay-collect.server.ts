@@ -1,6 +1,6 @@
 /**
  * Sitewide payment collection: always LedgerlinePress accounts unless the account is labelled a LedgerlinePress partner.
- * Import this from tips, gifts, jobs, courses, self-serve, etc.
+ * Import this from tips, gifts, jobs, classifieds, courses, self-serve, etc.
  */
 import { createServerFn } from "@tanstack/react-start";
 import {

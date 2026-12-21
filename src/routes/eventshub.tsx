@@ -73,7 +73,7 @@ function EventsHubLanding() {
           },
           {
             t: "Account isolation",
-            d: "EventsHub access does not automatically unlock CareerBridge studios. Each service uses its own account pathway.",
+            d: "EventsHub access does not automatically unlock HeartBridge, CareerBridge or SokoHub studios. Each service uses its own account pathway.",
           },
         ].map((b) => (
           <div key={b.t} className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">

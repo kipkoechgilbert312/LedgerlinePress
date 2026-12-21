@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getArticleRecommendationsFn } from "@/lib/news/api-functions";
 
-/** Contextual blocks at end of articles — courses, jobs, newsletter, etc. */
+/** Contextual blocks at end of articles — courses, jobs, classifieds, newsletter, etc. */
 export function ArticleRecommendations({
   tags,
   category,
@@ -43,6 +43,10 @@ export function ArticleRecommendations({
                       {item.price_cents > 0 ? (
                         <span className="text-mute"> · KSh {(item.price_cents / 100).toLocaleString()}</span>
                       ) : null}
+                    </Link>
+                  ) : b.featureKey === "classifieds" && item.slug ? (
+                    <Link to="/classifieds/$slug" params={{ slug: item.slug }} className="text-sm text-claret hover:underline">
+                      {item.title}
                     </Link>
                   ) : b.featureKey === "directory" ? (
                     <span className="text-sm">

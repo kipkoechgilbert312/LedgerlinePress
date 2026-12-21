@@ -158,6 +158,7 @@ export function PhoneMediaUpload({
         ref={ref}
         type="file"
         accept="image/*,video/mp4,video/webm,video/quicktime,video/*"
+        capture="environment"
         className="hidden"
         disabled={disabled || busy}
         onChange={(e) => void onFile(e.target.files?.[0] || null)}

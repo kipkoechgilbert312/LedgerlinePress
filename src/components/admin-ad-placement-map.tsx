@@ -12,6 +12,7 @@ export const PLACEMENT_MAP = [
   { pageKey: "section", label: "Section", description: "Category / section hubs" },
   { pageKey: "story", label: "In-article", description: "Story pages (rail preferred)" },
   { pageKey: "jobs", label: "Jobs", description: "CareerBridge listings" },
+  { pageKey: "classifieds", label: "Classifieds", description: "SokoHub marketplace" },
 
   { pageKey: "newsletter", label: "Newsletter", description: "Sponsor slots (product)" },
   { pageKey: "advertise", label: "Advertise", description: "Self-serve landing" },
@@ -19,7 +20,7 @@ export const PLACEMENT_MAP = [
 
 /**
  * Admin placement map: enable/disable inventory per surface and pick partner preference.
- * Completes Phase 3 “admin placement map” for home, section, in-article, jobs, open feed.
+ * Completes Phase 3 “admin placement map” for home, section, in-article, jobs, classifieds, open feed.
  */
 export function AdminAdPlacementMapPanel() {
   const [policy, setPolicy] = useState<any>(null);

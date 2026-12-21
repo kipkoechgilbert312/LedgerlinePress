@@ -8,6 +8,13 @@ import {
   saveNotificationTemplateFn,
 } from "@/lib/news/hr-integrations.server";
 import {
+  listDeductionRulesFn,
+  saveDeductionRuleFn,
+  adminClassifiedSettingsFn,
+  getClassifiedTermsFn,
+  adminSaveClassifiedPolicyFn,
+} from "@/lib/news/classifieds-complete-function";
+import {
   getPaymentPolicyFn,
   adminSavePaymentPolicyFn,
   adminSaveReceiveAccountFn,
@@ -322,6 +329,45 @@ export function AdminIntegrationsPanel() {
             </li>
           ))}
         </ul>
+      </section>
+      <section>
+
+      <section>
+        <h2 className="text-lg font-semibold">Classifieds terms & auto-approval</h2>
+        <p className="text-xs text-mute mb-2">
+          Listings must accept LedgerlinePress terms. System scans text/images for banned content.
+        </p>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <button type="button" className={btnClass}
+            onClick={() => void adminClassifiedSettingsFn({ data: { autoApprove: true } }).then(() => setMsg("Auto-approve all ON"))}>
+            Auto-approve all
+          </button>
+          <button type="button" className={btnClass}
+            onClick={() => void adminClassifiedSettingsFn({ data: { autoApprove: false } }).then(() => setMsg("Auto-approve all OFF"))}>
+            Disable auto-approve all
+          </button>
+          <button type="button" className={btnClass}
+            onClick={() => void adminSaveClassifiedPolicyFn({ data: { autoApproveAfterVerify: true } }).then(() => setMsg("Auto-approve after verification ON"))}>
+            Auto-approve after verification
+          </button>
+          <button type="button" className={btnClass}
+            onClick={() => void adminSaveClassifiedPolicyFn({ data: { autoApproveAfterVerify: false } }).then(() => setMsg("Auto-approve after verification OFF"))}>
+            Manual review even if verified
+          </button>
+          <button type="button" className={btnClass}
+            onClick={() => void adminSaveClassifiedPolicyFn({ data: { requireTermsAccept: true } }).then(() => setMsg("Terms required"))}>
+            Require terms accept
+          </button>
+        </div>
+      </section>
+
+        <h2 className="text-lg font-semibold">Classifieds monetization</h2>
+        <div className="mt-2 flex flex-wrap gap-2 text-xs">
+          <button type="button" className={btnClass} onClick={() => void adminClassifiedSettingsFn({ data: { requirePackage: true } }).then(() => setMsg("Require package ON"))}>Require package to post</button>
+          <button type="button" className={btnClass} onClick={() => void adminClassifiedSettingsFn({ data: { requirePackage: false } }).then(() => setMsg("Require package OFF"))}>Allow free post</button>
+          <button type="button" className={btnClass} onClick={() => void adminClassifiedSettingsFn({ data: { requireVerification: true } }).then(() => setMsg("Verification required"))}>Require seller verification</button>
+          <button type="button" className={btnClass} onClick={() => void adminClassifiedSettingsFn({ data: { autoApprove: true } }).then(() => setMsg("Auto-approve ON"))}>Auto-approve listings</button>
+        </div>
       </section>
 
       {msg ? <p className="text-sm">{msg}</p> : null}

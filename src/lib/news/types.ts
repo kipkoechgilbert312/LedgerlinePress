@@ -108,7 +108,6 @@ export type CommentItem = {
 export type StoryDetail = StoryCard & {
   body: string;
   jsonLd: string;
-  seoIndexable?: boolean;
   canonical: string;
   commentList: CommentItem[];
   videoUrl?: string;

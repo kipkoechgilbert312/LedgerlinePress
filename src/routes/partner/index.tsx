@@ -13,7 +13,7 @@ export const Route = createFileRoute("/partner/")({
   component: PartnerPage,
 });
 
-const ACTIVITIES = ["tips", "jobs", "courses", "other"];
+const ACTIVITIES = ["tips", "jobs", "courses", "classifieds", "shop", "other"];
 
 function PartnerPage() {
   const [meta, setMeta] = useState<any>(null);

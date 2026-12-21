@@ -1,10 +1,10 @@
 /**
  * Admin-managed categories for public hub feeds:
- * hope | directory | events
+ * soko | heartbridge | hope | directory | events
  */
 import { getDb } from "@/lib/db";
 
-export type HubKey = "hope" | "directory" | "events";
+export type HubKey = "soko" | "heartbridge" | "hope" | "directory" | "events";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const db = await getDb();
@@ -13,6 +13,20 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 }
 
 const DEFAULTS: Record<HubKey, { slug: string; name: string; sort: number }[]> = {
+  soko: [
+    { slug: "all", name: "All", sort: 0 },
+    { slug: "electronics", name: "Electronics", sort: 10 },
+    { slug: "vehicles", name: "Vehicles", sort: 20 },
+    { slug: "property", name: "Property", sort: 30 },
+    { slug: "fashion", name: "Fashion", sort: 40 },
+    { slug: "services", name: "Services", sort: 50 },
+  ],
+  heartbridge: [
+    { slug: "all", name: "All", sort: 0 },
+    { slug: "advice", name: "Advice", sort: 10 },
+    { slug: "introductions", name: "Introductions", sort: 20 },
+    { slug: "success", name: "Success stories", sort: 30 },
+  ],
   hope: [
     { slug: "all", name: "All", sort: 0 },
     { slug: "community", name: "Community", sort: 10 },

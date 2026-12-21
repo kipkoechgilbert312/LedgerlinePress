@@ -173,7 +173,7 @@ export function AdminPaymentsModerationPanel() {
       <section>
         <h3 className="font-serif text-2xl">User content verification</h3>
         <p className="text-sm text-mute">
-          When enabled, user posts go through verification (or auto-approve if
+          When enabled, classifieds and other user posts go through verification (or auto-approve if
           set). Staff/LedgerlinePress posts can publish immediately.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
