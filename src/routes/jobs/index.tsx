@@ -110,6 +110,7 @@ function JobsDiscoveryPage() {
   );
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<JobCardModel[] | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const visitorCurrency = useMemo(() => detectClientCurrency(), []);
 
@@ -260,35 +261,62 @@ function JobsDiscoveryPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdJobs) }}
       />
 
-      {/* Hero — premium dark */}
-      <section className="relative overflow-hidden border-b border-slate-800 bg-[#0a0f1a] text-white">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-teal-900/20 via-transparent to-transparent" />
-        <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-teal-400/90">CareerBridge</p>
-          <h1 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight leading-[1.15] sm:text-4xl lg:text-[2.75rem]">
+      {/* ═══════════ HERO — full width ═══════════ */}
+      <section className="relative overflow-hidden bg-[#05080f] text-white">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 90% 70% at 85% 0%, rgba(20,184,166,0.22), transparent 50%), radial-gradient(ellipse 60% 50% at 0% 100%, rgba(59,130,246,0.12), transparent 45%)",
+          }}
+        />
+        <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:max-w-7xl">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-teal-400/90">
+            CareerBridge
+          </p>
+          <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
             Find work that fits your ambition
           </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-slate-400">
-            Search verified employers across Kenya and beyond. Filter by salary, location and type.{" "}
-            <strong className="font-medium text-slate-100">Never pay to apply.</strong>
+          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-slate-400 sm:text-base">
+            Verified employers across Kenya and beyond. Filter by salary, location and type.{" "}
+            <span className="font-medium text-white">Never pay to apply.</span>
           </p>
 
-          <div className="mt-8 rounded-2xl border border-white/10 bg-white p-3 shadow-2xl shadow-black/20 sm:p-4">
-            <div className="grid gap-2.5 md:grid-cols-12">
+          {/* Search — full-width bar */}
+          <div className="mt-10 rounded-2xl bg-white p-2 shadow-2xl shadow-black/40 sm:p-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="relative flex-1">
+                <svg
+                  className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  viewBox="0 0 20 20"
+                  fill="currentColor"
+                  aria-hidden
+                >
+                  <path
+                    fillRule="evenodd"
+                    d="M8.5 3a5.5 5.5 0 1 0 3.47 9.77l3.63 3.63a.75.75 0 1 0 1.06-1.06l-3.63-3.63A5.5 5.5 0 0 0 8.5 3zM4.5 8.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                <input
+                  className="h-12 w-full rounded-xl border-0 bg-transparent pl-11 pr-4 text-[15px] text-slate-900 outline-none placeholder:text-slate-400"
+                  placeholder="Job title, skill or company"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && void runServerSearch()}
+                />
+              </div>
+              <div className="hidden h-8 w-px bg-slate-200 sm:block" />
               <input
-                className={inputClass + " md:col-span-4 border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"}
-                placeholder="Job title, skill or company"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <input
-                className={inputClass + " md:col-span-3 border-slate-200 bg-white text-slate-900 placeholder:text-slate-400"}
+                className="h-12 w-full rounded-xl border-0 bg-transparent px-4 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 sm:max-w-[180px]"
                 placeholder="Location"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && void runServerSearch()}
               />
+              <div className="hidden h-8 w-px bg-slate-200 sm:block" />
               <select
-                className={inputClass + " md:col-span-3 border-slate-200 bg-white text-slate-900"}
+                className="h-12 w-full rounded-xl border-0 bg-transparent px-3 text-[15px] text-slate-700 outline-none sm:max-w-[170px]"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
@@ -309,76 +337,137 @@ function JobsDiscoveryPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => void runServerSearch()}
-                className="md:col-span-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-500 disabled:opacity-60"
+                className="h-12 shrink-0 rounded-xl bg-teal-600 px-7 text-sm font-semibold text-white transition hover:bg-teal-500 disabled:opacity-60"
               >
-                {busy ? "Searching…" : "Search jobs"}
+                {busy ? "Searching…" : "Search"}
               </button>
             </div>
-            <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">Currency: {visitorCurrency}</span>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{all.length} open roles</span>
-              <Link to="/career-resources" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline transition hover:bg-teal-100">
-                Career resources
-              </Link>
-              <Link to="/services/cv-builder" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline transition hover:bg-teal-100">
-                CV builder
-              </Link>
-              <Link to="/careers" className="rounded-full bg-teal-50 px-2.5 py-1 font-semibold text-teal-800 no-underline transition hover:bg-teal-100">
-                Career advice
-              </Link>
-            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-500">
+            <span>
+              <span className="font-medium text-slate-300">{all.length}</span> open roles · {visitorCurrency}
+            </span>
+            <Link to="/career-resources" className="font-medium text-teal-400 no-underline hover:text-teal-300">
+              Career resources
+            </Link>
+            <Link to="/services/cv-builder" className="font-medium text-teal-400 no-underline hover:text-teal-300">
+              CV builder
+            </Link>
+            <Link to="/careers" className="font-medium text-teal-400 no-underline hover:text-teal-300">
+              Career advice
+            </Link>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <PageAd pageKey="jobs" className="mb-8" />
-        <DistributionPlacement placement="jobs_top" className="mb-8" />
+      {/* ═══════════ FILTER BAR (full width, not sidebar) ═══════════ */}
+      <div className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={
+              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition " +
+              (filtersOpen
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200")
+            }
+          >
+            <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+              <path d="M1.5 3.5a.5.5 0 0 1 .5-.5h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5zm2 4a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.5-.5zm2 4a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H6a.5.5 0 0 1-.5-.5z" />
+            </svg>
+            Filters
+          </button>
 
-        <div className="grid gap-10 lg:grid-cols-12">
-          {/* Filters */}
-          <aside className="lg:col-span-3">
-            <div className="sticky top-16 space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400">Filters</h2>
+          {/* Quick chips */}
+          {["Full-time", "Remote", "Internship", "Contract"].map((chip) => {
+            const active =
+              empType === chip || arrangement === chip || (chip === "Remote" && arrangement === "Remote");
+            return (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => {
+                  if (chip === "Remote") setArrangement(arrangement === "Remote" ? "" : "Remote");
+                  else if (chip === "Full-time" || chip === "Internship" || chip === "Contract")
+                    setEmpType(empType === chip ? "" : chip);
+                }}
+                className={
+                  "rounded-full px-3.5 py-1.5 text-sm font-medium transition " +
+                  (active
+                    ? "bg-teal-600 text-white"
+                    : "bg-slate-50 text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100")
+                }
+              >
+                {chip}
+              </button>
+            );
+          })}
 
+          <div className="ml-auto flex items-center gap-2">
+            <select
+              className="h-9 rounded-full border-0 bg-slate-100 px-3 text-sm font-medium text-slate-700 outline-none"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as any)}
+            >
+              <option value="relevance">Relevance</option>
+              <option value="newest">Newest</option>
+              <option value="salary">Salary</option>
+              <option value="popular">Most viewed</option>
+              <option value="closing">Closing soon</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Expanded filters panel */}
+        {filtersOpen ? (
+          <div className="border-t border-slate-100 bg-slate-50/80">
+            <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
               <div>
-                <p className="text-xs font-semibold text-slate-700">Employment type</p>
-                <div className="mt-2 space-y-1.5 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Employment</p>
+                <div className="mt-2 flex flex-wrap gap-2">
                   {["", "Full-time", "Part-time", "Contract", "Internship"].map((t) => (
-                    <label key={t || "any"} className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="emp"
-                        checked={empType === t}
-                        onChange={() => setEmpType(t)}
-                      />
-                      <span>{t || "Any"}</span>
-                    </label>
+                    <button
+                      key={t || "any"}
+                      type="button"
+                      onClick={() => setEmpType(t)}
+                      className={
+                        "rounded-lg px-3 py-1.5 text-sm " +
+                        (empType === t
+                          ? "bg-slate-900 font-medium text-white"
+                          : "bg-white text-slate-600 ring-1 ring-slate-200")
+                      }
+                    >
+                      {t || "Any"}
+                    </button>
                   ))}
                 </div>
               </div>
-
               <div>
-                <p className="text-xs font-semibold text-slate-700">Workplace</p>
-                <div className="mt-2 space-y-1.5 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Workplace</p>
+                <div className="mt-2 flex flex-wrap gap-2">
                   {["", "Remote", "Hybrid", "On-site"].map((t) => (
-                    <label key={t || "any2"} className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="arr"
-                        checked={arrangement === t}
-                        onChange={() => setArrangement(t)}
-                      />
-                      <span>{t || "Any"}</span>
-                    </label>
+                    <button
+                      key={t || "any2"}
+                      type="button"
+                      onClick={() => setArrangement(t)}
+                      className={
+                        "rounded-lg px-3 py-1.5 text-sm " +
+                        (arrangement === t
+                          ? "bg-slate-900 font-medium text-white"
+                          : "bg-white text-slate-600 ring-1 ring-slate-200")
+                      }
+                    >
+                      {t || "Any"}
+                    </button>
                   ))}
                 </div>
               </div>
-
               <div>
-                <p className="text-xs font-semibold text-slate-700">Experience</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Experience</p>
                 <select
-                  className={inputClass + " mt-1 w-full"}
+                  className="mt-2 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none"
                   value={experience}
                   onChange={(e) => setExperience(e.target.value)}
                 >
@@ -389,14 +478,12 @@ function JobsDiscoveryPage() {
                   <option value="Lead">Lead / Manager</option>
                 </select>
               </div>
-
               <div>
-                <p className="text-xs font-semibold text-slate-700">
-                  Salary range (approx. monthly)
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Salary (monthly)
                 </p>
-                <div className="mt-2 flex items-center gap-2 text-xs text-slate-600">
+                <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                   <span>{minSalary.toLocaleString()}</span>
-                  <span>–</span>
                   <span>{maxSalary.toLocaleString()}</span>
                 </div>
                 <input
@@ -406,7 +493,7 @@ function JobsDiscoveryPage() {
                   step={5000}
                   value={minSalary}
                   onChange={(e) => setMinSalary(Number(e.target.value))}
-                  className="mt-1 w-full"
+                  className="mt-1 w-full accent-teal-600"
                 />
                 <input
                   type="range"
@@ -415,161 +502,179 @@ function JobsDiscoveryPage() {
                   step={5000}
                   value={maxSalary}
                   onChange={(e) => setMaxSalary(Number(e.target.value))}
-                  className="w-full"
+                  className="w-full accent-teal-600"
                 />
               </div>
+            </div>
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 border-t border-slate-200/60 px-4 py-3 sm:px-6">
+              <p className="text-[11px] text-slate-500">
+                Legitimate employers never require payment to apply.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-200/60"
+                  onClick={() => {
+                    setEmpType("");
+                    setArrangement("");
+                    setExperience("");
+                    setMinSalary(0);
+                    setMaxSalary(500000);
+                    setCategory("");
+                    setCity("");
+                    setQ("");
+                    setResults(null);
+                  }}
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
+                  onClick={() => {
+                    void runServerSearch();
+                    setFiltersOpen(false);
+                  }}
+                >
+                  Apply
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
 
-              <button
-                type="button"
-                className={btnClass + " w-full bg-slate-900 text-sm text-white"}
-                onClick={() => void runServerSearch()}
-              >
-                Apply filters
-              </button>
-              <button
-                type="button"
-                className="w-full text-xs font-semibold text-teal-800 underline"
-                onClick={() => {
-                  setQ("");
-                  setCategory("");
-                  setCity("");
-                  setEmpType("");
-                  setArrangement("");
-                  setExperience("");
-                  setMinSalary(0);
-                  setMaxSalary(500000);
-                  setResults(null);
-                  setSort("relevance");
-                }}
-              >
-                Reset
-              </button>
+      {/* ═══════════ MAIN CONTENT — full width ═══════════ */}
+      <div className="bg-[#f8f9fb]">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
+          <PageAd pageKey="jobs" className="mb-10" />
+          <DistributionPlacement placement="jobs_top" className="mb-10" />
 
-              <div className="rounded-xl border border-amber-100 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">
-                <p className="font-semibold">Safety notice</p>
-                <p className="mt-1">
-                  Legitimate employers never require payment to apply or to be shortlisted. Report fee requests via
-                  Me → Contact.
+          {/* Discovery sections */}
+          {!q && !results ? (
+            <div className="space-y-2">
+              <JobRail
+                title="Featured opportunities"
+                jobs={featuredJobs}
+                countLabel={featuredJobs.length ? String(featuredJobs.length) : undefined}
+              />
+              <JobRail title="Urgent hiring" jobs={urgent} />
+              <JobRail title="Fresh opportunities" subtitle="Newest published roles" jobs={fresh} />
+              <JobRail title="Most viewed" jobs={trending} />
+              <JobRail title="Remote & flexible" jobs={remote} />
+              <JobRail title="Internships & entry level" jobs={intern} />
+              <JobRail title="Closing soon" jobs={closingSoon} />
+            </div>
+          ) : null}
+
+          {/* Employers */}
+          {employers.length ? (
+            <section className="mt-16">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+                Featured employers
+              </h2>
+              <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {employers.slice(0, 12).map((e: any) => (
+                  <div
+                    key={e.id || e.slug || e.name}
+                    className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-white p-5 text-center shadow-sm transition hover:shadow-md"
+                  >
+                    <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-slate-50 ring-1 ring-slate-100">
+                      {e.logo || e.logoUrl ? (
+                        <img src={e.logo || e.logoUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="text-lg font-bold text-slate-400">
+                          {String(e.name || "E").slice(0, 1)}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-3 line-clamp-2 text-sm font-semibold text-slate-800">{e.name}</p>
+                    {e.verified ? (
+                      <span className="mt-1 text-[10px] font-semibold text-emerald-600">Verified</span>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {/* All roles — full width grid */}
+          <section className="mt-16" id="all-jobs">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+                  {q || results ? "Search results" : "All open roles"}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  <span className="font-medium text-slate-700">{filteredLocal.length}</span> roles ·
+                  boosted and urgent first
                 </p>
               </div>
             </div>
-          </aside>
 
-          {/* Main */}
-          <div className="lg:col-span-9">
-            {/* Discovery rails — only if content */}
-            {!q && !results ? (
-              <>
-                <JobRail title="Featured opportunities" jobs={featuredJobs} countLabel={String(featuredJobs.length)} />
-                <JobRail title="Urgent hiring" jobs={urgent} />
-                <JobRail title="Fresh opportunities" subtitle="Newest published roles" jobs={fresh} />
-                <div className="my-6">
-                  <DistributionPlacement placement="jobs_mid" />
-                </div>
-                <JobRail title="Most viewed" jobs={trending} />
-                <JobRail title="Remote & flexible" jobs={remote} />
-                <JobRail title="Internships & entry level" jobs={intern} />
-                <JobRail title="Closing soon" jobs={closingSoon} />
-              </>
-            ) : null}
-
-            {/* Employer spotlight */}
-            {employers.length ? (
-              <section className="mt-10">
-                <h2 className="font-serif text-xl font-semibold text-slate-900">Employer spotlight</h2>
-                <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
-                  {employers.map((e: any) => (
-                    <Link
-                      key={e.id || e.slug}
-                      to="/companies"
-                      className="flex min-w-[160px] flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 text-center no-underline shadow-sm"
-                    >
-                      <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-slate-100">
-                        {e.logoUrl || e.logo ? (
-                          <img src={e.logoUrl || e.logo} alt="" className="h-full w-full object-cover" />
-                        ) : (
-                          <span className="font-bold text-slate-600">{String(e.name || "E").slice(0, 1)}</span>
-                        )}
-                      </div>
-                      <p className="mt-2 text-sm font-semibold text-slate-900">{e.name}</p>
-                      {e.verified ? (
-                        <span className="mt-1 text-[10px] font-semibold text-emerald-700">Verified</span>
-                      ) : null}
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            ) : null}
-
-            {/* Results grid */}
-            <section className="mt-10" id="all-jobs">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-serif text-xl font-semibold text-slate-900 sm:text-2xl">
-                    {q || results ? "Search results" : "All open roles"}
-                    <span className="ml-2 text-sm font-semibold text-teal-700">{filteredLocal.length}</span>
-                  </h2>
-                  <p className="text-sm text-slate-500">Ranked with boosted and urgent roles first</p>
-                </div>
-                <select
-                  className={inputClass + " text-sm"}
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as any)}
-                >
-                  <option value="relevance">Sort: Relevance</option>
-                  <option value="newest">Newest</option>
-                  <option value="salary">Salary</option>
-                  <option value="popular">Most viewed</option>
-                  <option value="closing">Closing soon</option>
-                </select>
+            {filteredLocal.length ? (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredLocal.map((j, i) => (
+                  <JobCard key={j.id || j.slug} job={{ ...j, tone: i }} />
+                ))}
               </div>
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-24 text-center">
+                <p className="text-lg font-semibold text-slate-800">No roles match these filters</p>
+                <p className="mt-2 text-sm text-slate-500">Try widening location or salary range.</p>
+                <button
+                  type="button"
+                  className="mt-6 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white"
+                  onClick={() => {
+                    setEmpType("");
+                    setArrangement("");
+                    setExperience("");
+                    setMinSalary(0);
+                    setMaxSalary(500000);
+                    setCategory("");
+                    setCity("");
+                    setQ("");
+                    setResults(null);
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </section>
 
-              {filteredLocal.length ? (
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {filteredLocal.map((j, i) => (
-                    <JobCard key={j.id || j.slug} job={{ ...j, tone: i }} />
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/80 py-16 text-center">
-                  <p className="font-semibold text-slate-800">No roles match these filters</p>
-                  <p className="mt-1.5 text-sm text-slate-500">Try widening location or salary range.</p>
-                </div>
-              )}
-            </section>
+          {/* Tools */}
+          <section className="mt-20 grid gap-5 sm:grid-cols-3">
+            <Promo
+              title="Post a job"
+              body="Verified employers reach candidates on CareerBridge."
+              href="/register/employer"
+              cta="Employer registration"
+            />
+            <Promo
+              title="CV builder"
+              body="Structure your experience before you apply."
+              href="/services/cv-builder"
+              cta="Open CV builder"
+            />
+            <Promo
+              title="Advertise hiring"
+              body="Boost visibility with desk-managed placements."
+              href="/advertise"
+              cta="View ad options"
+            />
+          </section>
 
-            {/* Monetization / tools strip */}
-            <section className="mt-12 grid gap-4 md:grid-cols-3">
-              <Promo
-                title="Post a job"
-                body="Verified employers reach candidates on CareerBridge."
-                href="/register/employer"
-                cta="Employer registration"
-              />
-              <Promo
-                title="CV builder"
-                body="Structure your experience before you apply."
-                href="/services/cv-builder"
-                cta="Open CV builder"
-              />
-              <Promo
-                title="Advertise hiring"
-                body="Boost visibility with desk-managed placements."
-                href="/advertise"
-                cta="View ad options"
-              />
-            </section>
-
-            <div className="mt-8">
-              <DistributionPlacement placement="jobs_bottom" />
-              <PageAd pageKey="jobs_footer" className="mt-4" />
-            </div>
+          <div className="mt-12">
+            <DistributionPlacement placement="jobs_bottom" />
+            <PageAd pageKey="jobs_footer" className="mt-4" />
           </div>
         </div>
       </div>
     </SiteFrame>
   );
 }
+
 
 function Promo({
   title,
@@ -585,11 +690,14 @@ function Promo({
   return (
     <a
       href={href}
-      className="group rounded-xl border border-slate-200/80 bg-white p-5 no-underline shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
+      className="group flex flex-col rounded-2xl border border-slate-200/80 bg-white p-7 no-underline shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_20px_50px_-20px_rgba(15,23,42,0.15)]"
     >
-      <p className="font-semibold tracking-tight text-slate-900">{title}</p>
-      <p className="mt-1.5 text-sm leading-relaxed text-slate-500">{body}</p>
-      <p className="mt-4 text-sm font-semibold text-teal-700 transition group-hover:text-teal-800">{cta} →</p>
+      <p className="text-base font-semibold tracking-tight text-slate-900">{title}</p>
+      <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-500">{body}</p>
+      <p className="mt-6 text-sm font-semibold text-teal-700 transition group-hover:text-teal-800">
+        {cta}
+        <span className="ml-1 inline-block transition group-hover:translate-x-0.5">→</span>
+      </p>
     </a>
   );
 }
