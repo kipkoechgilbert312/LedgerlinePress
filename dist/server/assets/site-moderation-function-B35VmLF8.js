@@ -1,0 +1,11 @@
+import { t as createServerFn } from "./createServerFn-Co30mfp4.js";
+import { t as createSsrRpc } from "./createSsrRpc-qSZIx9kd.js";
+//#region src/lib/news/site-moderation-function.ts
+var submitSiteReportFn = createServerFn({ method: "POST" }).validator((d) => d).handler(createSsrRpc("56a1919c6995285718b3fa72fbad847e0cacae09ab7ce4a6abee634ada87d54e"));
+createServerFn({ method: "GET" }).handler(createSsrRpc("e5c131cb22e54d4ee6bf70a728f3d5bbb39abc1c10284343536330406e4456c3"));
+createServerFn({ method: "POST" }).validator((d) => d).handler(createSsrRpc("757b992f9457292bb60ce100642c89d66416601f2d5c9cbfb18d03507b536527"));
+createServerFn({ method: "POST" }).validator((d) => d).handler(createSsrRpc("20a74218f724f9ca91bd575f554ea414792d399b6600c31f0bd9ddbf7565adc0"));
+//#endregion
+export { submitSiteReportFn as t };
+
+//# sourceMappingURL=site-moderation-function-B35VmLF8.js.map

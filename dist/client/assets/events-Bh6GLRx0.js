@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./eventhub-auth-panel-DNh6tU-f.js";var n=e(),r=function(){return(0,n.jsx)(t,{initialMode:`login`})};export{r as component};
