@@ -35,6 +35,11 @@ export function dashboardPathForRole(roleRaw: string): string {
     case "hope_contributor":
     case "hope":
       return "/hope/dashboard";
+    case "heartbridge":
+      return "/heartbridge/dashboard";
+    case "soko_seller":
+    case "seller":
+      return "/classifieds/dashboard";
     case "employer":
       return "/employer/dashboard";
     case "career_seeker":
@@ -132,23 +137,6 @@ export function resolveDashboardDestination(input: RoleResolveInput): {
   return { role: r || "subscriber", path: dashboardPathForRole(r || "subscriber"), isStaff: false };
 }
 
-/** Reject if `p` has not settled in `ms`, so a hung server call can never trap the UI. */
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error("timeout")), ms);
-    p.then(
-      (v) => {
-        clearTimeout(t);
-        resolve(v);
-      },
-      (e) => {
-        clearTimeout(t);
-        reject(e);
-      },
-    );
-  });
-}
-
 /** Client helper: ensureProfile then hard-navigate once. */
 export async function navigateToResolvedDashboard(opts?: {
   preferredRole?: string;
@@ -163,29 +151,17 @@ export async function navigateToResolvedDashboard(opts?: {
   let path = opts?.fallbackPath || "/my-dashboard";
   try {
     const { ensureProfileFn } = await import("@/lib/news/api-functions");
-    const callOnce = () =>
-      withTimeout(
-        ensureProfileFn({
-          data: {
-            referralCode: "",
-            inviteCode: "",
-            // Never send preferredRole that can demote staff when we already know admin pathway
-            preferredRole:
-              preferred === "admin" || preferred === "super_admin" || preferred === "editor"
-                ? preferred
-                : preferred || undefined,
-          },
-        }),
-        10_000,
-      );
-    // One quiet retry: a cold server / momentary database hiccup must not strand the visitor.
-    let s: any;
-    try {
-      s = await callOnce();
-    } catch {
-      await new Promise((r) => setTimeout(r, 800));
-      s = await callOnce();
-    }
+    const s: any = await ensureProfileFn({
+      data: {
+        referralCode: "",
+        inviteCode: "",
+        // Never send preferredRole that can demote staff when we already know admin pathway
+        preferredRole:
+          preferred === "admin" || preferred === "super_admin" || preferred === "editor"
+            ? preferred
+            : preferred || undefined,
+      },
+    });
     const resolved = resolveDashboardDestination({
       role: s?.role,
       founding: s?.founding,
@@ -209,8 +185,7 @@ export async function navigateToResolvedDashboard(opts?: {
   } catch {
     /* keep fallback */
   }
-  // Never reload onto the page we are already on: that is what caused the login loop.
-  if (typeof window !== "undefined" && window.location.pathname !== path) {
+  if (typeof window !== "undefined") {
     window.location.replace(path);
   }
   return path;

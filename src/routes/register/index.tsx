@@ -9,7 +9,7 @@ export const Route = createFileRoute("/register/")({
       {
         name: "description",
         content:
-          "Join LedgerlinePress to access news, opportunities and community services. Choose Reader, Author, Community Reporter or Hope.",
+          "Join LedgerlinePress to access news, opportunities and community services. Choose Reader, Author, Community Reporter, Hope, or Heartbridge.",
       },
     ],
   }),

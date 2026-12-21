@@ -32,6 +32,16 @@ const LOGIN_COPY: Record<
     subtitle: "Sign in to manage Hope submissions.",
     afterLogin: "/hope/dashboard",
   },
+  heartbridge: {
+    kicker: "Heartbridge",
+    subtitle: "Sign in to your Heartbridge workspace.",
+    afterLogin: "/heartbridge/dashboard",
+  },
+  soko_seller: {
+    kicker: "SokoHub marketplace",
+    subtitle: "Sign in to manage listings, orders, and seller tools.",
+    afterLogin: "/classifieds/dashboard",
+  },
   employer: {
     kicker: "CareerBridge · employers only",
     subtitle: "Sign in with your company employer account. Not the author or subscriber login.",
