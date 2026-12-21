@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ledgerline">
+  <defs>
+    <linearGradient id="ll-g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9B2B3C"/>
+      <stop offset="100%" stop-color="#6B1220"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded mark -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ll-g)"/>
+  <!-- Subtle paper lines -->
+  <g stroke="#F7F4EF" stroke-opacity="0.15" stroke-width="1.5">
+    <line x1="18" y1="22" x2="46" y2="22"/>
+    <line x1="18" y1="30" x2="42" y2="30"/>
+    <line x1="18" y1="38" x2="38" y2="38"/>
+  </g>
+  <!-- Press column / L mark -->
+  <path fill="#F7F4EF" d="M20 16h8v24h14v8H20V16z"/>
+  <!-- Accent dot -->
+  <circle cx="46" cy="18" r="3.5" fill="#E8C9A0"/>
+</svg>

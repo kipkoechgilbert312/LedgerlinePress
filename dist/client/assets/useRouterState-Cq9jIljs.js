@@ -1,0 +1,1 @@
+import{t as e}from"./useSelector-tdcyHe9_.js";import{t}from"./useRouter-C7rOMYDv.js";import{n}from"./useMatch-C3hQOyWQ.js";function r(r){let i=t({warn:r?.router===void 0}),a=r?.router||i;return e(a.stores.__store,n(r,a))}export{r as t};

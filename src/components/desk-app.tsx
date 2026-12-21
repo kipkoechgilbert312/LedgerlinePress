@@ -2839,7 +2839,7 @@ function CompetitionsTab({
 
       {isAdmin && (
         <form
-          className="space-y-3 rounded border border-line p-4"
+          className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
           onSubmit={(e) => {
             e.preventDefault();
             void act(
@@ -4330,7 +4330,7 @@ function SavingsAdminTab() {
         </div>
       ) : null}
 
-      <div className="space-y-3 rounded border border-line p-4">
+      <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <h3 className="font-serif text-xl">Global settings</h3>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={Boolean(settings.enabled)} onChange={(e) => setS("enabled", e.target.checked)} />
@@ -4401,7 +4401,7 @@ function SavingsAdminTab() {
         </button>
       </div>
 
-      <div className="space-y-3 rounded border border-line p-4">
+      <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <h3 className="font-serif text-xl">Products (high yield, standard, …)</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Name"><input className={inputClass} value={pname} onChange={(e) => setPname(e.target.value)} placeholder="High yield" /></Field>
@@ -6106,7 +6106,7 @@ function JobCategoriesAdminPanel({ onChanged }: { onChanged?: () => void }) {
     try {
       const { jobMetaFn } = await import("@/lib/news/api-functions");
       const m = await jobMetaFn();
-      setRows(m.categories || []);
+      setRows(Array.isArray((m as any)?.categories) ? (m as any).categories : []);
     } catch {
       setRows([]);
     }
@@ -6116,7 +6116,7 @@ function JobCategoriesAdminPanel({ onChanged }: { onChanged?: () => void }) {
   }, []);
 
   return (
-    <div className="space-y-3 rounded border border-line p-4">
+    <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <p className="font-semibold">Job categories</p>
       <p className="text-xs text-mute">Managed here only — not hardcoded on the public jobs board.</p>
       {msg ? <p className="text-sm text-teal-800">{msg}</p> : null}
@@ -6201,7 +6201,7 @@ function CareerResourcesAdminPanel() {
   }, []);
 
   return (
-    <div className="space-y-3 rounded border border-line p-4">
+    <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
       <p className="font-semibold">Career Resources hub</p>
       <p className="text-xs text-mute">Public page /career-resources — add links (CV builder, guides, etc.). Nothing is hardcoded.</p>
       {msg ? <p className="text-sm text-teal-800">{msg}</p> : null}
@@ -6272,9 +6272,11 @@ function CareerResourcesAdminPanel() {
 }
 
 function JobsDesk() {
-
   const [sub, setSub] = useState<"post" | "mine" | "applicants" | "interviews" | "company" | "resume" | "admin">("post");
-  const [meta, setMeta] = useState<{ categories: { id: string; name: string }[]; cities: { id: string; name: string }[] }>({ categories: [], cities: [] });
+  const [meta, setMeta] = useState<{ categories: { id: string; name: string }[]; cities: { id: string; name: string }[] }>({
+    categories: [],
+    cities: [],
+  });
   const [myJobs, setMyJobs] = useState<any[]>([]);
   const [apps, setApps] = useState<any[]>([]);
   const [interviews, setInterviews] = useState<any[]>([]);
@@ -6306,63 +6308,272 @@ function JobsDesk() {
   const [resumeQ, setResumeQ] = useState("");
   const [resumes, setResumes] = useState<any[]>([]);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [interviewAppId, setInterviewAppId] = useState("");
   const [interviewAt, setInterviewAt] = useState("");
   const [interviewLoc, setInterviewLoc] = useState("");
 
+  const categories = Array.isArray(meta?.categories) ? meta.categories : [];
+  const cities = Array.isArray(meta?.cities) ? meta.cities : [];
+  const safeJobs = Array.isArray(myJobs) ? myJobs : [];
+  const safeApps = Array.isArray(apps) ? apps : [];
+  const safeInterviews = Array.isArray(interviews) ? interviews : [];
+  const safeMyApps = Array.isArray(myApps) ? myApps : [];
+  const safeResumes = Array.isArray(resumes) ? resumes : [];
+
   async function refresh() {
+    setError("");
     try {
-      const { jobMetaFn, myJobsFn, companyApplicationsFn, interviewsFn, myApplicationsFn } = await import("@/lib/news/api-functions");
-      setMeta(await jobMetaFn());
-      setMyJobs(await myJobsFn());
-      setApps(await companyApplicationsFn());
-      setInterviews(await interviewsFn({ data: "company" }));
-      setMyApps(await myApplicationsFn());
-    } catch { /* */ }
+      const { jobMetaFn, myJobsFn, companyApplicationsFn, interviewsFn, myApplicationsFn } = await import(
+        "@/lib/news/api-functions"
+      );
+      const [m, jobs, applications, ivs, mine] = await Promise.all([
+        jobMetaFn().catch(() => null),
+        myJobsFn().catch(() => []),
+        companyApplicationsFn().catch(() => []),
+        interviewsFn({ data: "company" }).catch(() => []),
+        myApplicationsFn().catch(() => []),
+      ]);
+      setMeta({
+        categories: Array.isArray((m as any)?.categories) ? (m as any).categories : [],
+        cities: Array.isArray((m as any)?.cities) ? (m as any).cities : [],
+      });
+      setMyJobs(Array.isArray(jobs) ? jobs : []);
+      setApps(Array.isArray(applications) ? applications : []);
+      setInterviews(Array.isArray(ivs) ? ivs : []);
+      setMyApps(Array.isArray(mine) ? mine : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load jobs data");
+      setMeta({ categories: [], cities: [] });
+      setMyJobs([]);
+      setApps([]);
+      setInterviews([]);
+      setMyApps([]);
+    } finally {
+      setLoading(false);
+    }
   }
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  function resetForm() {
+    setEditJobId("");
+    setTitle("");
+    setDescription("");
+    setRequirements("");
+    setCategoryId("");
+    setCityId("");
+    setEmploymentType("full_time");
+    setSalaryMin("");
+    setSalaryMax("");
+    setIsPremium(false);
+    setIsUrgent(false);
+    setIsBoosted(false);
+    setDeadline("");
+    setExpiresAt("");
+    setStatus("published");
+    setApplyMode("internal");
+    setApplyEmail("");
+    setApplyUrl("");
+  }
+
+  function loadJobIntoForm(j: any) {
+    setEditJobId(j.id || "");
+    setTitle(j.title || "");
+    setDescription(j.description || "");
+    setRequirements(j.requirements || "");
+    setCategoryId(j.categoryId || j.category_id || "");
+    setCityId(j.cityId || j.city_id || "");
+    setEmploymentType(j.employmentType || j.employment_type || "full_time");
+    setSalaryMin(j.salaryMin != null ? String(j.salaryMin) : j.salary_min != null ? String(j.salary_min) : "");
+    setSalaryMax(j.salaryMax != null ? String(j.salaryMax) : j.salary_max != null ? String(j.salary_max) : "");
+    setIsPremium(Boolean(j.isPremium || j.is_premium));
+    setIsUrgent(Boolean(j.isUrgent || j.is_urgent));
+    setIsBoosted(Boolean(j.isBoosted || j.is_boosted));
+    setDeadline((j.applicationDeadline || j.application_deadline || "").toString().slice(0, 10));
+    setExpiresAt((j.expiresAt || j.expires_at || "").toString().slice(0, 10));
+    setStatus(j.status || "published");
+    setApplyMode(j.applyMode || j.apply_mode || "internal");
+    setApplyEmail(j.applyEmail || j.apply_email || "");
+    setApplyUrl(j.applyUrl || j.apply_url || "");
+    setSub("post");
+    setNote("");
+    setError("");
+  }
+
+  async function handleSaveJob() {
+    if (!title.trim()) {
+      setError("Job title is required.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNote("");
+    try {
+      const { saveJobFn } = await import("@/lib/news/api-functions");
+      await saveJobFn({
+        data: {
+          id: editJobId || undefined,
+          title: title.trim(),
+          description,
+          requirements,
+          categoryId: categoryId || undefined,
+          cityId: cityId || undefined,
+          employmentType,
+          salaryMin: salaryMin ? Number(salaryMin) : undefined,
+          salaryMax: salaryMax ? Number(salaryMax) : undefined,
+          isPremium,
+          isUrgent,
+          isBoosted,
+          applicationDeadline: deadline || undefined,
+          expiresAt: expiresAt || undefined,
+          status,
+          applyMode,
+          applyEmail: applyEmail || undefined,
+          applyUrl: applyUrl || undefined,
+        },
+      });
+      setNote(editJobId ? "Job updated." : "Job published.");
+      resetForm();
+      await refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save job");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const tabs: { key: typeof sub; label: string }[] = [
+    { key: "post", label: "Post job" },
+    { key: "mine", label: "My jobs" },
+    { key: "applicants", label: "Applicants" },
+    { key: "interviews", label: "Interviews" },
+    { key: "company", label: "Company" },
+    { key: "resume", label: "My resume" },
+    { key: "admin", label: "Categories / cities" },
+  ];
 
   return (
     <section className="space-y-6">
       <div>
-        <h2 className="font-serif text-3xl">Jobs</h2>
-        <p className="mt-2 text-sm text-mute">Post jobs, manage applicants, schedule interviews, and update company or resume profiles.</p>
+        <h2 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Jobs</h2>
+        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
+          Post jobs, manage applicants, schedule interviews, and update company or resume profiles.
+        </p>
       </div>
-      <div className="flex flex-wrap gap-2 text-sm">
-        {(["post", "mine", "applicants", "interviews", "company", "resume", "admin"] as const).map((k) => (
-          <button key={k} type="button" className={"border px-3 py-1.5 " + (sub === k ? "border-claret text-claret" : "border-line")} onClick={() => setSub(k)}>
-            {k === "post" ? "Post job" : k === "mine" ? "My jobs" : k === "applicants" ? "Applicants" : k === "interviews" ? "Interviews" : k === "company" ? "Company" : k === "resume" ? "My resume" : "Categories / cities"}
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+        {tabs.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => {
+              setSub(t.key);
+              setNote("");
+              setError("");
+            }}
+            className={
+              "rounded-lg px-3.5 py-2 text-sm font-medium transition " +
+              (sub === t.key
+                ? "bg-slate-900 text-white shadow-sm"
+                : "bg-slate-50 text-slate-600 ring-1 ring-slate-200/80 hover:bg-slate-100 hover:text-slate-900")
+            }
+          >
+            {t.label}
           </button>
         ))}
       </div>
-      {error ? <p className="text-sm text-claret">{error}</p> : null}
-      {note ? <p className="text-sm">{note}</p> : null}
 
+      {note ? (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
+          {note}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800">
+          {error}
+        </div>
+      ) : null}
+      {loading ? <p className="text-sm text-slate-500">Loading jobs data…</p> : null}
+
+      {/* Post / Edit */}
       {sub === "post" ? (
-        <div className="space-y-3 rounded border border-line p-4">
-          <Field label="Job title"><input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-          <Field label="Description (Markdown)"><textarea className={areaClass} rows={6} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-          <Field label="Requirements"><textarea className={areaClass} rows={3} value={requirements} onChange={(e) => setRequirements(e.target.value)} /></Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-5 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-slate-900">
+              {editJobId ? "Edit job" : "Create a new job"}
+            </h3>
+            {editJobId ? (
+              <button type="button" className={btnLine + " text-xs"} onClick={resetForm}>
+                Cancel edit
+              </button>
+            ) : null}
+          </div>
+          {editJobId ? (
+            <p className="text-xs text-slate-400">Editing job {String(editJobId).slice(0, 8)}…</p>
+          ) : null}
+
+          <Field label="Job title">
+            <input
+              className={inputClass}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Senior Backend Engineer"
+            />
+          </Field>
+          <Field label="Description (Markdown)">
+            <textarea
+              className={areaClass}
+              rows={6}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Role overview, responsibilities, team…"
+            />
+          </Field>
+          <Field label="Requirements">
+            <textarea
+              className={areaClass}
+              rows={4}
+              value={requirements}
+              onChange={(e) => setRequirements(e.target.value)}
+              placeholder="Must-have skills, experience, education…"
+            />
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Category">
               <select className={inputClass} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">Select</option>
-                {meta.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <option value="">Select category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="City">
               <select className={inputClass} value={cityId} onChange={(e) => setCityId(e.target.value)}>
-                <option value="">Select</option>
-                {meta.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <option value="">Select city</option>
+                {cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
             </Field>
-            <Field label="Type">
-              <select className={inputClass} value={employmentType} onChange={(e) => setEmploymentType(e.target.value)}>
-                <option value="full_time">Full time</option>
-                <option value="part_time">Part time</option>
+            <Field label="Employment type">
+              <select
+                className={inputClass}
+                value={employmentType}
+                onChange={(e) => setEmploymentType(e.target.value)}
+              >
+                <option value="full_time">Full-time</option>
+                <option value="part_time">Part-time</option>
                 <option value="contract">Contract</option>
                 <option value="internship">Internship</option>
                 <option value="remote">Remote</option>
@@ -6375,9 +6586,26 @@ function JobsDesk() {
                 <option value="closed">Closed</option>
               </select>
             </Field>
-            <Field label="Salary min"><input className={inputClass} type="number" value={salaryMin} onChange={(e) => setSalaryMin(e.target.value)} /></Field>
-            <Field label="Salary max"><input className={inputClass} type="number" value={salaryMax} onChange={(e) => setSalaryMax(e.target.value)} /></Field>
+            <Field label="Salary min (monthly)">
+              <input
+                className={inputClass}
+                type="number"
+                value={salaryMin}
+                onChange={(e) => setSalaryMin(e.target.value)}
+                placeholder="0"
+              />
+            </Field>
+            <Field label="Salary max (monthly)">
+              <input
+                className={inputClass}
+                type="number"
+                value={salaryMax}
+                onChange={(e) => setSalaryMax(e.target.value)}
+                placeholder="0"
+              />
+            </Field>
           </div>
+
           <Field label="How candidates apply">
             <select className={inputClass} value={applyMode} onChange={(e) => setApplyMode(e.target.value)}>
               <option value="internal">On Ledgerline only</option>
@@ -6386,199 +6614,407 @@ function JobsDesk() {
               <option value="both">Ledgerline + email/website</option>
             </select>
           </Field>
-          <Field label="Application email (optional)">
-            <input className={inputClass} type="email" value={applyEmail} onChange={(e) => setApplyEmail(e.target.value)} placeholder="jobs@company.com" />
-          </Field>
-          <Field label="Application website URL (optional)">
-            <input className={inputClass} value={applyUrl} onChange={(e) => setApplyUrl(e.target.value)} placeholder="https://company.com/careers/apply" />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Application email (optional)">
+              <input
+                className={inputClass}
+                type="email"
+                value={applyEmail}
+                onChange={(e) => setApplyEmail(e.target.value)}
+                placeholder="jobs@company.com"
+              />
+            </Field>
+            <Field label="Application website URL (optional)">
+              <input
+                className={inputClass}
+                value={applyUrl}
+                onChange={(e) => setApplyUrl(e.target.value)}
+                placeholder="https://company.com/careers/apply"
+              />
+            </Field>
             <Field label="Application deadline">
               <input className={inputClass} type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
             </Field>
-            <Field label="Listing expiry (hidden after this date)">
+            <Field label="Listing expiry">
               <input className={inputClass} type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
             </Field>
           </div>
-          <div className="flex flex-wrap gap-4 text-sm">
+
+          <div className="flex flex-wrap gap-5 text-sm text-slate-700">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={isPremium} onChange={(e) => setIsPremium(e.target.checked)} /> Premium
+              <input type="checkbox" checked={isPremium} onChange={(e) => setIsPremium(e.target.checked)} />
+              Premium listing
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={isUrgent} onChange={(e) => setIsUrgent(e.target.checked)} /> Mark urgent
+              <input type="checkbox" checked={isUrgent} onChange={(e) => setIsUrgent(e.target.checked)} />
+              Mark urgent
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={isBoosted} onChange={(e) => setIsBoosted(e.target.checked)} /> Boosted (priority placement)
+              <input type="checkbox" checked={isBoosted} onChange={(e) => setIsBoosted(e.target.checked)} />
+              Boost visibility
             </label>
           </div>
-          {editJobId ? <p className="text-xs text-mute">Editing job {editJobId.slice(0, 8)}…</p> : null}
-          <button type="button" className={btnClass} disabled={busy} onClick={() => void (async () => {
-            setBusy(true); setError(""); setNote("");
-            try {
-              const { saveJobFn } = await import("@/lib/news/api-functions");
-              const res = await saveJobFn({ data: {
-                id: editJobId || undefined,
-                title, description, requirements, categoryId, cityId, employmentType,
-                salaryMin: Number(salaryMin) || 0, salaryMax: Number(salaryMax) || 0,
-                isPremium, isUrgent, isBoosted, status, applyMode, applyEmail, applyUrl,
-                deadline: deadline || undefined,
-                expiresAt: expiresAt || undefined,
-              }});
-              setNote((res as any)?.message || "Saved.");
-              setTitle(""); setDescription(""); setRequirements("");
-              setEditJobId(""); setDeadline(""); setExpiresAt("");
-              setIsUrgent(false); setIsBoosted(false); setIsPremium(false);
-              await refresh();
-            } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
-            finally { setBusy(false); }
-          })()}>{editJobId ? "Update job" : "Publish job"}</button>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button type="button" className={btnClass} disabled={busy} onClick={() => void handleSaveJob()}>
+              {busy ? "Saving…" : editJobId ? "Update job" : "Publish job"}
+            </button>
+            {editJobId ? (
+              <button type="button" className={btnLine} onClick={resetForm}>
+                Clear form
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
+      {/* My jobs */}
       {sub === "mine" ? (
-        <ul className="divide-y divide-line border-y border-line text-sm">
-          {myJobs.length === 0 ? <li className="py-3 text-mute">No jobs posted yet.</li> : null}
-          {myJobs.map((j) => (
-            <li key={j.id} className="flex justify-between gap-2 py-3">
-              <div>
-                <p className="font-semibold">{j.title} {j.isPremium ? <span className="text-claret">· Premium</span> : null}</p>
-                <p className="text-mute">{j.status} · {j.applicationCount} applicants · {j.city}</p>
-              </div>
-<div className="flex gap-2">
-                <button type="button" className="text-sm text-teal-800 underline" onClick={() => {
-                  setEditJobId(j.id);
-                  setTitle(j.title || "");
-                  setDescription(j.description || "");
-                  setRequirements(j.requirements || "");
-                  setSalaryMin(String(j.salaryMin || ""));
-                  setSalaryMax(String(j.salaryMax || ""));
-                  setStatus(j.status || "published");
-                  setIsPremium(Boolean(j.isPremium));
-                  setIsUrgent(Boolean(j.isUrgent));
-                  setIsBoosted(Boolean(j.isBoosted));
-                  setDeadline(j.applicationDeadline || j.deadline || "");
-                  setExpiresAt((j.expiresAt || "").slice(0, 10));
-                  setSub("post");
-                }}>Edit</button>
-                <a className="text-claret" href={`/jobs/${j.slug}`} target="_blank" rel="noreferrer">View</a>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {sub === "applicants" ? (
-        <ul className="divide-y divide-line border-y border-line text-sm">
-          {apps.length === 0 ? <li className="py-3 text-mute">No applications yet.</li> : null}
-          {apps.map((a) => (
-            <li key={a.id} className="space-y-2 py-3">
-              <p className="font-semibold">{a.seekerName} → {a.jobTitle}</p>
-              <p className="text-mute">{a.status} · {a.city} · {a.skills}</p>
-              {a.coverLetter ? <p className="text-xs">{a.coverLetter.slice(0, 200)}</p> : null}
-              <div className="flex flex-wrap gap-2">
-                {["shortlisted", "interview", "rejected", "hired"].map((st) => (
-                  <button key={st} type="button" className={btnLine} onClick={() => void (async () => {
-                    const { setAppStatusFn } = await import("@/lib/news/api-functions");
-                    await setAppStatusFn({ data: { applicationId: a.id, status: st } });
-                    setNote(`Marked ${st}`);
-                    await refresh();
-                  })()}>{st}</button>
-                ))}
-                <button type="button" className={btnLine} onClick={() => { setInterviewAppId(a.id); setSub("interviews"); }}>Schedule interview</button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {sub === "interviews" ? (
-        <div className="space-y-4">
-          <div className="rounded border border-line p-4 space-y-2">
-            <p className="font-semibold">Schedule interview</p>
-            <Field label="Application ID"><input className={inputClass} value={interviewAppId} onChange={(e) => setInterviewAppId(e.target.value)} placeholder="From applicants list" /></Field>
-            <Field label="Date & time"><input className={inputClass} type="datetime-local" value={interviewAt} onChange={(e) => setInterviewAt(e.target.value)} /></Field>
-            <Field label="Location / meeting URL"><input className={inputClass} value={interviewLoc} onChange={(e) => setInterviewLoc(e.target.value)} /></Field>
-            <button type="button" className={btnClass} onClick={() => void (async () => {
-              const { scheduleInterviewFn } = await import("@/lib/news/api-functions");
-              await scheduleInterviewFn({ data: { applicationId: interviewAppId, scheduledAt: interviewAt, location: interviewLoc, meetingUrl: interviewLoc } });
-              setNote("Interview scheduled.");
-              await refresh();
-            })()}>Save interview</button>
+        <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="border-b border-slate-100 px-5 py-3">
+            <h3 className="text-sm font-semibold text-slate-900">Your job listings</h3>
+            <p className="text-xs text-slate-500">{safeJobs.length} total</p>
           </div>
-          <ul className="divide-y divide-line border-y border-line text-sm">
-            {interviews.map((i) => (
-              <li key={i.id} className="py-3">
-                <p className="font-semibold">{i.jobTitle} · {i.seekerName}</p>
-                <p className="text-mute">{i.scheduledAt} · {i.status} · {i.location || i.meetingUrl}</p>
-              </li>
-            ))}
+          <ul className="divide-y divide-slate-100">
+            {safeJobs.length === 0 ? (
+              <li className="px-5 py-8 text-center text-sm text-slate-500">No jobs yet. Create one from the Post job tab.</li>
+            ) : (
+              safeJobs.map((j) => (
+                <li key={j.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="font-medium text-slate-900">{j.title || "Untitled"}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {j.status || "—"} · {j.applicationCount ?? j.application_count ?? 0} applicants ·{" "}
+                      {j.city || j.location || "—"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={btnLine + " text-xs"} onClick={() => loadJobIntoForm(j)}>
+                      Edit
+                    </button>
+                    <a
+                      href={`/jobs/${j.slug || j.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={btnLine + " text-xs no-underline"}
+                    >
+                      View
+                    </a>
+                  </div>
+                </li>
+              ))
+            )}
           </ul>
         </div>
       ) : null}
 
+      {/* Applicants */}
+      {sub === "applicants" ? (
+        <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="border-b border-slate-100 px-5 py-3">
+            <h3 className="text-sm font-semibold text-slate-900">Applicants</h3>
+            <p className="text-xs text-slate-500">{safeApps.length} applications</p>
+          </div>
+          <ul className="divide-y divide-slate-100">
+            {safeApps.length === 0 ? (
+              <li className="px-5 py-8 text-center text-sm text-slate-500">No applicants yet.</li>
+            ) : (
+              safeApps.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="font-medium text-slate-900">
+                      {a.seekerName || a.applicantName || a.name || "Applicant"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {a.jobTitle || a.job_title || "Role"} · <span className="capitalize">{a.status || "pending"}</span>
+                      {a.email ? ` · ${a.email}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className={btnLine + " text-xs"}
+                    onClick={() => {
+                      setInterviewAppId(a.id);
+                      setSub("interviews");
+                    }}
+                  >
+                    Schedule interview
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      ) : null}
+
+      {/* Interviews */}
+      {sub === "interviews" ? (
+        <div className="space-y-5">
+          <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            <h3 className="text-sm font-semibold text-slate-900">Schedule interview</h3>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Application ID">
+                <input
+                  className={inputClass}
+                  value={interviewAppId}
+                  onChange={(e) => setInterviewAppId(e.target.value)}
+                  placeholder="From applicants list"
+                />
+              </Field>
+              <Field label="Date & time">
+                <input
+                  className={inputClass}
+                  type="datetime-local"
+                  value={interviewAt}
+                  onChange={(e) => setInterviewAt(e.target.value)}
+                />
+              </Field>
+              <Field label="Location / meeting link">
+                <input
+                  className={inputClass}
+                  value={interviewLoc}
+                  onChange={(e) => setInterviewLoc(e.target.value)}
+                  placeholder="Office or Zoom URL"
+                />
+              </Field>
+            </div>
+            <button
+              type="button"
+              className={btnClass}
+              disabled={busy || !interviewAppId.trim() || !interviewAt}
+              onClick={() => {
+                setBusy(true);
+                setError("");
+                void (async () => {
+                  try {
+                    const { scheduleInterviewFn } = await import("@/lib/news/api-functions");
+                    await scheduleInterviewFn({
+                      data: {
+                        applicationId: interviewAppId.trim(),
+                        scheduledAt: interviewAt,
+                        location: interviewLoc || undefined,
+                      },
+                    });
+                    setNote("Interview scheduled.");
+                    setInterviewAppId("");
+                    setInterviewAt("");
+                    setInterviewLoc("");
+                    await refresh();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Could not schedule");
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              {busy ? "Saving…" : "Schedule"}
+            </button>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            <div className="border-b border-slate-100 px-5 py-3">
+              <h3 className="text-sm font-semibold text-slate-900">Upcoming interviews</h3>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {safeInterviews.length === 0 ? (
+                <li className="px-5 py-8 text-center text-sm text-slate-500">No interviews scheduled.</li>
+              ) : (
+                safeInterviews.map((i) => (
+                  <li key={i.id} className="px-5 py-4">
+                    <p className="font-medium text-slate-900">
+                      {i.seekerName || i.applicantName || "Candidate"} — {i.jobTitle || "Role"}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {i.scheduledAt || i.scheduled_at} · {i.status || "scheduled"} ·{" "}
+                      {i.location || i.meetingUrl || i.meeting_url || "—"}
+                    </p>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Company */}
       {sub === "company" ? (
-        <div className="space-y-3 rounded border border-line p-4">
-          <Field label="Company name"><input className={inputClass} value={companyName} onChange={(e) => setCompanyName(e.target.value)} /></Field>
-          <Field label="Website"><input className={inputClass} value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} /></Field>
-          <Field label="About"><textarea className={areaClass} rows={4} value={companyAbout} onChange={(e) => setCompanyAbout(e.target.value)} /></Field>
-          <button type="button" className={btnClass} onClick={() => void (async () => {
-            const { companyProfileFn } = await import("@/lib/news/api-functions");
-            await companyProfileFn({ data: { companyName, companyWebsite, companyAbout } });
-            setNote("Company profile saved.");
-          })()}>Save company profile</button>
+        <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6">
+          <h3 className="text-sm font-semibold text-slate-900">Company profile</h3>
+          <Field label="Company name">
+            <input className={inputClass} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
+          </Field>
+          <Field label="Website">
+            <input className={inputClass} value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} />
+          </Field>
+          <Field label="About">
+            <textarea
+              className={areaClass}
+              rows={4}
+              value={companyAbout}
+              onChange={(e) => setCompanyAbout(e.target.value)}
+            />
+          </Field>
+          <button
+            type="button"
+            className={btnClass}
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              setError("");
+              void (async () => {
+                try {
+                  const { companyProfileFn } = await import("@/lib/news/api-functions");
+                  await companyProfileFn({ data: { companyName, companyWebsite, companyAbout } });
+                  setNote("Company profile saved.");
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "Save failed");
+                } finally {
+                  setBusy(false);
+                }
+              })();
+            }}
+          >
+            {busy ? "Saving…" : "Save company profile"}
+          </button>
         </div>
       ) : null}
 
+      {/* Resume */}
       {sub === "resume" ? (
-        <div className="space-y-3 rounded border border-line p-4">
-          <p className="text-sm text-mute">Job seekers: save your resume so employers can find you and applications are faster.</p>
-          <Field label="Skills (comma-separated)"><input className={inputClass} value={skills} onChange={(e) => setSkills(e.target.value)} /></Field>
-          <Field label="Resume URL"><input className={inputClass} value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} /></Field>
-          <Field label="Resume text"><textarea className={areaClass} rows={5} value={resumeText} onChange={(e) => setResumeText(e.target.value)} /></Field>
-          <button type="button" className={btnClass} onClick={() => void (async () => {
-            const { seekerProfileFn } = await import("@/lib/news/api-functions");
-            await seekerProfileFn({ data: { skills, resumeUrl, resumeText } });
-            setNote("Resume profile saved.");
-          })()}>Save resume</button>
-          <h3 className="pt-4 font-serif text-xl">My applications</h3>
-          <ul className="text-sm divide-y divide-line">
-            {myApps.map((a) => (
-              <li key={a.id} className="py-2">{a.jobTitle} @ {a.companyName} · <span className="text-mute">{a.status}</span></li>
-            ))}
-          </ul>
+        <div className="space-y-5">
+          <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6">
+            <h3 className="text-sm font-semibold text-slate-900">My resume</h3>
+            <p className="text-xs text-slate-500">
+              Job seekers: save your resume so employers can find you and applications are faster.
+            </p>
+            <Field label="Skills (comma-separated)">
+              <input className={inputClass} value={skills} onChange={(e) => setSkills(e.target.value)} />
+            </Field>
+            <Field label="Resume URL">
+              <input className={inputClass} value={resumeUrl} onChange={(e) => setResumeUrl(e.target.value)} />
+            </Field>
+            <Field label="Resume text">
+              <textarea
+                className={areaClass}
+                rows={5}
+                value={resumeText}
+                onChange={(e) => setResumeText(e.target.value)}
+              />
+            </Field>
+            <button
+              type="button"
+              className={btnClass}
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                setError("");
+                void (async () => {
+                  try {
+                    const { seekerProfileFn } = await import("@/lib/news/api-functions");
+                    await seekerProfileFn({ data: { skills, resumeUrl, resumeText } });
+                    setNote("Resume profile saved.");
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Save failed");
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              {busy ? "Saving…" : "Save resume"}
+            </button>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            <div className="border-b border-slate-100 px-5 py-3">
+              <h3 className="text-sm font-semibold text-slate-900">My applications</h3>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {safeMyApps.length === 0 ? (
+                <li className="px-5 py-8 text-center text-sm text-slate-500">You have not applied to any roles yet.</li>
+              ) : (
+                safeMyApps.map((a) => (
+                  <li key={a.id} className="px-5 py-3 text-sm">
+                    <span className="font-medium text-slate-900">{a.jobTitle || a.job_title}</span>
+                    <span className="text-slate-500">
+                      {" "}
+                      @ {a.companyName || a.company_name} · {a.status}
+                    </span>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
         </div>
       ) : null}
 
+      {/* Admin */}
       {sub === "admin" ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <JobCategoriesAdminPanel onChanged={() => void refresh()} />
           <CareerResourcesAdminPanel />
-          <div className="rounded border border-line p-4 space-y-2">
-            <p className="font-semibold">Add city</p>
-            <button type="button" className={btnLine} onClick={() => {
-              const name = prompt("City name");
-              if (!name) return;
-              void (async () => {
-                const { saveJobCityFn } = await import("@/lib/news/api-functions");
-                await saveJobCityFn({ data: { name } });
-                setNote("City saved");
-                await refresh();
-              })();
-            }}>Add city</button>
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            <p className="text-sm font-semibold text-slate-900">Add city</p>
+            <button
+              type="button"
+              className={btnLine}
+              onClick={() => {
+                const name = prompt("City name");
+                if (!name) return;
+                void (async () => {
+                  try {
+                    const { saveJobCityFn } = await import("@/lib/news/api-functions");
+                    await saveJobCityFn({ data: { name } });
+                    setNote("City saved");
+                    await refresh();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Could not save city");
+                  }
+                })();
+              }}
+            >
+              Add city
+            </button>
           </div>
-          <div className="rounded border border-line p-4 space-y-2">
-            <p className="font-semibold">Resume search</p>
-            <div className="flex gap-2">
-              <input className={inputClass} value={resumeQ} onChange={(e) => setResumeQ(e.target.value)} placeholder="Skills or name" />
-              <button type="button" className={btnLine} onClick={() => void (async () => {
-                const { resumeSearchFn } = await import("@/lib/news/api-functions");
-                setResumes(await resumeSearchFn({ data: resumeQ }));
-              })()}>Search</button>
+          <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            <p className="text-sm font-semibold text-slate-900">Resume search</p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                className={inputClass + " min-w-[200px] flex-1"}
+                value={resumeQ}
+                onChange={(e) => setResumeQ(e.target.value)}
+                placeholder="Skills or name"
+              />
+              <button
+                type="button"
+                className={btnLine}
+                onClick={() =>
+                  void (async () => {
+                    try {
+                      const { resumeSearchFn } = await import("@/lib/news/api-functions");
+                      const r = await resumeSearchFn({ data: resumeQ });
+                      setResumes(Array.isArray(r) ? r : (r as any)?.results || (r as any)?.resumes || []);
+                    } catch {
+                      setResumes([]);
+                      setError("Resume search failed");
+                    }
+                  })()
+                }
+              >
+                Search
+              </button>
             </div>
-            <ul className="text-sm">
-              {resumes.map((r) => (
-                <li key={r.userId} className="py-1">{r.name} · {r.city} · {r.skills}</li>
-              ))}
+            <ul className="divide-y divide-slate-100 text-sm">
+              {safeResumes.length === 0 ? (
+                <li className="py-3 text-slate-500">No results.</li>
+              ) : (
+                safeResumes.map((r) => (
+                  <li key={r.userId || r.id} className="py-2">
+                    {r.name || r.displayName} · {r.city || "—"} · {Array.isArray(r.skills) ? r.skills.join(", ") : r.skills}
+                  </li>
+                ))
+              )}
             </ul>
           </div>
         </div>
@@ -6586,6 +7022,7 @@ function JobsDesk() {
     </section>
   );
 }
+
 
 function PerformanceTab() {
   const [rows, setRows] = useState<

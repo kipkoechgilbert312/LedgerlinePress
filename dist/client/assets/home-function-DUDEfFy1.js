@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-B0Z9INg1.js";import{n as t,t as n}from"./createServerFn-BoRI-Y1l.js";var r=e({getHome:()=>i}),i=n({method:`GET`}).handler(t(`6c87739f67c3dd52a930a90391f6b50583730b35c3b9950404c6b4b5b8e5ee87`));export{r as n,i as t};
