@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import {
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/advertise")({
       },
     ],
   }),
-  component: AdvertisePage,
+  component: routeParent(AdvertisePage),
 });
 
 function todayISO() {

@@ -123,9 +123,10 @@ function Page() {
     }
   }
 
+  // Request data on mount rather than after the session check returns.
   useEffect(() => {
-    if (user) void refresh();
-  }, [user]);
+    void refresh();
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user) return;
@@ -181,11 +182,7 @@ function Page() {
     }
   }
 
-  if (isPending) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-mute">Opening EventsHub…</div>;
-  }
-
-  if (!user) {
+  if (!isPending && !user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f4f6f9] px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm">

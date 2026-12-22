@@ -10,7 +10,9 @@ import {
   uploadImageFn,
 } from "@/lib/news/api-functions";
 import { btnClass, btnLine, inputClass, areaClass, Field } from "@/components/ui";
-import { DashboardSignOutButton } from "@/lib/auth/gates";
+import { StudioShell, type StudioNavItem } from "@/components/studio-shell";
+import { PayoutMethodCard, usePayout } from "@/components/payout-method-card";
+import { useDashData } from "@/lib/client/use-dash-data";
 
 type TabId =
   | "overview"
@@ -26,41 +28,26 @@ type TabId =
   | "settings"
   | "help";
 
-const NAV: { section: string; items: { id: TabId; label: string; icon: string }[] }[] = [
-  {
-    section: "Workspace",
-    items: [
-      { id: "overview", label: "Overview", icon: "⌂" },
-      { id: "content", label: "My Content", icon: "▤" },
-      { id: "upload", label: "Upload Content", icon: "↑" },
-      { id: "analytics", label: "Analytics", icon: "◫" },
-      { id: "audience", label: "Audience", icon: "☺" },
-      { id: "comments", label: "Comments", icon: "💬" },
-    ],
-  },
-  {
-    section: "Monetization",
-    items: [
-      { id: "earnings", label: "Earnings", icon: "KES" },
-      { id: "withdraw", label: "Withdraw Money", icon: "↓" },
-      { id: "history", label: "Withdrawal History", icon: "☰" },
-    ],
-  },
-  {
-    section: "Account",
-    items: [
-      { id: "profile", label: "Creator Profile", icon: "◉" },
-      { id: "settings", label: "Settings", icon: "⚙" },
-      { id: "help", label: "Help & Support", icon: "?" },
-    ],
-  },
+const NAV: StudioNavItem<TabId>[] = [
+  { id: "overview", label: "Dashboard", icon: "▦" },
+  { id: "upload", label: "Upload content", icon: "✎" },
+  { id: "content", label: "My content", icon: "☰" },
+  { id: "analytics", label: "Analytics", icon: "▤" },
+  { id: "audience", label: "Audience", icon: "☺" },
+  { id: "comments", label: "Comments", icon: "💬" },
+  { id: "earnings", label: "Earnings", icon: "◈" },
+  { id: "withdraw", label: "Withdrawals", icon: "↓" },
+  { id: "history", label: "Payout history", icon: "◷" },
+  { id: "profile", label: "Profile", icon: "◉" },
+  { id: "settings", label: "Settings", icon: "⚙" },
+  { id: "help", label: "Help", icon: "?" },
 ];
 
 function kes(cents: number) {
   return `KES ${(Math.max(0, cents) / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function MiniChart({ values, color = "#7f1733" }: { values: number[]; color?: string }) {
+function MiniChart({ values, color = "#b45309" }: { values: number[]; color?: string }) {
   const max = Math.max(1, ...values);
   const w = 280;
   const h = 72;
@@ -148,7 +135,7 @@ export function PhoneMediaUpload({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-[#181c32]">Media from phone</p>
         {value ? (
-          <button type="button" className="text-xs font-medium text-[#7f1733]" disabled={disabled} onClick={() => onChange("", "image")}>
+          <button type="button" className="text-xs font-medium text-[#b45309]" disabled={disabled} onClick={() => onChange("", "image")}>
             Remove
           </button>
         ) : null}
@@ -166,7 +153,7 @@ export function PhoneMediaUpload({
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className={btnClass + " bg-[#7f1733] text-white"}
+          className={btnClass + " bg-[#b45309] text-white"}
           disabled={disabled || busy}
           onClick={() => ref.current?.click()}
         >
@@ -175,7 +162,7 @@ export function PhoneMediaUpload({
       </div>
       {busy && progress > 0 ? (
         <div className="h-1.5 overflow-hidden rounded-full bg-[#eff2f5]">
-          <div className="h-full bg-[#7f1733] transition-all" style={{ width: `${progress}%` }} />
+          <div className="h-full bg-[#b45309] transition-all" style={{ width: `${progress}%` }} />
         </div>
       ) : null}
       {note ? <p className="text-xs text-[#7e8299]">{note}</p> : null}
@@ -194,10 +181,8 @@ export function PhoneMediaUpload({
 
 export function EntertainmentCreatorStudio({ userName }: { userName?: string }) {
   const [tab, setTab] = useState<TabId>("overview");
-  const [collapsed, setCollapsed] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [data, setData] = useState<any>(null);
-  const [err, setErr] = useState("");
+  const { data, error: err, reload: refresh } = useDashData<any>("entertainment", () => myEntertainmentDashboardFn());
+  const payout = usePayout();
   const [statusFilter, setStatusFilter] = useState("all");
   const [q, setQ] = useState("");
 
@@ -211,20 +196,6 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
   const [kind, setKind] = useState("meme");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-
-  async function refresh() {
-    try {
-      const d = await myEntertainmentDashboardFn();
-      setData(d);
-      setErr("");
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not load");
-    }
-  }
-
-  useEffect(() => {
-    void refresh();
-  }, []);
 
   const stats = data?.stats || {};
   const posts: any[] = data?.posts || [];
@@ -288,135 +259,24 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
     }
   }
 
-  function go(id: TabId) {
-    setTab(id);
-    setMobileOpen(false);
-  }
+  const go = setTab;
 
   const displayName = userName || "Creator";
 
   return (
-    <div className="flex min-h-[100dvh] bg-[#f5f8fa] text-[#181c32]">
-      {/* Mobile overlay */}
-      {mobileOpen ? (
-        <button
-          type="button"
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
-          aria-label="Close menu"
-          onClick={() => setMobileOpen(false)}
-        />
-      ) : null}
-
-      {/* Sidebar */}
-      <aside
-        className={
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-[#2b2b40] bg-[#1e1e2d] text-[#a1a5b7] transition-all duration-300 lg:static " +
-          (collapsed ? "w-[72px]" : "w-[260px]") +
-          (mobileOpen ? " translate-x-0" : " -translate-x-full lg:translate-x-0")
-        }
-      >
-        <div className={"flex items-center gap-2 border-b border-white/5 px-3 py-4 " + (collapsed ? "justify-center" : "")}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#7f1733] text-sm font-bold text-white">
-            L
-          </span>
-          {!collapsed ? (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">Creator Studio</p>
-              <p className="truncate text-[10px] text-[#7e8299]">Entertainment</p>
-            </div>
-          ) : null}
-        </div>
-
-        <nav className="flex-1 overflow-y-auto px-2 py-3">
-          {NAV.map((sec) => (
-            <div key={sec.section} className="mb-4">
-              {!collapsed ? (
-                <p className="mb-1 px-2 text-[10px] font-bold uppercase tracking-wider text-[#565674]">{sec.section}</p>
-              ) : null}
-              <ul className="space-y-0.5">
-                {sec.items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => go(item.id)}
-                      title={item.label}
-                      className={
-                        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition " +
-                        (tab === item.id
-                          ? "bg-[#7f1733] font-semibold text-white"
-                          : "hover:bg-white/5 hover:text-white")
-                      }
-                    >
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center text-xs">{item.icon}</span>
-                      {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        <div className={"border-t border-white/5 p-3 " + (collapsed ? "text-center" : "")}>
-          <div className={"flex items-center gap-2 " + (collapsed ? "justify-center" : "")}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#7f1733]/30 text-xs font-bold text-white">
-              {displayName.slice(0, 1).toUpperCase()}
-            </span>
-            {!collapsed ? (
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-white">{displayName}</p>
-                <p className="truncate text-[10px] text-[#7e8299]">Entertainment creator</p>
-              </div>
-            ) : null}
-          </div>
-          <div className={"mt-2 " + (collapsed ? "flex justify-center" : "")}>
-            <DashboardSignOutButton
-              className={
-                collapsed
-                  ? "cursor-pointer rounded-lg border border-white/10 px-2 py-1.5 text-[10px] font-semibold text-[#a1a5b7] hover:bg-white/5"
-                  : "w-full cursor-pointer rounded-lg border border-white/10 bg-transparent px-2.5 py-1.5 text-[11px] font-semibold text-[#a1a5b7] hover:bg-white/5 hover:text-white"
-              }
-            />
-          </div>
-          <button
-            type="button"
-            className="mt-2 hidden w-full rounded-lg border border-white/10 py-1.5 text-[11px] text-[#a1a5b7] hover:bg-white/5 lg:block"
-            onClick={() => setCollapsed((c) => !c)}
-          >
-            {collapsed ? "»" : "Collapse sidebar"}
-          </button>
-        </div>
-      </aside>
-
-      {/* Main */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-[#eff2f5] bg-white/95 px-3 py-2.5 backdrop-blur sm:px-5">
-          <button
-            type="button"
-            className="rounded-lg border border-[#eff2f5] px-2.5 py-1.5 text-sm lg:hidden"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
-          >
-            ☰
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[#181c32]">Welcome back, {displayName}</p>
-            <p className="truncate text-[11px] text-[#7e8299]">Manage content, audience and earnings</p>
-          </div>
-          <Link to="/entertainment" className="hidden text-xs font-semibold text-[#7f1733] sm:inline">
-            Public feed
-          </Link>
-          <DashboardSignOutButton className="cursor-pointer rounded-lg border border-[#eff2f5] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#7e8299] hover:bg-[#f5f8fa] disabled:opacity-60" />
-          <button
-            type="button"
-            className={btnClass + " bg-[#7f1733] text-white text-xs sm:text-sm"}
-            onClick={() => go("upload")}
-          >
-            Upload
-          </button>
-        </header>
-
-        <main className="flex-1 overflow-x-hidden p-3 sm:p-5">
+    <StudioShell
+      nav={NAV}
+      subtitle="Creator Studio"
+      shortName="CS"
+      fallbackName="Creator"
+      verifiedLabel="Verified creator"
+      statusLabel="Creator"
+      actionLabel="+ Upload"
+      onAction={() => go("upload")}
+      active={tab}
+      onTab={go}
+      welcomeName={displayName}
+    >
           {err ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{err}</p> : null}
           {!data && !err ? (
             <div className="grid gap-3 sm:grid-cols-4">
@@ -457,7 +317,7 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
                 <div className="rounded-2xl border border-[#eff2f5] bg-white p-4 shadow-sm">
                   <h2 className="text-sm font-semibold">Quick actions</h2>
                   <div className="mt-3 space-y-2">
-                    <button type="button" className={btnClass + " w-full bg-[#7f1733] text-white"} onClick={() => go("upload")}>
+                    <button type="button" className={btnClass + " w-full bg-[#b45309] text-white"} onClick={() => go("upload")}>
                       Upload content
                     </button>
                     <button type="button" className={btnLine + " w-full"} onClick={() => go("withdraw")}>
@@ -477,7 +337,7 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
               <div className="rounded-2xl border border-[#eff2f5] bg-white p-4 shadow-sm">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold">Recent content</h2>
-                  <button type="button" className="text-xs font-semibold text-[#7f1733]" onClick={() => go("content")}>
+                  <button type="button" className="text-xs font-semibold text-[#b45309]" onClick={() => go("content")}>
                     View all
                   </button>
                 </div>
@@ -490,7 +350,7 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">My Content</h2>
-                <button type="button" className={btnClass + " bg-[#7f1733] text-white"} onClick={() => go("upload")}>
+                <button type="button" className={btnClass + " bg-[#b45309] text-white"} onClick={() => go("upload")}>
                   Upload Content
                 </button>
               </div>
@@ -572,7 +432,7 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
                   />
                 </Field>
                 {msg ? <p className="text-sm text-teal-800">{msg}</p> : null}
-                <button type="submit" className={btnClass + " w-full bg-[#7f1733] text-white"} disabled={busy}>
+                <button type="submit" className={btnClass + " w-full bg-[#b45309] text-white"} disabled={busy}>
                   {busy ? "Submitting…" : "Publish / submit for review"}
                 </button>
               </form>
@@ -654,17 +514,12 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
                   <p className="mt-3 text-sm">
                     Available now: <strong>{kes(available)}</strong>
                   </p>
-                  <Link
-                    to="/dashboard"
-                    className={btnClass + " mt-4 inline-flex bg-[#7f1733] text-white"}
-                  >
-                    Open payout desk
-                  </Link>
                   <p className="mt-2 text-[11px] text-[#7e8299]">
-                    Creator payouts share the same secure withdrawal pipeline as authors when enabled for your account.
+                    Save your payout method below so the desk can pay your available balance.
                   </p>
                 </div>
               ) : null}
+              {tab === "withdraw" ? <PayoutMethodCard payout={payout} /> : null}
               <div className="rounded-2xl border border-[#eff2f5] bg-white p-4 shadow-sm">
                 <h3 className="mb-3 text-sm font-semibold">Payout / transaction history</h3>
                 {payouts.length ? (
@@ -695,7 +550,7 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
             <div className="mx-auto max-w-lg space-y-3 rounded-2xl border border-[#eff2f5] bg-white p-5 shadow-sm">
               <h2 className="text-lg font-semibold">Creator Profile</h2>
               <p className="text-sm text-[#7e8299]">Signed in as {displayName}. Profile fields use your Entertainment account.</p>
-              <Link to="/settings" className="text-sm font-semibold text-[#7f1733]">
+              <Link to="/account" className="text-sm font-semibold text-[#b45309]">
                 Edit account settings →
               </Link>
             </div>
@@ -717,14 +572,12 @@ export function EntertainmentCreatorStudio({ userName }: { userName?: string }) 
                 Upload from this studio only. Content appears on the public Entertainment feed after desk approval when moderation is
                 enabled.
               </p>
-              <Link to="/page/help" className="text-sm font-semibold text-[#7f1733]">
+              <Link to="/page/help" className="text-sm font-semibold text-[#b45309]">
                 Platform help centre →
               </Link>
             </div>
           ) : null}
-        </main>
-      </div>
-    </div>
+    </StudioShell>
   );
 }
 
@@ -748,7 +601,7 @@ function StatCard({
     <div
       className={
         "rounded-2xl border p-4 shadow-sm " +
-        (accent ? "border-transparent bg-[#7f1733] text-white" : "border-[#eff2f5] bg-white text-[#181c32]")
+        (accent ? "border-transparent bg-[#b45309] text-white" : "border-[#eff2f5] bg-white text-[#181c32]")
       }
     >
       <p className={"text-[11px] font-semibold uppercase tracking-wide " + (accent ? "text-white/80" : "text-[#7e8299]")}>
@@ -782,7 +635,7 @@ function PostList({ posts, empty }: { posts: any[]; empty: string }) {
             <p className="text-[11px] text-[#7e8299]">
               {p.status} · {p.category} · 👁 {p.views || 0} · ♥ {p.likes || 0} · 💬 {p.commentsCount || p.comments || 0}
             </p>
-            <Link to="/entertainment/$id" params={{ id: p.id }} className="text-[11px] font-semibold text-[#7f1733]">
+            <Link to="/entertainment/$id" params={{ id: p.id }} className="text-[11px] font-semibold text-[#b45309]">
               Open →
             </Link>
           </div>

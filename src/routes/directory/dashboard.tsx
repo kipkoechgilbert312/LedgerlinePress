@@ -1,9 +1,13 @@
 /**
  * BizConnect Business Studio dashboard.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { listDirectoryFn, submitDirectoryFn } from "@/lib/news/api-functions";
+import { myDirectoryListingsFn, submitDirectoryFn } from "@/lib/news/api-functions";
+import { useDashData } from "@/lib/client/use-dash-data";
+import { DashStat } from "@/components/dashboard-shell";
+import { RoleEnhancements } from "@/components/role-dashboard-kit";
+import { PayoutMethodCard, usePayout } from "@/components/payout-method-card";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { BizConnectStudioShell, type BizTab } from "@/components/bizconnect-studio-shell";
 import { btnClass, inputClass, areaClass } from "@/components/ui";
@@ -21,14 +25,7 @@ export const Route = createFileRoute("/directory/dashboard")({
 
 function BizConnectDashboardPage() {
   const { user, isPending } = useCurrentUserState();
-  if (isPending) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f4f7fb] text-sm text-slate-500">
-        Opening BizConnect Studio…
-      </div>
-    );
-  }
-  if (!user) {
+  if (!isPending && !user) {
     return (
       <SiteFrame>
         <div className="mx-auto max-w-md px-4 py-16 text-center">
@@ -56,7 +53,9 @@ function BizConnectDashboardPage() {
 function BizConnectStudio() {
   const { user } = useCurrentUserState();
   const [tab, setTab] = useState<BizTab>("overview");
-  const [listings, setListings] = useState<any[]>([]);
+  const { data, error: loadError, reload } = useDashData<any>("business", () => myDirectoryListingsFn());
+  const listings: any[] = data?.listings || [];
+  const payout = usePayout();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
@@ -65,19 +64,6 @@ function BizConnectStudio() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [city, setCity] = useState("");
-
-  async function load() {
-    try {
-      const r = await listDirectoryFn({ data: {} });
-      setListings(Array.isArray(r?.listings) ? r.listings : []);
-    } catch {
-      setListings([]);
-    }
-  }
-
-  useEffect(() => {
-    void load();
-  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -95,7 +81,7 @@ function BizConnectStudio() {
       setEmail("");
       setCity("");
       setTab("listings");
-      await load();
+      await reload();
     } catch (err: any) {
       setMsg(String(err?.message || err));
     } finally {
@@ -117,54 +103,48 @@ function BizConnectStudio() {
     <BizConnectStudioShell
       active={tab}
       onTab={onTab}
-      welcomeName={user?.name || user?.email || "Business"}
+      welcomeName={user?.displayName || user?.primaryEmail || "Business"}
       verified={verified}
-      statusLabel={listings.length ? "Active member" : "Get started"}
+      statusLabel={!data ? "Member" : listings.length ? "Active member" : "Get started"}
     >
-      {msg ? (
-        <p className="mb-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-950">{msg}</p>
+      {msg || loadError ? (
+        <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">{msg || loadError}</p>
       ) : null}
 
       {tab === "overview" ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              ["Listings", listings.length],
-              ["Verified", listings.filter((b) => b.verified).length],
-              ["Featured", listings.filter((b) => b.featured).length],
-              ["Pending", listings.filter((b) => !b.verified && !b.featured).length],
-            ].map(([label, val]) => (
-              <div key={String(label)} className="rounded-2xl border border-sky-100 bg-white p-4 shadow-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-                <p className="mt-1 text-2xl font-bold text-ink">{val}</p>
-              </div>
-            ))}
+            <DashStat label="Listings" value={data ? listings.length : "—"} />
+            <DashStat label="Verified" value={data ? listings.filter((b) => b.verified).length : "—"} />
+            <DashStat label="Featured" value={data ? listings.filter((b) => b.featured).length : "—"} />
+            <DashStat label="Pending review" value={data ? listings.filter((b) => b.status === "pending").length : "—"} />
           </div>
-          <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
-            <h2 className="font-semibold text-ink">Quick actions</h2>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className={btnClass + " bg-sky-700 text-sm text-white"} onClick={() => setTab("add")}>
-                Submit a business
-              </button>
-              <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("listings")}>
-                View listings
-              </button>
-              <Link to="/directory" className={btnClass + " text-sm no-underline"}>
-                Public directory
-              </Link>
-            </div>
-            <p className="mt-4 text-sm text-mute">
-              New listings are reviewed by the desk before they appear publicly. Featured placement is controlled by
-              administrators.
-            </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={btnClass + " bg-claret text-sm text-white"} onClick={() => setTab("add")}>
+              Submit a business
+            </button>
+            <Link to="/directory" className={btnClass + " text-sm"}>
+              Public directory
+            </Link>
+            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("payments")}>
+              Payout method
+            </button>
           </div>
+          <RoleEnhancements
+            title="Grow your business"
+            items={[
+              { label: "Submit your first listing", done: listings.length > 0 },
+              { label: "Get a listing verified", done: verified, hint: "Desk review" },
+              { label: "Add a payout method", done: payout.saved },
+            ]}
+          />
         </div>
       ) : null}
 
       {tab === "listings" || tab === "featured" ? (
         <div className="space-y-3">
           <h2 className="font-serif text-xl text-ink">
-            {tab === "featured" ? "Featured listings" : "Directory listings"}
+            {tab === "featured" ? "Featured listings" : "My listings"}
           </h2>
           {(tab === "featured" ? listings.filter((b) => b.featured) : listings).map((b) => (
             <article key={b.id} className="rounded-2xl border border-sky-100 bg-white p-4 shadow-sm">
@@ -191,7 +171,7 @@ function BizConnectStudio() {
               <p className="mt-2 text-sm text-slate-700">{b.summary}</p>
             </article>
           ))}
-          {!listings.length ? <p className="text-sm text-mute">No listings yet. Add your first business.</p> : null}
+          {data && !listings.length ? <p className="text-sm text-mute">No listings yet. Add your first business.</p> : null}
         </div>
       ) : null}
 
@@ -218,11 +198,20 @@ function BizConnectStudio() {
         </div>
       ) : null}
 
-      {tab === "profile" || tab === "payments" ? (
-        <div className="rounded-2xl border border-sky-100 bg-white p-5 text-sm text-mute shadow-sm">
-          {tab === "profile"
-            ? "Your BizConnect identity is tied to this service account. Update display details when the desk enables profile editing."
-            : "Featured placements and premium directory packages are configured by administrators. Payment methods use the platform checkout when you upgrade a listing."}
+      {tab === "profile" ? (
+        <div className="rounded-xl border border-line bg-card p-5 text-sm text-mute">
+          Your BizConnect identity is tied to this service account. Update display details when the desk enables
+          profile editing.
+        </div>
+      ) : null}
+
+      {tab === "payments" ? (
+        <div className="space-y-3">
+          <p className="text-sm text-mute">
+            Featured placements and premium directory packages are set by administrators and paid through platform
+            checkout when you upgrade a listing. The method below is where LedgerlinePress pays you.
+          </p>
+          <PayoutMethodCard payout={payout} />
         </div>
       ) : null}
     </BizConnectStudioShell>

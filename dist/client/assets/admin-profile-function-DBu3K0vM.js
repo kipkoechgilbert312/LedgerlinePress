@@ -1,0 +1,1 @@
+import{n as e,t}from"./createServerFn-BoRI-Y1l.js";import{t as n}from"./middleware-5CWbmFDq.js";var r=t({method:`POST`}).middleware([n]).handler(e(`5a89395a53ee97f24ed469522184143aef38f59d76601262e98da5b99b157fc5`));export{r as updateAdminProfileFn};

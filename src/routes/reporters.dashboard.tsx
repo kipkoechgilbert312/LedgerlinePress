@@ -7,7 +7,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { ReporterStudioShell, type ReporterTab } from "@/components/reporter-studio-shell";
 import { DashboardShell, DashCard, DashStat } from "@/components/dashboard-shell";
-import { SessionLoading } from "@/lib/auth/gates";
+import { useDashData } from "@/lib/client/use-dash-data";
+import { PayoutMethodCard, usePayout } from "@/components/payout-method-card";
+import {
+  getMyAuthorProfileFn,
+  listMyThreadsFn,
+  myReporterDashboardFn,
+  sendMessageFn,
+  updateMyAuthorProfileFn,
+} from "@/lib/news/api-functions";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { btnClass, btnLine, inputClass, areaClass, Field } from "@/components/ui";
 import {
@@ -30,8 +38,7 @@ export const Route = createFileRoute("/reporters/dashboard")({
 
 function ReporterDashboardPage() {
   const { user, isPending } = useCurrentUserState();
-  if (isPending) return <SessionLoading label="Opening reporter dashboard…" />;
-  if (!user) {
+  if (!isPending && !user) {
     return (
       <SiteFrame>
         <div className="mx-auto max-w-md px-4 py-16 text-center">
@@ -60,7 +67,8 @@ function ReporterDashboardPage() {
 
 function ReporterDashboard() {
   const [tab, setTab] = useState<ReporterTab | "posts" | "engagement" | "payments" | "messages">("overview");
-  const [data, setData] = useState<any>(null);
+  const { data, error: loadError, reload } = useDashData<any>("reporter", () => myReporterDashboardFn());
+  const payout = usePayout();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -75,16 +83,6 @@ function ReporterDashboard() {
   const [socialIg, setSocialIg] = useState("");
   const [socialWeb, setSocialWeb] = useState("");
   const [profileBusy, setProfileBusy] = useState(false);
-
-  // Payments
-  const [method, setMethod] = useState("mpesa");
-  const [phone, setPhone] = useState("");
-  const [accountName, setAccountName] = useState("");
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [paypalEmail, setPaypalEmail] = useState("");
-  const [country, setCountry] = useState("KE");
-  const [methods, setMethods] = useState<any[]>([]);
 
   // Messages
   const [msgSubject, setMsgSubject] = useState("");
@@ -108,56 +106,32 @@ function ReporterDashboard() {
   const activationFee = Number(settings.activationFeeCents || 0);
   const activationPaid = Boolean(data?.profile?.activationPaid || data?.profile?.activation_paid);
 
-  async function load() {
+  async function loadThreads() {
     try {
-      const { myReporterDashboardFn } = await import("@/lib/news/api-functions");
-      const d = await myReporterDashboardFn();
-      setData(d);
-      setMsg("");
-      const p = d?.profile;
-      if (p) {
-        setDisplayName(p.displayName || p.display_name || "");
-        setHandle(p.handle || "");
-        setEmail(p.email || "");
-        setBio(p.bio || "");
-        setAvatarUrl(p.avatarUrl || p.avatar_url || "");
-        setSocialX(p.socialX || p.social_x || "");
-        setSocialFb(p.socialFb || p.social_fb || "");
-        setSocialIg(p.socialIg || p.social_ig || "");
-        setSocialWeb(p.socialWeb || p.social_web || "");
-      }
-      try {
-        const { myPaymentMethodsFn } = await import("@/lib/news/api-functions");
-        const mine = await myPaymentMethodsFn().catch(() => null);
-        if (mine) {
-          setCountry(mine.country || "KE");
-          setMethods(mine.methods || []);
-          if (mine.methods?.[0]) setMethod(mine.methods[0].code);
-        }
-      } catch {
-        /* */
-      }
-      try {
-        const { listMyThreadsFn } = await import("@/lib/news/api-functions");
-        const r = await listMyThreadsFn();
-        setThreads(r.threads || []);
-      } catch {
-        setThreads([]);
-      }
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Could not load dashboard");
+      const r = await listMyThreadsFn();
+      setThreads(r.threads || []);
+    } catch {
+      setThreads([]);
     }
   }
 
   useEffect(() => {
-    void load();
+    void loadThreads();
+    void getMyAuthorProfileFn()
+      .then((p: any) => {
+        setDisplayName(p.displayName || "");
+        setHandle(p.handle || "");
+        setEmail(p.email || "");
+        setBio(p.bio || "");
+        setAvatarUrl(p.avatarUrl || "");
+      })
+      .catch(() => null);
   }, []);
 
   async function saveProfile() {
     setProfileBusy(true);
     setMsg("");
     try {
-      const { updateMyAuthorProfileFn } = await import("@/lib/news/api-functions");
       await updateMyAuthorProfileFn({
         data: {
           displayName,
@@ -176,36 +150,11 @@ function ReporterDashboard() {
         },
       });
       setMsg("Profile updated.");
-      await load();
+      await reload();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Could not update profile");
     } finally {
       setProfileBusy(false);
-    }
-  }
-
-  async function savePayment(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setMsg("");
-    try {
-      const { paymentFn } = await import("@/lib/news/api-functions");
-      await paymentFn({
-        data: {
-          method: method as any,
-          phone,
-          accountName,
-          bankName,
-          accountNumber,
-          branch: "",
-          paypalEmail,
-        },
-      });
-      setMsg("Payment method saved.");
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Could not save payment method");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -214,7 +163,6 @@ function ReporterDashboard() {
     setBusy(true);
     setMsg("");
     try {
-      const { sendMessageFn } = await import("@/lib/news/api-functions");
       await sendMessageFn({
         data: {
           subject: msgSubject || "Message from community reporter",
@@ -224,7 +172,7 @@ function ReporterDashboard() {
       setMsg("Message sent to LedgerlinePress admin.");
       setMsgBody("");
       setMsgSubject("");
-      await load();
+      await loadThreads();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Could not send message");
     } finally {
@@ -247,20 +195,6 @@ function ReporterDashboard() {
       void navigator.clipboard?.writeText(`${title} — ${url}`);
       setMsg("Link copied to clipboard.");
     }
-  }
-
-  if (!data && !msg) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <h1 className="font-serif text-3xl text-ink">Reporter dashboard</h1>
-        <p className="mt-2 text-sm text-mute">Loading your workspace…</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
-        </div>
-      </div>
-    );
   }
 
   const shellTab: ReporterTab =
@@ -288,13 +222,13 @@ function ReporterDashboard() {
       onTab={onShellTab}
       welcomeName={displayName || data?.profile?.displayName || "Reporter"}
       verified={approved}
-      statusLabel={approved ? "Verified" : "Pending verification"}
+      statusLabel={!data ? "Member" : approved ? "Verified" : "Pending verification"}
     >
-      {msg ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">{msg}</p>
+      {msg || loadError ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">{msg || loadError}</p>
       ) : null}
 
-      {!approved ? (
+      {data && !approved ? (
         <p className="rounded-xl border border-line bg-card px-4 py-3 text-sm text-mute">
           Your community reporter access is pending full approval. You can still submit updates; publishing is decided by the desk.
         </p>
@@ -318,9 +252,9 @@ function ReporterDashboard() {
       {tab === "overview" ? (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <DashStat label="Posts" value={posts.length} />
-            <DashStat label="Published" value={published.length} />
-            <DashStat label="Pending review" value={pending.length} />
+            <DashStat label="Posts" value={data ? posts.length : "—"} />
+            <DashStat label="Published" value={data ? published.length : "—"} />
+            <DashStat label="Pending review" value={data ? pending.length : "—"} />
             <DashStat
               label="Rewards"
               value={rewardsOn ? moneyFmt(rewardTotal, currency) : "Off"}
@@ -350,7 +284,7 @@ function ReporterDashboard() {
               },
               { label: "Full reporter approval", done: approved, hint: "Admin / editor review" },
               { label: "Submit at least 3 updates", done: posts.length >= 3, href: "/reporters/new" },
-              { label: "Add a payout method", done: Boolean(methods.length || phone || accountNumber) },
+              { label: "Add a payout method", done: payout.saved },
               { label: "Rewards enabled by admin", done: rewardsOn },
             ]}
           />
@@ -446,57 +380,7 @@ function ReporterDashboard() {
         />
       ) : null}
 
-      {tab === "payments" ? (
-        <DashCard
-          title="Payout method"
-          description="Choose how LedgerlinePress should pay you when rewards are approved. Activation fees (if enabled by admin) use the same preferred method."
-        >
-          <form className="space-y-3" onSubmit={savePayment}>
-            <Field label="Country">
-              <select className={inputClass} value={country} onChange={(e) => setCountry(e.target.value)}>
-                <option value="KE">Kenya</option>
-                <option value="UG">Uganda</option>
-                <option value="TZ">Tanzania</option>
-                <option value="NG">Nigeria</option>
-                <option value="GH">Ghana</option>
-                <option value="US">United States</option>
-                <option value="GB">United Kingdom</option>
-                <option value="OTHER">Other</option>
-              </select>
-            </Field>
-            <Field label="Method">
-              <select className={inputClass} value={method} onChange={(e) => setMethod(e.target.value)}>
-                <option value="mpesa">M-Pesa</option>
-                <option value="bank">Bank transfer</option>
-                <option value="paypal">PayPal</option>
-                {(methods || []).map((m: any) => (
-                  <option key={m.code || m.id} value={m.code || m.id}>
-                    {m.label || m.name || m.code}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Account name">
-              <input className={inputClass} value={accountName} onChange={(e) => setAccountName(e.target.value)} />
-            </Field>
-            <Field label="Phone (M-Pesa / mobile money)">
-              <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} />
-            </Field>
-            <Field label="Bank name">
-              <input className={inputClass} value={bankName} onChange={(e) => setBankName(e.target.value)} />
-            </Field>
-            <Field label="Account number">
-              <input className={inputClass} value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
-            </Field>
-            <Field label="PayPal email">
-              <input className={inputClass} type="email" value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} />
-            </Field>
-            <button type="submit" className={btnClass + " bg-claret text-white"} disabled={busy}>
-              {busy ? "Saving…" : "Save payment method"}
-            </button>
-          </form>
-        </DashCard>
-      ) : null}
+      {tab === "payments" ? <PayoutMethodCard payout={payout} /> : null}
 
       {tab === "profile" ? (
         <DashCard title="Your profile" description="Name, username, email and social pages shown with your work.">

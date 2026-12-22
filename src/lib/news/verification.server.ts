@@ -341,7 +341,7 @@ export async function assertDashboardActive(userId: string) {
   const settings = await getSiteActionSettings();
   if (!settings.verificationEnabled || !settings.verificationRequiredForDashboard) return;
   const rows = await q(
-    `select coalesce(ledgerline_verified, false) as v from profiles where user_id = $1 or id = $1 limit 1`,
+    `select coalesce(ledgerline_verified, false) as v from profiles where user_id = $1 limit 1`,
     [userId],
   );
   if (!flag(rows[0]?.v)) {

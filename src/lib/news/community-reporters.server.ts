@@ -373,25 +373,23 @@ export async function submitCommunityReportCore(
 }
 
 export async function myReporterDashboardCore(userId: string) {
-  const settings = await getServiceAccessSettings();
-  const prof = await q(
-    `select display_name, handle, avatar_url,
-            coalesce(community_reporter, false) as community_reporter,
-            coalesce(community_reporter_approved, false) as community_reporter_approved
-     from profiles where user_id = $1 limit 1`,
-    [userId],
-  );
-  let posts: any[] = [];
-  try {
-    posts = await q(
+  // Independent reads run together: one round trip of waiting instead of three.
+  const [settings, prof, posts] = await Promise.all([
+    getServiceAccessSettings(),
+    q(
+      `select display_name, handle, avatar_url,
+              coalesce(community_reporter, false) as community_reporter,
+              coalesce(community_reporter_approved, false) as community_reporter_approved
+       from profiles where user_id = $1 limit 1`,
+      [userId],
+    ),
+    q(
       `select id, title, status, category, location_name, created_at, published_at, reward_cents
        from community_reporter_submissions where user_id = $1
        order by created_at desc limit 40`,
       [userId],
-    );
-  } catch {
-    posts = [];
-  }
+    ).catch(() => [] as any[]),
+  ]);
   return {
     settings,
     profile: prof[0] || null,

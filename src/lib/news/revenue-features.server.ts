@@ -331,7 +331,7 @@ export const submitDirectoryFn = createServerFn({ method: "POST" })
     city?: string;
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || "";
+    const userId = (context as any)?.userId || "";
     const slug = slugify(data.name) + "-" + Date.now().toString(36);
     const id = crypto.randomUUID();
     await q(

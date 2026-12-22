@@ -2,6 +2,7 @@
  * Hope Stories — public programme portal + discovery feed.
  */
 import { useEffect, useState } from "react";
+import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   hopeSettingsFn,
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/hope")({
       },
     ],
   }),
-  component: HopeStoriesPage,
+  component: routeParent(HopeStoriesPage),
 });
 
 type Story = {

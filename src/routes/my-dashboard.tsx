@@ -78,6 +78,7 @@ function MyDashboardRedirect() {
         }
         const path = await navigateToResolvedDashboard({
           preferredRole: preferred || undefined,
+          stayIfThere: true,
           fallbackPath:
             preferred === "event_organizer" || preferred === "events" || preferred === "organizer"
               ? "/events/dashboard"
@@ -103,7 +104,7 @@ function MyDashboardRedirect() {
       <main className="flex min-h-[70vh] items-center justify-center bg-[#f5f8fa] px-4">
         <div className="w-full max-w-sm rounded-2xl border border-[#eff2f5] bg-white p-6 text-center shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-widest text-claret">LedgerlinePress</p>
-          <h1 className="mt-2 font-serif text-xl text-ink">Opening your dashboard…</h1>
+          <h1 className="mt-2 font-serif text-xl text-ink">Your dashboard</h1>
           <div className="mx-auto mt-4 h-2 w-full overflow-hidden rounded-full bg-[#eff2f5]">
             <div className="h-full w-1/2 animate-pulse rounded-full bg-claret" />
           </div>
@@ -134,7 +135,7 @@ function MyDashboardRedirect() {
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <p className="text-xs font-semibold uppercase tracking-widest text-claret">Welcome back</p>
         <h1 className="mt-2 font-serif text-2xl sm:text-3xl">{greetLine}</h1>
-        <p className="mt-2 text-sm text-mute">Opening your dashboard…</p>
+        <p className="mt-2 text-sm text-mute">Your dashboard</p>
         {err ? <p className="mt-2 text-sm text-red-700">{err}</p> : null}
         {info ? (
           <p className="mt-3 text-sm text-mute">

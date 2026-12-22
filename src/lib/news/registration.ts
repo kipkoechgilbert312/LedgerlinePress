@@ -2,7 +2,6 @@
  * Registration verification (email / SMS OTP / captcha), profile completion gate,
  * auto or admin approval, welcome emails, follows.
  */
-import { createHash, randomInt, randomBytes } from "node:crypto";
 import { getSql } from "@/lib/db";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -62,18 +61,33 @@ export async function getRegistrationSettings() {
   };
 }
 
-function hashCode(code: string) {
-  return createHash("sha256").update(code).digest("hex");
+// Web Crypto, so the browser bundle never evaluates node:crypto.
+function toHexString(bytes: Uint8Array) {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashCode(code: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return toHexString(new Uint8Array(digest));
+}
+
+/** Uniform six-digit code (rejection sampling avoids modulo bias). */
+function sixDigitCode() {
+  const buf = new Uint32Array(1);
+  const limit = Math.floor(0x100000000 / 900000) * 900000;
+  do crypto.getRandomValues(buf);
+  while (buf[0] >= limit);
+  return String(100000 + (buf[0] % 900000));
 }
 
 export async function issueOtp(channel: "email" | "sms", destination: string, purpose = "verify"): Promise<{ ok: boolean; detail: string }> {
   const sql = await getSql();
-  const code = String(randomInt(100000, 999999));
+  const code = sixDigitCode();
   const id = crypto.randomUUID();
   const expires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
   await sql`
     insert into otp_codes (id, channel, destination, code_hash, purpose, expires_at)
-    values (${id}, ${channel}, ${destination.toLowerCase()}, ${hashCode(code)}, ${purpose}, ${expires})
+    values (${id}, ${channel}, ${destination.toLowerCase()}, ${await hashCode(code)}, ${purpose}, ${expires})
   `;
   if (channel === "email") {
     try {
@@ -118,7 +132,7 @@ export async function verifyOtp(destination: string, code: string, purpose = "ve
   if (new Date(String(rows[0].expires_at)).getTime() < Date.now()) return false;
   if (num(rows[0].attempts) >= 5) return false;
   await sql`update otp_codes set attempts = attempts + 1 where id = ${text(rows[0].id)}`;
-  if (text(rows[0].code_hash) !== hashCode(code.trim())) return false;
+  if (text(rows[0].code_hash) !== (await hashCode(code.trim()))) return false;
   await sql`update otp_codes set consumed_at = now() where id = ${text(rows[0].id)}`;
   return true;
 }

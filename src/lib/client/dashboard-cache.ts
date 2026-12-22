@@ -1,39 +1,27 @@
 /**
- * Instant dashboard paint: restore last successful payload so shells render
- * on the first frame after login (no spinner gate).
- * Uses sessionStorage (tab session) + localStorage (return visits).
+ * Instant dashboard paint: keep the last successful payload for this browser tab
+ * so a dashboard shows data immediately while fresh data loads behind it.
+ * Uses sessionStorage only, and everything is purged on sign-out.
  */
 const PREFIX = "ll-dash:";
+const LAST_USER = "ll-dash-user";
 
 export function readDashCache<T>(key: string): T | null {
   if (typeof window === "undefined") return null;
   try {
-    const ss = sessionStorage.getItem(PREFIX + key);
-    if (ss) return JSON.parse(ss) as T;
+    const raw = sessionStorage.getItem(PREFIX + key);
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch {
-    /* ignore */
+    return null;
   }
-  try {
-    const ls = localStorage.getItem(PREFIX + key);
-    if (ls) return JSON.parse(ls) as T;
-  } catch {
-    /* ignore */
-  }
-  return null;
 }
 
 export function writeDashCache(key: string, value: unknown): void {
   if (typeof window === "undefined") return;
   try {
-    const raw = JSON.stringify(value);
-    sessionStorage.setItem(PREFIX + key, raw);
-    try {
-      localStorage.setItem(PREFIX + key, raw);
-    } catch {
-      /* quota */
-    }
+    sessionStorage.setItem(PREFIX + key, JSON.stringify(value));
   } catch {
-    /* quota */
+    /* quota or blocked storage */
   }
 }
 
@@ -41,8 +29,33 @@ export function dashCacheKey(scope: string, userId?: string | null): string {
   return `${scope}:${userId || "me"}`;
 }
 
-/** Hook-friendly: initial state from cache, then background refresh writes cache */
-export function useDashCacheInit<T>(scope: string, userId?: string | null): T | null {
-  if (typeof window === "undefined") return null;
-  return readDashCache<T>(dashCacheKey(scope, userId));
+export function lastDashUser(): string {
+  try {
+    return sessionStorage.getItem(LAST_USER) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function rememberDashUser(userId: string): void {
+  try {
+    sessionStorage.setItem(LAST_USER, userId);
+  } catch {
+    /* blocked storage */
+  }
+}
+
+/** Remove cached dashboard data, including copies older releases left in localStorage. */
+export function clearDashCache(): void {
+  if (typeof window === "undefined") return;
+  for (const store of ["sessionStorage", "localStorage"] as const) {
+    try {
+      const s = window[store];
+      Object.keys(s)
+        .filter((k) => k.startsWith(PREFIX) || k === LAST_USER)
+        .forEach((k) => s.removeItem(k));
+    } catch {
+      /* blocked storage */
+    }
+  }
 }

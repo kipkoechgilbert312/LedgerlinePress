@@ -2,7 +2,6 @@
  * Entertainment Creator Studio — full workspace (sidebar layout).
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { SessionLoading } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { AuthModalTrigger } from "@/components/auth-modal";
 import { btnClass } from "@/components/ui";
@@ -20,8 +19,7 @@ export const Route = createFileRoute("/entertainment/dashboard")({
 
 function DashPage() {
   const { user, isPending } = useCurrentUserState();
-  if (isPending) return <SessionLoading label="Opening Creator Studio…" />;
-  if (!user) {
+  if (!isPending && !user) {
     return (
       <div className="flex min-h-[100dvh] items-center justify-center bg-[#f5f8fa] px-4">
         <div className="max-w-md rounded-2xl border border-[#eff2f5] bg-white p-8 text-center shadow-sm">
@@ -42,10 +40,6 @@ function DashPage() {
       </div>
     );
   }
-  const name =
-    (user as any).name ||
-    (user as any).displayName ||
-    (user as any).email?.split?.("@")?.[0] ||
-    "Creator";
+  const name = user?.displayName || user?.primaryEmail?.split("@")[0] || "Creator";
   return <EntertainmentCreatorStudio userName={name} />;
 }

@@ -1,0 +1,1 @@
+import{n as e,t}from"./createServerFn-BoRI-Y1l.js";import{t as n}from"./middleware-5CWbmFDq.js";var r=t({method:`GET`}).handler(e(`fcb37f173e26297283a9987d34d3d63bc0458e6cfeffad63f806f5687c75bd51`)),i=t({method:`POST`}).middleware([n]).handler(e(`e74933127811c6f7d999a460e413c23dec6503a9e67fa4d91c0717e68d0d1687`));export{i as n,r as t};

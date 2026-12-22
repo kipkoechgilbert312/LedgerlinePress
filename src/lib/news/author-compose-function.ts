@@ -5,13 +5,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
-import { randomBytes } from "node:crypto";
 
 function text(v: unknown) {
   return v == null ? "" : String(v);
 }
 function id() {
-  return randomBytes(12).toString("hex");
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function slugify(s: string) {

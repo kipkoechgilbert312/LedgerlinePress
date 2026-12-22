@@ -3,6 +3,7 @@
  * Register / how-it-works / earn live only at /reporters/join (Me / footer pathway).
  */
 import { useEffect, useState } from "react";
+import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { listCommunityReporterPostsFn } from "@/lib/news/api-functions";
 import { SiteFrame } from "@/components/site-frame";
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/reporters")({
       },
     ],
   }),
-  component: ReportersUpdatesPage,
+  component: routeParent(ReportersUpdatesPage),
 });
 
 function ReportersUpdatesPage() {

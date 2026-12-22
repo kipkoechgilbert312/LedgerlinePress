@@ -135,6 +135,7 @@ function destFor(kind: ContributorKind, postLogin: string) {
   if (kind === "career_seeker") return "/seeker/dashboard";
   if (kind === "entertainment") return "/entertainment/dashboard";
   if (kind === "event_organizer") return "/events/dashboard";
+  if (kind === "business_connect") return "/directory/dashboard";
   if (postLogin && postLogin.startsWith("/") && !postLogin.startsWith("//")) return postLogin;
   return "/my-dashboard";
 }
@@ -202,9 +203,9 @@ export function RoleAuthPanel({
       <div className="flex min-h-[70vh] items-center justify-center bg-[#f4f6f8] px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{copy.kicker}</p>
-          <h1 className="mt-2 text-xl font-semibold text-slate-900">Opening your dashboard…</h1>
+          <h1 className="mt-2 text-xl font-semibold text-slate-900">You’re signed in</h1>
           <p className="mt-2 text-sm text-slate-500">
-            Login successful. Taking you to your workspace…
+            Taking you to your workspace.
           </p>
           <div className="mx-auto mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-slate-900" />
@@ -301,7 +302,7 @@ export function RoleAuthPanel({
         setBusy(false);
         return;
       }
-      setSuccess(`Login successful. Opening your dashboard…`);
+      setSuccess(`Login successful.`);
       try {
         sessionStorage.setItem("ll-dash-warm", "1");
         sessionStorage.setItem("ll-preferred-role", preferredRoleFor(kind));

@@ -8,6 +8,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { btnClass, btnLine, inputClass, areaClass, Field } from "@/components/ui";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { StudioShell, type StudioNavItem } from "@/components/studio-shell";
+import { DashStat } from "@/components/dashboard-shell";
+import { RoleEnhancements } from "@/components/role-dashboard-kit";
+import { PayoutMethodCard, usePayout } from "@/components/payout-method-card";
+import { dashCacheKey, lastDashUser, readDashCache, rememberDashUser, writeDashCache } from "@/lib/client/dashboard-cache";
+import { savingsDepositFn, savingsMineFn, savingsOpenFn, savingsPublicFn, savingsWithdrawFn } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/savings/")({
   head: () => ({
@@ -84,6 +90,17 @@ function maturityDate(lockMonths: number) {
   return d.toISOString().slice(0, 10);
 }
 
+type Tab = "overview" | "explore" | "portfolio" | "deposit" | "withdraw" | "payments";
+
+const NAV: StudioNavItem<Tab>[] = [
+  { id: "overview", label: "Dashboard", icon: "▦" },
+  { id: "explore", label: "Products", icon: "✎" },
+  { id: "portfolio", label: "My portfolio", icon: "☰" },
+  { id: "deposit", label: "Deposit", icon: "◈" },
+  { id: "withdraw", label: "Withdrawals", icon: "↓" },
+  { id: "payments", label: "Payout method", icon: "💳" },
+];
+
 function WealthBuilderPage() {
   const { user, isPending } = useCurrentUserState();
   const [settings, setSettings] = useState<any>(null);
@@ -91,7 +108,7 @@ function WealthBuilderPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [deposits, setDeposits] = useState<any[]>([]);
   const [withdrawals, setWithdrawals] = useState<any[]>([]);
-  const [tab, setTab] = useState<"explore" | "portfolio" | "deposit" | "withdraw">("explore");
+  const [tab, setTab] = useState<Tab>("overview");
   const [selected, setSelected] = useState<Product | null>(null);
   const [calcAmount, setCalcAmount] = useState("10000");
   const [accept, setAccept] = useState(false);
@@ -111,8 +128,37 @@ function WealthBuilderPage() {
 
   const currency = settings?.currency || "KES";
 
+  // Returning members get the studio straight away, without waiting for the session check.
+  const [returning, setReturning] = useState(false);
+  const [mineLoaded, setMineLoaded] = useState(false);
+  const signedIn = Boolean(user) || (isPending && returning);
+
+  useEffect(() => {
+    const owner = lastDashUser();
+    let warm = false;
+    try {
+      warm = Boolean(sessionStorage.getItem("ll-dash-warm"));
+    } catch {
+      /* blocked storage */
+    }
+    setReturning(Boolean(owner) || warm);
+  }, []);
+
+  useEffect(() => {
+    const owner = user?.id || lastDashUser();
+    const cached = owner ? readDashCache<any>(dashCacheKey("savings", owner)) : null;
+    if (cached) applyMine(cached);
+    else if (user?.id) applyMine({});
+  }, [user?.id]);
+
+  function applyMine(r: any) {
+    setAccounts(r.accounts || []);
+    setDeposits(r.deposits || []);
+    setWithdrawals(r.withdrawals || []);
+    setMineLoaded(Boolean(r.accounts));
+  }
+
   async function loadPublic() {
-    const { savingsPublicFn } = await import("@/lib/news/api-functions");
     const r: any = await savingsPublicFn();
     setSettings(r.settings || {});
     setProducts(Array.isArray(r.products) ? r.products : []);
@@ -120,11 +166,14 @@ function WealthBuilderPage() {
 
   async function loadMine() {
     if (!user) return null;
-    const { savingsMineFn } = await import("@/lib/news/api-functions");
     const r: any = await savingsMineFn();
-    setAccounts(r.accounts || []);
-    setDeposits(r.deposits || []);
-    setWithdrawals(r.withdrawals || []);
+    applyMine({ ...r, accounts: r.accounts || [] });
+    rememberDashUser(user.id);
+    writeDashCache(dashCacheKey("savings", user.id), {
+      accounts: r.accounts || [],
+      deposits: r.deposits || [],
+      withdrawals: r.withdrawals || [],
+    });
     if (r.products?.length) setProducts(r.products);
     if (r.settings) setSettings((s: any) => ({ ...s, ...r.settings }));
     return r;
@@ -174,8 +223,7 @@ function WealthBuilderPage() {
       if (!selected) throw new Error("Select a product.");
       if (!accept) throw new Error("Accept the product terms to continue.");
       if (!holderName.trim() || !holderPhone.trim()) throw new Error("Enter holder name and phone.");
-      const { savingsOpenFn } = await import("@/lib/news/api-functions");
-      const res: any = await savingsOpenFn({
+        const res: any = await savingsOpenFn({
         data: {
           productId: selected.id,
           acceptTerms: true,
@@ -206,8 +254,7 @@ function WealthBuilderPage() {
       const cents = Math.round(Number(depAmount) * 100);
       if (!depAccount) throw new Error("Select an investment account.");
       if (!Number.isFinite(cents) || cents <= 0) throw new Error("Enter a valid amount.");
-      const { savingsDepositFn } = await import("@/lib/news/api-functions");
-      const res: any = await savingsDepositFn({
+        const res: any = await savingsDepositFn({
         data: {
           accountId: depAccount,
           amountCents: cents,
@@ -232,8 +279,7 @@ function WealthBuilderPage() {
     setErr("");
     setMsg("");
     try {
-      const { savingsWithdrawFn } = await import("@/lib/news/api-functions");
-      const res: any = await savingsWithdrawFn({
+        const res: any = await savingsWithdrawFn({
         data: { accountId, destination: payoutDestination || undefined },
       });
       setMsg(res.message || "Withdrawal requested.");
@@ -247,83 +293,8 @@ function WealthBuilderPage() {
 
   const enabled = settings?.enabled !== false;
 
-  return (
-    <SiteFrame>
-      <div className="min-h-screen bg-[#f4f6f8]">
-        {/* Hero */}
-        <section className="border-b border-slate-200 bg-gradient-to-br from-[#0b1220] via-[#122033] to-[#0f2744] text-white">
-          <div className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-300/90">Ledgerline Wealth</p>
-            <h1 className="mt-3 max-w-2xl font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
-              Wealth Builder
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-              Fixed-term products with clear rates, durations and maturity values. Choose a product, review estimated
-              returns, deposit through verified payment channels, and track your portfolio.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button
-                type="button"
-                className="rounded-xl bg-teal-500 px-5 py-2.5 text-sm font-semibold text-[#0b1220] hover:bg-teal-400"
-                onClick={() => {
-                  setTab("explore");
-                  document.getElementById("wb-products")?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                Explore products
-              </button>
-              {user ? (
-                <button
-                  type="button"
-                  className="rounded-xl border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
-                  onClick={() => setTab("portfolio")}
-                >
-                  My portfolio
-                </button>
-              ) : (
-                <Link
-                  to="/login/savings"
-                  className="rounded-xl border border-white/30 px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-white/10"
-                >
-                  Sign in
-                </Link>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {!enabled ? (
-          <div className="mx-auto max-w-5xl px-4 py-10">
-            <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-              Wealth Builder is temporarily unavailable. Please check back later.
-            </p>
-          </div>
-        ) : (
-          <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-            {/* Tabs */}
-            <div className="mb-6 flex flex-wrap gap-2">
-              {(
-                [
-                  ["explore", "Products"],
-                  ["portfolio", "Portfolio"],
-                  ["deposit", "Deposit"],
-                  ["withdraw", "Withdraw"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={
-                    "rounded-full px-4 py-1.5 text-sm font-semibold transition " +
-                    (tab === id ? "bg-[#0b1220] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200")
-                  }
-                  onClick={() => setTab(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
+  const panels = (
+    <>
             {msg ? (
               <p className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900">
                 {msg}
@@ -407,7 +378,7 @@ function WealthBuilderPage() {
                       </div>
                     </div>
 
-                    {!user || isPending ? (
+                    {!signedIn ? (
                       <p className="mt-6 text-sm text-slate-600">
                         <Link to="/login/savings" className="font-semibold text-teal-800 underline">
                           Sign in
@@ -483,7 +454,7 @@ function WealthBuilderPage() {
 
             {tab === "portfolio" ? (
               <div className="space-y-6">
-                {!user ? (
+                {!signedIn ? (
                   <p className="text-sm text-slate-600">
                     <Link to="/login/savings" className="font-semibold text-teal-800 underline">
                       Sign in
@@ -572,7 +543,7 @@ function WealthBuilderPage() {
                 <p className="text-sm text-slate-600">
                   Confirmed balances update only after verified payment. STK Push initiation is not payment confirmation.
                 </p>
-                {!user ? (
+                {!signedIn ? (
                   <Link to="/login/savings" className="font-semibold text-teal-800 underline">
                     Sign in to deposit
                   </Link>
@@ -634,7 +605,7 @@ function WealthBuilderPage() {
                   Locked principal is only withdrawable at maturity unless the product allows early exit. Admin processes
                   payouts.
                 </p>
-                {!user ? (
+                {!signedIn ? (
                   <Link to="/login/savings" className="font-semibold text-teal-800 underline">
                     Sign in
                   </Link>
@@ -676,6 +647,105 @@ function WealthBuilderPage() {
               </div>
             ) : null}
 
+    </>
+  );
+
+  if (signedIn) {
+    return (
+      <SignedInStudio
+        tab={tab}
+        setTab={setTab}
+        name={holderName || user?.displayName || "Member"}
+        ready={mineLoaded}
+        enabled={enabled}
+        currency={currency}
+        portfolio={portfolio}
+        hasAccounts={accounts.length > 0}
+      >
+        {panels}
+      </SignedInStudio>
+    );
+  }
+
+  return (
+    <SiteFrame>
+      <div className="min-h-screen bg-[#f4f6f8]">
+        {/* Hero */}
+        <section className="border-b border-slate-200 bg-gradient-to-br from-[#0b1220] via-[#122033] to-[#0f2744] text-white">
+          <div className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-300/90">Ledgerline Wealth</p>
+            <h1 className="mt-3 max-w-2xl font-serif text-4xl font-semibold tracking-tight sm:text-5xl">
+              Wealth Builder
+            </h1>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              Fixed-term products with clear rates, durations and maturity values. Choose a product, review estimated
+              returns, deposit through verified payment channels, and track your portfolio.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="rounded-xl bg-teal-500 px-5 py-2.5 text-sm font-semibold text-[#0b1220] hover:bg-teal-400"
+                onClick={() => {
+                  setTab("explore");
+                  document.getElementById("wb-products")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                Explore products
+              </button>
+              {user ? (
+                <button
+                  type="button"
+                  className="rounded-xl border border-white/30 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+                  onClick={() => setTab("portfolio")}
+                >
+                  My portfolio
+                </button>
+              ) : (
+                <Link
+                  to="/login/savings"
+                  className="rounded-xl border border-white/30 px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-white/10"
+                >
+                  Sign in
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {!enabled ? (
+          <div className="mx-auto max-w-5xl px-4 py-10">
+            <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+              Wealth Builder is temporarily unavailable. Please check back later.
+            </p>
+          </div>
+        ) : (
+          <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
+            {/* Tabs */}
+            <div className="mb-6 flex flex-wrap gap-2">
+              {(
+                [
+                  ["explore", "Products"],
+                  ["portfolio", "Portfolio"],
+                  ["deposit", "Deposit"],
+                  ["withdraw", "Withdraw"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={
+                    "rounded-full px-4 py-1.5 text-sm font-semibold transition " +
+                    (tab === id ? "bg-[#0b1220] text-white" : "bg-white text-slate-700 ring-1 ring-slate-200")
+                  }
+                  onClick={() => setTab(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {panels}
+
             <p className="mt-10 text-center text-xs text-slate-500">
               Ledgerline Wealth is operated by LedgerlinePress. Product terms, rates and availability are set by the
               administrator. This is not a bank deposit guarantee unless stated in the product terms.
@@ -684,5 +754,86 @@ function WealthBuilderPage() {
         )}
       </div>
     </SiteFrame>
+  );
+}
+
+/** Signed-in workspace: same layout as the reporter dashboard. */
+function SignedInStudio({
+  tab,
+  setTab,
+  name,
+  ready,
+  enabled,
+  currency,
+  portfolio,
+  hasAccounts,
+  children,
+}: {
+  tab: Tab;
+  setTab: (t: Tab) => void;
+  name: string;
+  ready: boolean;
+  enabled: boolean;
+  currency: string;
+  portfolio: { principal: number; accrued: number; projected: number; pendingDep: unknown[] };
+  hasAccounts: boolean;
+  children: React.ReactNode;
+}) {
+  const payout = usePayout();
+  const show = (cents: number) => (ready ? money(cents, currency) : "—");
+  return (
+    <StudioShell
+      nav={NAV}
+      subtitle="Wealth Builder Studio"
+      shortName="WB"
+      fallbackName="Member"
+      verifiedLabel="Verified member"
+      statusLabel="Member"
+      actionLabel="+ New investment"
+      onAction={() => setTab("explore")}
+      active={tab}
+      onTab={setTab}
+      welcomeName={name}
+    >
+      <div className="space-y-4">
+        {!enabled ? (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+            Wealth Builder is temporarily unavailable. Please check back later.
+          </p>
+        ) : null}
+        {tab === "overview" ? (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <DashStat label="Confirmed capital" value={show(portfolio.principal)} />
+              <DashStat label="Accrued interest" value={show(portfolio.accrued)} />
+              <DashStat label="Projected interest" value={show(portfolio.projected)} />
+              <DashStat label="Pending deposits" value={ready ? portfolio.pendingDep.length : "—"} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btnClass + " bg-claret text-sm text-white"} onClick={() => setTab("explore")}>
+                Explore products
+              </button>
+              <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("deposit")}>
+                Deposit
+              </button>
+              <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("payments")}>
+                Payout method
+              </button>
+            </div>
+            <RoleEnhancements
+              title="Get started"
+              items={[
+                { label: "Open your first investment", done: hasAccounts },
+                { label: "Fund it with a verified deposit", done: portfolio.principal > 0 },
+                { label: "Add a payout method", done: payout.saved },
+              ]}
+            />
+          </>
+        ) : null}
+        {tab === "payments" ? <PayoutMethodCard payout={payout} /> : null}
+        {/* Hidden rather than unmounted so messages and form input survive tab changes. */}
+        <div hidden={tab === "payments" || !enabled}>{children}</div>
+      </div>
+    </StudioShell>
   );
 }

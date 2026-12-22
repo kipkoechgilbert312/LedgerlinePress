@@ -3,6 +3,7 @@
  * Settings copy from admin when present.
  */
 import { useEffect, useMemo, useState } from "react";
+import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { listHeartBridgeFn, shareHeartBridgeFn, toggleHeartBridgeLikeFn } from "@/lib/news/api-functions";
 import { listHubCategoriesFn } from "@/lib/news/api-functions";
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/heartbridge")({
       },
     ],
   }),
-  component: HeartBridgePage,
+  component: routeParent(HeartBridgePage),
 });
 
 type Req = {

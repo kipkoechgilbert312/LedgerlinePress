@@ -141,6 +141,8 @@ export function resolveDashboardDestination(input: RoleResolveInput): {
 export async function navigateToResolvedDashboard(opts?: {
   preferredRole?: string;
   fallbackPath?: string;
+  /** Don't reload when the visitor is already on the right dashboard. */
+  stayIfThere?: boolean;
 }): Promise<string> {
   const preferred =
     opts?.preferredRole ||
@@ -185,7 +187,7 @@ export async function navigateToResolvedDashboard(opts?: {
   } catch {
     /* keep fallback */
   }
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && !(opts?.stayIfThere && window.location.pathname === path)) {
     window.location.replace(path);
   }
   return path;

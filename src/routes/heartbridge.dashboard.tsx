@@ -7,7 +7,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { HeartBridgeStudioShell, type HeartTab } from "@/components/heartbridge-studio-shell";
 import { DashboardShell, DashCard, DashStat } from "@/components/dashboard-shell";
-import { SessionLoading } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { btnClass, btnLine, inputClass, areaClass, Field } from "@/components/ui";
 import { DashboardLockBanner } from "@/components/dashboard-lock-banner";
@@ -24,8 +23,7 @@ export const Route = createFileRoute("/heartbridge/dashboard")({
 
 function HeartBridgeDashboardPage() {
   const { user, isPending } = useCurrentUserState();
-  if (isPending) return <SessionLoading label="Opening HeartBridge dashboard…" />;
-  if (!user) {
+  if (!isPending && !user) {
     return (
       <SiteFrame>
         <div className="mx-auto max-w-md px-4 py-16 text-center">
