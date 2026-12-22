@@ -3,7 +3,6 @@
  * Viewers: earn live points; redeem as cash into wallet.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -29,7 +28,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 function requireUser(context: unknown) {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -153,32 +152,19 @@ export async function assertCanGoLive(userId: string) {
 
 // ── LedgerlinePress settings ───────────────────────────────────────────────
 
-export const adminGetLiveRulesFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+export async function adminGetLiveRulesFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     return getLiveHostRules();
-  });
+  
+}
 
-export const adminSetLiveRulesFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      hostingEnabled?: boolean;
-      minFollowers?: number;
-      requireVerified?: boolean;
-      viewerEarnEnabled?: boolean;
-      pointsLike?: number;
-      pointsComment?: number;
-      pointsShare?: number;
-      pointsWatch?: number;
-      pointsGiftBonus?: number;
-      pointsToCents?: number;
-      redeemMinPoints?: number;
-      redeemEnabled?: boolean;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSetLiveRulesFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     await q(
       `update site_settings set
@@ -211,13 +197,15 @@ export const adminSetLiveRulesFn = createServerFn({ method: "POST" })
       ],
     );
     return getLiveHostRules();
-  });
+  
+}
+
 
 /** Ban / unban a user from hosting lives (TikTok-style creator LIVE ban) */
-export const adminBanLiveHostFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { userId: string; banned: boolean; reason?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function adminBanLiveHostFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const staffId = requireUser(context);
     await requireStaff(staffId);
     const target = text(data.userId);
@@ -245,11 +233,12 @@ export const adminBanLiveHostFn = createServerFn({ method: "POST" })
       ).catch(() => null);
     }
     return { ok: true, banned: !!data.banned };
-  });
+  
+}
 
-export const adminListLiveBannedFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function adminListLiveBannedFn() {
+
     await requireStaff(requireUser(context));
     const rows = await q(
       `select user_id, handle, display_name, live_ban_reason, live_banned_at, live_banned_by,
@@ -267,7 +256,9 @@ export const adminListLiveBannedFn = createServerFn({ method: "GET" })
         followers: num(r.social_followers),
       })),
     };
-  });
+  
+}
+
 
 // ── Viewer points earn + redeem ──────────────────────────────────
 
@@ -307,10 +298,10 @@ export async function awardViewerLivePoints(
   return { awarded: points };
 }
 
-export const earnViewerLivePointsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { postId: string; kind: "watch" | "like" | "comment" | "share" | "gift_bonus" }) => d)
-  .handler(async ({ data, context }) => {
+export async function earnViewerLivePointsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const postId = text(data.postId);
     const kind = data.kind;
@@ -340,12 +331,14 @@ export const earnViewerLivePointsFn = createServerFn({ method: "POST" })
     const r = await awardViewerLivePoints(userId, postId, kind, pts, ref);
     const bal = await q(`select points from user_live_points where user_id = $1`, [userId]);
     return { awarded: r.awarded, points: num(bal[0]?.points) };
-  });
+  
+}
 
-export const redeemLivePointsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { points?: number } = {}) => d)
-  .handler(async ({ data, context }) => {
+
+export async function redeemLivePointsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const rules = await getLiveHostRules();
     if (!rules.redeemEnabled) throw new Error("Point redemption is disabled.");
@@ -401,11 +394,12 @@ export const redeemLivePointsFn = createServerFn({ method: "POST" })
       centsCredited: cents,
       pointsLeft: num(left[0]?.points),
     };
-  });
+  
+}
 
-export const getLivePointsWalletFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function getLivePointsWalletFn() {
+
     const userId = requireUser(context);
     const rules = await getLiveHostRules();
     await ensurePointsRow(userId);
@@ -429,4 +423,6 @@ export const getLivePointsWalletFn = createServerFn({ method: "GET" })
         createdAt: text(r.created_at),
       })),
     };
-  });
+  
+}
+

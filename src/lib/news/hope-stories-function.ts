@@ -1,3 +1,4 @@
+import { authMiddleware } from "@/lib/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 
 type HopePolicySlug =
@@ -33,22 +34,22 @@ type HopeSettings = {
 };
 
 export const hopeSettingsFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.hopeSettingsFn();
+    return m.hopeSettingsFn({ context });
   });
 
 export const hopeTermsFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.hopeTermsFn();
+    return m.hopeTermsFn({ context });
   });
 
 export const hopePolicyFn = createServerFn({ method: "GET" })
   .validator((d: { slug: HopePolicySlug }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.hopePolicyFn({ data });
+    return m.hopePolicyFn({ data, context });
   });
 
 export const listHopeStoriesFn = createServerFn({ method: "GET" })
@@ -59,19 +60,20 @@ export const listHopeStoriesFn = createServerFn({ method: "GET" })
     limit?: number;
     offset?: number;
   } = {}) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.listHopeStoriesFn({ data });
+    return m.listHopeStoriesFn({ data, context });
   });
 
 export const getHopeStoryFn = createServerFn({ method: "GET" })
   .validator((d: { id: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.getHopeStoryFn({ data });
+    return m.getHopeStoryFn({ data, context });
   });
 
 export const createHopeStoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     title: string;
     body: string;
@@ -83,111 +85,123 @@ export const createHopeStoryFn = createServerFn({ method: "POST" })
     locationName?: string;
     images?: { url: string; caption?: string }[];
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.createHopeStoryFn({ data });
+    return m.createHopeStoryFn({ data, context });
   });
 
 export const toggleHopeLikeFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { storyId: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.toggleHopeLikeFn({ data });
+    return m.toggleHopeLikeFn({ data, context });
   });
 
 export const addHopeCommentFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { storyId: string; body: string; parentId?: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.addHopeCommentFn({ data });
+    return m.addHopeCommentFn({ data, context });
   });
 
 export const shareHopeStoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { storyId: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.shareHopeStoryFn({ data });
+    return m.shareHopeStoryFn({ data, context });
   });
 
 export const reportHopeFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { storyId?: string; commentId?: string; reason: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.reportHopeFn({ data });
+    return m.reportHopeFn({ data, context });
   });
 
 export const pledgeHopeHelpFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     storyId: string;
     amountCents: number;
     method?: string;
     note?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.pledgeHopeHelpFn({ data });
+    return m.pledgeHopeHelpFn({ data, context });
   });
 
 export const submitHopeVerificationFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     fullName: string;
     idDocumentUrl?: string;
     proofNote?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.submitHopeVerificationFn({ data });
+    return m.submitHopeVerificationFn({ data, context });
   });
 
 export const myHopeDashboardFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .middleware([authMiddleware])
+  .handler(async ({ context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.myHopeDashboardFn();
+    return m.myHopeDashboardFn({ context });
   });
 
 export const adminSetHopeSettingsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: Partial<HopeSettings>) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.adminSetHopeSettingsFn({ data });
+    return m.adminSetHopeSettingsFn({ data, context });
   });
 
 export const adminReviewHopeStoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     storyId: string;
     status: "published" | "rejected" | "removed";
     featured?: boolean;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.adminReviewHopeStoryFn({ data });
+    return m.adminReviewHopeStoryFn({ data, context });
   });
 
 export const adminReviewHopeVerificationFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     requestId: string;
     status: "approved" | "rejected";
     note?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.adminReviewHopeVerificationFn({ data });
+    return m.adminReviewHopeVerificationFn({ data, context });
   });
 
 export const adminHopeBanUserFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     userId: string;
     banned: boolean;
     reason?: string;
     allowEarnings?: boolean;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.adminHopeBanUserFn({ data });
+    return m.adminHopeBanUserFn({ data, context });
   });
 
 export const adminListHopeModerationFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .middleware([authMiddleware])
+  .handler(async ({ context }: any) => {
     const m = await import("./hope-stories.server");
-    return m.adminListHopeModerationFn();
+    return m.adminListHopeModerationFn({ context });
   });

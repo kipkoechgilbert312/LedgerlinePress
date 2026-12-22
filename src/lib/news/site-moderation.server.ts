@@ -3,7 +3,6 @@
  * and automatic comment monitoring for copied-content / scam signals.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -25,7 +24,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 function requireUser(context: unknown) {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -117,18 +116,10 @@ export async function monitorComment(opts: {
   return { hitId: hid, reason: hit.reason };
 }
 
-export const submitSiteReportFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      targetType: string;
-      targetId?: string;
-      targetUrl?: string;
-      reason: string;
-      details?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function submitSiteReportFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     // Check if reporter is blocked
     const blocked = await q(
@@ -166,11 +157,13 @@ export const submitSiteReportFn = createServerFn({ method: "POST" })
       ok: true,
       message: "Report received. LedgerlinePress will review and may block the account if confirmed.",
     };
-  });
+  
+}
 
-export const adminListSiteReportsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function adminListSiteReportsFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await requireStaff(userId);
     const reports = await q(
@@ -202,19 +195,14 @@ export const adminListSiteReportsFn = createServerFn({ method: "GET" })
         createdAt: text(h.created_at),
       })),
     };
-  });
+  
+}
 
-export const adminActionSiteReportFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      reportId: string;
-      action: "dismiss" | "block_user" | "actioned";
-      targetUserId?: string;
-      note?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminActionSiteReportFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const staffId = requireUser(context);
     await requireStaff(staffId);
     const status =
@@ -244,12 +232,14 @@ export const adminActionSiteReportFn = createServerFn({ method: "POST" })
       }
     }
     return { ok: true };
-  });
+  
+}
 
-export const adminResolveMonitorHitFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; status: "reviewed" | "dismissed" }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminResolveMonitorHitFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const staffId = requireUser(context);
     await requireStaff(staffId);
     await q(`update comment_monitor_hits set status = $2 where id = $1`, [
@@ -257,7 +247,9 @@ export const adminResolveMonitorHitFn = createServerFn({ method: "POST" })
       data.status === "dismissed" ? "dismissed" : "reviewed",
     ]);
     return { ok: true };
-  });
+  
+}
+
 
 export async function assertNotSiteBlocked(userId: string) {
   const rows = await q(

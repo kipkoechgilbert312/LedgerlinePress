@@ -3,7 +3,6 @@
  * Optional small fee set by LedgerlinePress. Admin (staff) approves requests.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -29,7 +28,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 function requireUser(context: unknown) {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -89,13 +88,14 @@ export async function getSiteActionSettings(): Promise<SiteActionSettings> {
   }
 }
 
-export const siteActionSettingsFn = createServerFn({ method: "GET" }).handler(async () =>
-  getSiteActionSettings(),
-);
+export async function siteActionSettingsFn() {
+  return getSiteActionSettings();
+}
 
-export const myVerificationStatusFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function myVerificationStatusFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const settings = await getSiteActionSettings();
     const rows = await q(
@@ -136,20 +136,14 @@ export const myVerificationStatusFn = createServerFn({ method: "GET" })
           }
         : null,
     };
-  });
+  
+}
 
-export const submitVerificationRequestFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      fullName: string;
-      idDocumentUrl?: string;
-      proofNote?: string;
-      paymentMethod?: string;
-      paymentRef?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function submitVerificationRequestFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const settings = await getSiteActionSettings();
     if (!settings.verificationEnabled) throw new Error("Verification is currently disabled by LedgerlinePress.");
@@ -190,13 +184,15 @@ export const submitVerificationRequestFn = createServerFn({ method: "POST" })
           ? `Request submitted. Pay ${(fee / 100).toFixed(0)} KES as set by LedgerlinePress, then wait for review.`
           : "Request submitted. LedgerlinePress will review shortly.",
     };
-  });
+  
+}
+
 
 /** Mark verification payment paid (call from STK/Paystack success or staff). */
-export const markVerificationPaidFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { requestId: string; method?: string; ref?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function markVerificationPaidFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const rows = await q(
       `select user_id, fee_cents from ledgerline_verification_requests where id = $1 limit 1`,
@@ -221,22 +217,26 @@ export const markVerificationPaidFn = createServerFn({ method: "POST" })
       [owner],
     );
     return { ok: true };
-  });
+  
+}
 
-export const setMyAvatarStyleFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { style: "full" | "half" }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function setMyAvatarStyleFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const style = data.style === "full" ? "full" : "half";
     await q(`update profiles set avatar_style = $2 where user_id = $1 or id = $1`, [userId, style]);
     return { ok: true, style };
-  });
+  
+}
 
-export const adminReviewVerificationFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; action: "approve" | "reject"; note?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminReviewVerificationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await requireStaff(userId);
     const rows = await q(`select user_id from ledgerline_verification_requests where id = $1`, [
@@ -259,11 +259,12 @@ export const adminReviewVerificationFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true, status };
-  });
+  
+}
 
-export const adminListVerificationFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function adminListVerificationFn() {
+
     const userId = requireUser(context);
     await requireStaff(userId);
     const rows = await q(
@@ -289,24 +290,14 @@ export const adminListVerificationFn = createServerFn({ method: "GET" })
         avatarUrl: text(r.avatar_url),
       })),
     };
-  });
+  
+}
 
-export const adminSetSiteActionSettingsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: Partial<{
-      requireSignInForActions: boolean;
-      verificationEnabled: boolean;
-      verificationFeeCents: number;
-      verificationRequiredForDashboard: boolean;
-      verificationInstructionsMd: string;
-      defaultAvatarStyle: string;
-      allowImageUploads: boolean;
-      allowImageUrls: boolean;
-      heartbridgeAllowPostImages: boolean;
-    }>) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSetSiteActionSettingsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await requireStaff(userId);
     await q(
@@ -334,7 +325,9 @@ export const adminSetSiteActionSettingsFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
+
 
 /** Server helper: throw if dashboard requires verification and user is not verified. */
 export async function assertDashboardActive(userId: string) {

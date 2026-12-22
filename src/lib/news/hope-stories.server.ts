@@ -2,7 +2,6 @@
  * Hope Stories — real assistance / survival stories, help requests, monetization.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -28,7 +27,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 function requireUser(context: unknown) {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -208,12 +207,18 @@ function mapStory(r: Record<string, any>, images: { url: string; caption: string
 
 // ── Public settings / terms ──────────────────────────────────────
 
-export const hopeSettingsFn = createServerFn({ method: "GET" }).handler(async () => getHopeSettings());
+export async function hopeSettingsFn() {
+  return getHopeSettings();
+}
 
-export const hopeTermsFn = createServerFn({ method: "GET" }).handler(async () => {
+
+export async function hopeTermsFn() {
+
   const s = await getHopeSettings();
   return { title: s.pageTitle + " Terms", markdown: s.termsMd, slug: "terms" as const };
-});
+
+}
+
 
 const POLICY_META: Record<HopePolicySlug, { title: string; field: keyof HopeSettings }> = {
   terms: { title: "Terms of use", field: "termsMd" },
@@ -227,9 +232,10 @@ const POLICY_META: Record<HopePolicySlug, { title: string; field: keyof HopeSett
   monetization: { title: "Monetization & fees", field: "monetizationMd" },
 };
 
-export const hopePolicyFn = createServerFn({ method: "GET" })
-  .validator((d: { slug: HopePolicySlug }) => d)
-  .handler(async ({ data }) => {
+export async function hopePolicyFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const slug = data.slug;
     const meta = POLICY_META[slug];
     if (!meta) throw new Error("Unknown policy page");
@@ -243,22 +249,17 @@ export const hopePolicyFn = createServerFn({ method: "GET" })
         title: POLICY_META[k].title,
       })),
     };
-  });
+  
+}
+
 
 
 // ── Feed + search ────────────────────────────────────────────────
 
-export const listHopeStoriesFn = createServerFn({ method: "GET" })
-  .validator(
-    (d: {
-      q?: string;
-      category?: string;
-      seekingHelp?: boolean;
-      limit?: number;
-      offset?: number;
-    } = {}) => d,
-  )
-  .handler(async ({ data }) => {
+export async function listHopeStoriesFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const settings = await getHopeSettings();
     if (!settings.enabled) return { stories: [], settings, total: 0 };
 
@@ -307,11 +308,14 @@ export const listHopeStoriesFn = createServerFn({ method: "GET" })
       );
     }
     return { stories, settings, total: stories.length };
-  });
+  
+}
 
-export const getHopeStoryFn = createServerFn({ method: "GET" })
-  .validator((d: { id: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function getHopeStoryFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id_ = text(data.id);
     const rows = await q(
       `select s.*, p.display_name, p.handle, coalesce(p.avatar_url,'') as avatar_url,
@@ -355,26 +359,16 @@ export const getHopeStoryFn = createServerFn({ method: "GET" })
         createdAt: text(c.created_at),
       })),
     };
-  });
+  
+}
+
 
 // ── Create / manage story ────────────────────────────────────────
 
-export const createHopeStoryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      title: string;
-      body: string;
-      category?: string;
-      seekingHelp?: boolean;
-      helpGoalCents?: number;
-      paymentMethod?: string;
-      paymentDetails?: string;
-      locationName?: string;
-      images?: { url: string; caption?: string }[];
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function createHopeStoryFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const settings = await assertCanPost(userId);
     const title = text(data.title).trim().slice(0, 200);
@@ -426,14 +420,16 @@ export const createHopeStoryFn = createServerFn({ method: "POST" })
           ? "Story published."
           : "Story submitted for review. You will be notified when it is approved.",
     };
-  });
+  
+}
+
 
 // ── Engagement ───────────────────────────────────────────────────
 
-export const toggleHopeLikeFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { storyId: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function toggleHopeLikeFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const storyId = text(data.storyId);
     const existing = await q(
@@ -452,12 +448,14 @@ export const toggleHopeLikeFn = createServerFn({ method: "POST" })
     await q(`update hope_stories set likes = likes + 1 where id = $1`, [storyId]);
     await maybeAwardHopeEngagement(storyId, "like");
     return { liked: true };
-  });
+  
+}
 
-export const addHopeCommentFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { storyId: string; body: string; parentId?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function addHopeCommentFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const storyId = text(data.storyId);
     const body = text(data.body).trim().slice(0, 2000);
@@ -479,12 +477,14 @@ export const addHopeCommentFn = createServerFn({ method: "POST" })
     await q(`update hope_stories set comments = comments + 1 where id = $1`, [storyId]);
     await maybeAwardHopeEngagement(storyId, "comment");
     return { id: cid };
-  });
+  
+}
 
-export const shareHopeStoryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { storyId: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function shareHopeStoryFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const storyId = text(data.storyId);
     await q(`insert into hope_shares (id, story_id, user_id) values ($1,$2,$3)`, [
@@ -495,7 +495,9 @@ export const shareHopeStoryFn = createServerFn({ method: "POST" })
     await q(`update hope_stories set shares = shares + 1 where id = $1`, [storyId]);
     await maybeAwardHopeEngagement(storyId, "share");
     return { ok: true };
-  });
+  
+}
+
 
 async function maybeAwardHopeEngagement(storyId: string, kind: "like" | "comment" | "share") {
   try {
@@ -525,10 +527,10 @@ async function maybeAwardHopeEngagement(storyId: string, kind: "like" | "comment
   }
 }
 
-export const reportHopeFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { storyId?: string; commentId?: string; reason: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function reportHopeFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await q(
       `insert into hope_reports (id, story_id, comment_id, reporter_id, reason)
@@ -542,12 +544,14 @@ export const reportHopeFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const pledgeHopeHelpFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { storyId: string; amountCents: number; method?: string; note?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function pledgeHopeHelpFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const settings = await getHopeSettings();
     if (!settings.helpRequestsEnabled) throw new Error("Help requests are disabled.");
@@ -576,14 +580,16 @@ export const pledgeHopeHelpFn = createServerFn({ method: "POST" })
       id: cid,
       message: "Pledge recorded. Complete payment using the story’s payment details.",
     };
-  });
+  
+}
+
 
 // ── Verification + dashboard ─────────────────────────────────────
 
-export const submitHopeVerificationFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { fullName: string; idDocumentUrl?: string; proofNote?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function submitHopeVerificationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const fullName = text(data.fullName).trim().slice(0, 120);
     if (fullName.length < 3) throw new Error("Enter your full name.");
@@ -599,11 +605,13 @@ export const submitHopeVerificationFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, message: "Verification submitted. Moderators will review it." };
-  });
+  
+}
 
-export const myHopeDashboardFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function myHopeDashboardFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     // Independent reads run together.
     const [settings, p, stories, ver, stats] = await Promise.all([
@@ -639,14 +647,16 @@ export const myHopeDashboardFn = createServerFn({ method: "GET" })
       },
       stories: stories.map((r) => mapStory(r)),
     };
-  });
+  
+}
+
 
 // ── Admin ────────────────────────────────────────────────────────
 
-export const adminSetHopeSettingsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: Partial<HopeSettings>) => d)
-  .handler(async ({ data, context }) => {
+export async function adminSetHopeSettingsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     await q(
       `update site_settings set
@@ -691,12 +701,14 @@ export const adminSetHopeSettingsFn = createServerFn({ method: "POST" })
       ],
     );
     return getHopeSettings();
-  });
+  
+}
 
-export const adminReviewHopeStoryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { storyId: string; status: "published" | "rejected" | "removed"; featured?: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminReviewHopeStoryFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     await q(
       `update hope_stories set
@@ -708,12 +720,14 @@ export const adminReviewHopeStoryFn = createServerFn({ method: "POST" })
       [text(data.storyId), data.status, data.featured ?? null],
     );
     return { ok: true };
-  });
+  
+}
 
-export const adminReviewHopeVerificationFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { requestId: string; status: "approved" | "rejected"; note?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminReviewHopeVerificationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const staffId = requireUser(context);
     await requireStaff(staffId);
     const rows = await q(`select user_id from hope_verification_requests where id = $1`, [
@@ -733,12 +747,14 @@ export const adminReviewHopeVerificationFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true };
-  });
+  
+}
 
-export const adminHopeBanUserFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { userId: string; banned: boolean; reason?: string; allowEarnings?: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminHopeBanUserFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     await q(
       `update profiles set
@@ -755,11 +771,12 @@ export const adminHopeBanUserFn = createServerFn({ method: "POST" })
       ).catch(() => null);
     }
     return { ok: true };
-  });
+  
+}
 
-export const adminListHopeModerationFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function adminListHopeModerationFn() {
+
     await requireStaff(requireUser(context));
     const pending = await q(
       `select s.*, p.display_name, p.handle from hope_stories s
@@ -793,4 +810,6 @@ export const adminListHopeModerationFn = createServerFn({ method: "GET" })
         createdAt: text(r.created_at),
       })),
     };
-  });
+  
+}
+

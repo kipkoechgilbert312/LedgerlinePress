@@ -2,7 +2,6 @@
  * Paid partner direct-receive: pay agreed fee + partner agreement approval
  * → may publish personal till/phone on tips, jobs, courses, classifieds, shop.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { getPaymentPolicy } from "./platform-payments.server";
@@ -44,7 +43,8 @@ export async function hasActivePartnerDirect(userId: string): Promise<boolean> {
   return new Date(until).getTime() > Date.now();
 }
 
-export const getPartnerTermsFn = createServerFn({ method: "GET" }).handler(async () => {
+export async function getPartnerTermsFn() {
+
   const t = await q1(`select * from partner_terms where id = 1`).catch(() => null);
   const policy = await getPaymentPolicy();
   const caution = await q1(`select buyer_caution_md from platform_payment_policy where id = 1`).catch(
@@ -57,26 +57,25 @@ export const getPartnerTermsFn = createServerFn({ method: "GET" }).handler(async
     requireApproval: (policy as any).partner_require_admin_approval !== false,
     buyerCautionMd: (caution as any)?.buyer_caution_md || (policy as any).buyer_caution_md || "",
   };
-});
 
-export const getBuyerCautionFn = createServerFn({ method: "GET" }).handler(async () => {
+}
+
+
+export async function getBuyerCautionFn() {
+
   const r = await q1(`select buyer_caution_md from platform_payment_policy where id = 1`).catch(
     () => null,
   );
   return { md: (r as any)?.buyer_caution_md || "" };
-});
+
+}
+
 
 /** Register as partner: pick activities + accept agreement */
-export const submitPartnerAgreementFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      activities: string[]; // tips | jobs | courses | classifieds | shop | other
-      statement?: string;
-      termsVersion: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function submitPartnerAgreementFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const terms = await q1(`select version from partner_terms where id = 1`);
@@ -101,12 +100,14 @@ export const submitPartnerAgreementFn = createServerFn({ method: "POST" })
       message:
         "Agreement submitted. Pay the partner subscription, then LedgerlinePress will review and approve direct-receive.",
     };
-  });
+  
+}
 
-export const startPartnerDirectSubFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { agreementId?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function startPartnerDirectSubFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const policy = await getPaymentPolicy();
@@ -124,12 +125,14 @@ export const startPartnerDirectSubFn = createServerFn({ method: "POST" })
       featureKey: "partner_direct_sub",
       message: "Pay LedgerlinePress the partner fee to unlock direct-receive after approval.",
     };
-  });
+  
+}
 
-export const fulfillPartnerDirectSubFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { subscriptionId: string; paymentRef?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function fulfillPartnerDirectSubFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const sub = await q1(`select * from partner_direct_subscriptions where id = $1`, [
       data.subscriptionId,
     ]);
@@ -181,7 +184,9 @@ export const fulfillPartnerDirectSubFn = createServerFn({ method: "POST" })
         ? "Payment received. LedgerlinePress will approve your partner agreement before direct-receive goes live."
         : "Partner direct-receive is active. You may publish personal till/phone.",
     };
-  });
+  
+}
+
 
 async function activateDirectReceive(userId: string, days: number, agreementId: string) {
   await q(
@@ -206,10 +211,10 @@ async function activateDirectReceive(userId: string, days: number, agreementId: 
   }
 }
 
-export const adminReviewPartnerAgreementFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { agreementId: string; approve: boolean; note?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function adminReviewPartnerAgreementFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const ag = await q1(`select * from partner_agreements where id = $1`, [data.agreementId]);
     if (!ag) throw new Error("Not found");
@@ -239,22 +244,15 @@ export const adminReviewPartnerAgreementFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true };
-  });
+  
+}
+
 
 /** Publish personal pay details — only if active partner direct */
-export const savePublicPayDetailsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      method: string;
-      phone?: string;
-      till?: string;
-      paybill?: string;
-      account?: string;
-      note?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function savePublicPayDetailsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     if (!(await hasActivePartnerDirect(userId)) && !isAdmin(context)) {
@@ -291,11 +289,13 @@ export const savePublicPayDetailsFn = createServerFn({ method: "POST" })
       message:
         "Public payment details published for LedgerlinePress partner use. Buyers still see caution terms.",
     };
-  });
+  
+}
 
-export const listPendingPartnerAgreementsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function listPendingPartnerAgreementsFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     return q(
       `select a.*, p.display_name, p.email
@@ -304,13 +304,14 @@ export const listPendingPartnerAgreementsFn = createServerFn({ method: "GET" })
        where a.status = 'pending'
        order by a.created_at desc limit 100`,
     ).catch(() => []);
-  });
+  
+}
+
 
 // ─── Admin platform wallet (all money received) ─────────────────────────────
 
-export const adminPlatformWalletFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+export async function adminPlatformWalletFn() {
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const bySource = await q(
       `select source, coalesce(sum(amount_cents),0)::int as total_cents, count(*)::int as n
@@ -346,14 +347,14 @@ export const adminPlatformWalletFn = createServerFn({ method: "GET" })
       recent,
       withdrawals,
     };
-  });
+  
+}
 
-export const adminWithdrawPlatformFundsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: { amountCents: number; destinationId?: string; note?: string }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminWithdrawPlatformFundsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const amount = Math.floor(Number(data.amountCents) || 0);
     if (amount < 1) throw new Error("Amount must be at least 1 cent.");
@@ -403,4 +404,6 @@ export const adminWithdrawPlatformFundsFn = createServerFn({ method: "POST" })
       );
     });
     return { ok: true, withdrawalId: id, message: "Platform withdrawal recorded." };
-  });
+  
+}
+

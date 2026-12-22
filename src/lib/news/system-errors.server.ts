@@ -1,7 +1,6 @@
 /**
  * System-wide error capture + locate source file for admin editor.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { existsSync } from "node:fs";
@@ -53,17 +52,10 @@ export function locateSourceFromStack(stack: string, message = ""): { file: stri
   return { file: "", line: null };
 }
 
-export const reportSystemErrorFn = createServerFn({ method: "POST" })
-  .validator((d: {
-    level?: string;
-    source?: string;
-    message: string;
-    stack?: string;
-    path?: string;
-    env?: string;
-    meta?: Record<string, any>;
-  }) => d)
-  .handler(async ({ data, context }) => {
+export async function reportSystemErrorFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const stack = data.stack || "";
     let located = locateSourceFromStack(stack, data.message);
     const src = data.source || "unknown";
@@ -107,12 +99,14 @@ export const reportSystemErrorFn = createServerFn({ method: "POST" })
       ).catch(() => null);
     }
     return { ok: true, id, suspectedFile: located.file, suspectedLine: located.line };
-  });
+  
+}
 
-export const adminGetErrorWithCodeFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminGetErrorWithCodeFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const row = await q1(`select * from site_error_logs where id = $1`, [data.id]);
     if (!row) throw new Error("Error not found");
     let file = row.suspected_file || "";
@@ -143,7 +137,9 @@ export const adminGetErrorWithCodeFn = createServerFn({ method: "GET" })
       code,
       hasCode: !!code,
     };
-  });
+  
+}
+
 
 /** Wrap server logic to auto-report failures */
 export async function withErrorReport<T>(
@@ -240,15 +236,10 @@ export function locateSqlMigrationFile(message: string, stack = ""): { file: str
   return { file: "", line: null };
 }
 
-export const reportSqlErrorFn = createServerFn({ method: "POST" })
-  .validator((d: {
-    message: string;
-    stack?: string;
-    sql?: string;
-    path?: string;
-    source?: string;
-  }) => d)
-  .handler(async ({ data, context }) => {
+export async function reportSqlErrorFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const message = data.message || "SQL error";
     const stack = data.stack || "";
     const fromStack = locateSourceFromStack(stack, message);
@@ -292,7 +283,9 @@ export const reportSqlErrorFn = createServerFn({ method: "POST" })
       suspectedLine: line,
       isSql: true,
     };
-  });
+  
+}
+
 
 /** Run SQL and auto-report failures to the error log with migration mapping */
 export async function runSqlWithErrorReport<T = any>(
@@ -316,9 +309,8 @@ export async function runSqlWithErrorReport<T = any>(
   }
 }
 
-export const adminListSqlErrorsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async () => {
+export async function adminListSqlErrorsFn() {
+
     const rows = await q(
       `select * from site_error_logs
        where resolved = false
@@ -331,12 +323,14 @@ export const adminListSqlErrorsFn = createServerFn({ method: "GET" })
        limit 100`,
     ).catch(() => []);
     return { errors: rows };
-  });
+  
+}
 
-export const adminPreviewMigrationFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator((d: { path: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminPreviewMigrationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!data.path.startsWith("migrations/") || !data.path.endsWith(".sql")) {
       throw new Error("Only migrations/*.sql allowed.");
     }
@@ -346,4 +340,6 @@ export const adminPreviewMigrationFn = createServerFn({ method: "GET" })
     if (relative(PROJECT, abs).startsWith("..")) throw new Error("Path not allowed");
     if (!existsSync(abs)) throw new Error("File missing");
     return { path: data.path, content: readFileSync(abs, "utf8") };
-  });
+  
+}
+
