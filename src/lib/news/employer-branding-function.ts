@@ -3,15 +3,15 @@ import { authMiddleware } from "@/lib/auth/middleware";
 
 export const listFeaturedEmployersFn = createServerFn({ method: "GET" })
   .validator((d: { limit?: number } = {}) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.listFeaturedEmployersFn({ data });
+    return m.listFeaturedEmployersFn({ data, context });
   });
 
 export const listBrandingPacksFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.listBrandingPacksFn();
+    return m.listBrandingPacksFn({ context });
   });
 
 export const myEmployerBrandingFn = createServerFn({ method: "GET" })
@@ -22,6 +22,7 @@ export const myEmployerBrandingFn = createServerFn({ method: "GET" })
   });
 
 export const updateCompanyBrandingFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     companyId: string;
     logoUrl?: string;
@@ -31,45 +32,50 @@ export const updateCompanyBrandingFn = createServerFn({ method: "POST" })
     aboutShort?: string;
     websiteUrl?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.updateCompanyBrandingFn({ data });
+    return m.updateCompanyBrandingFn({ data, context });
   });
 
 export const purchaseBrandingPackFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     packId: string;
     companyId?: string;
     payMethod?: "wallet" | "mpesa" | "pending" | "mark_paid" | "paypal" | "other";
     phone?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.purchaseBrandingPackFn({ data });
+    return m.purchaseBrandingPackFn({ data, context });
   });
 
 export const confirmBrandingPaymentFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.confirmBrandingPaymentFn({ data });
+    return m.confirmBrandingPaymentFn({ data, context });
   });
 
 export const adminMarkBrandingPaidFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { orderId: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.adminMarkBrandingPaidFn({ data });
+    return m.adminMarkBrandingPaidFn({ data, context });
   });
 
 export const adminSetBrandingEnabledFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { enabled: boolean }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.adminSetBrandingEnabledFn({ data });
+    return m.adminSetBrandingEnabledFn({ data, context });
   });
 
 export const adminUpsertBrandingPackFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     id?: string;
     name: string;
@@ -87,7 +93,7 @@ export const adminUpsertBrandingPackFn = createServerFn({ method: "POST" })
     active?: boolean;
     sortOrder?: number;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./employer-branding.server");
-    return m.adminUpsertBrandingPackFn({ data });
+    return m.adminUpsertBrandingPackFn({ data, context });
   });

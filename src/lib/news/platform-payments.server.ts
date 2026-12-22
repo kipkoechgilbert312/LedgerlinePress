@@ -5,7 +5,6 @@
  * - Earnings credit internal wallet; users withdraw to M-Pesa / Airtel / bank (fee optional).
  * - Withdraw amounts can be as low as 1 cent when policy allows.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { brandEmailFrom, brandSubject, brandBody } from "./ledgerlinepress-branding";
@@ -212,18 +211,21 @@ async function tryAutoDisburse(phone: string, amountCents: number, ref: string) 
 
 // ─── Server functions ────────────────────────────────────────────────────────
 
-export const getPaymentPolicyFn = createServerFn({ method: "GET" }).handler(async () => {
+export async function getPaymentPolicyFn() {
+
   const p = await getPaymentPolicy();
   const accounts = await q(
     `select id, kind, label, identifier, account_name, is_default, active from platform_receive_accounts order by sort_order`,
   ).catch(() => []);
   return { policy: p, receiveAccounts: accounts };
-});
 
-export const adminSavePaymentPolicyFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: Record<string, any>) => d)
-  .handler(async ({ data, context }) => {
+}
+
+
+export async function adminSavePaymentPolicyFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into platform_payment_policy
@@ -259,24 +261,14 @@ export const adminSavePaymentPolicyFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const adminSaveReceiveAccountFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      kind: string;
-      label: string;
-      identifier: string;
-      accountName?: string;
-      bankName?: string;
-      instructions?: string;
-      isDefault?: boolean;
-      active?: boolean;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSaveReceiveAccountFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const id = data.id || crypto.randomUUID();
     if (data.isDefault) {
@@ -303,12 +295,14 @@ export const adminSaveReceiveAccountFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, id };
-  });
+  
+}
 
-export const adminSetUserDirectReceiveFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { userId: string; allow: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminSetUserDirectReceiveFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     await q(
       `update profiles set allow_direct_receive = $2,
@@ -317,15 +311,20 @@ export const adminSetUserDirectReceiveFn = createServerFn({ method: "POST" })
       [data.userId, data.allow],
     );
     return { ok: true };
-  });
+  
+}
 
-export const getCheckoutPayInstructionsFn = createServerFn({ method: "GET" })
-  .validator((d?: { payeeUserId?: string }) => d || {})
-  .handler(async ({ data }) => getCollectAccountsForCheckout(data.payeeUserId));
 
-export const getMyWalletFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+export async function getCheckoutPayInstructionsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+  return getCollectAccountsForCheckout(data.payeeUserId);
+}
+
+
+export async function getMyWalletFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     await ensureWallet(userId);
@@ -342,24 +341,15 @@ export const getMyWalletFn = createServerFn({ method: "GET" })
       [userId],
     );
     return { wallet: w, ledger, policy, withdrawProfile: profile };
-  });
+  
+}
+
 
 /** Withdraw destination — for receiving FROM LedgerlinePress only, not public pay-me details */
-export const saveMyWithdrawDestinationFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      method: string;
-      phone?: string;
-      till?: string;
-      paybill?: string;
-      account?: string;
-      airtelPhone?: string;
-      bankName?: string;
-      bankAccount?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function saveMyWithdrawDestinationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     await q(
@@ -390,12 +380,14 @@ export const saveMyWithdrawDestinationFn = createServerFn({ method: "POST" })
       message:
         "Withdraw destination saved. This is only used when LedgerlinePress pays you — not shown to buyers unless the account is a LedgerlinePress partner.",
     };
-  });
+  
+}
 
-export const requestWalletWithdrawFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { amountCents: number }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function requestWalletWithdrawFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const policy = await getPaymentPolicy();
@@ -510,12 +502,14 @@ export const requestWalletWithdrawFn = createServerFn({ method: "POST" })
           ? "Withdrawal sent to your preferred method."
           : "Withdrawal submitted. LedgerlinePress will send net amount to your preferred method.",
     };
-  });
+  
+}
 
-export const startWalletDepositFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { amountCents: number }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function startWalletDepositFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const policy = await getPaymentPolicy();
@@ -537,12 +531,14 @@ export const startWalletDepositFn = createServerFn({ method: "POST" })
       collect,
       message: "Pay LedgerlinePress to fund your wallet.",
     };
-  });
+  
+}
 
-export const fulfillWalletDepositFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { depositId: string; paymentRef?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function fulfillWalletDepositFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const dep = await q1(`select * from user_deposit_intents where id = $1`, [data.depositId]);
     if (!dep) throw new Error("Not found");
     if (String((dep as any).user_id) !== uid(context) && !isAdmin(context)) {
@@ -561,12 +557,14 @@ export const fulfillWalletDepositFn = createServerFn({ method: "POST" })
       note: "Wallet deposit via LedgerlinePress",
     });
     return { ok: true };
-  });
+  
+}
 
-export const adminProcessWithdrawFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { requestId: string; status: "paid" | "rejected"; note?: string; disbursementRef?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminProcessWithdrawFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const row = await q1(`select * from user_withdraw_requests where id = $1`, [data.requestId]);
     if (!row) throw new Error("Not found");
@@ -585,4 +583,6 @@ export const adminProcessWithdrawFn = createServerFn({ method: "POST" })
       [data.requestId, data.status, data.note ?? null, data.disbursementRef ?? null, uid(context)],
     );
     return { ok: true };
-  });
+  
+}
+

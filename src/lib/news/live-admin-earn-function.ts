@@ -1,12 +1,14 @@
+import { authMiddleware } from "@/lib/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 
 export const adminGetLiveRulesFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.adminGetLiveRulesFn();
+    return m.adminGetLiveRulesFn({ context });
   });
 
 export const adminSetLiveRulesFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     hostingEnabled?: boolean;
     minFollowers?: number;
@@ -21,43 +23,46 @@ export const adminSetLiveRulesFn = createServerFn({ method: "POST" })
     redeemMinPoints?: number;
     redeemEnabled?: boolean;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.adminSetLiveRulesFn({ data });
+    return m.adminSetLiveRulesFn({ data, context });
   });
 
 export const adminBanLiveHostFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { userId: string; banned: boolean; reason?: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.adminBanLiveHostFn({ data });
+    return m.adminBanLiveHostFn({ data, context });
   });
 
 export const adminListLiveBannedFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.adminListLiveBannedFn();
+    return m.adminListLiveBannedFn({ context });
   });
 
 export const earnViewerLivePointsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: {
     postId: string;
     kind: "watch" | "like" | "comment" | "share" | "gift_bonus";
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.earnViewerLivePointsFn({ data });
+    return m.earnViewerLivePointsFn({ data, context });
   });
 
 export const redeemLivePointsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator((d: { points?: number } = {}) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.redeemLivePointsFn({ data });
+    return m.redeemLivePointsFn({ data, context });
   });
 
 export const getLivePointsWalletFn = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
     const m = await import("./live-admin-earn.server");
-    return m.getLivePointsWalletFn();
+    return m.getLivePointsWalletFn({ context });
   });

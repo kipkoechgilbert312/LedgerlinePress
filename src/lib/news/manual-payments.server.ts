@@ -4,7 +4,6 @@
  * Sitewide min withdrawal with page exemptions (e.g. SokoHub).
  */
 import { randomBytes, createHash } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -30,7 +29,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 function requireUser(context: unknown) {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -168,13 +167,15 @@ export async function minWithdrawalForPage(pageKey: string): Promise<number> {
   return pol.minWithdrawalCents;
 }
 
-export const withdrawalPolicyFn = createServerFn({ method: "GET" }).handler(async () =>
-  getWithdrawalPolicy(),
-);
+export async function withdrawalPolicyFn() {
+  return getWithdrawalPolicy();
+}
 
-export const listManualPaymentMethodsFn = createServerFn({ method: "GET" })
-  .validator((d: { enabledOnly?: boolean }) => d)
-  .handler(async ({ data }) => {
+
+export async function listManualPaymentMethodsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const pol = await getWithdrawalPolicy();
     let rows: Record<string, any>[] = [];
     try {
@@ -202,26 +203,14 @@ export const listManualPaymentMethodsFn = createServerFn({ method: "GET" })
         sortOrder: num(r.sort_order),
       })),
     };
-  });
+  
+}
 
-export const submitManualPaymentProofFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      featureKey: string;
-      refId?: string;
-      methodId?: string;
-      methodCode?: string;
-      amountCents: number;
-      transactionCode: string;
-      proofUrl?: string;
-      proofMime?: string;
-      proofBytes?: number;
-      fileName?: string;
-      payerNote?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function submitManualPaymentProofFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const txn = sanitizeTextField(data.transactionCode, 40);
     if (!looksLikeTxnCode(txn)) {
@@ -273,26 +262,14 @@ export const submitManualPaymentProofFn = createServerFn({ method: "POST" })
         "Proof submitted securely. LedgerlinePress will verify the transaction before unlocking the service.",
       flags,
     };
-  });
+  
+}
 
-export const adminSaveManualPaymentMethodFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      code: string;
-      label: string;
-      logoUrl?: string;
-      instructions?: string;
-      accountLabel?: string;
-      accountValue?: string;
-      accountLabel2?: string;
-      accountValue2?: string;
-      enabled?: boolean;
-      sortOrder?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSaveManualPaymentMethodFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await requireStaff(userId);
     const mid = text(data.id) || id();
@@ -325,19 +302,14 @@ export const adminSaveManualPaymentMethodFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, id: mid };
-  });
+  
+}
 
-export const adminSetWithdrawalPolicyFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: Partial<{
-      minWithdrawalCents: number;
-      exemptPages: string;
-      manualPaymentMode: boolean;
-      manualPaymentOnly: boolean;
-    }>) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSetWithdrawalPolicyFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await requireStaff(userId);
     await q(
@@ -355,12 +327,14 @@ export const adminSetWithdrawalPolicyFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const adminReviewManualProofFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; action: "approve" | "reject"; note?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminReviewManualProofFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     await requireStaff(userId);
     await q(
@@ -375,7 +349,9 @@ export const adminReviewManualProofFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
+
 
 /** Call from any withdraw path: throws if below site minimum unless page is exempt */
 export async function assertMinWithdrawal(amountCents: number, pageKey: string) {

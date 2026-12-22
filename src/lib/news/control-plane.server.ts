@@ -2,7 +2,6 @@
  * Features 56–95 + Quality & Revenue Control Plane.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { randomBytes } from "node:crypto";
 
@@ -28,7 +27,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 async function requireUserId(context: unknown): Promise<string> {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -44,10 +43,10 @@ async function requireAdmin(context: unknown): Promise<string> {
 }
 
 // ── 56 Entity aliases ───────────────────────────────────────────────────
-export const addEntityAliasFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { entityId: string; alias: string; languageCode?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function addEntityAliasFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into search_entity_aliases (entity_id, alias, language_code) values ($1,$2,$3)
@@ -55,24 +54,15 @@ export const addEntityAliasFn = createServerFn({ method: "POST" })
       [text(data.entityId), clean(text(data.alias), 120), clean(text(data.languageCode) || "en", 10)],
     );
     return { ok: true };
-  });
+  
+}
+
 
 // ── 57 Translations ─────────────────────────────────────────────────────
-export const upsertTranslationFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      entityType: string;
-      entityId: string;
-      languageCode: string;
-      title?: string;
-      summary?: string;
-      body?: string;
-      slug?: string;
-      status?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function upsertTranslationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into content_translations (entity_type, entity_id, language_code, title, summary, body, slug, status, updated_at)
@@ -92,36 +82,28 @@ export const upsertTranslationFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const getTranslationFn = createServerFn({ method: "GET" })
-  .validator((d: { entityType: string; entityId: string; languageCode: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function getTranslationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const rows = await q(
       `select * from content_translations where entity_type = $1 and entity_id = $2 and language_code = $3 and status = 'published'`,
       [text(data.entityType), text(data.entityId), text(data.languageCode)],
     );
     return rows[0] || null;
-  });
+  
+}
+
 
 // ── 58 Media SEO ────────────────────────────────────────────────────────
-export const registerMediaSeoFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      entityType?: string;
-      entityId?: string;
-      mediaType?: string;
-      url: string;
-      altText?: string;
-      caption?: string;
-      width?: number;
-      height?: number;
-      durationSec?: number;
-      thumbnailUrl?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function registerMediaSeoFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireUserId(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -143,7 +125,9 @@ export const registerMediaSeoFn = createServerFn({ method: "POST" })
       ],
     );
     return { id };
-  });
+  
+}
+
 
 export async function imageSitemapXml(origin: string): Promise<string> {
   const o = origin.replace(/\/$/, "");
@@ -205,20 +189,10 @@ function escapeXml(s: string) {
 }
 
 // ── 59 RUM ──────────────────────────────────────────────────────────────
-export const recordRumMetricFn = createServerFn({ method: "POST" })
-  .validator(
-    (d: {
-      path: string;
-      template?: string;
-      device?: string;
-      region?: string;
-      lcpMs?: number;
-      clsMilli?: number;
-      inpMs?: number;
-      ttfbMs?: number;
-    }) => d,
-  )
-  .handler(async ({ data }) => {
+export async function recordRumMetricFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await q(
       `insert into rum_metrics (path, template, device, region, lcp_ms, cls_milli, inp_ms, ttfb_ms)
        values ($1,$2,$3,$4,$5,$6,$7,$8)`,
@@ -241,11 +215,13 @@ export const recordRumMetricFn = createServerFn({ method: "POST" })
       ).catch(() => {});
     }
     return { ok: true };
-  });
+  
+}
 
-export const rumReportFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function rumReportFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const byPath = await q(
       `select path, avg(lcp_ms)::int as avg_lcp, avg(cls_milli)::int as avg_cls, count(*)::int as samples
@@ -254,13 +230,15 @@ export const rumReportFn = createServerFn({ method: "GET" })
     );
     const alerts = await q(`select * from rum_alerts where status = 'open' order by created_at desc limit 20`);
     return { byPath, alerts };
-  });
+  
+}
+
 
 // ── 60 SEO change impact ────────────────────────────────────────────────
-export const recordSeoChangeFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { changeType: string; reference?: string; summary?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function recordSeoChangeFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -268,21 +246,15 @@ export const recordSeoChangeFn = createServerFn({ method: "POST" })
       [id, clean(text(data.changeType), 40), clean(text(data.reference), 120), clean(text(data.summary), 500)],
     );
     return { id };
-  });
+  
+}
+
 
 // ── 61 Snippet quality ──────────────────────────────────────────────────
-export const upsertSnippetQualityFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      url: string;
-      title?: string;
-      metaDescription?: string;
-      impressions?: number;
-      clicks?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function upsertSnippetQualityFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const impressions = num(data.impressions);
     const clicks = num(data.clicks);
@@ -309,22 +281,25 @@ export const upsertSnippetQualityFn = createServerFn({ method: "POST" })
       ],
     );
     return { issues, ctr };
-  });
+  
+}
 
-export const listWeakSnippetsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function listWeakSnippetsFn() {
+
     await requireAdmin(context);
     return q(
       `select * from snippet_quality where issues_json <> '[]' order by impressions desc limit 100`,
     );
-  });
+  
+}
+
 
 // ── 62 Redirects ────────────────────────────────────────────────────────
-export const upsertRedirectFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { fromPath: string; toPath: string; statusCode?: number }) => d)
-  .handler(async ({ data, context }) => {
+export async function upsertRedirectFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const from = clean(text(data.fromPath), 300);
     const to = clean(text(data.toPath), 300);
@@ -343,11 +318,14 @@ export const upsertRedirectFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true };
-  });
+  
+}
 
-export const resolveRedirectFn = createServerFn({ method: "GET" })
-  .validator((d: { path: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function resolveRedirectFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const rows = await q(
       `select to_path, status_code from redirect_map where from_path = $1 and enabled = true limit 1`,
       [clean(text(data.path), 300)],
@@ -357,7 +335,9 @@ export const resolveRedirectFn = createServerFn({ method: "GET" })
       () => {},
     );
     return { to: text(rows[0].to_path), statusCode: num(rows[0].status_code) || 301 };
-  });
+  
+}
+
 
 // ── 63 Search index sync ────────────────────────────────────────────────
 export async function enqueueSearchIndexSync(entityType: string, entityId: string, action = "upsert") {
@@ -371,9 +351,8 @@ export async function enqueueSearchIndexSync(entityType: string, entityId: strin
   }
 }
 
-export const processSearchIndexSyncFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+export async function processSearchIndexSyncFn() {
+
     await requireAdmin(context);
     const rows = await q(
       `select * from search_index_sync_queue where status = 'pending' order by created_at limit 50`,
@@ -401,12 +380,13 @@ export const processSearchIndexSyncFn = createServerFn({ method: "POST" })
       }
     }
     return { processed: done };
-  });
+  
+}
+
 
 // ── 64 ads.txt auditor ──────────────────────────────────────────────────
-export const auditAdsTxtFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+export async function auditAdsTxtFn() {
+
     await requireAdmin(context);
     const { adsTxt } = await import("@/lib/news/store.server");
     const body = await adsTxt();
@@ -424,13 +404,15 @@ export const auditAdsTxtFn = createServerFn({ method: "POST" })
       [lines.length, valid, JSON.stringify(issues)],
     );
     return { lineCount: lines.length, validLines: valid, issues };
-  });
+  
+}
+
 
 // ── 65–67 schain, consent, GPP ───────────────────────────────────────────
-export const saveSchainFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { asi: string; sid: string; hp?: number }) => d)
-  .handler(async ({ data, context }) => {
+export async function saveSchainFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const id = randomBytes(8).toString("hex");
     await q(`insert into schain_config (id, asi, sid, hp) values ($1,$2,$3,$4)`, [
@@ -440,46 +422,43 @@ export const saveSchainFn = createServerFn({ method: "POST" })
       data.hp === 0 ? 0 : 1,
     ]);
     return { id };
-  });
+  
+}
 
-export const recordConsentTestFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { testName: string; passed: boolean; detail?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function recordConsentTestFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into consent_signal_tests (test_name, passed, detail) values ($1,$2,$3)`,
       [clean(text(data.testName), 80), !!data.passed, clean(text(data.detail), 300)],
     );
     return { ok: true };
-  });
+  
+}
 
-export const setGppSignalFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { region: string; signal: string; enabled?: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function setGppSignalFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into gpp_signals (region, signal, enabled) values ($1,$2,$3)`,
       [clean(text(data.region), 40), clean(text(data.signal), 200), data.enabled !== false],
     );
     return { ok: true };
-  });
+  
+}
+
 
 // ── 68–72 inventory, fill, rules, layout, discrepancy ───────────────────
-export const scoreAdInventoryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      placement: string;
-      viewability?: number;
-      ivtRisk?: number;
-      suitability?: number;
-      performance?: number;
-      policy?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function scoreAdInventoryFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const scores = {
       viewability: num(data.viewability) || 50,
@@ -505,21 +484,14 @@ export const scoreAdInventoryFn = createServerFn({ method: "POST" })
       [clean(text(data.placement), 40), scores.viewability, scores.ivt, scores.suitability, scores.performance, scores.policy, composite],
     );
     return { composite };
-  });
+  
+}
 
-export const recordAdFillFn = createServerFn({ method: "POST" })
-  .validator(
-    (d: {
-      placement: string;
-      eligible?: number;
-      requests?: number;
-      filled?: number;
-      rendered?: number;
-      viewable?: number;
-      revenueCents?: number;
-    }) => d,
-  )
-  .handler(async ({ data }) => {
+
+export async function recordAdFillFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await q(
       `insert into ad_fill_diagnostics (day, placement, eligible, requests, filled, rendered, viewable, revenue_cents)
        values (current_date, $1, $2, $3, $4, $5, $6, $7)
@@ -541,12 +513,14 @@ export const recordAdFillFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const setPartnerInventoryRuleFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { partnerKey: string; pathPrefix: string; allow: boolean; reason?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function setPartnerInventoryRuleFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const id = randomBytes(8).toString("hex");
     await q(
@@ -560,12 +534,14 @@ export const setPartnerInventoryRuleFn = createServerFn({ method: "POST" })
       ],
     );
     return { id };
-  });
+  
+}
 
-export const reportAdLayoutIncidentFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { placement?: string; issueType: string; detail?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function reportAdLayoutIncidentFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireUserId(context);
     const id = randomBytes(8).toString("hex");
     await q(
@@ -573,21 +549,14 @@ export const reportAdLayoutIncidentFn = createServerFn({ method: "POST" })
       [id, clean(text(data.placement), 40), clean(text(data.issueType), 40), clean(text(data.detail), 300)],
     );
     return { id };
-  });
+  
+}
 
-export const recordAdRevenueDiscrepancyFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      partner: string;
-      periodStart: string;
-      periodEnd: string;
-      internalCents: number;
-      partnerCents: number;
-      notes?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function recordAdRevenueDiscrepancyFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const diff = num(data.partnerCents) - num(data.internalCents);
     const id = randomBytes(8).toString("hex");
@@ -607,13 +576,15 @@ export const recordAdRevenueDiscrepancyFn = createServerFn({ method: "POST" })
       ],
     );
     return { id, diffCents: diff };
-  });
+  
+}
+
 
 // ── 75 Ad incident response ─────────────────────────────────────────────
-export const adIncidentActionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { incidentId?: string; action: string; target: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function adIncidentActionFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const adminId = await requireAdmin(context);
     const action = clean(text(data.action), 40);
     if (!["disable_tag", "stop_campaign", "quarantine_placement"].includes(action)) {
@@ -634,13 +605,15 @@ export const adIncidentActionFn = createServerFn({ method: "POST" })
       ).catch(() => {});
     }
     return { id, action };
-  });
+  
+}
+
 
 // ── 76–85 Earnings / finance advanced ───────────────────────────────────
-export const simulateEarningsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { views?: number; shares?: number; rateCents?: number }) => d)
-  .handler(async ({ data, context }) => {
+export async function simulateEarningsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = await requireUserId(context);
     const views = num(data.views);
     const shares = num(data.shares);
@@ -653,12 +626,14 @@ export const simulateEarningsFn = createServerFn({ method: "POST" })
       [id, userId, JSON.stringify({ views, shares, rate }), projected, JSON.stringify({ rate })],
     );
     return { id, projectedCents: projected, note: "Simulation only — not a credit" };
-  });
+  
+}
 
-export const openEarningsDisputeFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { creditRef?: string; amountCents?: number; reason: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function openEarningsDisputeFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = await requireUserId(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -672,12 +647,14 @@ export const openEarningsDisputeFn = createServerFn({ method: "POST" })
       ],
     );
     return { id };
-  });
+  
+}
 
-export const decideEarningsDisputeFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; status: string; note?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function decideEarningsDisputeFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const adminId = await requireAdmin(context);
     const status = clean(text(data.status), 20);
     if (!["upheld", "denied"].includes(status)) throw new Error("Invalid status");
@@ -686,11 +663,12 @@ export const decideEarningsDisputeFn = createServerFn({ method: "POST" })
       [text(data.id), status, clean(text(data.note), 500), adminId],
     );
     return { ok: true };
-  });
+  
+}
 
-export const forecastEarningsLiabilityFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function forecastEarningsLiabilityFn() {
+
     await requireAdmin(context);
     let pending = 0;
     try {
@@ -713,21 +691,14 @@ export const forecastEarningsLiabilityFn = createServerFn({ method: "POST" })
       [pending, available],
     );
     return { pendingCents: pending, expectedPayoutCents: available };
-  });
+  
+}
 
-export const upsertCohortProfitFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      cohortKey: string;
-      periodMonth: string;
-      revenueCents?: number;
-      cacCents?: number;
-      payoutCents?: number;
-      retainedUsers?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function upsertCohortProfitFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into cohort_profitability (cohort_key, period_month, revenue_cents, cac_cents, payout_cents, retained_users)
@@ -745,21 +716,14 @@ export const upsertCohortProfitFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const upsertRevenueRecognitionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      periodMonth: string;
-      cashReceivedCents?: number;
-      revenueEarnedCents?: number;
-      deferredCents?: number;
-      refundsCents?: number;
-      payableCents?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function upsertRevenueRecognitionFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into revenue_recognition
@@ -781,12 +745,14 @@ export const upsertRevenueRecognitionFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const setFxRateFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { currency: string; rateToKes: number; asOf?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function setFxRateFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into fx_rates (currency, rate_to_kes, as_of) values ($1,$2, coalesce($3::date, current_date))
@@ -794,12 +760,14 @@ export const setFxRateFn = createServerFn({ method: "POST" })
       [clean(text(data.currency), 10).toUpperCase(), num(data.rateToKes), text(data.asOf).slice(0, 10) || null],
     );
     return { ok: true };
-  });
+  
+}
 
-export const versionCommissionRuleFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { ruleId: string; rateBps: number }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function versionCommissionRuleFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const prev = await q<{ v: number }>(
       `select coalesce(max(version),0)::int as v from commission_rule_versions where rule_id = $1`,
@@ -816,12 +784,14 @@ export const versionCommissionRuleFn = createServerFn({ method: "POST" })
       () => {},
     );
     return { id, version };
-  });
+  
+}
 
-export const runFinancialCloseFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { periodMonth: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function runFinancialCloseFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const adminId = await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
     const discrepancies: string[] = [];
@@ -846,12 +816,14 @@ export const runFinancialCloseFn = createServerFn({ method: "POST" })
       ],
     );
     return { id, discrepancies, status: discrepancies.length ? "reviewed" : "closed" };
-  });
+  
+}
 
-export const holdProviderReserveFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { userId: string; amountCents: number; reason: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function holdProviderReserveFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -859,12 +831,14 @@ export const holdProviderReserveFn = createServerFn({ method: "POST" })
       [id, text(data.userId), Math.max(0, num(data.amountCents)), clean(text(data.reason), 300)],
     );
     return { id };
-  });
+  
+}
 
-export const requestDualApprovalFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { actionType: string; payload?: Record<string, any> }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function requestDualApprovalFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -873,12 +847,14 @@ export const requestDualApprovalFn = createServerFn({ method: "POST" })
       [id, clean(text(data.actionType), 60), JSON.stringify(data.payload || {}), userId],
     );
     return { id, status: "pending" };
-  });
+  
+}
 
-export const decideDualApprovalFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; approve: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function decideDualApprovalFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const adminId = await requireAdmin(context);
     const rows = await q(`select * from dual_approvals where id = $1`, [text(data.id)]);
     const row = rows[0];
@@ -889,13 +865,15 @@ export const decideDualApprovalFn = createServerFn({ method: "POST" })
       [text(data.id), data.approve ? "approved" : "rejected", adminId],
     );
     return { ok: true, status: data.approve ? "approved" : "rejected" };
-  });
+  
+}
+
 
 // ── 86–95 Growth / UX ───────────────────────────────────────────────────
-export const createPersonalizationExperimentFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { name: string; surface?: string; variants?: unknown[]; guardrails?: Record<string, any> }) => d)
-  .handler(async ({ data, context }) => {
+export async function createPersonalizationExperimentFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -910,20 +888,14 @@ export const createPersonalizationExperimentFn = createServerFn({ method: "POST"
       ],
     );
     return { id };
-  });
+  
+}
 
-export const saveNotificationPrefsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      emailEnabled?: boolean;
-      pushEnabled?: boolean;
-      inappEnabled?: boolean;
-      topics?: Record<string, boolean>;
-      frequency?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function saveNotificationPrefsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = await requireUserId(context);
     await q(
       `insert into notification_preferences (user_id, email_enabled, push_enabled, inapp_enabled, topics_json, frequency, updated_at)
@@ -942,12 +914,14 @@ export const saveNotificationPrefsFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const grantEntitlementFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { userId: string; entitlementKey: string; source?: string; days?: number }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function grantEntitlementFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const days = Math.max(1, num(data.days) || 30);
     await q(
@@ -957,19 +931,14 @@ export const grantEntitlementFn = createServerFn({ method: "POST" })
       [text(data.userId), clean(text(data.entitlementKey), 60), clean(text(data.source) || "subscription", 40), String(days)],
     );
     return { ok: true };
-  });
+  
+}
 
-export const explainRecommendationFn = createServerFn({ method: "POST" })
-  .validator(
-    (d: {
-      userId?: string;
-      sessionKey?: string;
-      recommendedType: string;
-      recommendedId: string;
-      explanation: string;
-    }) => d,
-  )
-  .handler(async ({ data }) => {
+
+export async function explainRecommendationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = randomBytes(8).toString("hex");
     await q(
       `insert into recommendation_explanations (id, user_id, session_key, recommended_type, recommended_id, explanation)
@@ -984,24 +953,28 @@ export const explainRecommendationFn = createServerFn({ method: "POST" })
       ],
     );
     return { id };
-  });
+  
+}
 
-export const runLifecycleAutomationFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { triggerKey: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function runLifecycleAutomationFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const key = clean(text(data.triggerKey), 40);
     await q(`update lifecycle_automations set last_run_at = now() where trigger_key = $1 and enabled = true`, [
       key,
     ]);
     return { ok: true, triggerKey: key, note: "Trigger recorded; wire message delivery to your notifier" };
-  });
+  
+}
 
-export const flagReferralFraudFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { referrerId?: string; referredId?: string; reason: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function flagReferralFraudFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireUserId(context);
     const id = randomBytes(8).toString("hex");
     await q(
@@ -1009,12 +982,14 @@ export const flagReferralFraudFn = createServerFn({ method: "POST" })
       [id, clean(text(data.referrerId), 64), clean(text(data.referredId), 64), clean(text(data.reason), 300)],
     );
     return { id };
-  });
+  
+}
 
-export const tripExperimentGuardrailFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { experimentId: string; reason: string; metric?: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function tripExperimentGuardrailFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into experiment_guardrail_trips (experiment_id, reason, metric) values ($1,$2,$3)`,
@@ -1025,12 +1000,14 @@ export const tripExperimentGuardrailFn = createServerFn({ method: "POST" })
       [text(data.experimentId)],
     ).catch(() => {});
     return { ok: true };
-  });
+  
+}
 
-export const requestPrivacyFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { requestType: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function requestPrivacyFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = await requireUserId(context);
     const type = clean(text(data.requestType), 20);
     if (!["export", "delete"].includes(type)) throw new Error("export or delete");
@@ -1040,33 +1017,28 @@ export const requestPrivacyFn = createServerFn({ method: "POST" })
       [id, userId, type],
     );
     return { id, status: "received" };
-  });
+  
+}
 
-export const recordA11yAuditFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { path: string; score: number; issues?: unknown[] }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function recordA11yAuditFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into a11y_audit_results (path, score, issues_json) values ($1,$2,$3)`,
       [clean(text(data.path), 300), Math.max(0, Math.min(100, num(data.score))), JSON.stringify(data.issues || [])],
     );
     return { ok: true };
-  });
+  
+}
 
-export const recordServiceHealthFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      featureKey: string;
-      region?: string;
-      availabilityPct?: number;
-      latencyP95Ms?: number;
-      errorRate?: number;
-      queueLagSec?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function recordServiceHealthFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     await q(
       `insert into service_health_snapshots
@@ -1082,32 +1054,26 @@ export const recordServiceHealthFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const serviceHealthDashboardFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function serviceHealthDashboardFn() {
+
     await requireAdmin(context);
     return q(
       `select distinct on (feature_key, region) * from service_health_snapshots
        order by feature_key, region, created_at desc`,
     );
-  });
+  
+}
+
 
 // ── Control Plane ───────────────────────────────────────────────────────
-export const openControlIncidentFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      domain: string;
-      title: string;
-      detail?: string;
-      severity?: string;
-      owner?: string;
-      deadline?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function openControlIncidentFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
     await q(
@@ -1128,12 +1094,14 @@ export const openControlIncidentFn = createServerFn({ method: "POST" })
       [text(data.domain), text(data.title), text(data.severity) || "medium"],
     ).catch(() => {});
     return { id };
-  });
+  
+}
 
-export const resolveControlIncidentFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id: string; status: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function resolveControlIncidentFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireAdmin(context);
     const status = clean(text(data.status), 20);
     if (!["in_progress", "resolved", "verified"].includes(status)) throw new Error("Invalid status");
@@ -1143,11 +1111,12 @@ export const resolveControlIncidentFn = createServerFn({ method: "POST" })
       [text(data.id), status],
     );
     return { ok: true };
-  });
+  
+}
 
-export const controlPlaneDashboardFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+
+export async function controlPlaneDashboardFn() {
+
     await requireAdmin(context);
     const incidents = await q(
       `select * from control_plane_incidents where status <> 'verified' order by
@@ -1188,4 +1157,6 @@ export const controlPlaneDashboardFn = createServerFn({ method: "GET" })
       summary: { seoGaps, finAnomalies, readinessScore: readiness },
       note: "Control plane prioritizes issues across SEO, ads, finance, and growth — it does not auto-approve partners or invent rankings.",
     };
-  });
+  
+}
+

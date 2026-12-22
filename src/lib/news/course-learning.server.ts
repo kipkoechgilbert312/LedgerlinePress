@@ -2,7 +2,6 @@ import { brandNotificationTitle, brandNotificationBody } from "./ledgerlinepress
 /**
  * Course learning: notes, timed exams, certificates.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -69,10 +68,10 @@ function canTakeExam(course: any, enrollment: any | null) {
 
 // ─── Public / learner ───────────────────────────────────────────────────────
 
-export const getCourseLearningFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator((d: { slug: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function getCourseLearningFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id || null;
     const course = await getCourseBySlug(data.slug);
     if (!course) return { course: null };
@@ -141,12 +140,15 @@ export const getCourseLearningFn = createServerFn({ method: "GET" })
       },
       userId,
     };
-  });
+  
+}
+
 
 /** Unauthenticated course shell (for CTA before login) */
-export const getCourseLearningPublicFn = createServerFn({ method: "GET" })
-  .validator((d: { slug: string }) => d)
-  .handler(async ({ data }) => {
+export async function getCourseLearningPublicFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const course = await getCourseBySlug(data.slug);
     if (!course) return { course: null, notesCount: 0, examsCount: 0 };
     const notesCount = (
@@ -162,12 +164,14 @@ export const getCourseLearningPublicFn = createServerFn({ method: "GET" })
       )
     )?.c;
     return { course, notesCount: notesCount || 0, examsCount: examsCount || 0 };
-  });
+  
+}
 
-export const getCourseNoteFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator((d: { noteId: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function getCourseNoteFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     const note = await q1(`select * from course_notes where id = $1 and published = true`, [
@@ -181,12 +185,14 @@ export const getCourseNoteFn = createServerFn({ method: "GET" })
       throw new Error("Payment required before reading notes (pay first mode).");
     }
     return { note, course };
-  });
+  
+}
 
-export const markNoteCompleteFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { noteId: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function markNoteCompleteFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     const note = await q1(`select * from course_notes where id = $1`, [data.noteId]);
@@ -212,12 +218,14 @@ export const markNoteCompleteFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true };
-  });
+  
+}
 
-export const startExamFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { examId: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function startExamFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     const exam = await q1(`select * from course_exams where id = $1 and published = true`, [
@@ -325,12 +333,14 @@ export const startExamFn = createServerFn({ method: "POST" })
       shuffled: shuffle,
       markingMode: exam.marking_mode || course.exam_marking_mode || "auto",
     };
-  });
+  
+}
 
-export const submitExamFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { attemptId: string; answers: Record<string, number> }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function submitExamFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     const attempt = await q1(`select * from course_exam_attempts where id = $1 and user_id = $2`, [
@@ -450,12 +460,14 @@ export const submitExamFn = createServerFn({ method: "POST" })
           : `Score ${percent}%. Required ${passAt}%. You can redo with different questions.`,
       canRedo: !passed,
     };
-  });
+  
+}
 
-export const issueCertificateFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { courseId: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function issueCertificateFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     const course = await q1(`select * from courses where id = $1`, [data.courseId]);
@@ -548,11 +560,14 @@ export const issueCertificateFn = createServerFn({ method: "POST" })
     );
     const certificate = await q1(`select * from course_certificates where id = $1`, [id]);
     return { certificate };
-  });
+  
+}
 
-export const getCertificateFn = createServerFn({ method: "GET" })
-  .validator((d: { code: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function getCertificateFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const certificate = await q1(
       `select * from course_certificates where certificate_code = $1`,
       [data.code],
@@ -562,12 +577,14 @@ export const getCertificateFn = createServerFn({ method: "GET" })
        from site_settings limit 1`,
     );
     return { certificate, branding };
-  });
+  
+}
 
-export const markCoursePaidFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { courseId: string; paymentRef?: string; method?: string; paidCents?: number }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function markCoursePaidFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     // Called after successful payment webhook or admin grant; also allows manual mark for testing
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
@@ -591,13 +608,15 @@ export const markCoursePaidFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
 
 
-export const getExamAttemptFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator((d: { attemptId: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function getExamAttemptFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     const attempt = await q1(
@@ -620,22 +639,16 @@ export const getExamAttemptFn = createServerFn({ method: "GET" })
         points: qu.points,
       })),
     };
-  });
+  
+}
+
 
 // ─── Admin ──────────────────────────────────────────────────────────────────
 
-export const adminSaveCourseNoteFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    id?: string;
-    courseId: string;
-    title: string;
-    bodyMd?: string;
-    sortOrder?: number;
-    estimatedMinutes?: number;
-    published?: boolean;
-  }) => d)
-  .handler(async ({ data }) => {
+export async function adminSaveCourseNoteFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     if (data.id) {
       await q(
@@ -666,20 +679,14 @@ export const adminSaveCourseNoteFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true, id };
-  });
+  
+}
 
-export const adminSaveExamFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    id?: string;
-    courseId: string;
-    title?: string;
-    description?: string;
-    timeMinutes?: number;
-    passPercent?: number;
-    published?: boolean;
-  }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminSaveExamFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     if (data.id) {
       await q(
@@ -710,20 +717,14 @@ export const adminSaveExamFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true, id };
-  });
+  
+}
 
-export const adminSaveExamQuestionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    id?: string;
-    examId: string;
-    prompt: string;
-    choices: string[];
-    correctIndex: number;
-    points?: number;
-    sortOrder?: number;
-  }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminSaveExamQuestionFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     if (data.id) {
       await q(
@@ -754,13 +755,15 @@ export const adminSaveExamQuestionFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true, id };
-  });
+  
+}
+
 
 /** Generate a simple exam from note titles (system-set exam) */
-export const adminGenerateExamFromNotesFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { courseId: string; timeMinutes?: number; passPercent?: number }) => d)
-  .handler(async ({ data }) => {
+export async function adminGenerateExamFromNotesFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const notes = await q(
       `select title from course_notes where course_id = $1 and published = true order by sort_order`,
       [data.courseId],
@@ -796,21 +799,14 @@ export const adminGenerateExamFromNotesFn = createServerFn({ method: "POST" })
       order += 10;
     }
     return { ok: true, examId, questions: notes.length };
-  });
+  
+}
 
-export const adminUpdateCourseLearningSettingsFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    courseId: string;
-    accessMode?: string;
-    passPercent?: number;
-    examTimeMinutes?: number;
-    certificateEnabled?: boolean;
-    requireAllNotes?: boolean;
-    requireExam?: boolean;
-    priceCents?: number;
-  }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminUpdateCourseLearningSettingsFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await q(
       `update courses set
         access_mode = coalesce($2, access_mode),
@@ -834,17 +830,14 @@ export const adminUpdateCourseLearningSettingsFn = createServerFn({ method: "POS
       ],
     );
     return { ok: true };
-  });
+  
+}
 
-export const adminSaveCertificateBrandingFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    issuerName?: string;
-    stampText?: string;
-    stampUrl?: string;
-    footer?: string;
-  }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminSaveCertificateBrandingFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await q(
       `update site_settings set
         certificate_issuer_name = coalesce($1, certificate_issuer_name),
@@ -859,7 +852,9 @@ export const adminSaveCertificateBrandingFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true };
-  });
+  
+}
+
 
 
 
@@ -877,9 +872,9 @@ async function notify(userId: string, kind: string, title: string, body: string,
   }
 }
 
-export const listMyNotificationsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+export async function listMyNotificationsFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) return { notifications: [] };
     try {
@@ -891,12 +886,14 @@ export const listMyNotificationsFn = createServerFn({ method: "GET" })
     } catch {
       return { notifications: [] };
     }
-  });
+  
+}
 
-export const markNotificationReadFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { id?: string; all?: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function markNotificationReadFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = (context as any)?.user?.id;
     if (!userId) throw new Error("Sign in required");
     if (data.all) {
@@ -908,18 +905,15 @@ export const markNotificationReadFn = createServerFn({ method: "POST" })
       ]);
     }
     return { ok: true };
-  });
+  
+}
+
 
 /** Examiner marks a pending attempt */
-export const examinerMarkAttemptFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: {
-    attemptId: string;
-    scorePercent: number;
-    passed: boolean;
-    note?: string;
-  }) => d)
-  .handler(async ({ data }) => {
+export async function examinerMarkAttemptFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const attempt = await q1(`select * from course_exam_attempts where id = $1`, [data.attemptId]);
     if (!attempt) throw new Error("Attempt not found");
     await q(
@@ -957,11 +951,12 @@ export const examinerMarkAttemptFn = createServerFn({ method: "POST" })
       );
     }
     return { ok: true };
-  });
+  
+}
 
-export const listPendingExamReviewsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async () => {
+
+export async function listPendingExamReviewsFn() {
+
     const rows = await q(
       `select a.*, c.title as course_title, c.slug as course_slug
        from course_exam_attempts a
@@ -970,7 +965,9 @@ export const listPendingExamReviewsFn = createServerFn({ method: "GET" })
        order by a.started_at asc limit 100`,
     );
     return { attempts: rows };
-  });
+  
+}
+
 
 /** On redo: pick shuffled / alternate questions from bank + exam */
 export async function pickQuestionSet(examId: string, courseId: string, shuffle: boolean) {

@@ -1,0 +1,122 @@
+import { r as __exportAll } from "./rolldown-runtime-7_rZTKki.js";
+import { t as createServerFn } from "./createServerFn-Co30mfp4.js";
+import { a as getSql } from "./db-DOpDkRS7.js";
+import { t as createSsrRpc } from "./createSsrRpc-Bu5UYf1G.js";
+import { t as authMiddleware } from "./middleware-rGmy9K0m.js";
+//#region src/lib/news/services.ts
+/**
+* Premium paid services: CV builder, revamp, cover letters, etc.
+* Admin manages catalogue; customers preview free and pay to unlock delivery/download.
+*/
+var services_exports = /* @__PURE__ */ __exportAll({
+	createOrderFn: () => createOrderFn,
+	downloadCvHtmlFn: () => downloadCvHtmlFn,
+	getOrderById: () => getOrderById,
+	getOrderByToken: () => getOrderByToken,
+	getServiceFn: () => getServiceFn,
+	initiateServicePaymentFn: () => initiateServicePaymentFn,
+	listAllServicesFn: () => listAllServicesFn,
+	listOrdersFn: () => listOrdersFn,
+	listServicesFn: () => listServicesFn,
+	markOrderPaidFn: () => markOrderPaidFn,
+	markServiceOrderPaid: () => markServiceOrderPaid,
+	previewCvHtmlFn: () => previewCvHtmlFn,
+	saveServiceFn: () => saveServiceFn,
+	serviceOrderStatusFn: () => serviceOrderStatusFn,
+	updateOrderStatusFn: () => updateOrderStatusFn
+});
+function text(v) {
+	return v == null ? "" : String(v);
+}
+function num(v) {
+	const n = typeof v === "number" ? v : Number(v);
+	return Number.isFinite(n) ? n : 0;
+}
+function clean(s, max) {
+	return s.trim().replace(/\s+/g, " ").slice(0, max);
+}
+function mapOrder(r) {
+	let payload = {};
+	try {
+		payload = typeof r.payload === "string" ? JSON.parse(r.payload) : r.payload || {};
+	} catch {
+		payload = {};
+	}
+	return {
+		id: text(r.id),
+		serviceId: text(r.service_id),
+		serviceTitle: text(r.service_title),
+		userId: text(r.user_id),
+		customerName: text(r.customer_name),
+		customerEmail: text(r.customer_email),
+		customerPhone: text(r.customer_phone),
+		brief: text(r.brief),
+		payload,
+		amountCents: num(r.amount_cents),
+		currency: text(r.currency) || "KES",
+		status: text(r.status),
+		paymentMethod: text(r.payment_method),
+		paymentRef: text(r.payment_ref),
+		downloadToken: text(r.download_token),
+		adminNote: text(r.admin_note),
+		createdAt: text(r.created_at),
+		paidAt: r.paid_at ? text(r.paid_at) : null,
+		deliveredAt: r.delivered_at ? text(r.delivered_at) : null
+	};
+}
+async function markServiceOrderPaid(input) {
+	await (await getSql())`
+    update service_orders set
+      status = 'paid',
+      payment_method = ${clean(input.paymentMethod, 40)},
+      payment_ref = ${clean(input.paymentRef, 120)},
+      paid_at = now(),
+      updated_at = now()
+    where id = ${input.orderId} and status in ('draft', 'pending_payment')
+  `;
+	try {
+		const { onServiceOrderPaid } = await import("./tax-DrMjgsiP.js").then((n) => n.a);
+		await onServiceOrderPaid(input.orderId);
+	} catch (e) {
+		console.error("[services] tax invoice after pay", e);
+	}
+}
+async function getOrderByToken(token) {
+	if (!token || token.length < 16) return null;
+	const rows = await (await getSql())`
+    select o.*, s.title as service_title
+    from service_orders o
+    join premium_services s on s.id = o.service_id
+    where o.download_token = ${token}
+    limit 1
+  `;
+	return rows[0] ? mapOrder(rows[0]) : null;
+}
+async function getOrderById(id) {
+	const rows = await (await getSql())`
+    select o.*, s.title as service_title
+    from service_orders o
+    join premium_services s on s.id = o.service_id
+    where o.id = ${id}
+    limit 1
+  `;
+	return rows[0] ? mapOrder(rows[0]) : null;
+}
+var listServicesFn = createServerFn({ method: "GET" }).handler(createSsrRpc("ca42b92a65299c112078ab6c44dd85be8015a26b30d228b687d66f2036e49320"));
+var listAllServicesFn = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(createSsrRpc("09a9651d7eba2f936c050fb4e960dc34f737a6bffb2cf87ba401b721934f67c1"));
+var getServiceFn = createServerFn({ method: "GET" }).validator((input) => input).handler(createSsrRpc("3af56288e1eae58f0510bb0e55e2b321e37bc5fdbd56b4f3b3ce931bdd676dc5"));
+var saveServiceFn = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => input).handler(createSsrRpc("4869eb2a5bc88e1e0ea2734da75919fe57a5f7fba3f32fe9ca0f5ad270fc54a9"));
+var createOrderFn = createServerFn({ method: "POST" }).validator((input) => input).handler(createSsrRpc("cb0c7a3deccec847b1b1f53ae12947133e4ba3fdb11ce151df4f42a4d4c62924"));
+var markOrderPaidFn = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => input).handler(createSsrRpc("9f5794258f2740f7161ff03356f342e9dccaa8b8a4233db3b356b339da3b88c0"));
+var listOrdersFn = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(createSsrRpc("4df0a8cdb39552a50375368c6d02e831ffe8b96f3a465350026183c55e13832d"));
+var updateOrderStatusFn = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((input) => input).handler(createSsrRpc("0cd996a2de4982dde227fee35d644eb5bdc66ef07943ca64818d88087cc830ab"));
+createServerFn({ method: "GET" }).validator((input) => input).handler(createSsrRpc("93dbbd3644a7e7678933aa18c56b280c94cab3877a097a1a820cdd6763fd69ab"));
+var previewCvHtmlFn = createServerFn({ method: "POST" }).validator((input) => input).handler(createSsrRpc("3de0d27b856cc752cd2307b548d02e339fb559be235f36f7cad7fc54ed4430cb"));
+var downloadCvHtmlFn = createServerFn({ method: "POST" }).validator((input) => input).handler(createSsrRpc("1fc110cc7eed6633cfc5f8eb9d25029fbbce19e34ca7162e5f477cbb0bc4a25f"));
+var initiateServicePaymentFn = createServerFn({ method: "POST" }).validator((input) => input).handler(createSsrRpc("02a20d144c91e825cedb03acc2871b87ea7ae58a462de70a49a5c5520dc9aa1e"));
+var serviceOrderStatusFn = createServerFn({ method: "GET" }).validator((input) => input).handler(createSsrRpc("5917ba1f53c7339c022ba5c3bb4f5addde5f8ad508f38bf50ee81ace684d1214"));
+createServerFn({ method: "GET" }).handler(createSsrRpc("8e7dbb566b47a63ddb1bc5db39d45adf5b73dd283349f3751fdab0b1a6327767"));
+//#endregion
+export { getServiceFn as a, listOrdersFn as c, markServiceOrderPaid as d, previewCvHtmlFn as f, updateOrderStatusFn as g, services_exports as h, getOrderByToken as i, listServicesFn as l, serviceOrderStatusFn as m, downloadCvHtmlFn as n, initiateServicePaymentFn as o, saveServiceFn as p, getOrderById as r, listAllServicesFn as s, createOrderFn as t, markOrderPaidFn as u };
+
+//# sourceMappingURL=services-BYHjN4uM.js.map

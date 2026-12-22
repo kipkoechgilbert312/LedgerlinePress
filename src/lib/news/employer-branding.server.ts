@@ -2,7 +2,6 @@
  * Featured Employer branding packs — upsell on the jobs board.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -28,7 +27,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 }
 
 function requireUser(context: unknown) {
-  const userId = text((context as { userId?: string }).userId);
+  const userId = text((context as { userId?: string } | null | undefined)?.userId);
   if (!userId) throw new Error("Sign in required");
   return userId;
 }
@@ -125,9 +124,10 @@ async function getOwnedCompanyId(userId: string, preferred?: string): Promise<st
 }
 
 /** Public: featured employers for jobs board / homepage */
-export const listFeaturedEmployersFn = createServerFn({ method: "GET" })
-  .validator((d: { limit?: number } = {}) => d)
-  .handler(async ({ data }) => {
+export async function listFeaturedEmployersFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     if (!(await brandingEnabled())) return { employers: [] };
     const limit = Math.min(20, Math.max(1, num(data.limit) || 8));
     const rows = await q(
@@ -156,7 +156,9 @@ export const listFeaturedEmployersFn = createServerFn({ method: "GET" })
         spotlight: flag(r.spotlight_enabled),
       })),
     };
-  });
+  
+}
+
 
 export const listBrandingPacksFn = async () => {
   const enabled = await brandingEnabled();
@@ -207,20 +209,10 @@ export const myEmployerBrandingFn = async ({ context }: { context: any }) => {
     };
   };
 
-export const updateCompanyBrandingFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      companyId: string;
-      logoUrl?: string;
-      bannerUrl?: string;
-      brandColor?: string;
-      tagline?: string;
-      aboutShort?: string;
-      websiteUrl?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function updateCompanyBrandingFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const companyId = await getOwnedCompanyId(userId, text(data.companyId));
     await q(
@@ -246,24 +238,19 @@ export const updateCompanyBrandingFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, companyId };
-  });
+  
+}
+
 
 /**
  * Purchase branding pack.
  * payMethod: wallet | mpesa | pending | mark_paid (staff)
  * Optional phone for M-Pesa STK; falls back to profile payment_phone / preferred method.
  */
-export const purchaseBrandingPackFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      packId: string;
-      companyId?: string;
-      payMethod?: "wallet" | "mpesa" | "pending" | "mark_paid" | "paypal" | "other";
-      phone?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function purchaseBrandingPackFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     if (!(await brandingEnabled())) throw new Error("Employer branding is disabled.");
     const packs = await listBrandingPacks();
@@ -436,13 +423,15 @@ export const purchaseBrandingPackFn = createServerFn({ method: "POST" })
             : "Order created (pending payment).",
       payment: { method: payMethod, amountCents: pack.priceCents },
     };
-  });
+  
+}
+
 
 /** Confirm branding order after M-Pesa callback / admin (idempotent activate) */
-export const confirmBrandingPaymentFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { orderId: string; paymentRef?: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function confirmBrandingPaymentFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = requireUser(context);
     const rows = await q(`select * from employer_branding_orders where id = $1`, [
       text(data.orderId),
@@ -498,7 +487,9 @@ export const confirmBrandingPaymentFn = createServerFn({ method: "POST" })
       /* */
     }
     return { ok: true, endsAt: ends.toISOString() };
-  });
+  
+}
+
 
 async function activatePackOnCompany(companyId: string, pack: BrandingPack, ends: Date) {
   await q(
@@ -528,10 +519,10 @@ async function activatePackOnCompany(companyId: string, pack: BrandingPack, ends
   ).catch(() => null);
 }
 
-export const adminMarkBrandingPaidFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { orderId: string }) => d)
-  .handler(async ({ data, context }) => {
+export async function adminMarkBrandingPaidFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     const rows = await q(`select * from employer_branding_orders where id = $1`, [
       text(data.orderId),
@@ -550,41 +541,27 @@ export const adminMarkBrandingPaidFn = createServerFn({ method: "POST" })
     );
     await activatePackOnCompany(text(rows[0].company_id), pack, ends);
     return { ok: true, endsAt: ends.toISOString() };
-  });
+  
+}
 
-export const adminSetBrandingEnabledFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { enabled: boolean }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function adminSetBrandingEnabledFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     await q(`update site_settings set employer_branding_enabled = $1 where id = 1`, [
       !!data.enabled,
     ]);
     return { enabled: !!data.enabled };
-  });
+  
+}
 
-export const adminUpsertBrandingPackFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      name: string;
-      description?: string;
-      priceCents: number;
-      durationDays: number;
-      featuredBadge?: boolean;
-      homepageSpotlight?: boolean;
-      jobsBoardBanner?: boolean;
-      logoOnListings?: boolean;
-      priorityBoost?: number;
-      maxFeaturedJobs?: number;
-      customColor?: boolean;
-      analytics?: boolean;
-      active?: boolean;
-      sortOrder?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminUpsertBrandingPackFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await requireStaff(requireUser(context));
     const packId = text(data.id) || `brand_${id().slice(0, 8)}`;
     await q(
@@ -627,4 +604,6 @@ export const adminUpsertBrandingPackFn = createServerFn({ method: "POST" })
       ],
     );
     return { id: packId };
-  });
+  
+}
+

@@ -1,0 +1,451 @@
+import { r as getDb } from "./db-DOpDkRS7.js";
+import { n as getCmsPage, s as seedCmsPages } from "./cms-pages-CpO6WEvp.js";
+//#region src/lib/news/me-directory.server.ts
+/**
+* Me directory — all labels, summaries and hrefs from me_directory_links (DB).
+* Long-form guides from site_pages CMS. UI never hardcodes programme text.
+*/
+async function q(sql, params = []) {
+	const r = await (await getDb()).query(sql, params);
+	return r?.rows ?? r ?? [];
+}
+/** Seed only when table empty (or force). Admin edits rows afterwards. */
+var DEFAULT_LINKS = [
+	{
+		groupKey: "community",
+		label: "Community Reporter programme",
+		href: "/reporters/join",
+		summary: "Learn how LedgerlinePress community journalism works: registration, verification, what to report, safety, consent, editorial review, and how rewards work when the desk enables them. Open the full handbook for standards aligned with accurate, original local reporting.",
+		pageSlug: "community_reporter_guide",
+		sortOrder: 10,
+		enabled: true
+	},
+	{
+		groupKey: "community",
+		label: "Reporter updates feed",
+		href: "/reporters",
+		summary: "Published field updates from community reporters only. Use the programme page to register; this feed is for reading local reports with photos and engagement.",
+		pageSlug: "community_reporter_guide",
+		sortOrder: 20,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "CareerBridge Jobs",
+		href: "/jobs",
+		summary: "Browse roles from organisations on CareerBridge. Employers register and verify separately. Never pay anyone for a shortlist or interview — report fee scams to the desk via Contact on Me.",
+		pageSlug: "careers_internal",
+		sortOrder: 10,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "Companies directory",
+		href: "/companies",
+		summary: "Explore verified employer profiles linked to CareerBridge. Company pages and verification rules are maintained by administrators and participating employers.",
+		pageSlug: "careers_internal",
+		sortOrder: 15,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "Career Resources",
+		href: "/career-resources",
+		summary: "CV tools, interview guides and professional development links curated in the admin Career Resources library. Items appear only when staff publish them.",
+		pageSlug: "career_resources_guide",
+		sortOrder: 20,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "Careers at LedgerlinePress",
+		href: "/careers",
+		summary: "Open roles on the LedgerlinePress team (distinct from the public jobs board). Read the role description carefully and apply only through official forms — never through payment requests.",
+		pageSlug: "careers_internal",
+		sortOrder: 30,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "For employers",
+		href: "/employer/dashboard",
+		summary: "Employer studio for company profile, job posts, applicants and career content. Requires a CareerBridge employer account. Verification and paid packages follow desk settings.",
+		pageSlug: "employer_guide",
+		sortOrder: 35,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "SokoHub marketplace",
+		href: "/classifieds",
+		summary: "Buy and sell locally. Sellers post listings with honest prices and media rights. Featured boosts and packages are optional products configured by administrators; prohibited goods are not allowed.",
+		pageSlug: "sokohub_guide",
+		sortOrder: 40,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "EventsHub",
+		href: "/eventshub",
+		summary: "Learn how EventsHub works, register as an organizer, and manage listings. Public discovery stays on Events in the top nav. Discover workshops, concerts, networking and community events. Organisers publish complete date, venue and description details; misleading events may be removed after review.",
+		pageSlug: "eventshub_guide",
+		sortOrder: 50,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "CV builder",
+		href: "/services/cv-builder",
+		summary: "Build or refine a CV for CareerBridge applications. Availability and any premium options are controlled by administrators — not a guarantee of employment.",
+		pageSlug: "cv_builder_guide",
+		sortOrder: 55,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "StudyHub courses",
+		href: "/courses",
+		summary: "Courses and learning paths listed by the desk. Certificates, exams and pricing follow StudyHub settings managed by administrators.",
+		pageSlug: "studyhub_guide",
+		sortOrder: 60,
+		enabled: true
+	},
+	{
+		groupKey: "products",
+		label: "BizConnect directory",
+		href: "/directory",
+		summary: "Find and list local businesses. Submissions may require desk review before public display. Verified badges are granted only after checks defined by administrators.",
+		pageSlug: "bizconnect_guide",
+		sortOrder: 70,
+		enabled: true
+	},
+	{
+		groupKey: "hubs",
+		label: "Entertainment",
+		href: "/entertainment",
+		summary: "Memes, comedy and viral posts from creators. Upload and earnings live in Creator Studio when enabled. Content must be original or rights-cleared and must not violate house or advertising policies.",
+		pageSlug: "entertainment_guide",
+		sortOrder: 10,
+		enabled: true
+	},
+	{
+		groupKey: "hubs",
+		label: "HeartBridge",
+		href: "/heartbridge",
+		summary: "Relationship advice, reconciliation stories and optional introductions. Privacy controls protect sensitive profile fields; harassment and non-consensual sharing are prohibited.",
+		pageSlug: "heartbridge_guide",
+		sortOrder: 20,
+		enabled: true
+	},
+	{
+		groupKey: "hubs",
+		label: "Hope Stories",
+		href: "/hope",
+		summary: "Inspirational journeys and community impact stories with consent and dignity requirements. Fundraising (if any) is separate from contributor earnings and must not exploit trauma.",
+		pageSlug: "hope_guide",
+		sortOrder: 30,
+		enabled: true
+	},
+	{
+		groupKey: "hubs",
+		label: "Wealth Builder",
+		href: "/savings",
+		summary: "Fixed-term products with rates, durations and limits set by administrators. Read each product sheet before depositing. Not a bank guarantee unless a product explicitly states otherwise.",
+		pageSlug: "wealth_guide",
+		sortOrder: 40,
+		enabled: true
+	},
+	{
+		groupKey: "hubs",
+		label: "Earn / Rewards",
+		href: "/earn",
+		summary: "Reader rewards for eligible actions when the desk turns programmes on. Not a salary; subject to anti-fraud rules, minimum withdrawal thresholds and verification.",
+		pageSlug: "earn_guide",
+		sortOrder: 50,
+		enabled: true
+	},
+	{
+		groupKey: "hubs",
+		label: "Advertise",
+		href: "/advertise",
+		summary: "Self-serve ad placements across LedgerlinePress. Creatives must be honest and policy-safe; prices, dates and payment methods are admin-configured. Campaigns run after successful payment or desk approval.",
+		pageSlug: "advertise_guide",
+		sortOrder: 60,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Become an author",
+		href: "/register/author",
+		summary: "Create an author service account, complete profile and verification steps, then submit work for editorial review. Publication is never automatic.",
+		pageSlug: "become_author",
+		sortOrder: 10,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Author guidelines",
+		href: "/page/author_guidelines",
+		summary: "Detailed standards for high-quality journalism: originality, accuracy, sourcing, structure, media rights, ethics, AdSense-safe practices (no invalid traffic incentives), and the review workflow.",
+		pageSlug: "author_guidelines",
+		sortOrder: 15,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Author sign in",
+		href: "/login/author",
+		summary: "Sign in to the author studio with your author service account credentials.",
+		pageSlug: "become_author",
+		sortOrder: 20,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Register as employer",
+		href: "/register/employer",
+		summary: "Create an employer account to post vacancies, manage applicants and build a company presence on CareerBridge.",
+		pageSlug: "employer_guide",
+		sortOrder: 30,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Employer sign in",
+		href: "/login/employer",
+		summary: "Access the employer studio for jobs and applicants.",
+		pageSlug: "employer_guide",
+		sortOrder: 35,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Entertainment creator studio",
+		href: "/entertainment/dashboard",
+		summary: "Upload memes and videos, track engagement and manage payouts when creator earnings are enabled by admin.",
+		pageSlug: "entertainment_guide",
+		sortOrder: 40,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Join HeartBridge",
+		href: "/register/heartbridge",
+		summary: "Register a HeartBridge account to post advice or introductions under community standards and privacy controls.",
+		pageSlug: "heartbridge_guide",
+		sortOrder: 50,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Create account",
+		href: "/join",
+		summary: "Start a LedgerlinePress account and choose the service pathway you need (reader, author, employer, and more).",
+		pageSlug: "me_directory_intro",
+		sortOrder: 60,
+		enabled: true
+	},
+	{
+		groupKey: "join",
+		label: "Sign in",
+		href: "/login",
+		summary: "Sign in to the service account you registered. Accounts are service-scoped and do not automatically cross into other products.",
+		pageSlug: "me_directory_intro",
+		sortOrder: 70,
+		enabled: true
+	},
+	{
+		groupKey: "company",
+		label: "About LedgerlinePress",
+		href: "/about",
+		summary: "Who we are, what we publish, and how the newsroom and product hubs fit together. Essential context for readers, partners and advertisers.",
+		pageSlug: "about",
+		sortOrder: 10,
+		enabled: true
+	},
+	{
+		groupKey: "company",
+		label: "Contact",
+		href: "/contact",
+		summary: "Reach the desk about editorial, product, privacy or partnership questions. Prefer the contact form on Me for general enquiries.",
+		pageSlug: "contact",
+		sortOrder: 20,
+		enabled: true
+	},
+	{
+		groupKey: "company",
+		label: "Help centre",
+		href: "/help",
+		summary: "Practical help topics for accounts, publishing, payments and safety. Content is maintained in the CMS.",
+		pageSlug: "help",
+		sortOrder: 30,
+		enabled: true
+	},
+	{
+		groupKey: "company",
+		label: "Corrections",
+		href: "/corrections",
+		summary: "How we correct the record when we get something wrong — transparency for readers and sources.",
+		pageSlug: "corrections",
+		sortOrder: 40,
+		enabled: true
+	},
+	{
+		groupKey: "company",
+		label: "Ethics",
+		href: "/ethics",
+		summary: "Newsroom ethics: independence, conflicts, anonymous sources, and treatment of vulnerable people.",
+		pageSlug: "ethics",
+		sortOrder: 50,
+		enabled: true
+	},
+	{
+		groupKey: "legal",
+		label: "Privacy policy",
+		href: "/privacy",
+		summary: "How we collect and use data, cookies, device information and advertising technologies (including Google services when enabled), and the choices available to you — written for transparency expected by major ad platforms.",
+		pageSlug: "privacy",
+		sortOrder: 10,
+		enabled: true
+	},
+	{
+		groupKey: "legal",
+		label: "Terms of use",
+		href: "/terms",
+		summary: "Rules for using LedgerlinePress, accounts, user content, prohibited behaviour and limitation of liability.",
+		pageSlug: "terms",
+		sortOrder: 20,
+		enabled: true
+	},
+	{
+		groupKey: "legal",
+		label: "Cookie policy",
+		href: "/page/cookies",
+		summary: "What cookies and similar technologies we use for sign-in, preferences, analytics and advertising, and how you can control them in your browser or consent tools where offered.",
+		pageSlug: "cookies",
+		sortOrder: 30,
+		enabled: true
+	},
+	{
+		groupKey: "legal",
+		label: "Copyright",
+		href: "/copyright",
+		summary: "Ownership of site content, contributor licences, and how to report alleged infringement.",
+		pageSlug: "copyright",
+		sortOrder: 40,
+		enabled: true
+	}
+];
+async function ensureMeDirectoryTable() {
+	await q(`
+    create table if not exists me_directory_links (
+      id text primary key,
+      group_key text not null,
+      label text not null,
+      href text not null,
+      summary text not null default '',
+      page_slug text not null default '',
+      sort_order int not null default 0,
+      enabled boolean not null default true,
+      updated_at timestamptz not null default now()
+    )`);
+	await q(`create index if not exists idx_me_dir_group on me_directory_links(group_key, sort_order)`);
+}
+async function seedMeDirectory(force = false) {
+	await ensureMeDirectoryTable();
+	try {
+		await seedCmsPages(true);
+	} catch {
+		try {
+			await seedCmsPages(false);
+		} catch {}
+	}
+	const existing = await q(`select count(*)::int as c from me_directory_links`);
+	const c = Number(existing[0]?.c || 0);
+	if (c > 0 && !force) {
+		for (const row of DEFAULT_LINKS) await q(`insert into me_directory_links (id, group_key, label, href, summary, page_slug, sort_order, enabled)
+         values ($1,$2,$3,$4,$5,$6,$7,$8)
+         on conflict (id) do update set
+           label=excluded.label, href=excluded.href, summary=excluded.summary,
+           page_slug=excluded.page_slug, sort_order=excluded.sort_order, updated_at=now()`, [
+			`me_${row.groupKey}_${row.sortOrder}_${row.pageSlug}`.slice(0, 80),
+			row.groupKey,
+			row.label,
+			row.href,
+			row.summary,
+			row.pageSlug,
+			row.sortOrder,
+			row.enabled
+		]);
+		return {
+			seeded: false,
+			count: c,
+			refreshed: true
+		};
+	}
+	if (force) await q(`delete from me_directory_links`);
+	for (const row of DEFAULT_LINKS) await q(`insert into me_directory_links (id, group_key, label, href, summary, page_slug, sort_order, enabled)
+       values ($1,$2,$3,$4,$5,$6,$7,$8)
+       on conflict (id) do update set
+         label=excluded.label, href=excluded.href, summary=excluded.summary,
+         page_slug=excluded.page_slug, sort_order=excluded.sort_order, enabled=excluded.enabled, updated_at=now()`, [
+		`me_${row.groupKey}_${row.sortOrder}_${row.pageSlug}`.slice(0, 80),
+		row.groupKey,
+		row.label,
+		row.href,
+		row.summary,
+		row.pageSlug,
+		row.sortOrder,
+		row.enabled
+	]);
+	return {
+		seeded: true,
+		count: DEFAULT_LINKS.length
+	};
+}
+async function listMeDirectory() {
+	await seedMeDirectory(false);
+	return (await q(`select id, group_key, label, href, summary, page_slug, sort_order, enabled
+     from me_directory_links where enabled = true
+     order by group_key, sort_order, label`)).map((r) => ({
+		id: String(r.id),
+		groupKey: String(r.group_key),
+		label: String(r.label),
+		href: String(r.href),
+		summary: String(r.summary || ""),
+		pageSlug: String(r.page_slug || ""),
+		sortOrder: Number(r.sort_order) || 0,
+		enabled: r.enabled !== false
+	}));
+}
+async function getMePageDetail(slug) {
+	return getCmsPage(slug);
+}
+async function adminListMeDirectory() {
+	await ensureMeDirectoryTable();
+	return q(`select * from me_directory_links order by group_key, sort_order`);
+}
+async function adminSaveMeLink(input) {
+	await ensureMeDirectoryTable();
+	const id = (input.id || `me_${Date.now()}`).slice(0, 80);
+	await q(`insert into me_directory_links (id, group_key, label, href, summary, page_slug, sort_order, enabled, updated_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8, now())
+     on conflict (id) do update set
+       group_key=excluded.group_key, label=excluded.label, href=excluded.href,
+       summary=excluded.summary, page_slug=excluded.page_slug, sort_order=excluded.sort_order,
+       enabled=excluded.enabled, updated_at=now()`, [
+		id,
+		input.groupKey,
+		input.label,
+		input.href,
+		input.summary || "",
+		input.pageSlug || "",
+		input.sortOrder ?? 0,
+		input.enabled !== false
+	]);
+	return { id };
+}
+//#endregion
+export { adminListMeDirectory, adminSaveMeLink, ensureMeDirectoryTable, getMePageDetail, listMeDirectory, seedMeDirectory };
+
+//# sourceMappingURL=me-directory.server-CRBPGfwg.js.map

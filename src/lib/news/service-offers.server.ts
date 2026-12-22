@@ -2,7 +2,6 @@
  * Admin discounts, coupons, trials & free grants for premium / deposit services.
  * Quote API returns base, final, percent off — UI shows strikethrough previous price.
  */
-import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -298,16 +297,10 @@ export async function resolvePriceQuote(opts: {
 
 // ─── Public quote ────────────────────────────────────────────────────────────
 
-export const quoteServicePriceFn = createServerFn({ method: "POST" })
-  .validator(
-    (d: {
-      serviceKey: string;
-      baseCents?: number;
-      couponCode?: string;
-      userId?: string;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+export async function quoteServicePriceFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = data.userId || uid(context as any);
     const quote = await resolvePriceQuote({
       serviceKey: data.serviceKey,
@@ -337,20 +330,14 @@ export const quoteServicePriceFn = createServerFn({ method: "POST" })
       /* */
     }
     return { quote };
-  });
+  
+}
 
-export const redeemCouponFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      code: string;
-      serviceKey: string;
-      orderId?: string;
-      amountBeforeCents: number;
-      amountAfterCents: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function redeemCouponFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const coupon = await findCoupon(data.code, data.serviceKey);
@@ -379,12 +366,14 @@ export const redeemCouponFn = createServerFn({ method: "POST" })
     );
     await q(`update service_coupons set used_count = used_count + 1 where id = $1`, [(coupon as any).id]);
     return { ok: true };
-  });
+  
+}
 
-export const startServiceTrialFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { serviceKey: string }) => d)
-  .handler(async ({ data, context }) => {
+
+export async function startServiceTrialFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const trial = await activeTrialOffer(data.serviceKey);
@@ -421,25 +410,28 @@ export const startServiceTrialFn = createServerFn({ method: "POST" })
       days,
       message: `Trial started for ${days} day(s).`,
     };
-  });
+  
+}
+
 
 // ─── Admin CRUD ──────────────────────────────────────────────────────────────
 
-export const adminListServiceOffersFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async () => {
+export async function adminListServiceOffersFn() {
+
     const catalog = await q(`select * from service_offers_catalog order by sort_order, label`).catch(() => []);
     const discounts = await q(`select * from service_discounts order by created_at desc limit 100`).catch(() => []);
     const coupons = await q(`select * from service_coupons order by created_at desc limit 100`).catch(() => []);
     const trials = await q(`select * from service_trials order by created_at desc limit 50`).catch(() => []);
     const freeGrants = await q(`select * from service_free_grants order by created_at desc limit 50`).catch(() => []);
     return { catalog, discounts, coupons, trials, freeGrants };
-  });
+  
+}
 
-export const adminUpsertCatalogPriceFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { serviceKey: string; basePriceCents: number; label?: string; enabled?: boolean }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminUpsertCatalogPriceFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     await q(
       `insert into service_offers_catalog (service_key, label, base_price_cents, enabled)
        values ($1, coalesce($2,$1), $3, coalesce($4,true))
@@ -450,24 +442,14 @@ export const adminUpsertCatalogPriceFn = createServerFn({ method: "POST" })
       [data.serviceKey, data.label || null, data.basePriceCents, data.enabled ?? null],
     );
     return { ok: true };
-  });
+  
+}
 
-export const adminSaveDiscountFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      serviceKey: string;
-      name?: string;
-      discountType: "percent" | "fixed" | "free";
-      discountValue: number;
-      startsAt?: string | null;
-      endsAt?: string | null;
-      active?: boolean;
-      stackWithCoupon?: boolean;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSaveDiscountFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     const by = uid(context) || "admin";
     await q(
@@ -494,27 +476,14 @@ export const adminSaveDiscountFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, id };
-  });
+  
+}
 
-export const adminSaveCouponFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      code: string;
-      serviceKey?: string;
-      name?: string;
-      discountType: "percent" | "fixed" | "free";
-      discountValue: number;
-      maxUses?: number;
-      perUserLimit?: number;
-      startsAt?: string | null;
-      endsAt?: string | null;
-      active?: boolean;
-      minOrderCents?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSaveCouponFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     const code = String(data.code || "").trim().toUpperCase();
     if (!code) throw new Error("Coupon code required");
@@ -544,23 +513,14 @@ export const adminSaveCouponFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, id, code };
-  });
+  
+}
 
-export const adminSaveTrialFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      serviceKey: string;
-      name?: string;
-      trialDays: number;
-      startsAt?: string | null;
-      endsAt?: string | null;
-      active?: boolean;
-      maxStarts?: number;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSaveTrialFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     await q(
       `insert into service_trials
@@ -582,22 +542,14 @@ export const adminSaveTrialFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, id };
-  });
+  
+}
 
-export const adminSaveFreeGrantFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id?: string;
-      serviceKey: string;
-      userId?: string;
-      name?: string;
-      startsAt?: string | null;
-      endsAt?: string | null;
-      active?: boolean;
-    }) => d,
-  )
-  .handler(async ({ data, context }) => {
+
+export async function adminSaveFreeGrantFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const id = data.id || crypto.randomUUID();
     await q(
       `insert into service_free_grants
@@ -619,12 +571,14 @@ export const adminSaveFreeGrantFn = createServerFn({ method: "POST" })
       ],
     );
     return { ok: true, id };
-  });
+  
+}
 
-export const adminDeactivateOfferFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: { kind: "discount" | "coupon" | "trial" | "free"; id: string }) => d)
-  .handler(async ({ data }) => {
+
+export async function adminDeactivateOfferFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const context = opts?.context as any;
+
     const table =
       data.kind === "discount"
         ? "service_discounts"
@@ -635,4 +589,6 @@ export const adminDeactivateOfferFn = createServerFn({ method: "POST" })
             : "service_free_grants";
     await q(`update ${table} set active = false where id = $1`, [data.id]);
     return { ok: true };
-  });
+  
+}
+

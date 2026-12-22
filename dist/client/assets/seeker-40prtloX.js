@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-faGZCmhm.js";var n=e(),r=function(){return(0,n.jsx)(t,{kind:`career_seeker`})};export{r as component};
