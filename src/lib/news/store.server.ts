@@ -3223,7 +3223,10 @@ export async function savePayment(userId: string, input: PaymentDetails): Promis
   await requireProfile(sql, userId);
   const method = input.method;
   if (method !== "bank" && method !== "mpesa" && method !== "paypal" && method !== "usdt" && method !== "other") {
-    throw new DeskError("Choose a supported payment method.");
+    // Admin-enabled gateways for the user's country (the same list the dashboards offer).
+    const { methodsForCountry, getProfileCountry } = await import("./payment-gateways");
+    const enabled = await methodsForCountry((await getProfileCountry(userId)) || "KE");
+    if (!enabled.some((m) => m.code === method)) throw new DeskError("Choose a supported payment method.");
   }
   const accountName = clean(input.accountName, 80);
   if (accountName.length < 2) throw new DeskError("Enter the name on the account.");
@@ -3246,6 +3249,12 @@ export async function savePayment(userId: string, input: PaymentDetails): Promis
   }
   if (method === "paypal" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.paypalEmail)) {
     throw new DeskError("Enter the PayPal email.");
+  }
+  if (/^(airtel|airtel_money|mtn_momo)$/.test(method) && !/^[0-9+\s-]{9,18}$/.test(details.phone)) {
+    throw new DeskError("Enter the mobile money phone number.");
+  }
+  if (!details.phone && !details.accountNumber && !details.paypalEmail) {
+    throw new DeskError("Add the phone, account number or email to pay you on.");
   }
   await sql`
     update profiles set payment_method = ${method}, payment_details = ${JSON.stringify(details)}

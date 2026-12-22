@@ -41,7 +41,18 @@ async function requireStaff(userId: string) {
 }
 
 /** Ensure entertainment tables exist (safe for Neon / existing DBs). */
-export async function ensureEntertainmentSchema() {
+let entertainmentSchema: Promise<void> | null = null;
+
+/** Run the schema check once per server instance, not on every dashboard load. */
+export function ensureEntertainmentSchema(): Promise<void> {
+  entertainmentSchema ??= createEntertainmentSchema().catch((e) => {
+    entertainmentSchema = null;
+    throw e;
+  });
+  return entertainmentSchema;
+}
+
+async function createEntertainmentSchema() {
   await q(`
     create table if not exists entertainment_posts (
       id text primary key,

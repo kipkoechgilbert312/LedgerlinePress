@@ -109,8 +109,8 @@ export function AuthorSimpleCompose({
       } else {
         setMsg(
           editId
-            ? "Resubmitted for review. Opening your dashboard…"
-            : "Submitted for review. Opening your dashboard…",
+            ? "Resubmitted for review."
+            : "Submitted for review.",
         );
         try {
           localStorage.removeItem("ll-author-compose-draft");

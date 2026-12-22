@@ -2,21 +2,19 @@
  * Hope Stories contributor dashboard — separate from author & reporter desks.
  */
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
-import { DashCard } from "@/components/dashboard-shell";
+import { DashCard, DashStat } from "@/components/dashboard-shell";
+import { PayoutMethodCard, usePayout } from "@/components/payout-method-card";
+import { useDashData } from "@/lib/client/use-dash-data";
 import { HopeStudioShell, type HopeTab } from "@/components/hope-studio-shell";
 import {
-  RoleActivityGrid,
   RoleEarningsPanel,
   RoleEnhancements,
-  RoleQuickActions,
 } from "@/components/role-dashboard-kit";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { myHopeDashboardFn, submitHopeVerificationFn } from "@/lib/news/api-functions";
-import { SiteFrame } from "@/components/site-frame";
 import { SignedIn, SignedOut, RedirectToSignIn } from "@/lib/auth/gates";
 import { btnClass, inputClass, areaClass } from "@/components/ui";
-import { readDashCache, writeDashCache, dashCacheKey } from "@/lib/client/dashboard-cache";
 
 export const Route = createFileRoute("/hope/dashboard")({
   component: () => (
@@ -33,40 +31,23 @@ export const Route = createFileRoute("/hope/dashboard")({
 
 function HopeDashboard() {
   const [tab, setTab] = useState<HopeTab | "verify" | "grow">("overview");
-  const [data, setData] = useState<any>(() => readDashCache(dashCacheKey("hope")) || null);
+  const { data: loaded, error: loadError, reload } = useDashData<any>("hope", () => myHopeDashboardFn());
+  const payout = usePayout();
   const [error, setError] = useState("");
   const [fullName, setFullName] = useState("");
   const [idUrl, setIdUrl] = useState("");
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
 
-  useEffect(() => {
-    void myHopeDashboardFn()
-      .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "Sign in required"));
-  }, []);
-
-  if (error && !data) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p className="text-red-700">{error}</p>
-        <Link to="/register/hope" className="mt-4 inline-block text-claret underline">
-          Register for Hope
-        </Link>
-      </div>
-    );
-  }
-
-  if (!data) {
-    return <div className="mx-auto max-w-lg px-4 py-12 text-center text-mute">Loading Hope dashboard…</div>;
-  }
-
+  const data = loaded || {};
+  const ready = Boolean(loaded);
   const stories = Array.isArray(data.stories) ? data.stories : data.posts || [];
   const earningsOn = Boolean(data.earningsAllowed || data.settings?.earningsEnabled);
   const currency = data.currency || "KES";
 
   const shellTab: HopeTab =
-    tab === "verify" || tab === "grow" ? "profile" :
+    tab === "verify" ? "profile" :
+    tab === "grow" ? "withdraw" :
     tab === "stories" ? "stories" :
     (tab as HopeTab);
 
@@ -81,7 +62,7 @@ function HopeDashboard() {
     }
     if (id === "media") setTab("stories");
     else if (id === "feedback") setTab("stories");
-    else if (id === "withdraw") setTab("earnings");
+    else if (id === "withdraw") setTab("grow");
     else if (id === "profile") setTab("verify");
     else setTab(id as any);
   }
@@ -92,45 +73,75 @@ function HopeDashboard() {
       onTab={onShellTab}
       welcomeName={data.displayName || data.profile?.displayName || "Contributor"}
       verified={Boolean(data.verified)}
-      statusLabel={data.verified ? "Verified" : data.verificationStatus || "Pending verification"}
+      statusLabel={!ready ? "Member" : data.verified ? "Verified" : data.verificationStatus || "Pending verification"}
     >
-      <div className="space-y-6">
-      <ContentMonitorPanel title="Hope content" contentType="hope" />
-      <div className="flex flex-wrap gap-2">
-        <Link to="/hope/new" className={btnClass + " bg-claret text-sm text-white no-underline"}>
-          Share a hope story
-        </Link>
-      </div>
-      {msg ? <p className="text-sm text-green-800">{msg}</p> : null}
+      <div className="space-y-4">
+      {msg ? <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">{msg}</p> : null}
+      {error || loadError ? (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800">
+          {error || loadError}{" "}
+          {loadError ? (
+            <button type="button" className="font-semibold underline" onClick={() => void reload()}>
+              Retry
+            </button>
+          ) : null}{" "}
+          <Link to="/register/hope" className="underline">
+            Register for Hope
+          </Link>
+        </p>
+      ) : null}
+      {data.banned ? <p className="text-sm text-red-700">Account restricted on Hope Stories</p> : null}
 
       {tab === "overview" ? (
         <>
-          <RoleActivityGrid
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <DashStat label="Stories" value={ready ? stories.length : "—"} />
+            <DashStat label="Views" value={data.stats?.views ?? "—"} />
+            <DashStat label="Likes" value={data.stats?.likes ?? "—"} />
+            <DashStat
+              label="Comments"
+              value={data.stats?.comments ?? "—"}
+              hint={ready ? `Shares ${data.stats?.shares ?? 0}` : undefined}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/hope/new" className={btnClass + " bg-claret text-sm text-white"}>
+              New hope story
+            </Link>
+            <Link to="/hope" className={btnClass + " text-sm"}>
+              Hope home
+            </Link>
+            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("verify")}>
+              Verification
+            </button>
+            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("grow")}>
+              Payout method
+            </button>
+          </div>
+          <RoleEnhancements
+            title="Strengthen your Hope presence"
             items={[
-              { label: "Views", value: data.stats?.views ?? 0 },
-              { label: "Likes", value: data.stats?.likes ?? 0 },
-              { label: "Comments", value: data.stats?.comments ?? 0 },
-              { label: "Shares", value: data.stats?.shares ?? 0 },
+              { label: "Verified identity", done: Boolean(data.verified) },
+              { label: "Post at least one hope story", done: stories.length >= 1, href: "/hope/new" },
+              { label: "Add a payout method", done: payout.saved },
+              { label: "Earnings enabled by LedgerlinePress", done: earningsOn },
             ]}
           />
-          <ContentMonitorPanel title="Hope engagement" contentType="hope" />
-          <DashCard title="Your Hope space">
-            <p className="text-sm text-mute">
-              Status:{" "}
-              <strong>{data.verified ? "Verified" : data.verificationStatus || "Unverified"}</strong>
-              {earningsOn ? " · Earnings allowed by LedgerlinePress" : " · Earnings not enabled yet"}
-            </p>
-            {data.banned ? <p className="mt-2 text-sm text-red-700">Account restricted on Hope Stories</p> : null}
-            <div className="mt-4">
-              <RoleQuickActions
-                actions={[
-                  { label: "New hope story", href: "/hope/new", primary: true },
-                  { label: "Guidelines", href: "/hope/guidelines" },
-                  { label: "Hope home", href: "/hope" },
-                ]}
-              />
-            </div>
+          <DashCard title="Recent stories" description="Latest submissions and their review status.">
+            {stories.length === 0 ? (
+              <p className="text-sm text-mute">{ready ? "No stories yet." : ""}</p>
+            ) : (
+              <ul className="divide-y divide-line text-sm">
+                {stories.slice(0, 5).map((s: any) => (
+                  <li key={s.id || s.slug} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="font-medium text-ink">{s.title || "Untitled"}</span>
+                    <span className="text-xs uppercase tracking-wide text-mute">{s.status || "draft"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </DashCard>
+          <ContentMonitorPanel title="Hope engagement" contentType="hope" />
         </>
       ) : null}
 
@@ -213,17 +224,7 @@ function HopeDashboard() {
         </DashCard>
       ) : null}
 
-      {tab === "grow" ? (
-        <RoleEnhancements
-          title="Strengthen your Hope presence"
-          items={[
-            { label: "Verified identity", done: Boolean(data.verified), href: undefined },
-            { label: "Post at least one hope story", done: stories.length >= 1, href: "/hope/new" },
-            { label: "Earnings enabled by LedgerlinePress", done: earningsOn },
-            { label: "Read safety guidelines", done: false, href: "/hope/guidelines" },
-          ]}
-        />
-      ) : null}
+      {tab === "grow" ? <PayoutMethodCard payout={payout} /> : null}
 
       </div>
     </HopeStudioShell>

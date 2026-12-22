@@ -1,5 +1,6 @@
 import { listQuoteBackgroundsFn } from "@/lib/news/social-feed";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { getHome } from "@/lib/news/api-functions";
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/community")({
       { name: "description", content: "Share photos, memes, and updates. Connect with friends." },
     ],
   }),
-  component: CommunityPage,
+  component: routeParent(CommunityPage),
 });
 
 type Post = {

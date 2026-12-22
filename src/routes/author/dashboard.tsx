@@ -2,7 +2,8 @@
  * Elegant Authors dashboard — earnings, payouts, payment methods (all gateways), stories.
  */
 import { useEffect, useState } from "react";
-import { readDashCache, writeDashCache, dashCacheKey } from "@/lib/client/dashboard-cache";
+import { useDashData } from "@/lib/client/use-dash-data";
+import { PayoutMethodCard, usePayout } from "@/components/payout-method-card";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   AuthorStudioShell,
@@ -15,19 +16,14 @@ import {
   type StudioTab,
 } from "@/components/author-studio-shell";
 import { DashboardShell, DashCard, DashStat } from "@/components/dashboard-shell";
-import { RequireAuth, SignedIn, SignedOut, RedirectToSignIn, SessionLoading } from "@/lib/auth/gates";
+import { RequireAuth, SignedIn, SignedOut, RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { serviceKeyFromAuthEmail, isServiceAuthEmail } from "@/lib/auth/service-identity";
 import { navigateToResolvedDashboard } from "@/lib/auth/resolve-dashboard";
-import {
-  loadDeskFn,
-  paymentFn,
-  myPaymentMethodsFn,
-  setMyCountryFn,
-} from "@/lib/news/api-functions";
+import { loadAuthorDashboardFn, loadDeskFn } from "@/lib/news/api-functions";
 import { btnClass, inputClass, Field } from "@/components/ui";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
-import { RoleEnhancements, RoleQuickActions } from "@/components/role-dashboard-kit";
+import { RoleEnhancements } from "@/components/role-dashboard-kit";
 
 export const Route = createFileRoute("/author/dashboard")({
   head: () => ({
@@ -46,29 +42,13 @@ export const Route = createFileRoute("/author/dashboard")({
  */
 function AuthorDashboardPage() {
   const { user, isPending } = useCurrentUserState();
-  const [waited, setWaited] = useState(false);
-
-  // All hooks must run every render (React #310 — no hooks after conditional returns).
-  useEffect(() => {
-    if (!isPending) return;
-    const t = window.setTimeout(() => setWaited(true), 2500);
-    return () => window.clearTimeout(t);
-  }, [isPending]);
-
   // Staff never paint author studio — resolve once to /desk
   useEffect(() => {
     if (!user?.id) return;
-    void navigateToResolvedDashboard({ fallbackPath: "/author/dashboard" }).then((path) => {
-      if (path === "/author/dashboard") return;
-    });
+    void navigateToResolvedDashboard({ fallbackPath: "/author/dashboard", stayIfThere: true });
   }, [user?.id]);
 
-  // Cap session spinner — never block for minutes
-  if (isPending && !waited) {
-    return <SessionLoading label="Opening your dashboard…" />;
-  }
-
-  if (!user) {
+  if (!isPending && !user) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f4f6f9] px-4">
         <div className="max-w-md text-center">
@@ -126,34 +106,15 @@ function money(cents: number, currency = "KES") {
 function AuthorDashboard() {
   const [tab, setTab] = useState<StudioTab | "stories" | "monitor">("overview");
   const [portfolioFilter, setPortfolioFilter] = useState<"published" | "review" | "draft" | "rejected">("review");
-  const [data, setData] = useState<any>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      for (let i = 0; i < sessionStorage.length; i++) {
-        const k = sessionStorage.key(i) || "";
-        if (k.startsWith("ll-dash:author:")) {
-          const v = sessionStorage.getItem(k);
-          if (v) return JSON.parse(v);
-        }
-      }
-    } catch { /* */ }
-    return null;
-  });
-  const [methods, setMethods] = useState<any[]>([]);
-  const [country, setCountry] = useState("KE");
+  const { data, error: loadError, reload } = useDashData<any>(
+    "author",
+    () => loadAuthorDashboardFn().catch(() => loadDeskFn()),
+    // Never keep payout details in browser storage.
+    (d) => ({ ...d, profile: d?.profile ? { ...d.profile, payment: null } : d?.profile }),
+  );
+  const payout = usePayout();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-
-  // Payment form
-  const [method, setMethod] = useState("mpesa");
-  const [accountName, setAccountName] = useState("");
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [branch, setBranch] = useState("");
-  const [phone, setPhone] = useState("");
-  const [paypalEmail, setPaypalEmail] = useState("");
-  const [swift, setSwift] = useState("");
-  const [extra, setExtra] = useState("");
 
   // Profile
   const [profile, setProfile] = useState<any>(null);
@@ -219,59 +180,15 @@ function AuthorDashboard() {
     }
   }
 
-  async function load() {
-    try {
-      void import("@/lib/news/api-functions")
-        .then(({ ensureProfileFn }) =>
-          ensureProfileFn({
-            data: { referralCode: "", inviteCode: "", preferredRole: "author" },
-          }),
-        )
-        .catch(() => null);
-
-      // Fast author payload (not full admin desk). Hard client timeout so UI never spins for hours.
-      const { loadAuthorDashboardFn } = await import("@/lib/news/api-functions");
-      const deskPromise = loadAuthorDashboardFn().catch(() => loadDeskFn());
-      const timeoutPromise = new Promise<never>((_, rej) =>
-        window.setTimeout(() => rej(new Error("Dashboard is taking too long. Tap Retry or Write a story.")), 12_000),
-      );
-      const d = await Promise.race([deskPromise, timeoutPromise]);
-      setData(d);
-      setMsg("");
-      try {
-        const uid = d?.profile?.userId || d?.profile?.id || "me";
-        writeDashCache(dashCacheKey("author", uid), d);
-      } catch { /* */ }
-      const pay = d?.profile?.payment;
-      if (pay) {
-        setMethod(pay.method || "mpesa");
-        setAccountName(pay.accountName || "");
-        setBankName(pay.bankName || "");
-        setAccountNumber(pay.accountNumber || "");
-        setBranch(pay.branch || "");
-        setPhone(pay.phone || "");
-        setPaypalEmail(pay.paypalEmail || "");
-      }
-      void Promise.all([
-        myPaymentMethodsFn()
-          .then((mine) => {
-            if (!mine) return;
-            setCountry(mine.country || "KE");
-            setMethods(mine.methods || []);
-            if (mine.methods?.[0] && !pay?.method) setMethod(mine.methods[0].code);
-          })
-          .catch(() => null),
-        loadProfile(),
-        loadMessages(),
-      ]);
-    } catch (e) {
-      const m = e instanceof Error ? e.message : "Could not load author dashboard";
-      setMsg(m);
-    }
-  }
-
   useEffect(() => {
-    void load();
+    // Runs beside the data request so neither waits for the other.
+    void import("@/lib/news/api-functions")
+      .then(({ ensureProfileFn }) =>
+        ensureProfileFn({ data: { referralCode: "", inviteCode: "", preferredRole: "author" } }),
+      )
+      .catch(() => null);
+    void loadProfile();
+    void loadMessages();
   }, []);
 
   async function saveProfile() {
@@ -318,46 +235,6 @@ function AuthorDashboard() {
     } finally {
       setBusy(false);
     }
-  }
-
-  if (!data && !msg) {
-    return (
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        <h1 className="font-serif text-3xl text-ink">Author dashboard</h1>
-        <p className="mt-2 text-sm text-mute">Loading your workspace…</p>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link to="/author/compose" className={btnClass}>Write a story</Link>
-          <button type="button" className={btnClass + " border bg-transparent"} onClick={() => void load()}>
-            Retry
-          </button>
-          <Link to="/" className={btnClass + " bg-transparent border"}>Home</Link>
-        </div>
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
-          <div className="h-24 animate-pulse rounded-xl border border-line bg-card" />
-        </div>
-        <p className="mt-4 text-xs text-mute">If this stays blank, use Retry or Write a story — your session is already active.</p>
-      </div>
-    );
-  }
-
-  // If load failed, still show a usable dashboard shell (not a dead page)
-  if (!data && msg) {
-    return (
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-8">
-        <h1 className="font-serif text-3xl text-ink">Author dashboard</h1>
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">{msg}</p>
-        <p className="text-sm text-mute">You are signed in. Use the tools below while we reconnect data.</p>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/author/compose" className={btnClass}>Write a story</Link>
-          <button type="button" className={btnClass + " bg-transparent border"} onClick={() => void load()}>
-            Retry load
-          </button>
-          <Link to="/" className={btnClass + " bg-transparent border"}>Home</Link>
-        </div>
-      </div>
-    );
   }
 
   const currency = data?.chrome?.rates?.currency || "KES";
@@ -420,60 +297,72 @@ function AuthorDashboard() {
           String(data?.profile?.verificationStatus || "").toLowerCase() === "verified" ||
           String(data?.profile?.status || "").toLowerCase() === "verified",
       )}
-      roleLabel={String(data?.profile?.role || "author")}
       onTab={(id) => {
         if (id === "portfolio") setTab("stories");
         else setTab(id as any);
       }}
     >
-      {msg ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">{msg}</p>
+      {msg || loadError ? (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-950">
+          <span>{msg || loadError}</span>
+          {loadError ? (
+            <button type="button" className="font-semibold underline" onClick={() => void reload()}>
+              Retry
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       {tab === "overview" ? (
-        <>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Newsroom authors only — manage articles, track performance, and claim rewards when enabled.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white" onClick={() => setTab("compose" as any)}>Submit news</button>
-              <button type="button" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold" onClick={() => setTab("stories")}>My articles</button>
-              <button type="button" className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold" onClick={() => setTab("monitor" as any)}>Analytics</button>
-            </div>
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <DashStat label="Stories" value={data ? storyList.length : "—"} />
+            <DashStat label="Published" value={data ? publishedStories.length : "—"} />
+            <DashStat label="In review" value={data ? reviewStories.length : "—"} />
+            <DashStat label="Balance" value={data ? money(balance, currency) : "—"} hint={`Views ${totalViews}`} />
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StudioStat label="Stories" value={storyList.length} tone="default" />
-            <StudioStat label="Views" value={totalViews} tone="green" />
-            <StudioStat label="Published" value={publishedStories.length} tone="blue" />
-            <StudioStat label="Balance" value={money(balance, currency)} tone="amber" />
+          <div className="flex flex-wrap gap-2">
+            <Link to="/author/compose" className={btnClass + " bg-claret text-sm text-white"}>
+              Write a story
+            </Link>
+            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("stories")}>
+              My articles
+            </button>
+            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("profile")}>
+              Edit profile
+            </button>
+            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("payments")}>
+              Payout method
+            </button>
           </div>
-          {(data?.chrome?.rates?.authorDailyArticleLimit > 0) ? (
+          {data?.chrome?.rates?.authorDailyArticleLimit > 0 ? (
             <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-950">
               Daily submission limit: <strong>{data.chrome.rates.authorDailyArticleLimit}</strong> articles per day
               (set by admin). Staff accounts are unlimited.
             </p>
           ) : null}
-          <h2 className="text-sm font-bold text-slate-800">Editorial feed center</h2>
-          <EditorialKanban pending={draftStories} review={reviewStories} approved={publishedStories} rejected={rejectedStories} />
-          <ComposePromoCard />
-          <ContentMonitorPanel title="Last 7 days" defaultDays={7} />
           <RoleEnhancements
             title="Grow as an author"
             items={[
-              { label: "Publish your first story", done: Array.isArray(stories) && stories.length > 0, href: "/author/compose" },
-              { label: "Add a payout method", done: Boolean(data?.profile?.payment?.method || methods.length), href: undefined },
+              { label: "Publish your first story", done: publishedStories.length > 0, href: "/author/compose" },
+              { label: "Add a payout method", done: payout.saved },
               { label: "Reach minimum payout balance", done: balance >= minPayout && minPayout > 0 },
-              { label: "Earnings rates set by LedgerlinePress", done: true, hint: "Admin controls currency, rates, and payout day" },
             ]}
           />
-          <div className="mt-2">
-            <RoleQuickActions
-              actions={[
-                { label: "Write a story", href: "/author/compose", primary: true },
-                { label: "Edit profile", href: undefined },
-                { label: "Message admin", href: "/messages" },
-              ]}
-            />
-          </div>
+          <DashCard title="Recent posts" description="Latest submissions and their review status.">
+            {storyList.length === 0 ? (
+              <p className="text-sm text-mute">{data ? "No stories yet." : ""}</p>
+            ) : (
+              <ul className="divide-y divide-line text-sm">
+                {storyList.slice(0, 5).map((s: any) => (
+                  <li key={s.id || s.slug} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="font-medium text-ink">{s.title || "Untitled"}</span>
+                    <span className="text-xs uppercase tracking-wide text-mute">{s.status || s.state || "draft"}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DashCard>
           <DashCard
             title="Invite authors"
             description="Share an author invite code. When someone joins with your code and starts posting, you can earn referral rewards set by LedgerlinePress admin. You cannot assign admin or staff roles."
@@ -523,36 +412,7 @@ function AuthorDashboard() {
               </p>
             ) : null}
           </DashCard>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <DashStat label="Balance" value={money(balance, currency)} hint="Available" />
-            <DashStat label="Min payout" value={money(minPayout, currency)} />
-            <DashStat label="Stories" value={Array.isArray(stories) ? stories.length : "—"} />
-            <DashStat
-              label="Payout day"
-              value={String(data?.chrome?.rates?.payoutDay ?? "—")}
-              hint={data?.chrome?.rates?.autoPayout ? "Auto approval on" : "Admin approves"}
-            />
-          </div>
-          <DashCard title="Quick actions" description="Jump to the tools you use most.">
-            <div className="flex flex-wrap gap-2">
-              <Link to="/author/compose" className={btnClass + " text-xs"}>
-                Write a story
-              </Link>
-              <button type="button" className={btnClass + " text-xs"} onClick={() => setTab("payments")}>
-                Set payout method
-              </button>
-              <button type="button" className={btnClass + " text-xs"} onClick={() => setTab("earnings")}>
-                View earnings
-              </button>
-              <button type="button" className={btnClass + " text-xs"} onClick={() => setTab("profile")}>
-                Edit profile
-              </button>
-              <button type="button" className={btnClass + " text-xs"} onClick={() => setTab("messages")}>
-                Message admin
-              </button>
-            </div>
-          </DashCard>
-        </>
+        </div>
       ) : null}
 
 
@@ -784,142 +644,7 @@ function AuthorDashboard() {
         </DashCard>
       ) : null}
 
-      {tab === "payments" ? (
-        <DashCard
-          title="Payout method"
-          description="Choose any method enabled for your country. LedgerlinePress uses the keys configured in Desk → Payments."
-        >
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setBusy(true);
-              setMsg("");
-              void paymentFn({
-                data: {
-                  method,
-                  accountName,
-                  bankName,
-                  accountNumber,
-                  branch,
-                  phone,
-                  paypalEmail,
-                  swift,
-                  notes: extra,
-                } as any,
-              })
-                .then((r) => {
-                  setMsg(typeof r === "string" ? r : "Payment details saved.");
-                  return load();
-                })
-                .catch((err) => setMsg(err instanceof Error ? err.message : "Save failed"))
-                .finally(() => setBusy(false));
-            }}
-          >
-            <Field label="Country (ISO)">
-              <div className="flex flex-wrap gap-2">
-                <input
-                  className={inputClass}
-                  value={country}
-                  maxLength={2}
-                  onChange={(e) => setCountry(e.target.value.toUpperCase())}
-                />
-                <button
-                  type="button"
-                  className={btnClass + " text-xs"}
-                  onClick={() => {
-                    void setMyCountryFn({ data: { country } })
-                      .then(() => myPaymentMethodsFn())
-                      .then((mine) => {
-                        setMethods(mine.methods || []);
-                        setMsg(`Methods for ${mine.country} loaded.`);
-                      })
-                      .catch((err) => setMsg(err instanceof Error ? err.message : "Country update failed"));
-                  }}
-                >
-                  Load methods
-                </button>
-              </div>
-            </Field>
-
-            <div>
-              <p className="mb-2 text-xs font-semibold">Available methods</p>
-              <div className="flex flex-wrap gap-2">
-                {(methods.length
-                  ? methods
-                  : [
-                      { code: "mpesa", name: "M-Pesa" },
-                      { code: "bank", name: "Bank" },
-                      { code: "paypal", name: "PayPal" },
-                    ]
-                ).map((m: any) => (
-                  <button
-                    key={m.code}
-                    type="button"
-                    onClick={() => setMethod(m.code)}
-                    className={
-                      "rounded-full border px-3 py-1.5 text-xs font-semibold " +
-                      (method === m.code ? "border-claret bg-claret text-paper" : "border-line bg-paper")
-                    }
-                  >
-                    {m.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <Field label="Account name">
-              <input className={inputClass} value={accountName} onChange={(e) => setAccountName(e.target.value)} required />
-            </Field>
-            {method === "mpesa" || method === "airtel_money" || method === "mtn_momo" ? (
-              <Field label="Mobile wallet phone">
-                <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="2547…" required />
-              </Field>
-            ) : null}
-            {method === "bank" ? (
-              <>
-                <Field label="Bank name">
-                  <input className={inputClass} value={bankName} onChange={(e) => setBankName(e.target.value)} />
-                </Field>
-                <Field label="Account number">
-                  <input className={inputClass} value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} />
-                </Field>
-                <Field label="Branch">
-                  <input className={inputClass} value={branch} onChange={(e) => setBranch(e.target.value)} />
-                </Field>
-                <Field label="SWIFT / BIC (optional)">
-                  <input className={inputClass} value={swift} onChange={(e) => setSwift(e.target.value)} />
-                </Field>
-              </>
-            ) : null}
-            {method === "paypal" ? (
-              <Field label="PayPal email">
-                <input className={inputClass} type="email" value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} />
-              </Field>
-            ) : null}
-            {method === "stripe" || method === "wise" || method === "usdt" || method === "flutterwave" || method === "paystack" ? (
-              <Field label="Account / wallet / connected id">
-                <input
-                  className={inputClass}
-                  value={accountNumber}
-                  onChange={(e) => setAccountNumber(e.target.value)}
-                  placeholder={method === "usdt" ? "USDT wallet address" : "Account or recipient id"}
-                />
-              </Field>
-            ) : null}
-            <Field label="Notes (optional)">
-              <input className={inputClass} value={extra} onChange={(e) => setExtra(e.target.value)} />
-            </Field>
-            <button type="submit" className={btnClass + " bg-claret text-paper"} disabled={busy}>
-              {busy ? "Saving…" : "Save payment details"}
-            </button>
-          </form>
-        </DashCard>
-      ) : null}
-
-      {tab === "monitor" ? (
-        <ContentMonitorPanel title="Your content engagement" contentType="article" />
-      ) : null}
+      {tab === "payments" ? <PayoutMethodCard payout={payout} /> : null}
 
       {tab === "payouts" ? (
         <DashCard

@@ -3,8 +3,6 @@
  * Primary storage: local disk under public/uploads (permanent URLs like /uploads/…).
  * Optional S3 when fully configured — never requires S3 or temporary data URLs.
  */
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { getSql } from "@/lib/db";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -52,10 +50,6 @@ function safeExt(fileName: string, mime: string): string {
     return m[1] === "jpeg" ? "jpg" : m[1];
   }
   return mime.startsWith("video/") ? "mp4" : "jpg";
-}
-
-function uploadsRoot(): string {
-  return path.join(process.cwd(), "public", "uploads");
 }
 
 /** Public settings for editors (no secrets). */
@@ -190,9 +184,12 @@ async function saveLocalUpload(opts: {
   const day = new Date().toISOString().slice(0, 10).replace(/-/g, "/");
   const rand = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
   const userPart = (opts.userId || "anon").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "user";
+  // Loaded here so the browser bundle never evaluates Node's file system modules.
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const path = (await import("node:path")).default;
   const relDir = path.join(day, userPart);
   const file = `${rand}.${ext}`;
-  const absDir = path.join(uploadsRoot(), relDir);
+  const absDir = path.join(process.cwd(), "public", "uploads", relDir);
   await mkdir(absDir, { recursive: true });
   const absFile = path.join(absDir, file);
   await writeFile(absFile, opts.bytes);

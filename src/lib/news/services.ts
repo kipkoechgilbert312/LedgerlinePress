@@ -5,8 +5,12 @@
 import { getSql } from "@/lib/db";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { randomBytes } from "node:crypto";
 import { renderPremiumCvHtml } from "./cv-templates";
+
+/** Random hex string from Web Crypto, which exists on both server and browser. */
+function randomHex(size: number) {
+  return Array.from(crypto.getRandomValues(new Uint8Array(size)), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function text(v: unknown) {
   return v == null ? "" : String(v);
@@ -241,7 +245,7 @@ export async function getServiceBySlug(slug: string): Promise<PremiumService | n
 
 export async function saveService(input: Partial<PremiumService> & { id?: string; title: string }): Promise<string> {
   const sql = await getSql();
-  const id = input.id || `svc-${randomBytes(6).toString("hex")}`;
+  const id = input.id || `svc-${randomHex(6)}`;
   const slug =
     clean(input.slug || input.title, 80)
       .toLowerCase()
@@ -297,7 +301,7 @@ export async function createServiceOrder(input: {
   if (!svc[0]) throw new Error("Service not available.");
   const s = mapService(svc[0]);
   const id = crypto.randomUUID();
-  const token = randomBytes(24).toString("hex");
+  const token = randomHex(24);
   await sql`
     insert into service_orders (
       id, service_id, user_id, customer_name, customer_email, customer_phone,

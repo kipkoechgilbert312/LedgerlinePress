@@ -1,7 +1,6 @@
 import { AuthModalTrigger } from "@/components/auth-modal";
 import { getChromeSettingsFn } from "@/lib/news/nav-layout-function";
 import { PresenceBeacon, ReturnVisitGoodie } from "@/components/keep-reading-engine";
-import type { ReactNode } from "react";
 import { ReactNode, useEffect, useState } from "react";
 import { IdleLogoutWatcher } from "@/components/idle-logout";
 import { Link, useRouterState } from "@tanstack/react-router";

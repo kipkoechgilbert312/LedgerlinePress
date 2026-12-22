@@ -11,16 +11,14 @@ const noGateSessionOnServer = () => false;
 /** Where `RedirectToSignIn` sends signed-out visitors. */
 export const SIGN_IN_PATH = "/login";
 
-/** Visible while the session is resolving — never a blank screen. */
-export function SessionLoading({ label = "Opening your dashboard…" }: { label?: string }) {
+/** Placeholder while the session resolves — a quiet skeleton, no "opening" message. */
+export function SessionLoading({ label = "Dashboard" }: { label?: string }) {
   return (
-    <main className="flex min-h-[50vh] items-center justify-center bg-[#f5f8fa] px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-[#eff2f5] bg-white p-6 text-center shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-widest text-claret">LedgerlinePress</p>
-        <h1 className="mt-2 font-serif text-xl text-ink">{label}</h1>
-        <div className="mx-auto mt-4 h-2 w-full overflow-hidden rounded-full bg-[#eff2f5]">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-claret" />
-        </div>
+    <main className="min-h-[50vh] bg-[#f4f6f9] px-4 py-6" aria-busy="true" aria-label={label}>
+      <div className="mx-auto grid max-w-5xl gap-3 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-24 animate-pulse rounded-xl border border-[#eff2f5] bg-white" />
+        ))}
       </div>
     </main>
   );

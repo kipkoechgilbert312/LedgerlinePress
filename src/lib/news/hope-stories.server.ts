@@ -36,7 +36,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "support", "moderator"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -137,7 +137,7 @@ async function getProfileFlags(userId: string) {
             coalesce(banned, false) as banned,
             coalesce(social_banned, false) as social_banned,
             display_name, handle, avatar_url
-     from profiles where user_id = $1 or id = $1 limit 1`,
+     from profiles where user_id = $1 limit 1`,
     [userId],
   );
   return rows[0] || {};
@@ -605,27 +605,24 @@ export const myHopeDashboardFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
-    const settings = await getHopeSettings();
-    if (settings.dashboardPremium) {
-      // soft gate message only
-    }
-    const p = await getProfileFlags(userId);
-    const stories = await q(
-      `select * from hope_stories where user_id = $1 order by created_at desc limit 50`,
-      [userId],
-    ).catch(() => []);
-    const ver = await q(
-      `select status, created_at, admin_note from hope_verification_requests
-       where user_id = $1 order by created_at desc limit 1`,
-      [userId],
-    ).catch(() => []);
-    const stats = await q(
-      `select coalesce(sum(likes),0)::int as likes, coalesce(sum(comments),0)::int as comments,
-              coalesce(sum(shares),0)::int as shares, coalesce(sum(views),0)::int as views,
-              coalesce(sum(help_received_cents),0)::int as help_received
-       from hope_stories where user_id = $1`,
-      [userId],
-    ).catch(() => []);
+    // Independent reads run together.
+    const [settings, p, stories, ver, stats] = await Promise.all([
+      getHopeSettings(),
+      getProfileFlags(userId),
+      q(`select * from hope_stories where user_id = $1 order by created_at desc limit 50`, [userId]).catch(() => []),
+      q(
+        `select status, created_at, admin_note from hope_verification_requests
+         where user_id = $1 order by created_at desc limit 1`,
+        [userId],
+      ).catch(() => []),
+      q(
+        `select coalesce(sum(likes),0)::int as likes, coalesce(sum(comments),0)::int as comments,
+                coalesce(sum(shares),0)::int as shares, coalesce(sum(views),0)::int as views,
+                coalesce(sum(help_received_cents),0)::int as help_received
+         from hope_stories where user_id = $1`,
+        [userId],
+      ).catch(() => []),
+    ]);
     return {
       settings,
       verified: flag(p.hope_verified),
