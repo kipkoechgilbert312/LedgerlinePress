@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   getHopeStoryFn,
+  listHopeStoriesFn,
   addHopeCommentFn,
   toggleHopeLikeFn,
   shareHopeStoryFn,
@@ -31,12 +32,27 @@ function HopeStoryDetail() {
   const [error, setError] = useState("");
   const [pledgeAmount, setPledgeAmount] = useState("");
   const [flash, setFlash] = useState("");
+  const [related, setRelated] = useState<any[]>([]);
+
 
   async function load() {
     try {
       const r = await getHopeStoryFn({ data: { id } });
       setStory(r.story);
       setComments(r.comments || []);
+      const cat = r.story?.category;
+      const feed = await listHopeStoriesFn({
+        data: { limit: 24, category: cat || undefined },
+      }).catch(() => ({ stories: [] }));
+      const all = Array.isArray((feed as any)?.stories) ? (feed as any).stories : [];
+      const same = all.filter((s: any) => s.id !== id && s.category === cat).slice(0, 3);
+      let more = all.filter((s: any) => s.id !== id && s.category !== cat).slice(0, 4 - same.length);
+      if (same.length + more.length < 3) {
+        const open = await listHopeStoriesFn({ data: { limit: 24 } }).catch(() => ({ stories: [] }));
+        const openList = Array.isArray((open as any)?.stories) ? (open as any).stories : [];
+        more = openList.filter((s: any) => s.id !== id && !same.some((x: any) => x.id === s.id)).slice(0, 4 - same.length);
+      }
+      setRelated([...same, ...more].slice(0, 4));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Not found");
     }
@@ -258,6 +274,41 @@ function HopeStoryDetail() {
 
       {flash ? <p className="mt-4 text-sm text-emerald-800">{flash}</p> : null}
       {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
+
+      {related.length ? (
+        <section className="mt-14 border-t border-slate-200 pt-10">
+          <h2 className="text-xl font-semibold tracking-tight text-slate-900">You may like</h2>
+          <p className="mt-1 text-sm text-slate-500">More from this category and beyond</p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {related.map((s) => {
+              const img =
+                s.images?.[0]?.url ||
+                "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=800&q=80";
+              return (
+                <Link
+                  key={s.id}
+                  to="/hope/$id"
+                  params={{ id: s.id }}
+                  className="group overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200 no-underline transition hover:shadow-md"
+                >
+                  <div className="aspect-video overflow-hidden bg-slate-100">
+                    <img src={img} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  </div>
+                  <div className="p-4">
+                    {s.category ? (
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-rose-600">
+                        {s.category}
+                      </span>
+                    ) : null}
+                    <h3 className="mt-1 text-sm font-semibold text-slate-900 line-clamp-2">{s.title}</h3>
+                    <p className="mt-1 text-xs text-slate-500">{s.authorName || "Contributor"}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }
