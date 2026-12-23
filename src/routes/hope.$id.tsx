@@ -18,7 +18,7 @@ import {
 import { PageAd } from "@/components/page-ad";
 import { ShareButtons } from "@/components/share-buttons";
 import { ReactionBar } from "@/components/reaction-bar";
-import { HopeFooter } from "@/components/hope-chrome";
+import { SiteFrame } from "@/components/site-frame";
 import { AuthModalTrigger } from "@/components/auth-modal";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { trackContentOpen } from "@/lib/news/client-engagement";
@@ -228,20 +228,24 @@ function HopeStoryDetail() {
 
   if (error && !story) {
     return (
-      <main className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <p className="text-red-700">{error}</p>
-        <Link to="/hope" className="mt-4 inline-block text-rose-700 underline">
-          Back to Hope Stories
-        </Link>
-      </main>
+      <SiteFrame>
+        <main className="mx-auto max-w-2xl px-4 py-16 text-center">
+          <p className="text-red-700">{error}</p>
+          <Link to="/hope" className="mt-4 inline-block text-rose-700 underline">
+            Back to Hope Stories
+          </Link>
+        </main>
+      </SiteFrame>
     );
   }
 
   if (!story) {
     return (
-      <main className="flex min-h-[50vh] items-center justify-center p-8">
-        <div className="h-10 w-10 animate-pulse rounded-full bg-rose-200" />
-      </main>
+      <SiteFrame>
+        <main className="flex min-h-[50vh] items-center justify-center p-8">
+          <div className="h-10 w-10 animate-pulse rounded-full bg-rose-200" />
+        </main>
+      </SiteFrame>
     );
   }
 
@@ -249,6 +253,7 @@ function HopeStoryDetail() {
   const endRelated = related.slice(1);
 
   return (
+    <SiteFrame>
     <main className="min-h-screen bg-[#f4f1ec] text-slate-900">
       {/* Hero */}
       <div className="border-b border-slate-200/80 bg-white">
@@ -605,9 +610,8 @@ function HopeStoryDetail() {
           </section>
         ) : null}
       </div>
-
-      <HopeFooter />
     </main>
+    </SiteFrame>
   );
 }
 

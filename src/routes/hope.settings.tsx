@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopeSettingsFn, myHopeDashboardFn, submitHopeVerificationFn } from "@/lib/news/api-functions";
-import { HopeFooter } from "@/components/hope-chrome";
+import { SiteFrame } from "@/components/site-frame";
 
 export const Route = createFileRoute("/hope/settings")({
   component: HopeSettingsPage,
@@ -24,6 +24,7 @@ function HopeSettingsPage() {
   }, []);
 
   return (
+    <SiteFrame>
     <main className="min-h-screen bg-paper text-ink">
       <div className="mx-auto max-w-2xl px-4 py-8">
         <Link to="/hope" className="text-sm text-claret">
@@ -128,7 +129,7 @@ function HopeSettingsPage() {
 
         {msg ? <p className="mt-4 text-sm text-emerald-800">{msg}</p> : null}
       </div>
-      <HopeFooter />
     </main>
+    </SiteFrame>
   );
 }
