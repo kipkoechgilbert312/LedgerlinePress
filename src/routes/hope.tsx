@@ -1,20 +1,12 @@
 /**
- * Hope Stories — public programme portal + discovery feed.
+ * Hope Stories — public discovery feed (admin-driven, nothing hardcoded on the page).
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  hopeSettingsFn,
-  listHopeStoriesFn,
-  toggleHopeLikeFn,
-  shareHopeStoryFn,
-  listHubCategoriesFn,
-} from "@/lib/news/api-functions";
-import { HubCategoryBar } from "@/components/hub-category-bar";
+import { hopeSettingsFn, listHopeStoriesFn } from "@/lib/news/api-functions";
 import { PageAd } from "@/components/page-ad";
 import { HopeFooter, HopeNav } from "@/components/hope-chrome";
-import { btnClass, btnLine } from "@/components/ui";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 export const Route = createFileRoute("/hope")({
@@ -23,8 +15,7 @@ export const Route = createFileRoute("/hope")({
       { title: "Hope Stories · LedgerlinePress" },
       {
         name: "description",
-        content:
-          "Discover inspiring journeys, acts of kindness and community transformations. Share a Hope Story on LedgerlinePress.",
+        content: "Good news from our contributors — inspiring community stories on LedgerlinePress.",
       },
     ],
   }),
@@ -36,35 +27,68 @@ type Story = {
   title: string;
   body: string;
   category: string;
-  seekingHelp: boolean;
-  helpGoalCents: number;
-  helpReceivedCents: number;
-  helpCurrency: string;
-  locationName: string;
-  likes: number;
-  comments: number;
-  shares: number;
+  locationName?: string;
   authorName: string;
-  authorHandle: string;
-  authorVerified: boolean;
-  images: { url: string; caption: string }[];
-  publishedAt: string;
+  authorHandle?: string;
+  authorAvatar?: string;
+  authorVerified?: boolean;
+  images: { url: string; caption?: string }[];
+  publishedAt?: string;
+  featured?: boolean;
+  likes?: number;
+  views?: number;
 };
 
-const CATEGORIES = [
-  "Inspirational Journeys",
-  "Human Resilience",
-  "Community Transformation",
-  "Acts of Kindness",
-  "Education & Opportunity",
-  "Women Empowerment",
-  "Youth Achievement",
-  "Health & Wellbeing",
-  "Entrepreneurship",
-  "Giving & Charity",
-  "Environmental Impact",
-  "Social Innovation",
+const FALLBACK_CATEGORIES = [
+  "All",
+  "Community",
+  "Health",
+  "Youth",
+  "Education",
+  "Kindness",
+  "Resilience",
+  "Women",
+  "Environment",
+  "Opportunity",
+  "Innovation",
+  "Giving",
 ];
+
+const CATEGORY_PLACEHOLDERS: Record<string, string> = {
+  Community: "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1200&q=80",
+  Health: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1200&q=80",
+  Youth: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80",
+  Education: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=80",
+  Kindness: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=80",
+  Resilience: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?auto=format&fit=crop&w=1200&q=80",
+  Women: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=1200&q=80",
+  Environment: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80",
+  Opportunity: "https://images.unsplash.com/photo-1500937386664-56d1dfef3033?auto=format&fit=crop&w=1200&q=80",
+  Innovation: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=80",
+  Giving: "https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&w=1200&q=80",
+  default: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
+};
+
+function storyImage(s: Story) {
+  const url = s.images?.[0]?.url;
+  if (url) return url;
+  return CATEGORY_PLACEHOLDERS[s.category] || CATEGORY_PLACEHOLDERS.default;
+}
+
+function excerpt(body: string, lines = 2) {
+  const plain = String(body || "")
+    .replace(/[#*_`>/\\-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const words = plain.split(" ");
+  const max = lines === 2 ? 28 : 40;
+  return words.length > max ? words.slice(0, max).join(" ") + "…" : plain;
+}
+
+function readMinutes(body: string) {
+  const words = String(body || "").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 180));
+}
 
 function HopeStoriesPage() {
   const { user } = useCurrentUserState();
@@ -72,32 +96,55 @@ function HopeStoriesPage() {
     enabled: boolean;
     pageTitle: string;
     pageSubtitle: string;
-    premiumRequired: boolean;
+    categories?: string[];
   } | null>(null);
   const [stories, setStories] = useState<Story[]>([]);
-  const [q, setQ] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function load(search = q) {
+  const categories = useMemo(() => {
+    const fromAdmin = (settings?.categories || []).filter(Boolean);
+    const list = fromAdmin.length ? fromAdmin : FALLBACK_CATEGORIES;
+    const normalized = list.map((c) => c.trim()).filter(Boolean);
+    if (!normalized.some((c) => c.toLowerCase() === "all")) {
+      return ["All", ...normalized];
+    }
+    return normalized;
+  }, [settings]);
+
+  async function load() {
     setLoading(true);
     setError("");
     try {
-      const [s, list] = await Promise.all([
-        hopeSettingsFn(),
+      const [s, feed] = await Promise.all([
+        hopeSettingsFn().catch(() => null),
         listHopeStoriesFn({
           data: {
-            q: search || undefined,
-            category: category || undefined,
-            limit: 36,
+            limit: 48,
+            category: category && category !== "All" ? category : undefined,
           },
-        }),
+        }).catch(() => ({ stories: [] })),
       ]);
-      setSettings(s as any);
-      setStories(((list as any).stories || []) as Story[]);
+      if (s) {
+        setSettings({
+          enabled: (s as any).enabled !== false,
+          pageTitle: (s as any).pageTitle || "Hope stories",
+          pageSubtitle: (s as any).pageSubtitle || "Good news from our contributors.",
+          categories: Array.isArray((s as any).categories) ? (s as any).categories : undefined,
+        });
+      } else {
+        setSettings({
+          enabled: true,
+          pageTitle: "Hope stories",
+          pageSubtitle: "Good news from our contributors.",
+        });
+      }
+      const list = Array.isArray((feed as any)?.stories) ? (feed as any).stories : [];
+      setStories(list);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load stories");
+      setStories([]);
     } finally {
       setLoading(false);
     }
@@ -111,9 +158,9 @@ function HopeStoriesPage() {
   if (settings && settings.enabled === false) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="font-serif text-2xl">Hope Stories</h1>
-        <p className="mt-2 text-mute">This section is currently unavailable.</p>
-        <Link to="/" className="mt-6 inline-block text-claret underline">
+        <h1 className="text-2xl font-semibold text-slate-900">Hope Stories</h1>
+        <p className="mt-2 text-slate-500">This section is currently unavailable.</p>
+        <Link to="/" className="mt-6 inline-block font-medium text-rose-700 underline">
           Back home
         </Link>
       </main>
@@ -121,211 +168,146 @@ function HopeStoriesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#faf6f4] text-ink">
+    <main className="min-h-screen bg-[#f7f5f3] text-slate-900">
       <HopeNav />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-[#2a1518] text-white">
-        <div
-          className="absolute inset-0 opacity-35"
-          style={{
-            backgroundImage:
-              "url(https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1600&q=80)",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#2a1518] via-[#2a1518]/92 to-[#2a1518]/50" />
-        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-rose-200">Hope Stories</p>
-          <h1 className="mt-4 max-w-2xl font-serif text-4xl font-semibold leading-tight sm:text-5xl">
-            Every Life Has a Story.
-            <br />
-            Every Story Can Inspire Hope.
+      {/* Header */}
+      <section className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-rose-600">Hope</p>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+            {settings?.pageTitle || "Hope stories"}
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-rose-50/90">
-            Discover inspiring journeys, remarkable people, acts of kindness and community transformations.
-            Share a story and help positive change reach further.
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-500">
+            {settings?.pageSubtitle || "Good news from our contributors."}
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/hope/new" className={btnClass + " bg-rose-600 text-white no-underline"}>
-              Share a Hope Story
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              to="/hope/new"
+              className="inline-flex items-center rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-rose-500"
+            >
+              Share a story
             </Link>
-            <a href="#discover" className={btnLine + " border-white/30 bg-white/10 text-white no-underline"}>
-              Explore stories
-            </a>
             {user ? (
-              <Link to="/hope/dashboard" className={btnLine + " border-white/30 text-white no-underline"}>
-                Contributor Studio
+              <Link
+                to="/hope/dashboard"
+                className="inline-flex items-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50"
+              >
+                Contributor studio
               </Link>
             ) : (
-              <Link to="/register/hope" className={btnLine + " border-white/30 text-white no-underline"}>
-                Become a Hope Contributor
+              <Link
+                to="/login/hope"
+                className="inline-flex items-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50"
+              >
+                Contributor sign in
               </Link>
             )}
           </div>
         </div>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <PageAd pageKey="hope" className="mb-8" />
-
-        {/* Programme intro */}
-        <section className="grid gap-8 lg:grid-cols-2">
-          <div>
-            <h2 className="font-serif text-2xl text-ink">What Hope Stories is</h2>
-            <p className="mt-3 text-sm leading-relaxed text-mute">
-              Hope Stories is LedgerlinePress&apos;s programme for authentic, uplifting journalism: journeys of
-              resilience, community transformation, education, health, entrepreneurship and kindness. Stories are
-              reviewed by editors. Contributions that meet programme rules may earn rewards in KES when earnings
-              are enabled by administrators. Donations to verified initiatives are separate from contributor earnings.
-            </p>
-            <ul className="mt-4 space-y-2 text-sm text-slate-700">
-              <li>• Anyone may read and share published stories</li>
-              <li>• Contributors register, complete verification, then submit</li>
-              <li>• Editorial review protects accuracy, consent and dignity</li>
-              <li>• Organizations may share verified impact stories</li>
-            </ul>
-          </div>
-          <div className="rounded-3xl border border-rose-100 bg-white p-6 shadow-sm">
-            <h3 className="text-sm font-semibold text-rose-900">Participation pathways</h3>
-            <ul className="mt-3 space-y-2 text-sm text-mute">
-              <li><strong className="text-ink">Story contributors</strong> — original written stories</li>
-              <li><strong className="text-ink">Photographers & videographers</strong> — visual contributions</li>
-              <li><strong className="text-ink">Story subjects</strong> — sharing lived experience</li>
-              <li><strong className="text-ink">Organizations</strong> — verified impact stories</li>
-              <li><strong className="text-ink">Hope partners</strong> — legitimate sponsorship of initiatives</li>
-            </ul>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Link to="/register/hope" className={btnClass + " bg-rose-700 text-sm text-white no-underline"}>
-                Register
-              </Link>
-              <Link to="/login/hope" className={btnLine + " text-sm no-underline"}>
-                Sign in
-              </Link>
-              <Link to="/hope/guidelines" className={btnLine + " text-sm no-underline"}>
-                Guidelines
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Categories */}
-        <section className="mt-12">
-          <h2 className="font-serif text-2xl text-ink">Story categories</h2>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setCategory("")}
-              className={
-                "rounded-full px-3 py-1.5 text-xs font-semibold " +
-                (!category ? "bg-rose-800 text-white" : "border border-slate-200 bg-white text-slate-700")
-              }
-            >
-              All
-            </button>
-            {CATEGORIES.map((c) => (
+      {/* Category chips */}
+      <div className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 sm:px-6 [scrollbar-width:none]">
+          {categories.map((c) => {
+            const active = category === c || (c === "All" && (!category || category === "All"));
+            return (
               <button
                 key={c}
                 type="button"
                 onClick={() => setCategory(c)}
                 className={
-                  "rounded-full px-3 py-1.5 text-xs font-semibold " +
-                  (category === c ? "bg-rose-800 text-white" : "border border-slate-200 bg-white text-slate-700")
+                  "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition " +
+                  (active
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200")
                 }
               >
                 {c}
               </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-12">
+        <PageAd pageKey="hope" className="mb-8" />
+
+        {error ? (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+            <button type="button" className="ml-3 font-semibold underline" onClick={() => void load()}>
+              Retry
+            </button>
+          </div>
+        ) : null}
+
+        {loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-80 animate-pulse rounded-2xl bg-white ring-1 ring-slate-100" />
             ))}
           </div>
-        </section>
-
-        {/* Discovery */}
-        <section id="discover" className="mt-12 scroll-mt-24">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="font-serif text-2xl text-ink">Discover Hope Stories</h2>
-              <p className="mt-1 text-sm text-mute">Featured and latest published contributions</p>
-            </div>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void load(q);
-              }}
-            >
-              <input
-                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm"
-                placeholder="Search stories…"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-              <button type="submit" className={btnClass + " bg-rose-800 text-sm text-white"}>
-                Search
-              </button>
-            </form>
+        ) : stories.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center">
+            <p className="text-lg font-semibold text-slate-800">No stories in this category yet</p>
+            <p className="mt-2 text-sm text-slate-500">Try another filter or check back soon.</p>
           </div>
-
-          {error ? <p className="mt-4 text-sm text-red-800">{error}</p> : null}
-          {loading ? (
-            <p className="mt-8 text-sm text-mute">Loading stories…</p>
-          ) : stories.length === 0 ? (
-            <p className="mt-8 rounded-2xl border border-dashed border-rose-200 bg-white py-16 text-center text-sm text-mute">
-              No published Hope Stories yet. Be the first to share one.
-            </p>
-          ) : (
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {stories.map((s) => {
-                const img = s.images?.[0]?.url;
-                return (
-                  <Link
-                    key={s.id}
-                    to="/hope/$id"
-                    params={{ id: s.id }}
-                    className="group overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm no-underline transition hover:shadow-md"
-                  >
-                    <div className="aspect-[16/10] bg-rose-50">
-                      {img ? (
-                        <img src={img} alt="" className="h-full w-full object-cover transition group-hover:scale-[1.02]" loading="lazy" />
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {stories.map((s) => (
+              <Link
+                key={s.id}
+                to="/hope/$id"
+                params={{ id: s.id }}
+                className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/80 no-underline transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-16px_rgba(15,23,42,0.18)]"
+              >
+                <div className="relative aspect-video overflow-hidden bg-slate-100">
+                  <img
+                    src={storyImage(s)}
+                    alt=""
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    loading="lazy"
+                  />
+                  {s.category ? (
+                    <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800 shadow-sm">
+                      {s.category}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="flex flex-1 flex-col p-4">
+                  <h2 className="text-[15px] font-semibold leading-snug tracking-tight text-slate-900 line-clamp-2">
+                    {s.title}
+                  </h2>
+                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">{excerpt(s.body)}</p>
+                  <div className="mt-auto flex items-center gap-2.5 pt-4">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
+                      {s.authorAvatar ? (
+                        <img src={s.authorAvatar} alt="" className="h-full w-full object-cover" />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-rose-200">Hope</div>
+                        <span className="text-xs font-semibold text-slate-500">
+                          {(s.authorName || "C").slice(0, 1).toUpperCase()}
+                        </span>
                       )}
                     </div>
-                    <div className="p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-700">
-                        {s.category || "Hope"} · {s.authorName || "Contributor"}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-slate-800">
+                        {s.authorName || "Contributor"}
+                        {s.authorVerified ? (
+                          <span className="ml-1 text-[10px] font-medium text-emerald-600">Verified</span>
+                        ) : null}
                       </p>
-                      <h3 className="mt-1 text-[15px] font-semibold leading-snug text-ink group-hover:text-rose-900">
-                        {s.title}
-                      </h3>
-                      <p className="mt-2 line-clamp-2 text-sm text-mute">{s.body}</p>
-                      <p className="mt-3 text-xs text-mute">
-                        ❤️ {s.likes || 0} · 💬 {s.comments || 0} · ↗ {s.shares || 0}
+                      <p className="text-[11px] text-slate-400">
+                        Contributor · {readMinutes(s.body)} min read
                       </p>
                     </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Safeguarding note */}
-        <section className="mt-14 rounded-3xl border border-rose-100 bg-white p-6 sm:p-8">
-          <h2 className="font-serif text-xl text-ink">Ethical storytelling</h2>
-          <p className="mt-2 text-sm leading-relaxed text-mute">
-            Hope Stories requires informed consent, protection of minors and vulnerable people, honesty about claims,
-            and transparent sponsorship. We do not exploit suffering for engagement. See{" "}
-            <Link to="/hope/guidelines" className="font-semibold text-rose-800 underline">
-              guidelines
-            </Link>{" "}
-            and{" "}
-            <Link to="/hope/safety" className="font-semibold text-rose-800 underline">
-              safety
-            </Link>
-            .
-          </p>
-        </section>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       <HopeFooter />

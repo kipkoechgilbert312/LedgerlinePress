@@ -71,7 +71,7 @@ function HopeDashboard() {
     <HopeStudioShell
       active={shellTab}
       onTab={onShellTab}
-      welcomeName={data.displayName || data.profile?.displayName || "Contributor"}
+      welcomeName={data.displayName || data.profile?.displayName || data.profile?.name || data.handle || "Contributor"}
       verified={Boolean(data.verified)}
       statusLabel={!ready ? "Member" : data.verified ? "Verified" : data.verificationStatus || "Pending verification"}
     >

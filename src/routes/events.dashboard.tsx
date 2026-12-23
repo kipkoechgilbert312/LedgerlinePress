@@ -182,7 +182,15 @@ function Page() {
     }
   }
 
-  if (!isPending && !user) {
+  if (isPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f4f6f9] text-sm text-slate-500">
+        Checking your EventsHub session…
+      </div>
+    );
+  }
+
+  if (!user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f4f6f9] px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm">
@@ -277,25 +285,15 @@ function Page() {
   if (user && authEmail && isServiceAuthEmail(authEmail)) {
     const key = serviceKeyFromAuthEmail(authEmail);
     if (key && key !== "events") {
-      return (
-        <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f4f6f9] px-4 text-center">
-          <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">EventsHub</p>
-          <h1 className="text-xl font-bold text-slate-900">Wrong service account</h1>
-          <p className="max-w-sm text-sm text-slate-500">
-            You are signed in for another LedgerlinePress service. Use EventsHub organizer sign-in.
-          </p>
-          <a href="/login/events" className={btnClass + " bg-indigo-700 text-white"}>
-            EventsHub organizer sign in
-          </a>
-        </div>
-      );
+      // Soft: allow signed-in users through; organizer tools still gate on profile.
+      console.info("[events.dashboard] service path differs; continuing with session");
     }
   }
 
 const activationBanner = needActivation ? (
     <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
       <strong>Account activation required.</strong> Fee:{" "}
-      <strong>{kes(profile.activationFeeCents, currency)}</strong> (set by admin — visible only in this
+      <strong>{kes(profile?.activationFeeCents, currency)}</strong> (set by admin — visible only in this
       dashboard). Pay via desk-configured methods, then enter your payment reference below and confirm.
       <div className="mt-2 flex flex-wrap gap-2">
         <input
@@ -326,7 +324,7 @@ const activationBanner = needActivation ? (
     <EventHubStudioShell
       active={tab}
       onTab={setTab}
-      welcomeName={(user as any).name || (user as any).email || "Organizer"}
+      welcomeName={(user as any)?.displayName || (user as any)?.primaryEmail || (user as any)?.name || (user as any)?.email || "Organizer"}
       activationBanner={activationBanner}
     >
       {msg ? <p className="mb-3 text-sm text-green-800">{msg}</p> : null}
@@ -353,8 +351,8 @@ const activationBanner = needActivation ? (
             {[
               { label: "Total events", value: data?.total ?? 0, icon: CalendarDays, color: "bg-violet-50 text-violet-600" },
               { label: "Tickets sold", value: data?.registrations ?? tickets.length ?? 0, icon: Ticket, color: "bg-sky-50 text-sky-600" },
-              { label: "Gross revenue", value: profile ? kes(profile.lifetimeGrossCents, currency) : "—", icon: DollarSign, color: "bg-emerald-50 text-emerald-600" },
-              { label: "Available balance", value: profile ? kes(profile.balanceCents, currency) : "—", icon: TrendingUp, color: "bg-indigo-50 text-indigo-600" },
+              { label: "Gross revenue", value: profile ? kes(profile?.lifetimeGrossCents, currency) : "—", icon: DollarSign, color: "bg-emerald-50 text-emerald-600" },
+              { label: "Available balance", value: profile ? kes(profile?.balanceCents, currency) : "—", icon: TrendingUp, color: "bg-indigo-50 text-indigo-600" },
             ].map((c) => {
               const Icon = c.icon;
               return (
@@ -463,7 +461,7 @@ const activationBanner = needActivation ? (
 
           {needActivation ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm">
-              Activation fee (admin-set): <strong>{kes(profile.activationFeeCents, currency)}</strong>. Draft freely;
+              Activation fee (admin-set): <strong>{kes(profile?.activationFeeCents, currency)}</strong>. Draft freely;
               submit for approval after activation.
             </div>
           ) : (
@@ -845,7 +843,7 @@ const activationBanner = needActivation ? (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border bg-white p-4">
               <p className="text-[11px] uppercase text-mute">Available</p>
-              <p className="text-xl font-bold">{profile ? kes(profile.balanceCents, currency) : "—"}</p>
+              <p className="text-xl font-bold">{profile ? kes(profile?.balanceCents, currency) : "—"}</p>
             </div>
             <div className="rounded-2xl border bg-white p-4">
               <p className="text-[11px] uppercase text-mute">Pending</p>
@@ -875,7 +873,7 @@ const activationBanner = needActivation ? (
       {tab === "withdrawals" ? (
         <div className="space-y-3">
           <p className="text-sm">
-            Available: <strong>{profile ? kes(profile.balanceCents, currency) : "—"}</strong>
+            Available: <strong>{profile ? kes(profile?.balanceCents, currency) : "—"}</strong>
             {profile?.settings ? (
               <> · Min {kes(profile.settings.minWithdrawalCents, currency)}</>
             ) : null}

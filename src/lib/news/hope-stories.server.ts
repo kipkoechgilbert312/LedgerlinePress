@@ -49,6 +49,8 @@ export type HopeSettings = {
   moderationMode: "open" | "review";
   pageTitle: string;
   pageSubtitle: string;
+  categories: string[];
+  featuredStoryId: string;
   termsMd: string;
   privacyMd: string;
   guidelinesMd: string;
@@ -77,7 +79,9 @@ export async function getHopeSettings(): Promise<HopeSettings> {
     const rows = await q(
       `select hope_enabled, hope_premium_required, hope_dashboard_premium,
               hope_posting_requires_verified, hope_earnings_enabled, hope_help_requests_enabled,
-              hope_moderation_mode, hope_page_title, hope_page_subtitle, hope_terms_md,
+              hope_moderation_mode, hope_page_title, hope_page_subtitle,
+            coalesce(hope_categories, '') as hope_categories,
+            coalesce(hope_featured_story_id, '') as hope_featured_story_id, hope_terms_md,
               hope_privacy_md, hope_guidelines_md, hope_safety_md, hope_faq_md,
               hope_cookies_md, hope_contact_md, hope_about_md, hope_monetization_md
        from site_settings where id = 1`,
@@ -113,7 +117,9 @@ export async function getHopeSettings(): Promise<HopeSettings> {
       helpRequestsEnabled: true,
       moderationMode: "review",
       pageTitle: "Hope Stories",
-      pageSubtitle: "Real stories of help, survival, and solidarity.",
+      pageSubtitle: "Good news from our contributors.",
+      categories: ["All","Community","Health","Youth","Education","Kindness","Resilience","Women","Environment","Opportunity","Innovation","Giving"],
+      featuredStoryId: "",
       termsMd: "",
       privacyMd: "",
       guidelinesMd: "",
@@ -307,7 +313,27 @@ export async function listHopeStoriesFn(opts?: { data?: any; context?: any }) {
         ),
       );
     }
-    return { stories, settings, total: stories.length };
+    // Round-robin: interleave contributors so one author does not dominate the feed
+    const byAuthor = new Map<string, any[]>();
+    for (const s of stories) {
+      const key = String(s.userId || s.authorHandle || s.id);
+      if (!byAuthor.has(key)) byAuthor.set(key, []);
+      byAuthor.get(key)!.push(s);
+    }
+    const queues = [...byAuthor.values()];
+    const mixed: any[] = [];
+    let guard = 0;
+    while (queues.some((q) => q.length) && guard < 500) {
+      for (const q of queues) {
+        if (q.length) mixed.push(q.shift());
+      }
+      guard++;
+    }
+    // Featured first, then round-robin rest
+    const featured = mixed.filter((s) => s.featured);
+    const rest = mixed.filter((s) => !s.featured);
+    const ordered = [...featured, ...rest];
+    return { stories: ordered, settings, total: ordered.length };
   
 }
 
@@ -633,6 +659,14 @@ export async function myHopeDashboardFn(opts?: { data?: any; context?: any }) {
     ]);
     return {
       settings,
+      displayName: text(p.display_name) || text(p.handle) || "Contributor",
+      handle: text(p.handle),
+      avatarUrl: text(p.avatar_url),
+      profile: {
+        displayName: text(p.display_name) || text(p.handle) || "Contributor",
+        handle: text(p.handle),
+        avatarUrl: text(p.avatar_url),
+      },
       verified: flag(p.hope_verified),
       banned: flag(p.hope_banned),
       earningsAllowed: flag(p.hope_earnings_allowed),
@@ -677,7 +711,9 @@ export async function adminSetHopeSettingsFn(opts?: { data?: any; context?: any 
          hope_cookies_md = coalesce($15, hope_cookies_md),
          hope_contact_md = coalesce($16, hope_contact_md),
          hope_about_md = coalesce($17, hope_about_md),
-         hope_monetization_md = coalesce($18, hope_monetization_md)
+         hope_monetization_md = coalesce($18, hope_monetization_md),
+         hope_categories = coalesce($19, hope_categories),
+         hope_featured_story_id = coalesce($20, hope_featured_story_id)
        where id = 1`,
       [
         data.enabled ?? null,
@@ -698,6 +734,12 @@ export async function adminSetHopeSettingsFn(opts?: { data?: any; context?: any 
         data.contactMd != null ? text(data.contactMd).slice(0, 50000) : null,
         data.aboutMd != null ? text(data.aboutMd).slice(0, 50000) : null,
         data.monetizationMd != null ? text(data.monetizationMd).slice(0, 50000) : null,
+        Array.isArray(data.categories)
+          ? data.categories.map((c: any) => String(c).trim()).filter(Boolean).join(",")
+          : data.categories != null
+            ? String(data.categories)
+            : null,
+        data.featuredStoryId != null ? String(data.featuredStoryId) : null,
       ],
     );
     return getHopeSettings();
