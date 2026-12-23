@@ -1589,6 +1589,7 @@ export {
   toggleHopeLikeFn,
   addHopeCommentFn,
   shareHopeStoryFn,
+  recordHopeViewFn,
   reportHopeFn,
   pledgeHopeHelpFn,
   submitHopeVerificationFn,
@@ -1598,6 +1599,12 @@ export {
   adminReviewHopeVerificationFn,
   adminHopeBanUserFn,
   adminListHopeModerationFn,
+  adminListHopeCommentsFn,
+  adminModerateHopeCommentFn,
+  reportHopeCommentFn,
+  recordHopeReaderEventFn,
+  hopeRetentionSummaryFn,
+  myHopeRetentionFn,
 } from "./hope-stories-function";
 
 export {

@@ -355,7 +355,7 @@ export async function getHopeStoryFn(opts?: { data?: any; context?: any }) {
     if (text(rows[0].status) !== "published") {
       // only owner/staff would need draft — public only published
     }
-    await q(`update hope_stories set views = views + 1 where id = $1`, [id_]).catch(() => null);
+    // Views are recorded via recordHopeViewFn (session-deduped client call) — not on every fetch.
     const imgs = await q(
       `select url, caption from hope_story_images where story_id = $1 order by sort_order`,
       [id_],
@@ -456,7 +456,8 @@ export async function toggleHopeLikeFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = requireUser(context);
+    const userId = text((context as { userId?: string } | null | undefined)?.userId);
+    if (!userId) throw new Error("Please sign in to like this story.");
     const storyId = text(data.storyId);
     const existing = await q(
       `select 1 from hope_likes where story_id = $1 and user_id = $2`,
@@ -482,10 +483,29 @@ export async function addHopeCommentFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = requireUser(context);
+    const userId = text((context as { userId?: string } | null | undefined)?.userId);
+    if (!userId) {
+      throw new Error("Please sign in to comment on Hope Stories.");
+    }
     const storyId = text(data.storyId);
     const body = text(data.body).trim().slice(0, 2000);
     if (body.length < 1) throw new Error("Comment is empty.");
+
+    // Rate limit: max 12 comments / 15 minutes
+    try {
+      const { checkHopeRateLimit, scoreHopeComment } = await import(
+        "./hope-moderation-retention.server"
+      );
+      const allowed = await checkHopeRateLimit(userId, "comment", 12, 15);
+      if (!allowed) throw new Error("You're commenting too quickly. Please wait a few minutes.");
+      const pre = scoreHopeComment(body);
+      if (pre.spamScore >= 0.85 && pre.reasons.includes("scam_pattern")) {
+        throw new Error("This comment was blocked by safety filters. Please revise and try again.");
+      }
+    } catch (e) {
+      if (e instanceof Error && /commenting too quickly|blocked by safety/i.test(e.message)) throw e;
+    }
+
     const parentId = text(data.parentId);
     if (parentId) {
       const parent = await q(
@@ -498,11 +518,36 @@ export async function addHopeCommentFn(opts?: { data?: any; context?: any }) {
     await q(
       `insert into hope_comments (id, story_id, user_id, parent_id, body)
        values ($1,$2,$3,$4,$5)`,
-      [cid, storyId, userId, parentId, body],
+      [cid, storyId, userId, parentId || "", body],
     );
     await q(`update hope_stories set comments = comments + 1 where id = $1`, [storyId]);
-    await maybeAwardHopeEngagement(storyId, "comment");
-    return { id: cid };
+
+    // Advanced moderation pipeline (may auto-hide)
+    let moderation: { autoHide?: boolean; reasons?: string[] } = {};
+    try {
+      const { moderateHopeCommentAfterInsert } = await import("./hope-moderation-retention.server");
+      const risk = await moderateHopeCommentAfterInsert({
+        commentId: cid,
+        storyId,
+        body,
+        authorId: userId,
+      });
+      moderation = { autoHide: risk.autoHide, reasons: risk.reasons };
+    } catch {
+      /* non-blocking */
+    }
+
+    if (!moderation.autoHide) {
+      await maybeAwardHopeEngagement(storyId, "comment");
+    }
+
+    return {
+      id: cid,
+      status: moderation.autoHide ? "pending_review" : "visible",
+      message: moderation.autoHide
+        ? "Comment submitted for review."
+        : "Comment posted.",
+    };
   
 }
 
@@ -511,17 +556,30 @@ export async function shareHopeStoryFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = requireUser(context);
+    // Share counts are public — signed-in users get credit; guests still increment the counter.
+    const userId = text((context as { userId?: string } | null | undefined)?.userId) || "anon";
     const storyId = text(data.storyId);
+    if (!storyId) throw new Error("Missing story");
     await q(`insert into hope_shares (id, story_id, user_id) values ($1,$2,$3)`, [
       id(),
       storyId,
       userId,
     ]);
     await q(`update hope_stories set shares = shares + 1 where id = $1`, [storyId]);
-    await maybeAwardHopeEngagement(storyId, "share");
+    if (userId !== "anon") await maybeAwardHopeEngagement(storyId, "share");
     return { ok: true };
   
+}
+
+/** Session-deduped genuine view — client should call once per browser session per story. */
+export async function recordHopeViewFn(opts?: { data?: any; context?: any }) {
+  const data = opts?.data as any;
+  const storyId = text(data?.storyId || data?.id);
+  if (!storyId) return { ok: false };
+  await q(`update hope_stories set views = views + 1 where id = $1 and status = 'published'`, [
+    storyId,
+  ]).catch(() => null);
+  return { ok: true };
 }
 
 
@@ -817,41 +875,53 @@ export async function adminHopeBanUserFn(opts?: { data?: any; context?: any }) {
 }
 
 
-export async function adminListHopeModerationFn() {
-
-    await requireStaff(requireUser(context));
-    const pending = await q(
-      `select s.*, p.display_name, p.handle from hope_stories s
-       left join profiles p on p.user_id = s.user_id
-       where s.status = 'pending' order by s.created_at desc limit 50`,
-    ).catch(() => []);
-    const verifications = await q(
-      `select v.*, p.display_name, p.handle from hope_verification_requests v
-       left join profiles p on p.user_id = v.user_id
-       where v.status = 'pending' order by v.created_at desc limit 50`,
-    ).catch(() => []);
-    const reports = await q(
-      `select * from hope_reports where status = 'open' order by created_at desc limit 50`,
-    ).catch(() => []);
-    return {
-      pendingStories: pending.map((r) => mapStory(r)),
-      verifications: verifications.map((v) => ({
-        id: text(v.id),
-        userId: text(v.user_id),
-        name: text(v.display_name) || text(v.handle),
-        fullName: text(v.full_name),
-        idDocumentUrl: text(v.id_document_url),
-        proofNote: text(v.proof_note),
-        createdAt: text(v.created_at),
-      })),
-      reports: reports.map((r) => ({
-        id: text(r.id),
-        storyId: text(r.story_id),
-        commentId: text(r.comment_id),
-        reason: text(r.reason),
-        createdAt: text(r.created_at),
-      })),
-    };
-  
+export async function adminListHopeModerationFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+  await requireStaff(requireUser(context));
+  const pending = await q(
+    `select s.*, p.display_name, p.handle from hope_stories s
+     left join profiles p on p.user_id = s.user_id
+     where s.status = 'pending' order by s.created_at desc limit 50`,
+  ).catch(() => []);
+  const verifications = await q(
+    `select v.*, p.display_name, p.handle from hope_verification_requests v
+     left join profiles p on p.user_id = v.user_id
+     where v.status = 'pending' order by v.created_at desc limit 50`,
+  ).catch(() => []);
+  const reports = await q(
+    `select * from hope_reports where status = 'open' order by created_at desc limit 50`,
+  ).catch(() => []);
+  // Include flagged comments queue
+  let flaggedComments: any[] = [];
+  try {
+    const mod = await import("./hope-moderation-retention.server");
+    const c = await mod.adminListHopeCommentsFn({
+      data: { status: "flagged", limit: 30 },
+      context,
+    });
+    flaggedComments = c.comments || [];
+  } catch {
+    flaggedComments = [];
+  }
+  return {
+    pendingStories: pending.map((r) => mapStory(r)),
+    verifications: verifications.map((v) => ({
+      id: text(v.id),
+      userId: text(v.user_id),
+      name: text(v.display_name) || text(v.handle),
+      fullName: text(v.full_name),
+      idDocumentUrl: text(v.id_document_url),
+      proofNote: text(v.proof_note),
+      createdAt: text(v.created_at),
+    })),
+    reports: reports.map((r) => ({
+      id: text(r.id),
+      storyId: text(r.story_id),
+      commentId: text(r.comment_id),
+      reason: text(r.reason),
+      createdAt: text(r.created_at),
+    })),
+    flaggedComments,
+  };
 }
 

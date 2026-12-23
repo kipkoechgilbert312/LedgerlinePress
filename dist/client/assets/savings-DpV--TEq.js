@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-Bw1Z0T3h.js";var n=e(),r=function(){return(0,n.jsx)(t,{kind:`savings`})};export{r as component};

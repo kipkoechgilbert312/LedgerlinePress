@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopeSettingsFn, myHopeDashboardFn, submitHopeVerificationFn } from "@/lib/news/api-functions";
-import { HopeFooter, HopeNav } from "@/components/hope-chrome";
+import { HopeFooter } from "@/components/hope-chrome";
 
 export const Route = createFileRoute("/hope/settings")({
   component: HopeSettingsPage,
@@ -30,11 +30,7 @@ function HopeSettingsPage() {
           ← Hope Stories
         </Link>
         <h1 className="mt-2 font-display text-2xl font-semibold">Hope Stories settings</h1>
-        <div className="mt-3">
-          <HopeNav />
-        </div>
-
-        <section className="mt-8 rounded-xl border border-line bg-card p-4">
+<section className="mt-8 rounded-xl border border-line bg-card p-4">
           <h2 className="font-semibold">Section status</h2>
           {settings ? (
             <ul className="mt-2 space-y-1 text-sm text-mute">

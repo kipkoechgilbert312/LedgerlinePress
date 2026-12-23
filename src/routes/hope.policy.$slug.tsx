@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopePolicyFn } from "@/lib/news/api-functions";
-import { HopeFooter, HopeNav } from "@/components/hope-chrome";
+import { HopeFooter } from "@/components/hope-chrome";
 
 export const Route = createFileRoute("/hope/policy/$slug")({
   component: HopePolicyPage,
@@ -43,10 +43,7 @@ function HopePolicyPage() {
         <Link to="/hope" className="text-sm text-claret">
           ← Hope Stories
         </Link>
-        <div className="mt-3">
-          <HopeNav />
-        </div>
-        {error ? (
+{error ? (
           <p className="mt-8 text-red-700">{error}</p>
         ) : (
           <>

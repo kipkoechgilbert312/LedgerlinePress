@@ -1,13 +1,14 @@
 /**
- * Hope Stories — public discovery feed (admin-driven, nothing hardcoded on the page).
+ * Hope Stories — premium public discovery feed.
+ * Stories only on the homepage; share / dashboard live in the contributor studio.
  */
 import { useEffect, useMemo, useState } from "react";
 import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopeSettingsFn, listHopeStoriesFn } from "@/lib/news/api-functions";
 import { PageAd } from "@/components/page-ad";
-import { HopeFooter, HopeNav } from "@/components/hope-chrome";
-import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { HopeFooter } from "@/components/hope-chrome";
+import { trackFeedImpression } from "@/lib/news/client-engagement";
 
 export const Route = createFileRoute("/hope")({
   head: () => ({
@@ -15,7 +16,8 @@ export const Route = createFileRoute("/hope")({
       { title: "Hope Stories · LedgerlinePress" },
       {
         name: "description",
-        content: "Good news from our contributors — inspiring community stories on LedgerlinePress.",
+        content:
+          "Real stories of help, survival, and solidarity — inspiring community stories on LedgerlinePress.",
       },
     ],
   }),
@@ -37,6 +39,8 @@ type Story = {
   featured?: boolean;
   likes?: number;
   views?: number;
+  comments?: number;
+  shares?: number;
 };
 
 const FALLBACK_CATEGORIES = [
@@ -75,14 +79,13 @@ function storyImage(s: Story) {
   return CATEGORY_PLACEHOLDERS[s.category] || CATEGORY_PLACEHOLDERS.default;
 }
 
-function excerpt(body: string, lines = 2) {
+function excerpt(body: string, maxWords = 32) {
   const plain = String(body || "")
     .replace(/[#*_`>/\\-]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  const words = plain.split(" ");
-  const max = lines === 2 ? 28 : 40;
-  return words.length > max ? words.slice(0, max).join(" ") + "…" : plain;
+  const words = plain.split(" ").filter(Boolean);
+  return words.length > maxWords ? words.slice(0, maxWords).join(" ") + "…" : plain;
 }
 
 function readMinutes(body: string) {
@@ -90,8 +93,63 @@ function readMinutes(body: string) {
   return Math.max(1, Math.round(words / 180));
 }
 
+function formatCount(n?: number) {
+  const v = Number(n) || 0;
+  if (v >= 1_000_000) return (v / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (v >= 1_000) return (v / 1_000).toFixed(1).replace(/\.0$/, "") + "k";
+  return String(v);
+}
+
+type FeedItem =
+  | { kind: "story"; story: Story }
+  | { kind: "spotlight"; story: Story; label: string };
+
+function buildFeed(stories: Story[]): FeedItem[] {
+  if (!stories.length) return [];
+  const byViews = [...stories].sort((a, b) => (b.views || 0) - (a.views || 0));
+  const mostRead = byViews[0];
+  const leastRead = byViews[byViews.length - 1];
+  const spotlightIds = new Set<string>();
+  if (mostRead && (mostRead.views || 0) > 0) spotlightIds.add(mostRead.id);
+  if (leastRead && leastRead.id !== mostRead?.id) spotlightIds.add(leastRead.id);
+
+  const main = stories.filter((s) => !spotlightIds.has(s.id));
+  const items: FeedItem[] = [];
+  let insertedMost = false;
+  let insertedLeast = false;
+
+  main.forEach((s, i) => {
+    items.push({ kind: "story", story: s });
+    // Insert spotlight cards like native ads every ~4 cards
+    if (!insertedMost && mostRead && spotlightIds.has(mostRead.id) && i === 2) {
+      items.push({ kind: "spotlight", story: mostRead, label: "Most read" });
+      insertedMost = true;
+    }
+    if (!insertedLeast && leastRead && leastRead.id !== mostRead?.id && i === 6) {
+      items.push({ kind: "spotlight", story: leastRead, label: "Don't miss" });
+      insertedLeast = true;
+    }
+  });
+
+  if (!insertedMost && mostRead && spotlightIds.has(mostRead.id)) {
+    items.splice(Math.min(3, items.length), 0, {
+      kind: "spotlight",
+      story: mostRead,
+      label: "Most read",
+    });
+  }
+  if (!insertedLeast && leastRead && leastRead.id !== mostRead?.id) {
+    items.push({ kind: "spotlight", story: leastRead, label: "Don't miss" });
+  }
+
+  // If feed was tiny, still show primary stories
+  if (!main.length) {
+    return stories.map((s) => ({ kind: "story" as const, story: s }));
+  }
+  return items;
+}
+
 function HopeStoriesPage() {
-  const { user } = useCurrentUserState();
   const [settings, setSettings] = useState<{
     enabled: boolean;
     pageTitle: string;
@@ -113,11 +171,26 @@ function HopeStoriesPage() {
     return normalized;
   }, [settings]);
 
+  const feed = useMemo(() => buildFeed(stories), [stories]);
+  const hero = stories[0];
+  const restFeed = useMemo(() => {
+    if (!hero) return feed;
+    // Keep hero out of the grid once (first occurrence)
+    let skipped = false;
+    return feed.filter((item) => {
+      if (!skipped && item.story.id === hero.id && item.kind === "story") {
+        skipped = true;
+        return false;
+      }
+      return true;
+    });
+  }, [feed, hero]);
+
   async function load() {
     setLoading(true);
     setError("");
     try {
-      const [s, feed] = await Promise.all([
+      const [s, feedRes] = await Promise.all([
         hopeSettingsFn().catch(() => null),
         listHopeStoriesFn({
           data: {
@@ -129,19 +202,23 @@ function HopeStoriesPage() {
       if (s) {
         setSettings({
           enabled: (s as any).enabled !== false,
-          pageTitle: (s as any).pageTitle || "Hope stories",
-          pageSubtitle: (s as any).pageSubtitle || "Good news from our contributors.",
+          pageTitle: (s as any).pageTitle || "Hope Stories",
+          pageSubtitle:
+            (s as any).pageSubtitle || "Real stories of help, survival, and solidarity.",
           categories: Array.isArray((s as any).categories) ? (s as any).categories : undefined,
         });
       } else {
         setSettings({
           enabled: true,
-          pageTitle: "Hope stories",
-          pageSubtitle: "Good news from our contributors.",
+          pageTitle: "Hope Stories",
+          pageSubtitle: "Real stories of help, survival, and solidarity.",
         });
       }
-      const list = Array.isArray((feed as any)?.stories) ? (feed as any).stories : [];
+      const list = Array.isArray((feedRes as any)?.stories) ? (feedRes as any).stories : [];
       setStories(list);
+      list.slice(0, 12).forEach((st: Story) => {
+        trackFeedImpression({ contentType: "hope_story", contentId: st.id, placement: "hope_feed" });
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load stories");
       setStories([]);
@@ -168,47 +245,23 @@ function HopeStoriesPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f5f3] text-slate-900">
-      <HopeNav />
-
-      {/* Header */}
-      <section className="border-b border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-rose-600">Hope</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-            {settings?.pageTitle || "Hope stories"}
+    <main className="min-h-screen bg-[#f4f1ec] text-slate-900">
+      {/* Premium hero header */}
+      <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-br from-[#1a0a0f] via-[#2d1219] to-[#4a1525] text-white">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,113,133,0.25),transparent_50%)]" />
+        <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-rose-300">Hope</p>
+          <h1 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+            {settings?.pageTitle || "Hope Stories"}
           </h1>
-          <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-500">
-            {settings?.pageSubtitle || "Good news from our contributors."}
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-rose-100/80 sm:text-lg">
+            {settings?.pageSubtitle || "Real stories of help, survival, and solidarity."}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to="/hope/new"
-              className="inline-flex items-center rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white no-underline shadow-sm transition hover:bg-rose-500"
-            >
-              Share a story
-            </Link>
-            {user ? (
-              <Link
-                to="/hope/dashboard"
-                className="inline-flex items-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50"
-              >
-                Contributor studio
-              </Link>
-            ) : (
-              <Link
-                to="/login/hope"
-                className="inline-flex items-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 no-underline transition hover:bg-slate-50"
-              >
-                Contributor sign in
-              </Link>
-            )}
-          </div>
         </div>
       </section>
 
       {/* Category chips */}
-      <div className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <div className="sticky top-0 z-20 border-b border-slate-200/80 bg-[#f4f1ec]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 sm:px-6 [scrollbar-width:none]">
           {categories.map((c) => {
             const active = category === c || (c === "All" && (!category || category === "All"));
@@ -220,8 +273,8 @@ function HopeStoriesPage() {
                 className={
                   "shrink-0 rounded-full px-4 py-2 text-sm font-medium transition " +
                   (active
-                    ? "bg-slate-900 text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200")
+                    ? "bg-slate-900 text-white shadow-md shadow-slate-900/20"
+                    : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50")
                 }
               >
                 {c}
@@ -235,7 +288,7 @@ function HopeStoriesPage() {
         <PageAd pageKey="hope" className="mb-8" />
 
         {error ? (
-          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {error}
             <button type="button" className="ml-3 font-semibold underline" onClick={() => void load()}>
               Retry
@@ -244,73 +297,184 @@ function HopeStoriesPage() {
         ) : null}
 
         {loading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-80 animate-pulse rounded-2xl bg-white ring-1 ring-slate-100" />
-            ))}
+          <div className="space-y-8">
+            <div className="h-72 animate-pulse rounded-3xl bg-white/80 ring-1 ring-slate-100 sm:h-96" />
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-80 animate-pulse rounded-2xl bg-white ring-1 ring-slate-100" />
+              ))}
+            </div>
           </div>
         ) : stories.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center">
+          <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-24 text-center shadow-sm">
             <p className="text-lg font-semibold text-slate-800">No stories in this category yet</p>
             <p className="mt-2 text-sm text-slate-500">Try another filter or check back soon.</p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {stories.map((s) => (
+          <div className="space-y-10">
+            {/* Featured hero story */}
+            {hero ? (
               <Link
-                key={s.id}
                 to="/hope/$id"
-                params={{ id: s.id }}
-                className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/80 no-underline transition hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-16px_rgba(15,23,42,0.18)]"
+                params={{ id: hero.id }}
+                className="group relative block overflow-hidden rounded-3xl bg-slate-900 no-underline shadow-xl shadow-slate-900/10 ring-1 ring-slate-900/5"
               >
-                <div className="relative aspect-video overflow-hidden bg-slate-100">
+                <div className="relative aspect-[16/10] sm:aspect-[21/9]">
                   <img
-                    src={storyImage(s)}
+                    src={storyImage(hero)}
                     alt=""
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                    loading="lazy"
+                    className="h-full w-full object-cover opacity-90 transition duration-700 group-hover:scale-[1.02] group-hover:opacity-100"
                   />
-                  {s.category ? (
-                    <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800 shadow-sm">
-                      {s.category}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex flex-1 flex-col p-4">
-                  <h2 className="text-[15px] font-semibold leading-snug tracking-tight text-slate-900 line-clamp-2">
-                    {s.title}
-                  </h2>
-                  <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">{excerpt(s.body)}</p>
-                  <div className="mt-auto flex items-center gap-2.5 pt-4">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
-                      {s.authorAvatar ? (
-                        <img src={s.authorAvatar} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="text-xs font-semibold text-slate-500">
-                          {(s.authorName || "C").slice(0, 1).toUpperCase()}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 lg:p-10">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {hero.category ? (
+                        <span className="rounded-full bg-rose-500 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                          {hero.category}
                         </span>
-                      )}
+                      ) : null}
+                      <span className="text-xs text-white/70">
+                        {readMinutes(hero.body)} min read
+                        {hero.views != null ? ` · ${formatCount(hero.views)} views` : ""}
+                      </span>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-semibold text-slate-800">
-                        {s.authorName || "Contributor"}
-                        {s.authorVerified ? (
-                          <span className="ml-1 text-[10px] font-medium text-emerald-600">Verified</span>
-                        ) : null}
-                      </p>
-                      <p className="text-[11px] text-slate-400">
-                        Contributor · {readMinutes(s.body)} min read
-                      </p>
+                    <h2 className="mt-3 max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
+                      {hero.title}
+                    </h2>
+                    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 line-clamp-2 sm:text-base">
+                      {excerpt(hero.body, 40)}
+                    </p>
+                    <div className="mt-5 flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white/20 ring-1 ring-white/30">
+                        {hero.authorAvatar ? (
+                          <img src={hero.authorAvatar} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <span className="text-xs font-semibold text-white">
+                            {(hero.authorName || "C").slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white">
+                          {hero.authorName || "Contributor"}
+                          {hero.authorVerified ? (
+                            <span className="ml-1.5 text-[10px] font-medium text-emerald-300">Verified</span>
+                          ) : null}
+                        </p>
+                        <p className="text-xs text-white/60">{hero.locationName || "Hope Stories"}</p>
+                      </div>
                     </div>
                   </div>
                 </div>
               </Link>
-            ))}
+            ) : null}
+
+            {/* Story grid with interspersed spotlight cards */}
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {restFeed.map((item, idx) =>
+                item.kind === "spotlight" ? (
+                  <SpotlightCard key={`spot-${item.story.id}-${idx}`} story={item.story} label={item.label} />
+                ) : (
+                  <StoryCard key={item.story.id} story={item.story} />
+                ),
+              )}
+            </div>
           </div>
         )}
       </div>
 
       <HopeFooter />
     </main>
+  );
+}
+
+function StoryCard({ story: s }: { story: Story }) {
+  return (
+    <Link
+      to="/hope/$id"
+      params={{ id: s.id }}
+      className="group flex flex-col overflow-hidden rounded-2xl bg-white no-underline shadow-[0_1px_3px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/80 transition hover:-translate-y-1 hover:shadow-[0_20px_40px_-16px_rgba(15,23,42,0.2)]"
+    >
+      <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+        <img
+          src={storyImage(s)}
+          alt=""
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+          loading="lazy"
+        />
+        {s.category ? (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-800 shadow-sm">
+            {s.category}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <h2 className="text-[15px] font-semibold leading-snug tracking-tight text-slate-900 line-clamp-2 group-hover:text-rose-800">
+          {s.title}
+        </h2>
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">{excerpt(s.body)}</p>
+        <div className="mt-auto flex items-center gap-2.5 pt-4">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200">
+            {s.authorAvatar ? (
+              <img src={s.authorAvatar} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className="text-xs font-semibold text-slate-500">
+                {(s.authorName || "C").slice(0, 1).toUpperCase()}
+              </span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-slate-800">
+              {s.authorName || "Contributor"}
+              {s.authorVerified ? (
+                <span className="ml-1 text-[10px] font-medium text-emerald-600">Verified</span>
+              ) : null}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              {readMinutes(s.body)} min
+              {s.views != null ? ` · ${formatCount(s.views)} views` : ""}
+              {s.likes != null && s.likes > 0 ? ` · ${formatCount(s.likes)} likes` : ""}
+            </p>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/** Native-ad style spotlight for most-read / don't-miss stories */
+function SpotlightCard({ story: s, label }: { story: Story; label: string }) {
+  return (
+    <Link
+      to="/hope/$id"
+      params={{ id: s.id }}
+      className="group relative flex flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-rose-50 via-white to-amber-50 no-underline shadow-md ring-1 ring-rose-200/80 transition hover:-translate-y-1 hover:shadow-lg sm:col-span-2 lg:col-span-1"
+    >
+      <div className="absolute right-3 top-3 z-10 rounded-full bg-rose-600 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+        {label}
+      </div>
+      <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+        <img
+          src={storyImage(s)}
+          alt=""
+          className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+          loading="lazy"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+      </div>
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-600">Featured story</p>
+        <h2 className="mt-1 text-[15px] font-semibold leading-snug tracking-tight text-slate-900 line-clamp-2">
+          {s.title}
+        </h2>
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">{excerpt(s.body, 28)}</p>
+        <p className="mt-auto pt-3 text-[11px] text-slate-400">
+          {s.authorName || "Contributor"}
+          {s.views != null ? ` · ${formatCount(s.views)} views` : ""}
+          {" · "}
+          {readMinutes(s.body)} min read
+        </p>
+      </div>
+    </Link>
   );
 }

@@ -53,6 +53,14 @@ const FALLBACK: MeLink[] = [
   { id: "f17", groupKey: "company", label: "Contact", href: "/contact" },
   { id: "f18", groupKey: "legal", label: "Privacy", href: "/privacy" },
   { id: "f19", groupKey: "legal", label: "Terms", href: "/terms" },
+  // Hope Stories policies (public homepage no longer lists these)
+  { id: "f20", groupKey: "legal", label: "Hope Stories · About", href: "/hope/about" },
+  { id: "f21", groupKey: "legal", label: "Hope Stories · Terms", href: "/hope/terms" },
+  { id: "f22", groupKey: "legal", label: "Hope Stories · Privacy", href: "/hope/privacy" },
+  { id: "f23", groupKey: "legal", label: "Hope Stories · Guidelines", href: "/hope/guidelines" },
+  { id: "f24", groupKey: "legal", label: "Hope Stories · Safety", href: "/hope/safety" },
+  { id: "f25", groupKey: "legal", label: "Hope Stories · FAQ", href: "/hope/faq" },
+  { id: "f26", groupKey: "legal", label: "Hope Stories · Contact", href: "/hope/contact" },
 ];
 
 function MePage() {

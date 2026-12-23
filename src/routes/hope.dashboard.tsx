@@ -10,6 +10,7 @@ import {
   RoleEarningsPanel,
   RoleEnhancements,
 } from "@/components/role-dashboard-kit";
+import { HopeRetentionPanel } from "@/components/hope-retention-panel";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { myHopeDashboardFn, submitHopeVerificationFn } from "@/lib/news/api-functions";
@@ -141,6 +142,7 @@ function HopeDashboard() {
               </ul>
             )}
           </DashCard>
+          <HopeRetentionPanel mode="contributor" />
           <ContentMonitorPanel title="Hope engagement" contentType="hope" />
         </>
       ) : null}
