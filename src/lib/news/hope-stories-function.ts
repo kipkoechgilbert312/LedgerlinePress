@@ -106,12 +106,20 @@ export const addHopeCommentFn = createServerFn({ method: "POST" })
     return m.addHopeCommentFn({ data, context });
   });
 
+/** Public share counter — works signed-out; auth optional for author rewards. */
 export const shareHopeStoryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .validator((d: { storyId: string }) => d)
   .handler(async ({ data, context }: any) => {
     const m = await import("./hope-stories.server");
     return m.shareHopeStoryFn({ data, context });
+  });
+
+/** Genuine view: call once per browser session from the client. */
+export const recordHopeViewFn = createServerFn({ method: "POST" })
+  .validator((d: { storyId: string }) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-stories.server");
+    return m.recordHopeViewFn({ data, context });
   });
 
 export const reportHopeFn = createServerFn({ method: "POST" })
@@ -204,4 +212,53 @@ export const adminListHopeModerationFn = createServerFn({ method: "GET" })
   .handler(async ({ context }: any) => {
     const m = await import("./hope-stories.server");
     return m.adminListHopeModerationFn({ context });
+  });
+
+// ── Advanced comment moderation + retention ──────────────────────
+
+export const adminListHopeCommentsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((d: { status?: string; limit?: number } = {}) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-moderation-retention.server");
+    return m.adminListHopeCommentsFn({ data, context });
+  });
+
+export const adminModerateHopeCommentFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { commentId: string; action: "hide" | "restore" | "remove" }) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-moderation-retention.server");
+    return m.adminModerateHopeCommentFn({ data, context });
+  });
+
+export const reportHopeCommentFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { commentId: string; reason?: string; details?: string }) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-moderation-retention.server");
+    return m.reportHopeCommentFn({ data, context });
+  });
+
+export const recordHopeReaderEventFn = createServerFn({ method: "POST" })
+  .validator((d: { visitorKey: string; storyId?: string; eventType?: string }) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-moderation-retention.server");
+    return m.recordHopeReaderEventFn({ data, context });
+  });
+
+export const hopeRetentionSummaryFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((d: { days?: number } = {}) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-moderation-retention.server");
+    return m.hopeRetentionSummaryFn({ data, context });
+  });
+
+export const myHopeRetentionFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((d: { days?: number } = {}) => d)
+  .handler(async ({ data, context }: any) => {
+    const m = await import("./hope-moderation-retention.server");
+    return m.myHopeRetentionFn({ data, context });
   });
