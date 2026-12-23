@@ -7,7 +7,7 @@ import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopeSettingsFn, listHopeStoriesFn } from "@/lib/news/api-functions";
 import { PageAd } from "@/components/page-ad";
-import { HopeFooter } from "@/components/hope-chrome";
+import { SiteFrame } from "@/components/site-frame";
 import { trackFeedImpression } from "@/lib/news/client-engagement";
 
 export const Route = createFileRoute("/hope")({
@@ -234,17 +234,20 @@ function HopeStoriesPage() {
 
   if (settings && settings.enabled === false) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold text-slate-900">Hope Stories</h1>
-        <p className="mt-2 text-slate-500">This section is currently unavailable.</p>
-        <Link to="/" className="mt-6 inline-block font-medium text-rose-700 underline">
-          Back home
-        </Link>
-      </main>
+      <SiteFrame>
+        <main className="mx-auto max-w-3xl px-4 py-16 text-center">
+          <h1 className="text-2xl font-semibold text-slate-900">Hope Stories</h1>
+          <p className="mt-2 text-slate-500">This section is currently unavailable.</p>
+          <Link to="/" className="mt-6 inline-block font-medium text-rose-700 underline">
+            Back home
+          </Link>
+        </main>
+      </SiteFrame>
     );
   }
 
   return (
+    <SiteFrame>
     <main className="min-h-screen bg-[#f4f1ec] text-slate-900">
       {/* Premium hero header */}
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-br from-[#1a0a0f] via-[#2d1219] to-[#4a1525] text-white">
@@ -383,8 +386,8 @@ function HopeStoriesPage() {
         )}
       </div>
 
-      <HopeFooter />
     </main>
+    </SiteFrame>
   );
 }
 

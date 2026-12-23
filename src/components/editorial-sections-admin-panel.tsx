@@ -115,8 +115,7 @@ export function EditorialSectionsAdminPanel() {
         <div>
           <h2 className="font-serif text-2xl text-ink">Editorial sections</h2>
           <p className="mt-1 max-w-2xl text-sm text-mute">
-            Configure collections (Editor&apos;s Picks, Trending, Breaking, Long Reads, etc.). Homepage only shows
-            sections marked visible. Selection can be manual, popularity, trending, engagement or freshness.
+            Homepage sections are driven by this panel. Set Selection mode to manual (only stories you pin), automatic (system ranks live content), or hybrid (your pins first, then automatic fill). Toggle Homepage visible, layout, order and max items. Seed full catalogue adds any missing labels without overwriting settings.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -210,9 +209,15 @@ export function EditorialSectionsAdminPanel() {
               <div className="grid gap-2 sm:grid-cols-2">
                 <Field label="Selection mode">
                   <select className={inputClass} value={selected.selectionMode || "manual"} onChange={(e) => setSelected({ ...selected, selectionMode: e.target.value })}>
-                    {["manual", "popularity", "trending", "engagement", "freshness", "editorial", "hybrid", "ai-assisted"].map((m) => (
-                      <option key={m} value={m}>{m}</option>
-                    ))}
+                    <option value="manual">manual — only pinned stories</option>
+                    <option value="automatic">automatic — ranked by quality signals</option>
+                    <option value="hybrid">hybrid — pinned first, then automatic</option>
+                    <option value="popularity">popularity — most read</option>
+                    <option value="trending">trending — recent velocity</option>
+                    <option value="engagement">engagement — likes, shares, comments</option>
+                    <option value="freshness">freshness — newest first</option>
+                    <option value="editorial">editorial — priority & featured</option>
+                    <option value="ai-assisted">ai-assisted — multi-signal score</option>
                   </select>
                 </Field>
                 <Field label="Layout">

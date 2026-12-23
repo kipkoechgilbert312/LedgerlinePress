@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { createHopeStoryFn } from "@/lib/news/api-functions";
+import { SiteFrame } from "@/components/site-frame";
 
 export const Route = createFileRoute("/hope/new")({
   component: NewHopeStory,
@@ -21,6 +22,7 @@ function NewHopeStory() {
   const [busy, setBusy] = useState(false);
 
   return (
+    <SiteFrame>
     <main className="mx-auto max-w-xl px-4 py-8">
       <Link to="/hope" className="text-sm text-claret">
         ← Hope Stories
@@ -146,5 +148,6 @@ function NewHopeStory() {
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
       </form>
     </main>
+    </SiteFrame>
   );
 }

@@ -1997,3 +1997,11 @@ export {
   issueFreeTicketFn,
 } from "./eventshub-function";
 export { myDirectoryListingsFn } from "./directory-owner-function";
+
+
+export {
+  listRankingMethodsFn,
+  getRankingWeightsFn,
+  saveRankingWeightsFn,
+  rankContentFn,
+} from "./ranking-engine-function";

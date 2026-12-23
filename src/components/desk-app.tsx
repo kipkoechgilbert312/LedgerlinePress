@@ -3,6 +3,7 @@ import { ContentIntelligencePanel } from "@/components/content-intelligence-pane
 import { AdminProfilePanel } from "@/components/admin-profile-panel";
 import { SocialCredentialsAdminPanel } from "@/components/social-credentials-admin-panel";
 import { EditorialSectionsAdminPanel } from "@/components/editorial-sections-admin-panel";
+import { RankingEngineAdminPanel } from "@/components/ranking-engine-admin-panel";
 import { useEffect, useState, type ReactNode } from "react";
 import { readDashCache, writeDashCache, dashCacheKey } from "@/lib/client/dashboard-cache";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -568,6 +569,7 @@ export function DeskApp() {
         {tab === "Discovery" ? <DiscoveryAdminPanel /> : null}
         {tab === "Intelligence" ? <ContentIntelligencePanel /> : null}
         {tab === "Editorial" ? <EditorialSectionsAdminPanel /> : null}
+        {tab === "Ranking" ? <RankingEngineAdminPanel /> : null}
         {tab === "Social networks" ? <SocialCredentialsAdminPanel /> : null}
         {tab === "Analytics" ? <AnalyticsTab /> : null}
         {tab === "Float" ? <FloatTab /> : null}

@@ -160,6 +160,82 @@ export const EDITORIAL_LABEL_CATALOGUE: {
   { key: "poll-of-the-day", title: "Poll of the Day", group: "community", selectionMode: "manual", layout: "compact", defaultHome: false, maxItems: 1 },
   { key: "have-your-say", title: "Have Your Say", group: "community", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 5 },
   { key: "the-peoples-choice", title: "The People's Choice", group: "community", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 5 },
+  // J Premium discovery (homepage redesign) — admin toggles homepage_visible
+  { key: "most-read", title: "Most Read", group: "popularity", selectionMode: "popularity", layout: "list", defaultHome: true, maxItems: 8 },
+  { key: "most-shared", title: "Most Shared", group: "popularity", selectionMode: "engagement", layout: "compact", defaultHome: true, maxItems: 6 },
+  { key: "breaking-stories", title: "Breaking Stories", group: "breaking", selectionMode: "editorial", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "top-stories-today", title: "Top Stories Today", group: "editorial", selectionMode: "hybrid", layout: "grid", defaultHome: true, maxItems: 8 },
+  { key: "latest-headlines", title: "Latest Headlines", group: "breaking", selectionMode: "freshness", layout: "list", defaultHome: true, maxItems: 6 },
+  { key: "the-big-stories", title: "The Big Stories", group: "editorial", selectionMode: "hybrid", layout: "spotlight", defaultHome: true, maxItems: 4 },
+  { key: "stories-everyone-is-talking-about", title: "Stories Everyone Is Talking About", group: "popularity", selectionMode: "engagement", layout: "grid", defaultHome: true, maxItems: 5 },
+  { key: "todays-must-reads", title: "Today's Must-Reads", group: "editorial", selectionMode: "editorial", layout: "list", defaultHome: true, maxItems: 6 },
+  { key: "developing-stories", title: "Developing Stories", group: "breaking", selectionMode: "freshness", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "you-may-have-missed", title: "You May Have Missed", group: "collections", selectionMode: "freshness", layout: "grid", defaultHome: true, maxItems: 6 },
+  { key: "worth-your-time", title: "Worth Your Time", group: "editorial", selectionMode: "editorial", layout: "list", defaultHome: true, maxItems: 4 },
+  { key: "read-before-you-go", title: "Read Before You Go", group: "editorial", selectionMode: "popularity", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "the-stories-behind-the-headlines", title: "The Stories Behind the Headlines", group: "investigative", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "what-you-need-to-know", title: "What You Need to Know", group: "editorial", selectionMode: "hybrid", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "the-bigger-picture", title: "The Bigger Picture", group: "investigative", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "in-case-you-missed-it", title: "In Case You Missed It", group: "collections", selectionMode: "freshness", layout: "grid", defaultHome: true, maxItems: 6 },
+  { key: "readers-are-loving", title: "Readers Are Loving", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "dont-miss-these-stories", title: "Don't Miss These Stories", group: "popularity", selectionMode: "trending", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "exclusive-reports", title: "Exclusive Reports", group: "editorial", selectionMode: "manual", layout: "grid", defaultHome: false, maxItems: 4 },
+  { key: "special-investigations", title: "Special Investigations", group: "investigative", selectionMode: "manual", layout: "spotlight", defaultHome: false, maxItems: 4 },
+  { key: "untold-stories", title: "Untold Stories", group: "human", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "inside-the-story", title: "Inside the Story", group: "investigative", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "the-full-picture", title: "The Full Picture", group: "investigative", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "hidden-truths", title: "Hidden Truths", group: "investigative", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 3 },
+  { key: "voices-that-matter", title: "Voices That Matter", group: "human", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "the-human-story", title: "The Human Story", group: "human", selectionMode: "manual", layout: "grid", defaultHome: true, maxItems: 4 },
+  { key: "under-the-spotlight", title: "Under the Spotlight", group: "editorial", selectionMode: "manual", layout: "spotlight", defaultHome: false, maxItems: 4 },
+  { key: "stories-that-deserve-attention", title: "Stories That Deserve Attention", group: "editorial", selectionMode: "editorial", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "most-commented", title: "Most Commented", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: true, maxItems: 6 },
+  { key: "most-reacted-to", title: "Most Reacted To", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 6 },
+  { key: "peoples-choice", title: "People's Choice", group: "community", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "around-your-community", title: "Around Your Community", group: "community", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "voices-from-your-area", title: "Voices From Your Area", group: "community", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "conversations-that-matter", title: "Conversations That Matter", group: "community", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "what-readers-are-saying", title: "What Readers Are Saying", group: "community", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "the-community-pulse", title: "The Community Pulse", group: "community", selectionMode: "trending", layout: "compact", defaultHome: false, maxItems: 5 },
+  { key: "entertainment-buzz", title: "Entertainment Buzz", group: "multimedia", selectionMode: "freshness", layout: "grid", defaultHome: true, maxItems: 6 },
+  { key: "whats-hot-in-entertainment", title: "What's Hot in Entertainment", group: "multimedia", selectionMode: "trending", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "celebrity-watch", title: "Celebrity Watch", group: "multimedia", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "inspiring-lives", title: "Inspiring Lives", group: "human", selectionMode: "manual", layout: "grid", defaultHome: false, maxItems: 4 },
+  { key: "good-news-today", title: "Good News Today", group: "human", selectionMode: "manual", layout: "grid", defaultHome: true, maxItems: 4 },
+  { key: "people-making-a-difference", title: "People Making a Difference", group: "human", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "life-changing-stories", title: "Life-Changing Stories", group: "human", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "stories-to-make-you-smile", title: "Stories to Make You Smile", group: "human", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "something-worth-sharing", title: "Something Worth Sharing", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "amazing-discoveries", title: "Amazing Discoveries", group: "editorial", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "the-positive-side", title: "The Positive Side", group: "human", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "culture-and-lifestyle", title: "Culture and Lifestyle", group: "multimedia", selectionMode: "freshness", layout: "grid", defaultHome: false, maxItems: 4 },
+  { key: "food-worth-exploring", title: "Food Worth Exploring", group: "multimedia", selectionMode: "freshness", layout: "grid", defaultHome: false, maxItems: 4 },
+  { key: "stories-that-inspire", title: "Stories That Inspire", group: "human", selectionMode: "manual", layout: "list", defaultHome: true, maxItems: 4 },
+  { key: "business-spotlight", title: "Business Spotlight", group: "business", selectionMode: "freshness", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "money-and-markets", title: "Money and Markets", group: "business", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "opportunities-you-shouldnt-miss", title: "Opportunities You Shouldn't Miss", group: "business", selectionMode: "freshness", layout: "list", defaultHome: true, maxItems: 5 },
+  { key: "career-moves", title: "Career Moves", group: "business", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "jobs-you-should-know-about", title: "Jobs You Should Know About", group: "business", selectionMode: "freshness", layout: "list", defaultHome: true, maxItems: 6 },
+  { key: "entrepreneurs-to-watch", title: "Entrepreneurs to Watch", group: "business", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "the-innovation-corner", title: "The Innovation Corner", group: "business", selectionMode: "manual", layout: "grid", defaultHome: false, maxItems: 4 },
+  { key: "future-of-technology", title: "Future of Technology", group: "business", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 4 },
+  { key: "opportunities-around-you", title: "Opportunities Around You", group: "business", selectionMode: "freshness", layout: "list", defaultHome: false, maxItems: 5 },
+  { key: "success-stories", title: "Success Stories", group: "business", selectionMode: "manual", layout: "list", defaultHome: false, maxItems: 4 },
+
+
+  // Ranking-engine discovery methods (synced with ranking-methods.catalog.json)
+  { key: "most-viewed", title: "Most Viewed", group: "popularity", selectionMode: "popularity", layout: "list", defaultHome: false, maxItems: 8 },
+  { key: "most-liked", title: "Most Liked", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 6 },
+  { key: "most-bookmarked", title: "Most Bookmarked", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 6 },
+  { key: "most-saved", title: "Most Saved", group: "popularity", selectionMode: "engagement", layout: "list", defaultHome: false, maxItems: 6 },
+  { key: "trending-right-now", title: "Trending Right Now", group: "popularity", selectionMode: "trending", layout: "list", defaultHome: true, maxItems: 8 },
+  { key: "trending-today", title: "Trending Today", group: "popularity", selectionMode: "trending", layout: "list", defaultHome: true, maxItems: 8 },
+  { key: "viral-stories", title: "Viral Stories", group: "popularity", selectionMode: "trending", layout: "grid", defaultHome: false, maxItems: 6 },
+  { key: "hidden-gems", title: "Hidden Gems", group: "collections", selectionMode: "automatic", layout: "grid", defaultHome: true, maxItems: 6 },
+  { key: "underrated-stories", title: "Underrated Stories", group: "collections", selectionMode: "automatic", layout: "list", defaultHome: false, maxItems: 6 },
+  { key: "todays-essential-reading", title: "Today's Essential Reading", group: "editorial", selectionMode: "automatic", layout: "list", defaultHome: true, maxItems: 8 },
+  { key: "just-published", title: "Just Published", group: "breaking", selectionMode: "freshness", layout: "list", defaultHome: true, maxItems: 8 },
+  { key: "recommended-for-you", title: "Recommended for You", group: "editorial", selectionMode: "automatic", layout: "grid", defaultHome: true, maxItems: 6 },
 ];
 
 export async function ensureEditorialSchema() {
@@ -446,7 +522,32 @@ export async function removeSectionItem(data: { sectionId: string; articleId: st
 
 const LIVE = `a.status in ('approved','published')`;
 
-async function autoSelectStories(mode: string, limit: number, excludeIds: string[]): Promise<any[]> {
+async function autoSelectStories(mode: string, limit: number, excludeIds: string[], sectionSlug?: string): Promise<any[]> {
+  // Prefer central ranking engine (70+ methods, admin weights, windows, decay)
+  try {
+    const eng = await import("./ranking-engine.server");
+    const methodKey = eng.selectionModeToMethod(mode, sectionSlug);
+    const ranked = await eng.rankByMethod(methodKey, { limit, excludeIds });
+    if (ranked.length) {
+      return ranked.map((s: any) => ({
+        id: s.id,
+        slug: s.slug,
+        title: s.title,
+        dek: s.dek,
+        category: s.category,
+        photos: s.photos,
+        share_image: s.imageUrl,
+        views: s.views,
+        published_at: s.publishedOn,
+        likes: s.likes,
+        shares: s.shares,
+        comments_count: s.comments,
+      }));
+    }
+  } catch {
+    /* fall through to legacy SQL paths */
+  }
+
   const excl = excludeIds.filter(Boolean).slice(0, 40);
   const exclSql = excl.length ? `and a.id not in (${excl.map((_, i) => `$${i + 2}`).join(",")})` : "";
   const params: unknown[] = [limit, ...excl];
@@ -502,9 +603,8 @@ async function autoSelectStories(mode: string, limit: number, excludeIds: string
       params,
     ).catch(() => []);
   }
-  // AI-assisted: local multi-signal score (freshness + engagement + quality proxies + priority)
-  // No external LLM — deterministic ranking suitable for Workers / Neon.
-  if (mode === "ai" || mode === "ai-assisted") {
+  // automatic / hybrid / AI-assisted: multi-signal score (no external LLM)
+  if (mode === "automatic" || mode === "hybrid" || mode === "ai" || mode === "ai-assisted") {
     return q(
       `select a.id, a.slug, a.title, a.dek, a.category, a.photos, a.share_image,
               coalesce(a.views, a.view_count, 0)::int as views,
@@ -581,7 +681,7 @@ export async function invalidateEditorialSectionCache() {
 
 /** Homepage / public feed of enabled, scheduled sections with resolved stories */
 export async function getHomepageEditorialSections(opts?: { limitSections?: number }) {
-  const lim = Math.min(Math.max(num(opts?.limitSections) || 12, 1), 20);
+  const lim = Math.min(Math.max(num(opts?.limitSections) || 24, 1), 48);
   const cacheKey = `editorial:home:v1:${lim}`;
   try {
     const { cached } = await import("./page-cache");
@@ -610,7 +710,7 @@ async function getHomepageEditorialSectionsUncached(lim: number) {
   const out: any[] = [];
 
   for (const s of sections) {
-    const maxItems = Math.min(num(s.max_items) || 6, 12);
+    const maxItems = Math.min(num(s.max_items) || 6, 16);
     const allowDup = flag(s.allow_duplicates);
     const manual = await q(
       `select i.article_id, i.article_slug, i.rank, i.pinned, a.title, a.dek, a.category, a.photos, a.share_image,
@@ -637,10 +737,30 @@ async function getHomepageEditorialSectionsUncached(lim: number) {
       stories.forEach((st) => usedIds.add(st.id));
     }
 
-    const mode = text(s.selection_mode);
-    if (stories.length < maxItems && mode !== "manual") {
+    const mode = text(s.selection_mode) || "manual";
+    // Automatic modes (and hybrid): fill remaining slots from live rankings.
+    // Manual-only: keep curated items only (no auto-fill).
+    const isAutomatic =
+      mode !== "manual" &&
+      ["popularity", "trending", "engagement", "freshness", "editorial", "hybrid", "automatic", "ai", "ai-assisted"].includes(mode);
+    if (isAutomatic && stories.length < maxItems) {
       const need = maxItems - stories.length;
-      const auto = await autoSelectStories(mode === "hybrid" ? "ai-assisted" : mode, need + 4, [...usedIds]);
+      const autoMode =
+        mode === "hybrid" || mode === "automatic" || mode === "editorial"
+          ? "automatic"
+          : mode;
+      const auto = await autoSelectStories(autoMode, need + 6, [...usedIds], text(s.slug));
+      for (const r of auto) {
+        if (stories.length >= maxItems) break;
+        const st = storyCard(r);
+        if (!allowDup && usedIds.has(st.id)) continue;
+        usedIds.add(st.id);
+        stories.push(st);
+      }
+    }
+    // Last-resort freshness fill for automatic sections still empty
+    if (isAutomatic && !stories.length) {
+      const auto = await autoSelectStories("freshness", maxItems + 2, [...usedIds], text(s.slug));
       for (const r of auto) {
         if (stories.length >= maxItems) break;
         const st = storyCard(r);
@@ -690,7 +810,51 @@ async function getHomepageEditorialSectionsUncached(lim: number) {
     out.push({
       ...mapSection(s),
       stories,
+      selectionMode: mode,
+      automatic: isAutomatic,
     });
+  }
+
+  // If admin has not configured any homepage-visible sections yet, synthesize
+  // automatic sections from the catalogue defaults so the homepage is never blank.
+  if (!out.length) {
+    const defaults = EDITORIAL_LABEL_CATALOGUE.filter((c) => c.defaultHome).slice(0, lim);
+    for (const item of defaults) {
+      const maxItems = Math.min(item.maxItems || 6, 12);
+      const autoMode =
+        item.selectionMode === "manual" ? "automatic" : item.selectionMode === "hybrid" ? "automatic" : item.selectionMode;
+      const auto = await autoSelectStories(autoMode === "editorial" ? "automatic" : autoMode, maxItems + 2, [...usedIds], item.key);
+      const stories: any[] = [];
+      for (const r of auto) {
+        if (stories.length >= maxItems) break;
+        const st = storyCard(r);
+        if (usedIds.has(st.id)) continue;
+        usedIds.add(st.id);
+        stories.push(st);
+      }
+      if (!stories.length) continue;
+      out.push({
+        id: `auto-${item.key}`,
+        slug: item.key,
+        title: item.title,
+        description: `${item.title} — auto-filled until configured in Desk.`,
+        groupKey: item.group,
+        selectionMode: item.selectionMode === "manual" ? "automatic" : item.selectionMode,
+        layout: item.layout,
+        maxItems,
+        sortOrder: 0,
+        homepageVisible: true,
+        enabled: true,
+        archived: false,
+        allowDuplicates: false,
+        seoTitle: item.title,
+        seoDescription: "",
+        visibleFrom: "",
+        visibleUntil: "",
+        stories,
+        automatic: true,
+      });
+    }
   }
   return out;
 }
