@@ -1,20 +1,28 @@
 # LedgerlinePress Content Discovery & Ranking Engine
 
-- **130 ranking methods** across popularity, trending, quality, personalization, freshness, community, modules, authors and discovery.
-- **Admin weights** for overall discovery score (engagement, reading quality, freshness, sharing, editorial, personal, community, usefulness).
-- **Per-section selection modes**: manual, automatic, hybrid, popularity, trending, engagement, freshness, editorial.
-- **Time windows**: hour / day / week / month with viral decay so old hits do not dominate forever.
-- **Content-type awareness**: articles, jobs, events, recipes, Hope Stories compete in relevant rankings.
-- **Integrity rules**: organic rankings exclude paid boosts; sponsored stays labeled; dedupe across homepage sections.
+## Confirmed capabilities
+
+| Requirement | Status |
+|-------------|--------|
+| Content rotation (max appearances across homepage sections) | Yes — maxHomepageAppearances (default 2) + section dedupe |
+| New content discovery boost | Yes — configurable hours + factor |
+| Personalization | Yes — categories, followed authors, already-read downrank when reader context provided |
+| Admin weights | Yes — Desk → Ranking |
+| Admin exclusions | Yes — IDs and slugs |
+| Featured placements | Yes — IDs and slugs (organic path; ads remain labeled separately) |
+| Performance cache | Yes — ~25s in-memory TTL |
+| Rank analytics (why it ranked) | Yes — Desk → Ranking → Load analytics |
+| Earnings separation | Yes — ranking module never writes payout/earnings tables |
 
 ## Desk
 
-1. Open **Ranking** tab — adjust weights and browse methods.
-2. Open **Editorial** — toggle Homepage visible, set selection mode to automatic/hybrid/manual.
-3. **Seed full catalogue** to register new section labels.
+1. Ranking — weights, rotation, boost, exclusions, featured, analytics
+2. Editorial — homepage visibility, selection mode (manual / automatic / hybrid)
 
 ## Files
 
-- `src/lib/news/ranking-engine.server.ts`
-- `src/lib/news/ranking-methods.catalog.ts`
-- `migrations/0212_ranking_engine_weights.sql`
+- src/lib/news/ranking-engine.server.ts
+- src/lib/news/ranking-engine-function.ts
+- src/lib/news/ranking-methods.catalog.ts
+- src/components/ranking-engine-admin-panel.tsx
+- migrations/0212_ranking_engine_weights.sql

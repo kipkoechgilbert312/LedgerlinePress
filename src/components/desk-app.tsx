@@ -4,6 +4,8 @@ import { AdminProfilePanel } from "@/components/admin-profile-panel";
 import { SocialCredentialsAdminPanel } from "@/components/social-credentials-admin-panel";
 import { EditorialSectionsAdminPanel } from "@/components/editorial-sections-admin-panel";
 import { RankingEngineAdminPanel } from "@/components/ranking-engine-admin-panel";
+import { AuthorCompetitionsAdminPanel } from "@/components/author-competitions-admin-panel";
+import { SampleCvsAdminPanel } from "@/components/sample-cvs-admin-panel";
 import { useEffect, useState, type ReactNode } from "react";
 import { readDashCache, writeDashCache, dashCacheKey } from "@/lib/client/dashboard-cache";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -573,6 +575,7 @@ export function DeskApp() {
         {tab === "Social networks" ? <SocialCredentialsAdminPanel /> : null}
         {tab === "Analytics" ? <AnalyticsTab /> : null}
         {tab === "Float" ? <FloatTab /> : null}
+        {tab === "Sample CVs" ? <SampleCvsAdminPanel /> : null}
         {tab === "Services" ? <ServicesAdminTab /> : null}
         {tab === "Claims" ? <ClaimsTab busy={busy} act={act} /> : null}
         {tab === "Profile" ? <AdminProfilePanel displayName={desk.profile.displayName} handle={desk.profile.handle} /> : null}
@@ -580,7 +583,7 @@ export function DeskApp() {
         {tab === "Super admin" && desk.profile.role === "super_admin" ? <SuperAdminPanel /> : null}
         {tab === "Affiliates" ? <AffiliatesTab /> : null}
         {tab === "Social" ? <SocialLinksTab /> : null}
-        {tab === "Savings" ? <SavingsAdminTab /> : null}
+        {tab === "Wealth / Savings" || tab === "Savings" || tab === "Wealth" ? <SavingsAdminTab /> : null}
         {tab === "Setup" ? <OneClickSetupTab /> : null}
         {tab === "Typography" ? <TypographyTab /> : null}
         {tab === "Settings" ? <SiteSettingsTab /> : null}
@@ -742,14 +745,14 @@ function AdminPostsPanel() {
   const [rows, setRows] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
 
   async function load() {
     setBusy(true);
     setMsg("");
     try {
       const { adminListPostsFn } = await import("@/lib/news/api-functions");
-      const list = await adminListPostsFn({ data: { status, q, limit: 15 } });
+      const list = await adminListPostsFn({ data: { status, q, limit: 25 } });
       setRows(list || []);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Could not load posts");
@@ -763,30 +766,49 @@ function AdminPostsPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, open]);
 
+  const statusTone = (s: string) => {
+    const v = String(s || "").toLowerCase();
+    if (v === "published" || v === "approved" || v === "live") return "bg-emerald-50 text-emerald-800 border-emerald-100";
+    if (v === "pending") return "bg-amber-50 text-amber-900 border-amber-100";
+    if (v === "revision") return "bg-sky-50 text-sky-900 border-sky-100";
+    if (v === "draft") return "bg-slate-50 text-slate-700 border-slate-100";
+    if (v === "rejected") return "bg-red-50 text-red-800 border-red-100";
+    return "bg-paper text-mute border-line";
+  };
+
   return (
-    <div className="space-y-3 rounded-2xl border border-line bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-[0_1px_3px_rgba(15,23,42,0.05)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-gradient-to-r from-paper/90 to-card px-5 py-4">
         <div>
-          <h3 className="font-serif text-xl">Review queue</h3>
-          <p className="text-xs text-mute">Pending and revision only — not a full post dump. Search when you need a published piece.</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-claret">Story library</p>
+          <h3 className="font-serif text-xl tracking-tight text-ink">Manage stories</h3>
+          <p className="mt-0.5 text-xs text-mute">
+            Filter by status, search authors or titles, open any piece for editing.
+          </p>
         </div>
         <button type="button" className={btnLine + " text-sm"} onClick={() => setOpen((v) => !v)}>
-          {open ? "Hide" : "Open queue"}
+          {open ? "Collapse" : "Expand library"}
         </button>
       </div>
       {open ? (
-        <>
-          <div className="flex flex-wrap gap-2">
+        <div className="space-y-4 p-5">
+          <div className="flex flex-wrap gap-1.5">
             {[
               ["pending", "Pending"],
               ["revision", "Revision"],
               ["published", "Published"],
               ["draft", "Drafts"],
+              ["rejected", "Rejected"],
             ].map(([id, label]) => (
               <button
                 key={id}
                 type="button"
-                className={(status === id ? btnClass : btnLine) + " text-xs"}
+                className={
+                  (status === id
+                    ? "border-claret bg-claret text-white"
+                    : "border-line bg-card text-ink hover:bg-paper") +
+                  " rounded-full border px-3 py-1.5 text-xs font-semibold transition"
+                }
                 onClick={() => setStatus(id)}
               >
                 {label}
@@ -795,8 +817,8 @@ function AdminPostsPanel() {
           </div>
           <div className="flex flex-wrap gap-2">
             <input
-              className={inputClass + " max-w-md flex-1"}
-              placeholder="Search title or author"
+              className={inputClass + " max-w-lg flex-1"}
+              placeholder="Search by title or author…"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => {
@@ -804,50 +826,65 @@ function AdminPostsPanel() {
               }}
             />
             <button type="button" className={btnClass + " text-sm"} disabled={busy} onClick={() => void load()}>
-              Search
+              {busy ? "Searching…" : "Search"}
             </button>
           </div>
           {msg ? <p className="text-sm text-amber-800">{msg}</p> : null}
-          <ul className="max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line text-sm">
-            {rows.length === 0 ? (
-              <li className="px-3 py-3 text-mute">{busy ? "Loading…" : "No posts in this filter."}</li>
-            ) : (
-              rows.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-ink">{r.title || "Untitled"}</p>
-                    <p className="text-xs text-mute">
-                      {r.status} · {r.category || "—"} · {r.authorName || r.authorHandle || "—"}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap gap-1">
-                    {r.slug ? (
-                      <a className={btnLine + " text-xs"} href={`/story/${r.slug}`} target="_blank" rel="noreferrer">
-                        View
-                      </a>
-                    ) : null}
-                    <button
-                      type="button"
-                      className={btnClass + " text-xs"}
-                      onClick={(ev) => {
-                        ev.preventDefault();
-                        ev.stopPropagation();
-                        try {
-                          sessionStorage.setItem("ll-edit-story-id", String(r.id));
-                          sessionStorage.setItem("ll-desk-tab", "Stories");
-                        } catch { /* */ }
-                        window.dispatchEvent(new CustomEvent("ll-edit-story", { detail: { id: r.id } }));
-                        window.dispatchEvent(new CustomEvent("ll-desk-tab", { detail: { tab: "Stories" } }));
-                      }}
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </li>
-              ))
-            )}
-          </ul>
-        </>
+          <div className="overflow-hidden rounded-xl border border-line">
+            <div className="hidden grid-cols-[1fr_100px_120px_140px] gap-2 border-b border-line bg-paper/80 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-mute sm:grid">
+              <span>Story</span>
+              <span>Status</span>
+              <span>Category</span>
+              <span className="text-right">Actions</span>
+            </div>
+            <ul className="max-h-80 divide-y divide-line overflow-y-auto text-sm">
+              {rows.length === 0 ? (
+                <li className="px-4 py-8 text-center text-mute">{busy ? "Loading stories…" : "No posts match this filter."}</li>
+              ) : (
+                rows.map((r) => (
+                  <li
+                    key={r.id}
+                    className="grid grid-cols-1 items-center gap-2 px-3 py-3 transition hover:bg-paper/50 sm:grid-cols-[1fr_100px_120px_140px]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-ink">{r.title || "Untitled"}</p>
+                      <p className="truncate text-xs text-mute">{r.authorName || r.authorHandle || "—"}</p>
+                    </div>
+                    <div>
+                      <span className={"inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide " + statusTone(r.status)}>
+                        {r.status || "—"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-mute">{r.category || "—"}</p>
+                    <div className="flex flex-wrap justify-start gap-1 sm:justify-end">
+                      {r.slug ? (
+                        <a className={btnLine + " text-xs"} href={`/story/${r.slug}`} target="_blank" rel="noreferrer">
+                          View
+                        </a>
+                      ) : null}
+                      <button
+                        type="button"
+                        className={btnClass + " text-xs"}
+                        onClick={(ev) => {
+                          ev.preventDefault();
+                          ev.stopPropagation();
+                          try {
+                            sessionStorage.setItem("ll-edit-story-id", String(r.id));
+                            sessionStorage.setItem("ll-desk-tab", "Stories");
+                          } catch { /* */ }
+                          window.dispatchEvent(new CustomEvent("ll-edit-story", { detail: { id: r.id } }));
+                          window.dispatchEvent(new CustomEvent("ll-desk-tab", { detail: { tab: "Stories" } }));
+                        }}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+        </div>
       ) : null}
     </div>
   );
@@ -1075,9 +1112,16 @@ function Stories({
   const isStaff = ["admin", "super_admin", "editor"].includes(String(data.profile.role || ""));
   return (
     <section className="space-y-8">
+      <div className="border-b border-line pb-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-claret">Content desk</p>
+        <h2 className="mt-1 font-serif text-3xl tracking-tight text-ink">Stories</h2>
+        <p className="mt-1 max-w-2xl text-sm text-mute">
+          Write and schedule stories, manage the library, and jump into any post for revision. Staff can open the full review library below.
+        </p>
+      </div>
       {isStaff ? <AdminPostsPanel /> : null}
       <form
-        className="space-y-4 rounded-2xl border border-line bg-card/60 p-5 shadow-sm sm:p-6"
+        className="space-y-4 rounded-2xl border border-line bg-card p-5 shadow-[0_1px_3px_rgba(15,23,42,0.05)] sm:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           if (locked) return;
@@ -1783,43 +1827,101 @@ function Queue({
   busy: boolean;
   act: (promise: Promise<Result>) => Promise<void>;
 }) {
+  const queue = data.queue || [];
+  const moderation = data.moderation || [];
+  const pendingComments = moderation.filter((m) => m.status !== "hidden").length;
+
   return (
-    <section className="space-y-6">
-      <div>
-        <h2 className="font-serif text-3xl tracking-tight">Review queue</h2>
-        <p className="mt-1 text-sm text-mute">Approve, request revision, or decline filings from authors.</p>
+    <section className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-claret">Editorial operations</p>
+          <h2 className="mt-1 font-serif text-3xl tracking-tight text-ink">Review queue</h2>
+          <p className="mt-1 max-w-2xl text-sm text-mute">
+            Approve, request revision, or decline submissions. Edit in place when needed before publishing.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <div className="rounded-xl border border-line bg-card px-4 py-2 text-center shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-mute">Awaiting review</p>
+            <p className="font-serif text-2xl text-ink">{queue.length}</p>
+          </div>
+          <div className="rounded-xl border border-line bg-card px-4 py-2 text-center shadow-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-mute">Comments</p>
+            <p className="font-serif text-2xl text-ink">{moderation.length}</p>
+          </div>
+        </div>
       </div>
-      {(data.queue || []).length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-mute">
-          Nothing is waiting for review.
-        </p>
-      ) : null}
-      {(data.queue || []).map((story) => (
-        <QueueItem key={story.id} story={story} busy={busy} act={act} />
-      ))}
-      <h3 className="font-serif text-2xl tracking-tight">Comments</h3>
-      <ul className="space-y-3">
-        {(data.moderation || []).length === 0 ? <li className="text-sm text-mute">No comments yet.</li> : null}
-        {(data.moderation || []).map((row) => (
-          <li key={row.id} className="border border-line p-3 text-sm">
-            <p>
-              <span className="font-semibold">{row.authorName}</span> on {row.storyTitle} · {row.status}
-            </p>
-            <p className="mt-1 whitespace-pre-wrap">{row.body}</p>
-            <button
-              type="button"
-              className="mt-2 text-sm font-semibold text-claret"
-              disabled={busy}
-              onClick={() => void act(hideCommentFn({ data: { id: row.id, hide: row.status !== "hidden" } }))}
-            >
-              {row.status === "hidden" ? "Restore" : "Hide"}
-            </button>
-          </li>
-        ))}
-      </ul>
+
+      {queue.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line bg-card/40 px-6 py-14 text-center">
+          <p className="font-serif text-xl text-ink">Queue is clear</p>
+          <p className="mt-2 text-sm text-mute">Nothing is waiting for editorial review right now.</p>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {queue.map((story) => (
+            <QueueItem key={story.id} story={story} busy={busy} act={act} />
+          ))}
+        </div>
+      )}
+
+      <div className="border-t border-line pt-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="font-serif text-2xl tracking-tight text-ink">Comment moderation</h3>
+            <p className="text-sm text-mute">Hide or restore reader comments across published stories.</p>
+          </div>
+          <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-mute">
+            {pendingComments} visible · {moderation.length} total
+          </span>
+        </div>
+        {moderation.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-mute">
+            No comments to moderate.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {moderation.map((row) => (
+              <li
+                key={row.id}
+                className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-card p-4 shadow-sm"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink">{row.authorName}</span>
+                    <span className="text-xs text-mute">on</span>
+                    <span className="text-sm font-medium text-ink">{row.storyTitle}</span>
+                    <span
+                      className={
+                        "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide " +
+                        (row.status === "hidden"
+                          ? "bg-slate-100 text-slate-600"
+                          : "bg-emerald-50 text-emerald-800")
+                      }
+                    >
+                      {row.status}
+                    </span>
+                  </div>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink/90">{row.body}</p>
+                </div>
+                <button
+                  type="button"
+                  className={btnLine + " shrink-0 text-sm"}
+                  disabled={busy}
+                  onClick={() => void act(hideCommentFn({ data: { id: row.id, hide: row.status !== "hidden" } }))}
+                >
+                  {row.status === "hidden" ? "Restore" : "Hide"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
+
 
 function QueueItem({
   story,
@@ -1856,99 +1958,137 @@ function QueueItem({
     );
     setEditing(false);
   }
+  const submitted =
+    (story as any).submittedAt ||
+    (story as any).updatedAt ||
+    (story as any).createdAt ||
+    "";
+
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-card p-5 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-claret">
-        {categoryLabel(story.category)} · {story.authorName}
-      </p>
-      {!editing ? (
-        <>
-          <h3 className="mt-1 font-serif text-2xl tracking-tight text-ink">{title}</h3>
-          <p className="mt-2 text-sm text-mute">{dek}</p>
-          {photos[0] ? (
-            <img src={photos[0]} alt="" className="mt-4 max-h-48 w-full rounded-lg object-cover" />
-          ) : null}
-          <div className="story-body mt-4 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line bg-paper/50 p-3 text-sm leading-relaxed">
-            {body}
+    <article className="overflow-hidden rounded-2xl border border-line bg-card shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/80 bg-gradient-to-r from-paper/80 to-card px-5 py-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-900">
+              Pending review
+            </span>
+            <span className="rounded-full border border-line px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-mute">
+              {categoryLabel(story.category)}
+            </span>
           </div>
+          <h3 className="mt-2 font-serif text-2xl tracking-tight text-ink">{title || "Untitled submission"}</h3>
+          <p className="mt-1 text-sm text-mute">
+            By <span className="font-medium text-ink">{story.authorName || "Unknown author"}</span>
+            {submitted ? <span> · {String(submitted).slice(0, 16)}</span> : null}
+          </p>
+        </div>
+        {photos[0] ? (
+          <img
+            src={photos[0]}
+            alt=""
+            className="h-20 w-28 shrink-0 rounded-lg border border-line object-cover"
+          />
+        ) : (
+          <div className="flex h-20 w-28 shrink-0 items-center justify-center rounded-lg border border-dashed border-line bg-paper/60 text-[10px] font-semibold uppercase tracking-wide text-mute">
+            No image
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-4 p-5">
+        {!editing ? (
+          <>
+            {dek ? <p className="text-sm leading-relaxed text-mute">{dek}</p> : null}
+            <div className="story-body max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-paper/40 p-4 text-sm leading-relaxed text-ink/90">
+              {body || <span className="text-mute">No body text.</span>}
+            </div>
+            <button
+              type="button"
+              className="text-sm font-semibold text-claret hover:underline"
+              onClick={() => setEditing(true)}
+            >
+              Edit content before decision
+            </button>
+          </>
+        ) : (
+          <div className="space-y-3 rounded-xl border border-line bg-paper/30 p-4">
+            <Field label="Headline">
+              <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+            <Field label="Summary">
+              <textarea className={areaClass} rows={2} value={dek} onChange={(e) => setDek(e.target.value)} />
+            </Field>
+            <Field label="Article body">
+              <textarea className={areaClass} rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
+            </Field>
+            <ImageUploadField
+              label="Add or replace image (URL or upload)"
+              value={photoDraft}
+              onChange={(url) => {
+                setPhotoDraft(url);
+                if (url) setPhotos((prev) => [url, ...prev.filter((p) => p !== url)].slice(0, 6));
+              }}
+            />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btnClass + " rounded-lg"} disabled={busy} onClick={() => void saveEdits()}>
+                Save edits
+              </button>
+              <button type="button" className={btnLine + " rounded-lg"} onClick={() => setEditing(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        <Field label="Note to the writer">
+          <textarea
+            className={areaClass}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="Optional guidance if you send it back or decline"
+          />
+        </Field>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" checked={monetized} onChange={(e) => setMonetized(e.target.checked)} />
+          Allow advertising on this story once it is approved
+        </label>
+
+        <div className="flex flex-wrap gap-2 border-t border-line pt-4">
           <button
             type="button"
-            className="mt-3 text-sm font-semibold text-claret hover:underline"
-            onClick={() => setEditing(true)}
+            className={btnClass + " bg-emerald-700 text-white hover:bg-emerald-800"}
+            disabled={busy}
+            onClick={() =>
+              void (async () => {
+                if (editing) await saveEdits();
+                await act(reviewFn({ data: { id: story.id, decision: "approved", note, monetized } }));
+              })()
+            }
           >
-            Edit content before decision
+            Approve & publish
           </button>
-        </>
-      ) : (
-        <div className="mt-3 space-y-3">
-          <Field label="Headline">
-            <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </Field>
-          <Field label="Summary">
-            <textarea className={areaClass} rows={2} value={dek} onChange={(e) => setDek(e.target.value)} />
-          </Field>
-          <Field label="Article body">
-            <textarea className={areaClass} rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
-          </Field>
-          <ImageUploadField
-            label="Add or replace image (URL or upload)"
-            value={photoDraft}
-            onChange={(url) => {
-              setPhotoDraft(url);
-              if (url) setPhotos((prev) => [url, ...prev.filter((p) => p !== url)].slice(0, 6));
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={btnClass + " rounded-lg"} disabled={busy} onClick={() => void saveEdits()}>
-              Save edits
-            </button>
-            <button type="button" className={btnLine + " rounded-lg"} onClick={() => setEditing(false)}>
-              Cancel
-            </button>
-          </div>
+          <button
+            type="button"
+            className={btnLine}
+            disabled={busy}
+            onClick={() => void act(reviewFn({ data: { id: story.id, decision: "revision", note, monetized: false } }))}
+          >
+            Request revision
+          </button>
+          <button
+            type="button"
+            className={btnLine + " border-red-200 text-red-800 hover:bg-red-50"}
+            disabled={busy}
+            onClick={() => void act(reviewFn({ data: { id: story.id, decision: "rejected", note, monetized: false } }))}
+          >
+            Decline
+          </button>
         </div>
-      )}
-      <Field label="Note to the writer">
-        <textarea className={areaClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional guidance if you send it back" />
-      </Field>
-      <label className="mt-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={monetized} onChange={(e) => setMonetized(e.target.checked)} />
-        Allow advertising on this story once it is approved
-      </label>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={btnClass}
-          disabled={busy}
-          onClick={() =>
-            void (async () => {
-              if (editing) await saveEdits();
-              await act(reviewFn({ data: { id: story.id, decision: "approved", note, monetized } }));
-            })()
-          }
-        >
-          Approve & publish
-        </button>
-        <button
-          type="button"
-          className={btnLine}
-          disabled={busy}
-          onClick={() => void act(reviewFn({ data: { id: story.id, decision: "revision", note, monetized: false } }))}
-        >
-          Send back
-        </button>
-        <button
-          type="button"
-          className={btnLine}
-          disabled={busy}
-          onClick={() => void act(reviewFn({ data: { id: story.id, decision: "rejected", note, monetized: false } }))}
-        >
-          Decline
-        </button>
       </div>
     </article>
   );
 }
+
 
 function People({
   data,
@@ -2823,73 +2963,8 @@ function CompetitionsTab({
   busy: boolean;
   act: (p: Promise<Result>) => Promise<void>;
 }) {
-  const [title, setTitle] = useState("");
-  const [topic, setTopic] = useState("");
-  const [desc, setDesc] = useState("");
-  const [reward, setReward] = useState("5000");
-  const [maxW, setMaxW] = useState("3");
-  const isAdmin = data.profile.role === "admin" || data.profile.role === "editor";
-
-  return (
-    <section className="space-y-8">
-      <div>
-        <h2 className="font-serif text-3xl">Writing competitions</h2>
-        <p className="mt-2 max-w-2xl text-sm text-mute">
-          LedgerlinePress sets topics and rewards. Authors enter with an approved story. Top performers are rewarded automatically when judged.
-        </p>
-      </div>
-
-      {isAdmin && (
-        <form
-          className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act(
-              (async () => {
-                const { createCompetitionFn } = await import("@/lib/news/api-functions");
-                return createCompetitionFn({
-                  data: {
-                    title,
-                    description: desc,
-                    topic,
-                    rewardCents: Math.round(Number(reward) * 100) || 0,
-                    maxWinners: Number(maxW) || 3,
-                    visibleToAuthors: true,
-                  },
-                });
-              })(),
-            );
-          }}
-        >
-          <h3 className="font-semibold">Create competition</h3>
-          <Field label="Title">
-            <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} required />
-          </Field>
-          <Field label="Topic (what authors write about)">
-            <input className={inputClass} value={topic} onChange={(e) => setTopic(e.target.value)} required />
-          </Field>
-          <Field label="Description">
-            <textarea className={areaClass} value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Reward per winner (KES)">
-              <input className={inputClass} type="number" value={reward} onChange={(e) => setReward(e.target.value)} />
-            </Field>
-            <Field label="Max winners">
-              <input className={inputClass} type="number" value={maxW} onChange={(e) => setMaxW(e.target.value)} />
-            </Field>
-          </div>
-          <button type="submit" className={btnClass} disabled={busy}>
-            Open competition
-          </button>
-        </form>
-      )}
-
-      <p className="text-sm text-mute">
-        Competitions appear here for authors when the admin marks them visible. Select a topic and submit an approved article to enter.
-      </p>
-    </section>
-  );
+  const isAdmin = ["admin", "super_admin", "editor"].includes(String(data.profile.role || ""));
+  return <AuthorCompetitionsAdminPanel isAdmin={isAdmin} />;
 }
 
 /* ── Analytics ── */
@@ -3131,32 +3206,41 @@ function TaxInvoicesPanel() {
 function ServicesAdminTab() {
   const [services, setServices] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+  const [cvFilter, setCvFilter] = useState<"all" | "created" | "pending_payment" | "paid" | "downloaded">("all");
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  const [title, setTitle] = useState("");
-  const [price, setPrice] = useState("500");
-  const [stype, setStype] = useState("order");
+  const [title, setTitle] = useState("Professional CV download");
+  const [price, setPrice] = useState("299");
+  const [stype, setStype] = useState("cv_builder");
 
   async function reload() {
-    const { listAllServicesFn, listOrdersFn } = await import("@/lib/news/api-functions");
+    const { listAllServicesFn, listOrdersFn, listCvBuilderOrdersFn } = await import("@/lib/news/api-functions");
     const [s, o] = await Promise.all([listAllServicesFn(), listOrdersFn()]);
     setServices(Array.isArray(s) ? s : []);
-    setOrders(Array.isArray(o) ? o : []);
+    try {
+      const cv = await listCvBuilderOrdersFn({ data: { filter: cvFilter } });
+      setOrders(Array.isArray(cv) ? cv : Array.isArray(o) ? o : []);
+    } catch {
+      setOrders(Array.isArray(o) ? o : []);
+    }
   }
 
   useEffect(() => {
     void reload().catch((e) => setErr(e instanceof Error ? e.message : "Load failed"));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cvFilter]);
 
   async function addService() {
-    setBusy(true); setErr(""); setMsg("");
+    setBusy(true);
+    setErr("");
+    setMsg("");
     try {
       const { saveServiceFn } = await import("@/lib/news/api-functions");
       await saveServiceFn({
         data: {
           title,
-          summary: title,
+          summary: "Build a professional CV online. Preview free; pay to download without watermark.",
           body: title,
           serviceType: stype,
           priceCents: Math.round(Number(price) * 100) || 0,
@@ -3165,7 +3249,6 @@ function ServicesAdminTab() {
           category: "career",
         },
       });
-      setTitle("");
       setMsg("Service saved.");
       await reload();
     } catch (e) {
@@ -3177,9 +3260,11 @@ function ServicesAdminTab() {
 
   async function markPaid(id: string) {
     setBusy(true);
+    setErr("");
     try {
       const { markOrderPaidFn } = await import("@/lib/news/api-functions");
-      await markOrderPaidFn({ data: { orderId: id, paymentMethod: "manual", paymentRef: "admin" } });
+      await markOrderPaidFn({ data: { orderId: id, paymentMethod: "manual", paymentRef: "admin-approved" } });
+      setMsg("Payment approved — customer can download.");
       await reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Failed");
@@ -3202,100 +3287,191 @@ function ServicesAdminTab() {
   }
 
   function fmt(cents: number, cur: string) {
-    return `${cur} ${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+    return `${cur} ${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 0 })}`;
   }
+
+  const cvOrders = orders;
+  const counts = {
+    created: cvOrders.length,
+    pending: cvOrders.filter((o) => o.status === "pending_payment").length,
+    paid: cvOrders.filter((o) => ["paid", "in_progress", "delivered"].includes(o.status)).length,
+    downloaded: cvOrders.filter((o) => o.downloadedAt || (o.downloadCount || 0) > 0).length,
+  };
 
   return (
     <section className="space-y-8">
-      <div>
-        <h2 className="font-serif text-3xl">Premium services</h2>
-        <p className="mt-2 text-sm text-mute">Manage catalogue and orders (CV builder, revamp, cover letters, etc.).</p>
+      <div className="border-b border-line pb-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-claret">Career services</p>
+        <h2 className="mt-1 font-serif text-3xl tracking-tight text-ink">CV builder & premium services</h2>
+        <p className="mt-1 max-w-2xl text-sm text-mute">
+          Manage the CV catalogue, review orders, approve manual payments, and track paid vs downloaded CVs. Public builder:{" "}
+          <a className="font-semibold text-claret underline" href="/services/cv-builder">
+            /services/cv-builder
+          </a>
+        </p>
       </div>
+
+      {msg ? <p className="rounded-lg border border-line bg-card px-3 py-2 text-sm text-emerald-800">{msg}</p> : null}
       {err ? <p className="text-sm text-claret">{err}</p> : null}
-      {msg ? <p className="text-sm text-green-800">{msg}</p> : null}
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Add service</h3>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <input className={inputClass} placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input className={inputClass} type="number" placeholder="Price (major units)" value={price} onChange={(e) => setPrice(e.target.value)} />
-          <select className={inputClass} value={stype} onChange={(e) => setStype(e.target.value)}>
-            <option value="order">Manual order</option>
-            <option value="cv_builder">CV builder</option>
-            <option value="cv_revamp">CV revamp</option>
-          </select>
-        </div>
-        <button type="button" className={btnClass} disabled={busy || !title} onClick={() => void addService()}>Save service</button>
+      <div className="grid gap-3 sm:grid-cols-4">
+        {[
+          ["created", "Created CVs", counts.created],
+          ["pending_payment", "Awaiting payment", counts.pending],
+          ["paid", "Paid CVs", counts.paid],
+          ["downloaded", "Downloaded", counts.downloaded],
+        ].map(([id, label, n]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setCvFilter(id as any)}
+            className={
+              "rounded-xl border px-4 py-3 text-left shadow-sm transition " +
+              (cvFilter === id ? "border-claret bg-claret/5" : "border-line bg-card")
+            }
+          >
+            <p className="text-[10px] font-bold uppercase tracking-wide text-mute">{label}</p>
+            <p className="font-serif text-2xl text-ink">{n as number}</p>
+          </button>
+        ))}
       </div>
 
-      <div>
-        <h3 className="font-serif text-2xl">Catalogue</h3>
-        <ul className="mt-3 divide-y divide-line text-sm">
+      <div className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+        <h3 className="font-serif text-xl">Catalogue</h3>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input className={inputClass + " max-w-xs"} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Service title" />
+          <input className={inputClass + " w-28"} type="number" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="KES" />
+          <select className={inputClass} value={stype} onChange={(e) => setStype(e.target.value)}>
+            <option value="cv_builder">CV builder</option>
+            <option value="order">Custom order</option>
+            <option value="cover_letter">Cover letter</option>
+          </select>
+          <button type="button" className={btnClass} disabled={busy} onClick={() => void addService()}>
+            Save service
+          </button>
+        </div>
+        <ul className="mt-4 divide-y divide-line text-sm">
           {services.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+            <li key={s.id} className="flex flex-wrap justify-between gap-2 py-2">
               <span>
-                <span className="font-medium">{s.title}</span>
-                <span className="text-mute"> · {s.serviceType} · {s.active ? "active" : "off"}</span>
+                <strong>{s.title}</strong> · {s.serviceType || s.service_type} · {fmt(s.priceCents, s.currency || "KES")}
+                {s.active === false ? " · inactive" : ""}
               </span>
-              <span className="tabular-nums">{fmt(s.priceCents, s.currency)}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <TaxInvoicesPanel />
-
-      <div>
-        <h3 className="font-serif text-2xl">Orders</h3>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-mute">
-                <th className="py-2">When</th>
-                <th>Service</th>
-                <th>Customer</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th></th>
+      <div className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h3 className="font-serif text-xl">CV / service orders</h3>
+          <div className="flex flex-wrap gap-1">
+            {[
+              ["all", "All"],
+              ["created", "Created"],
+              ["pending_payment", "Pending pay"],
+              ["paid", "Paid"],
+              ["downloaded", "Downloaded"],
+            ].map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className={(cvFilter === id ? btnClass : btnLine) + " text-xs"}
+                onClick={() => setCvFilter(id as any)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead className="border-b border-line text-[10px] font-bold uppercase tracking-wide text-mute">
+              <tr>
+                <th className="py-2 pr-2">Customer</th>
+                <th className="py-2 pr-2">Service</th>
+                <th className="py-2 pr-2">Amount</th>
+                <th className="py-2 pr-2">Status</th>
+                <th className="py-2 pr-2">Payment</th>
+                <th className="py-2 pr-2">Downloads</th>
+                <th className="py-2">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o.id} className="border-b border-line">
-                  <td className="py-2 text-mute">{String(o.createdAt).slice(0, 16).replace("T", " ")}</td>
-                  <td>{o.serviceTitle}</td>
-                  <td>{o.customerName}<br/><span className="text-xs text-mute">{o.customerEmail}</span></td>
-                  <td className="tabular-nums">{fmt(o.amountCents, o.currency)}</td>
-                  <td>{o.status}</td>
-                  <td className="space-x-1">
-                    {o.status === "pending_payment" ? (
-                      <button type="button" className={btnLine} disabled={busy} onClick={() => void markPaid(o.id)}>Mark paid</button>
-                    ) : null}
-                    {o.status === "paid" ? (
-                      <button type="button" className={btnLine} disabled={busy} onClick={() => void setStatus(o.id, "delivered")}>Mark delivered</button>
-                    ) : null}
+            <tbody className="divide-y divide-line">
+              {cvOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-mute">
+                    No orders in this filter.
                   </td>
                 </tr>
-              ))}
-              {!orders.length ? (
-                <tr><td colSpan={6} className="py-4 text-mute">No orders yet.</td></tr>
-              ) : null}
+              ) : (
+                cvOrders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="py-2 pr-2">
+                      <div className="font-medium">{o.customerName || "—"}</div>
+                      <div className="text-xs text-mute">{o.customerEmail}</div>
+                      <div className="text-[10px] text-mute">{String(o.createdAt || "").slice(0, 16)}</div>
+                    </td>
+                    <td className="py-2 pr-2">{o.serviceTitle || o.serviceId}</td>
+                    <td className="py-2 pr-2">{fmt(o.amountCents || 0, o.currency || "KES")}</td>
+                    <td className="py-2 pr-2">
+                      <span className="rounded-full border border-line px-2 py-0.5 text-[10px] font-bold uppercase">{o.status}</span>
+                    </td>
+                    <td className="py-2 pr-2 text-xs">
+                      {o.paymentMethod || "—"}
+                      {o.paymentRef ? <div className="text-mute">{String(o.paymentRef).slice(0, 16)}</div> : null}
+                    </td>
+                    <td className="py-2 pr-2 text-xs">
+                      {o.downloadCount || 0}
+                      {o.downloadedAt ? <div className="text-mute">{String(o.downloadedAt).slice(0, 16)}</div> : null}
+                    </td>
+                    <td className="py-2">
+                      <div className="flex flex-wrap gap-1">
+                        {o.status === "pending_payment" ? (
+                          <button type="button" className={btnClass + " text-xs"} disabled={busy} onClick={() => void markPaid(o.id)}>
+                            Approve payment
+                          </button>
+                        ) : null}
+                        {["paid", "in_progress", "delivered"].includes(o.status) ? (
+                          <button
+                            type="button"
+                            className={btnLine + " text-xs"}
+                            disabled={busy}
+                            onClick={() =>
+                              void (async () => {
+                                setBusy(true);
+                                try {
+                                  const { deliverCvOrderFn } = await import("@/lib/news/api-functions");
+                                  const r = await deliverCvOrderFn({ data: { orderId: o.id } });
+                                  setMsg(r?.emailed ? "CV emailed to customer." : `Email not sent: ${r?.reason || "check SMTP"}`);
+                                } catch (e) {
+                                  setErr(e instanceof Error ? e.message : "Email failed");
+                                } finally {
+                                  setBusy(false);
+                                }
+                              })()
+                            }
+                          >
+                            Re-email CV
+                          </button>
+                        ) : null}
+                        <button type="button" className={btnLine + " text-xs"} disabled={busy} onClick={() => void setStatus(o.id, "delivered")}>
+                          Mark delivered
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
-      </div>
-      <div className="mt-10 border-t border-line pt-8">
-        <DistributionAdminPanel />
-        <div className="mt-10 border-t border-line pt-8"><DiscoveryAdminPanel /></div>
-      </div>
-      <div className="mt-10 border-t border-line pt-8">
-        <EntertainmentAdminPanel />
       </div>
     </section>
   );
 }
 
-/* ── Float / account balances ── */
+
 function FloatTab() {
   const [accounts, setAccounts] = useState<{
     id: string; kind: string; label: string; identifier: string; currency: string;
@@ -4294,17 +4470,28 @@ function SavingsAdminTab() {
   const [papr, setPapr] = useState("8");
   const [psummary, setPsummary] = useState("");
 
+  const [loading, setLoading] = useState(true);
+
   async function reload() {
-    const { savingsAdminSettingsFn } = await import("@/lib/news/api-functions");
-    const data = await savingsAdminSettingsFn();
-    setSettings(data.settings || {});
-    setProducts(data.products || []);
-    setStats(data.stats || null);
-    setWithdrawals(data.withdrawals || []);
+    setLoading(true);
+    setErr("");
+    try {
+      const { savingsAdminSettingsFn } = await import("@/lib/news/api-functions");
+      const data = await savingsAdminSettingsFn();
+      setSettings((data && data.settings) || {});
+      setProducts(Array.isArray(data?.products) ? data.products : []);
+      setStats(data?.stats || null);
+      setWithdrawals(Array.isArray(data?.withdrawals) ? data.withdrawals : []);
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
-    void reload().catch((e) => setErr(e instanceof Error ? e.message : "Load failed"));
+    void reload().catch((e) => {
+      setErr(e instanceof Error ? e.message : "Load failed");
+      setLoading(false);
+    });
   }, []);
 
   function setS(key: string, value: any) {
@@ -4321,16 +4508,23 @@ function SavingsAdminTab() {
         </p>
       </div>
       {msg ? <Notice>{msg}</Notice> : null}
-      {err ? <p className="text-sm text-claret">{err}</p> : null}
-
-      {stats ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded border border-line p-3"><p className="text-xs text-mute">Savers</p><p className="text-2xl font-semibold">{stats.savers}</p></div>
-          <div className="rounded border border-line p-3"><p className="text-xs text-mute">Active accounts</p><p className="text-2xl font-semibold">{stats.activeAccounts}</p></div>
-          <div className="rounded border border-line p-3"><p className="text-xs text-mute">Principal held</p><p className="text-2xl font-semibold">{(stats.totalPrincipalCents / 100).toLocaleString()}</p></div>
-          <div className="rounded border border-line p-3"><p className="text-xs text-mute">Pending withdrawals</p><p className="text-2xl font-semibold">{stats.pendingWithdrawals}</p></div>
+      {err ? (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="font-semibold">Could not load Wealth / Savings admin data</p>
+          <p className="mt-1">{err}</p>
+          <button type="button" className="mt-2 text-xs font-bold underline" onClick={() => void reload().catch(() => null)}>
+            Retry
+          </button>
         </div>
       ) : null}
+      {loading ? <p className="text-sm text-mute">Loading Wealth Builder settings…</p> : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded border border-line p-3"><p className="text-xs text-mute">Savers</p><p className="text-2xl font-semibold">{stats?.savers ?? "—"}</p></div>
+        <div className="rounded border border-line p-3"><p className="text-xs text-mute">Active accounts</p><p className="text-2xl font-semibold">{stats?.activeAccounts ?? "—"}</p></div>
+        <div className="rounded border border-line p-3"><p className="text-xs text-mute">Principal held</p><p className="text-2xl font-semibold">{stats ? (Number(stats.totalPrincipalCents || 0) / 100).toLocaleString() : "—"}</p></div>
+        <div className="rounded border border-line p-3"><p className="text-xs text-mute">Pending withdrawals</p><p className="text-2xl font-semibold">{stats?.pendingWithdrawals ?? "—"}</p></div>
+      </div>
 
       <div className="space-y-3 rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <h3 className="font-serif text-xl">Global settings</h3>

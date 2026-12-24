@@ -76,7 +76,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
       return [
         ...writer,
         "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
-        "Competitions", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
+        "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
         "Super admin",
       ];
@@ -84,11 +84,11 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
       return [
         ...writer,
         "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
-        "Competitions", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
+        "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
       ];
     case "editor":
-      return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Support"];
+      return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Sample CVs", "Support"];
     case "accountant":
       return ["Overview", "Payroll", "Float", "Claims", "Wealth / Savings", "Support", "Notifications", "Messages"];
     case "support":
@@ -105,6 +105,8 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "recipe_chef":
       return opts?.authorsCanPostJobs ? writerWithJobs : writerBase;
     case "subscriber":
+    case "employer":
+      return ["Overview", "Jobs", "Sample CVs", "Notifications", "Messages", "Profile"];
     default:
       return ["Overview", "Referrals", "Messages", "Reader earn"];
   }

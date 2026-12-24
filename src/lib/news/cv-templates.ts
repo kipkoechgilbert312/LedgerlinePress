@@ -1,6 +1,7 @@
 /**
- * Premium CV HTML templates inspired by executive, sales, and HR professional resumes.
- * Print-ready A4. Preview may show a lock banner; paid download has no watermark.
+ * Premium print-ready CV HTML templates.
+ * Styles inspired by executive, sales, and HR professional resumes.
+ * locked=true adds a preview banner; paid download uses locked=false (no watermark).
  */
 
 export type CvTplPayload = {
@@ -40,7 +41,7 @@ export const CV_TEMPLATES = [
   {
     id: "executive",
     name: "Executive Navy",
-    blurb: "Senior leadership — navy header, key qualifications, accomplishments (CEO/COO style).",
+    blurb: "CEO/COO style — navy banners, key qualifications grid, accomplishment panels.",
   },
   {
     id: "sales",
@@ -73,262 +74,350 @@ function rich(s: string) {
   return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
 }
 
-function contactBits(cv: CvTplPayload) {
-  return [cv.location, cv.phone, cv.email, cv.linkedin, cv.website].filter(Boolean).map(esc);
+function contactLine(cv: CvTplPayload, sep = " | ") {
+  return [cv.location, cv.phone, cv.email, cv.linkedin, cv.website].filter(Boolean).map(esc).join(sep);
 }
 
-function expBlocks(
+function lockBanner(locked?: boolean) {
+  if (!locked) return "";
+  return `<div class="lock-banner">PREVIEW — Pay to download a clean, watermark-free CV</div>`;
+}
+
+function baseShell(css: string, body: string, locked?: boolean) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Curriculum Vitae</title>
+<style>
+@page { size: A4; margin: 12mm 14mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #1a1a1a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lock-banner {
+  background: #7f1d1d; color: #fff; text-align: center; font: 700 11px/1.4 system-ui,sans-serif;
+  letter-spacing: 0.06em; padding: 8px 12px; margin-bottom: 10px;
+}
+${css}
+@media print {
+  .lock-banner { display: none !important; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+${lockBanner(locked)}
+${body}
+</body>
+</html>`;
+}
+
+function expHtml(
   cv: CvTplPayload,
-  style: "navy" | "sales" | "hr" | "clean",
-): string {
+  opts: {
+    roleClass?: string;
+    companyClass?: string;
+    bulletClass?: string;
+    showScope?: boolean;
+    checkMarks?: boolean;
+  } = {},
+) {
+  const roleClass = opts.roleClass || "role";
+  const companyClass = opts.companyClass || "company";
+  const bulletClass = opts.bulletClass || "";
   return (cv.experience || [])
     .map((e) => {
+      const head = `
+        <div class="job-head">
+          <div>
+            <div class="${companyClass}">${esc(e.company)}${e.location ? ` <span class="muted">· ${esc(e.location)}</span>` : ""}</div>
+            <div class="${roleClass}">${esc(e.title)}</div>
+          </div>
+          <div class="dates">${esc(e.start)}${e.end ? ` – ${esc(e.end)}` : ""}</div>
+        </div>`;
+      const scope = opts.showScope !== false && e.scope ? `<p class="scope">${rich(e.scope)}</p>` : "";
       const sections = (e.sections || [])
         .filter((sec) => sec.heading || (sec.bullets || []).some(Boolean))
-        .map(
-          (sec) =>
-            `${sec.heading ? `<p class="subhead">${esc(sec.heading)}</p>` : ""}<ul>${(sec.bullets || [])
-              .filter(Boolean)
-              .map((b) => `<li>${rich(b)}</li>`)
-              .join("")}</ul>`,
-        )
+        .map((sec) => {
+          const h = sec.heading ? `<p class="subhead">${esc(sec.heading)}</p>` : "";
+          const ul = `<ul class="${bulletClass}">${(sec.bullets || [])
+            .filter(Boolean)
+            .map((b) => `<li>${opts.checkMarks ? "✓ " : ""}${rich(b)}</li>`)
+            .join("")}</ul>`;
+          return h + ul;
+        })
         .join("");
-      const achievements = (e.achievements || []).filter(Boolean);
-      const achLabel =
-        style === "sales" ? "SELECTED ACCOMPLISHMENTS" : style === "navy" ? "SELECTED CONTRIBUTIONS" : "SELECT ACHIEVEMENTS";
+      const tools = e.tools ? `<p class="tools"><strong>Tools:</strong> ${esc(e.tools)}</p>` : "";
       const ach =
-        achievements.length
-          ? `<p class="subhead">${achLabel}</p><ul>${achievements.map((a) => `<li>${rich(a)}</li>`).join("")}</ul>`
+        (e.achievements || []).filter(Boolean).length > 0
+          ? `<p class="subhead">Selected accomplishments</p><ul class="${bulletClass}">${(e.achievements || [])
+              .filter(Boolean)
+              .map((a) => `<li>${opts.checkMarks ? "✓ " : ""}${rich(a)}</li>`)
+              .join("")}</ul>`
           : "";
-      if (style === "navy") {
-        return `<div class="job">
-  <div class="job-head">
-    <div><strong>${esc(e.company || e.title)}</strong>${e.location ? ` · ${esc(e.location)}` : ""}</div>
-    <span class="dates">${esc(e.start)}${e.end ? " to " + esc(e.end) : ""}</span>
-  </div>
-  ${e.company && e.title ? `<p class="role-title">${esc(e.title)}</p>` : ""}
-  ${e.scope ? `<div class="scope-box">${esc(e.scope)}</div>` : ""}
-  ${sections}${ach}
-</div>`;
-      }
-      if (style === "sales") {
-        return `<div class="job">
-  <div class="job-head">
-    <div><strong>${esc(e.company)}</strong>${e.location ? ` · ${esc(e.location)}` : ""}</div>
-    <span class="dates">${esc(e.start)}${e.end ? " to " + esc(e.end) : ""}</span>
-  </div>
-  <p class="role-title">${esc(e.title)}</p>
-  ${e.scope ? `<p class="scope"><strong>SCOPE:</strong> ${esc(e.scope)}</p>` : ""}
-  ${achievements.length ? `<div class="highlight-box"><strong>ACHIEVEMENT HIGHLIGHTS:</strong> ${rich(achievements[0])}</div>` : ""}
-  ${sections}
-  ${achievements.length > 1 ? `<p class="subhead">SELECTED ACCOMPLISHMENTS:</p><ul>${achievements.slice(1).map((a) => `<li>${rich(a)}</li>`).join("")}</ul>` : ""}
-</div>`;
-      }
-      // hr / clean
-      return `<div class="job">
-  <div class="job-head">
-    <div><strong class="role-title">${esc(e.title)}</strong>${e.company ? ` | ${esc(e.company)}` : ""}${e.location ? ` | ${esc(e.location)}` : ""}</div>
-    <span class="dates">${esc(e.start)}${e.end ? " – " + esc(e.end) : ""}</span>
-  </div>
-  ${e.scope ? `<p class="scope">${esc(e.scope)}</p>` : ""}
-  ${sections}${ach}
-</div>`;
+      return `<div class="job">${head}${scope}${sections}${tools}${ach}</div>`;
     })
     .join("");
 }
 
-function eduBlocks(cv: CvTplPayload) {
+function eduHtml(cv: CvTplPayload) {
   return (cv.education || [])
+    .filter((e) => e.degree || e.school)
     .map(
       (e) =>
-        `<div class="edu"><strong>${esc(e.degree)}</strong>${e.school ? `, ${esc(e.school)}` : ""}${e.year ? ` | ${esc(e.year)}` : ""}${e.detail ? `<br/><span class="muted">${esc(e.detail)}</span>` : ""}</div>`,
+        `<div class="edu-row"><strong>${esc(e.degree)}</strong>${e.school ? ` | ${esc(e.school)}` : ""}${
+          e.year ? ` | ${esc(e.year)}` : ""
+        }${e.detail ? `<div class="muted">${esc(e.detail)}</div>` : ""}</div>`,
     )
     .join("");
 }
 
-function lockBanner(locked?: boolean) {
-  return locked
-    ? `<div class="lock-banner">PREVIEW ONLY — pay the admin-set fee to download a clean CV with no watermark.</div>`
-    : "";
+function skillsGrid(skills: string[], cols = 3) {
+  const list = (skills || []).filter(Boolean);
+  if (!list.length) return "";
+  const items = list.map((s) => `<li>${esc(s)}</li>`).join("");
+  return `<ul class="skills-grid cols-${cols}">${items}</ul>`;
 }
 
-function shell(title: string, css: string, body: string, locked?: boolean) {
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>${esc(title)} — Curriculum Vitae</title>
-<style>
-@page { size: A4; margin: 12mm 14mm; }
-* { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #111; }
-.lock-banner { background: #0f172a; color: #fff; text-align: center; padding: 8px 12px; font-size: 9pt; font-weight: 600; letter-spacing: 0.04em; }
-.page { max-width: 210mm; margin: 0 auto; padding: 12mm 14mm; }
-${css}
-@media print { .lock-banner { display: none !important; } }
-</style></head><body>${lockBanner(locked)}<div class="page">${body}</div></body></html>`;
-}
-
+/** Executive Navy — Eric Jordan style */
 function renderExecutive(cv: CvTplPayload, locked?: boolean) {
-  const contacts = contactBits(cv).join(" | ");
+  const contacts = contactLine(cv);
   const quals = (cv.skills || []).filter(Boolean);
-  const qualHtml = quals.length
-    ? `<div class="qual-grid">${quals.map((q) => `<div class="qual-item">▪ ${esc(q)}</div>`).join("")}</div>`
-    : "";
-  const topAch = (cv.experience?.[0]?.achievements || []).filter(Boolean).slice(0, 4);
-  const body = `
-  <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
-  <p class="contact">${contacts}</p>
-  <div class="banner">
-    <div class="banner-title">${esc(cv.headline || "SENIOR PROFESSIONAL")}</div>
-    ${cv.summary ? `<p class="banner-quote">“${esc(cv.summary.slice(0, 220))}${cv.summary.length > 220 ? "…" : ""}”</p>` : ""}
-    ${cv.skillsProfile ? `<p class="banner-body">${esc(cv.skillsProfile)}</p>` : ""}
-  </div>
-  ${quals.length ? `<h2 class="sec">KEY QUALIFICATIONS</h2>${qualHtml}` : ""}
-  ${topAch.length ? `<div class="rep-box"><h2 class="sec-inner">REPRESENTATIVE ACCOMPLISHMENTS</h2><ul>${topAch.map((a) => `<li>${rich(a)}</li>`).join("")}</ul></div>` : ""}
-  <h2 class="sec bar">PROFESSIONAL EXPERIENCE</h2>
-  ${expBlocks(cv, "navy")}
-  ${(cv.education || []).length ? `<h2 class="sec bar">EDUCATION</h2>${eduBlocks(cv)}` : ""}
-  ${(cv.certifications || []).filter(Boolean).length ? `<h2 class="sec bar">OTHER CREDENTIALS</h2><p>${(cv.certifications || []).filter(Boolean).map(esc).join(" · ")}</p>` : ""}
-  `;
   const css = `
-  .name { font-family: Georgia, "Times New Roman", serif; font-size: 22pt; font-weight: 700; letter-spacing: 0.06em; text-align: center; margin: 0 0 4px; text-transform: uppercase; color: #0c2340; }
-  .contact { text-align: center; font-size: 9pt; color: #333; margin: 0 0 14px; }
-  .banner { background: #0c2340; color: #fff; padding: 14px 16px; margin: 0 0 14px; }
-  .banner-title { font-size: 11pt; font-weight: 700; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; margin-bottom: 8px; }
-  .banner-quote { font-style: italic; font-size: 9.5pt; text-align: center; margin: 0 0 8px; opacity: 0.95; }
-  .banner-body { font-size: 9pt; line-height: 1.45; margin: 0; text-align: center; opacity: 0.92; }
-  .sec { font-size: 10pt; font-weight: 700; letter-spacing: 0.12em; color: #0c2340; margin: 16px 0 8px; text-transform: uppercase; }
-  .sec.bar { background: #0c2340; color: #fff; padding: 6px 10px; }
-  .sec-inner { font-size: 9.5pt; letter-spacing: 0.1em; margin: 0 0 6px; color: #0c2340; }
-  .qual-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px 12px; font-size: 9pt; margin-bottom: 10px; }
-  .rep-box { background: #e8eef5; padding: 10px 12px; margin-bottom: 12px; }
-  .rep-box ul { margin: 0; padding-left: 16px; }
+  body { font: 10.5pt/1.35 "Georgia","Times New Roman",serif; }
+  .wrap { max-width: 210mm; margin: 0 auto; }
+  .name { text-align: center; font-size: 22pt; font-weight: 700; letter-spacing: 0.04em; margin: 0 0 4px; text-transform: uppercase; }
+  .contact { text-align: center; font-size: 9pt; color: #333; margin-bottom: 10px; }
+  .banner {
+    background: #0b2c5c; color: #fff; text-align: center; font: 700 11pt/1.3 system-ui,sans-serif;
+    letter-spacing: 0.08em; text-transform: uppercase; padding: 10px 14px; margin: 10px 0 8px;
+  }
+  .banner.quote { font-style: italic; font-weight: 600; letter-spacing: 0.02em; text-transform: none; font-size: 10pt; }
+  .summary { font-size: 10pt; text-align: justify; margin: 0 0 10px; }
+  .section-bar {
+    background: #0b2c5c; color: #fff; font: 700 10pt system-ui,sans-serif; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 6px 12px; margin: 14px 0 8px;
+  }
+  .panel {
+    background: #eef3f9; border: 1px solid #c5d4e8; padding: 10px 12px; margin: 8px 0 12px;
+  }
+  .panel h3 { margin: 0 0 6px; font: 700 10pt system-ui,sans-serif; color: #0b2c5c; text-transform: uppercase; letter-spacing: 0.06em; }
+  .skills-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px 16px; list-style: disc; margin: 0; padding-left: 18px; font-size: 9.5pt; }
   .job { margin-bottom: 12px; }
-  .job-head { display: flex; justify-content: space-between; gap: 12px; font-size: 9.5pt; }
-  .role-title { font-size: 9.5pt; font-weight: 700; color: #0c2340; text-transform: uppercase; margin: 2px 0 4px; }
-  .dates { white-space: nowrap; color: #333; font-size: 9pt; }
-  .scope-box { background: #e8eef5; padding: 8px 10px; font-size: 9pt; margin: 6px 0; line-height: 1.4; }
-  .subhead { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.06em; margin: 8px 0 4px; text-transform: uppercase; color: #0c2340; }
-  ul { margin: 0 0 6px; padding-left: 16px; font-size: 9pt; line-height: 1.4; }
-  .edu { font-size: 9.5pt; margin-bottom: 4px; }
-  .muted { color: #555; font-size: 9pt; }
+  .job-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .company { font-weight: 700; font-size: 10.5pt; }
+  .role { font: 700 10pt system-ui,sans-serif; color: #0b2c5c; text-transform: uppercase; margin-top: 2px; }
+  .dates { font-size: 9.5pt; white-space: nowrap; color: #333; }
+  .scope { background: #eef3f9; padding: 6px 10px; margin: 6px 0; font-size: 9.5pt; border-left: 3px solid #0b2c5c; }
+  .subhead { font: 700 9.5pt system-ui,sans-serif; color: #0b2c5c; text-transform: uppercase; margin: 8px 0 4px; letter-spacing: 0.04em; }
+  ul { margin: 4px 0 6px; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .muted { color: #555; font-weight: 400; }
+  .edu-row { margin-bottom: 4px; font-size: 10pt; }
   `;
-  return shell(cv.fullName || "CV", css, body, locked);
+  const body = `
+  <div class="wrap">
+    <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
+    <div class="contact">${contacts}</div>
+    ${cv.headline ? `<div class="banner">${esc(cv.headline)}</div>` : ""}
+    ${cv.tagline ? `<div class="banner quote">“${esc(cv.tagline)}”</div>` : ""}
+    ${cv.summary ? `<p class="summary">${rich(cv.summary)}</p>` : ""}
+    ${
+      quals.length
+        ? `<div class="panel"><h3>Key qualifications</h3>${skillsGrid(quals, 3)}</div>`
+        : ""
+    }
+    ${
+      (cv.personalSkills || []).filter(Boolean).length
+        ? `<div class="panel"><h3>Representative accomplishments</h3><ul>${(cv.personalSkills || [])
+            .filter(Boolean)
+            .map((s) => `<li>${rich(s)}</li>`)
+            .join("")}</ul></div>`
+        : ""
+    }
+    <div class="section-bar">Professional experience</div>
+    ${expHtml(cv, { showScope: true })}
+    ${
+      eduHtml(cv)
+        ? `<div class="section-bar">Education</div>${eduHtml(cv)}`
+        : ""
+    }
+    ${
+      (cv.certifications || []).filter(Boolean).length
+        ? `<div class="section-bar">Other credentials</div><ul>${(cv.certifications || [])
+            .filter(Boolean)
+            .map((c) => `<li>${esc(c)}</li>`)
+            .join("")}</ul>`
+        : ""
+    }
+  </div>`;
+  return baseShell(css, body, locked);
 }
 
+/** Sales & Growth — Whitman Carley style */
 function renderSales(cv: CvTplPayload, locked?: boolean) {
-  const contacts = contactBits(cv);
+  const contacts = [cv.location, cv.phone, cv.email, cv.linkedin, cv.website].filter(Boolean);
   const skills = (cv.skills || []).filter(Boolean);
   const half = Math.ceil(skills.length / 2) || 1;
-  const body = `
-  <div class="topbar">
-    <div class="top-left"><h1 class="name">${esc(cv.fullName || "Your Name")}</h1></div>
-    <div class="top-right">${contacts.map((c) => `<div>${c}</div>`).join("")}</div>
-  </div>
-  <div class="accent-row"></div>
-  ${cv.tagline || cv.skillsProfile ? `<p class="tagline">${esc(cv.tagline || cv.skillsProfile)}</p>` : ""}
-  <h2 class="h-blue">${esc(cv.headline || "PROFESSIONAL")}</h2>
-  ${cv.areasOfExpertise ? `<div class="industry">${esc(cv.areasOfExpertise)}</div>` : ""}
-  ${cv.summary ? `<p class="summary">${esc(cv.summary)}</p>` : ""}
-  <div class="split-head"><span class="h-teal">SALES QUALIFICATIONS</span><span class="h-green"></span></div>
-  <div class="qual-2">
-    <ul>${skills.slice(0, half).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
-    <ul>${skills.slice(half).map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
-  </div>
-  <h2 class="h-blue bar">PROFESSIONAL HISTORY</h2>
-  ${expBlocks(cv, "sales")}
-  ${(cv.education || []).length ? `<h2 class="h-blue bar">EDUCATION</h2>${eduBlocks(cv)}` : ""}
-  `;
+  const left = skills.slice(0, half);
+  const right = skills.slice(half);
   const css = `
-  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 10pt; }
-  .topbar { display: flex; justify-content: space-between; gap: 16px; background: #0c4a6e; color: #fff; margin: -12mm -14mm 0; padding: 16px 18px; }
-  .name { margin: 0; font-size: 20pt; font-weight: 700; letter-spacing: 0.04em; }
-  .top-right { text-align: right; font-size: 8.5pt; line-height: 1.45; opacity: 0.95; }
-  .accent-row { height: 6px; background: linear-gradient(90deg, #c2410c, #ca8a04, #15803d, #1d4ed8); margin: 0 -14mm 10px; }
-  .tagline { text-align: center; font-size: 8.5pt; letter-spacing: 0.14em; text-transform: uppercase; color: #334155; margin: 0 0 10px; }
-  .h-blue { color: #0c4a6e; font-size: 11pt; font-weight: 700; letter-spacing: 0.06em; margin: 12px 0 6px; text-transform: uppercase; }
-  .h-blue.bar { background: #0c4a6e; color: #fff; padding: 6px 10px; }
-  .h-teal { background: #0e7490; color: #fff; padding: 5px 10px; font-size: 9.5pt; font-weight: 700; letter-spacing: 0.06em; }
-  .industry { background: #e2e8f0; padding: 6px 10px; font-size: 9pt; font-weight: 600; margin-bottom: 8px; }
-  .summary { font-size: 9.5pt; line-height: 1.45; margin: 0 0 12px; }
-  .split-head { display: flex; margin: 12px 0 6px; }
-  .qual-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-bottom: 12px; }
-  .qual-2 ul { margin: 0; padding-left: 14px; font-size: 9.5pt; }
+  body { font: 10pt/1.4 "Calibri", "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 210mm; margin: 0 auto; }
+  .header {
+    background: #0a3d62; color: #fff; padding: 18px 20px 14px; display: flex; justify-content: space-between; gap: 16px;
+  }
+  .header .name { font-size: 22pt; font-weight: 800; letter-spacing: 0.04em; margin: 0; }
+  .header .contact { font-size: 9pt; text-align: right; line-height: 1.5; opacity: 0.95; }
+  .tag-row {
+    background: #0d4a75; color: #d6e8f5; text-align: center; font-size: 8.5pt; letter-spacing: 0.18em;
+    text-transform: uppercase; padding: 6px 10px; font-weight: 700;
+  }
+  .accent { height: 6px; background: linear-gradient(90deg,#c0392b 0 25%, #27ae60 25% 50%, #8e44ad 50% 75%, #f1c40f 75% 100%); }
+  .pad { padding: 12px 18px; }
+  h2.sec {
+    color: #0a3d62; font-size: 11pt; letter-spacing: 0.08em; text-transform: uppercase;
+    border-bottom: 2px solid #0a3d62; padding-bottom: 4px; margin: 14px 0 8px;
+  }
+  h2.sec.bar {
+    background: #0a3d62; color: #fff; border: 0; padding: 6px 12px; margin: 14px -18px 10px;
+  }
+  .headline { font-size: 12pt; font-weight: 800; color: #0a3d62; margin: 0 0 4px; text-transform: uppercase; }
+  .industry { background: #e8eef3; padding: 4px 10px; font-weight: 700; font-size: 9.5pt; margin: 0 0 8px; display: inline-block; }
+  .summary { margin: 0 0 10px; text-align: justify; }
+  .qual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 24px; }
+  .qual-grid ul { margin: 0; padding-left: 16px; }
+  .qual-grid li { margin-bottom: 3px; }
   .job { margin-bottom: 12px; }
-  .job-head { display: flex; justify-content: space-between; font-size: 9.5pt; }
-  .role-title { font-weight: 700; color: #0c4a6e; text-transform: uppercase; font-size: 9.5pt; margin: 2px 0; }
-  .scope { font-size: 9pt; margin: 4px 0; }
-  .highlight-box { background: #f1f5f9; padding: 8px 10px; font-size: 9pt; margin: 6px 0; }
-  .subhead { font-size: 8.5pt; font-weight: 700; margin: 8px 0 4px; letter-spacing: 0.04em; }
-  ul { margin: 0 0 6px; padding-left: 16px; font-size: 9pt; line-height: 1.4; }
-  .edu { font-size: 9.5pt; margin-bottom: 4px; }
+  .job-head { display: flex; justify-content: space-between; gap: 10px; }
+  .company { font-weight: 800; font-size: 11pt; }
+  .role { font-weight: 800; color: #0a3d62; text-transform: uppercase; font-size: 9.5pt; margin-top: 2px; }
+  .dates { font-weight: 700; white-space: nowrap; }
+  .scope { background: #f0f4f8; padding: 8px 10px; margin: 6px 0; border-left: 4px solid #0a3d62; font-size: 9.5pt; }
+  .subhead { font-weight: 800; color: #0a3d62; text-transform: uppercase; font-size: 9pt; letter-spacing: 0.04em; margin: 8px 0 4px; }
+  ul { margin: 4px 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .muted { color: #555; font-weight: 400; }
+  .edu-row { margin-bottom: 4px; }
+  `;
+  const body = `
+  <div class="wrap">
+    <div class="header">
+      <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
+      <div class="contact">${contacts.map(esc).join("<br/>")}</div>
+    </div>
+    ${cv.tagline ? `<div class="tag-row">${esc(cv.tagline)}</div>` : `<div class="tag-row">Personable · Articulate · Organized · Results-driven</div>`}
+    <div class="accent"></div>
+    <div class="pad">
+      ${cv.headline ? `<div class="headline">${esc(cv.headline)}</div>` : ""}
+      ${cv.areasOfExpertise ? `<div class="industry">${esc(cv.areasOfExpertise)}</div>` : ""}
+      ${cv.summary ? `<p class="summary">${rich(cv.summary)}</p>` : ""}
+      ${
+        skills.length
+          ? `<h2 class="sec bar">Sales qualifications</h2>
+      <div class="qual-grid">
+        <ul>${left.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+        <ul>${right.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+      </div>`
+          : ""
+      }
+      <h2 class="sec bar">Professional history</h2>
+      ${expHtml(cv, { showScope: true })}
+      ${eduHtml(cv) ? `<h2 class="sec bar">Education</h2>${eduHtml(cv)}` : ""}
+    </div>
+    <div class="accent"></div>
+  </div>`;
+  return baseShell(css, body, locked);
+}
+
+/** HR Classic — Dawn Cappuccino style */
+function renderHr(cv: CvTplPayload, locked?: boolean) {
+  const contacts = contactLine(cv);
+  const css = `
+  body { font: 10.5pt/1.4 "Georgia", "Times New Roman", serif; }
+  .wrap { max-width: 210mm; margin: 0 auto; padding: 0 4px; }
+  .name { text-align: center; font-size: 26pt; font-weight: 700; margin: 0 0 4px; font-variant: small-caps; letter-spacing: 0.02em; }
+  .contact { text-align: center; font-size: 9pt; color: #333; margin-bottom: 8px; }
+  .title-bar {
+    border: 1.5px solid #222; text-align: center; font: 700 11pt system-ui,sans-serif;
+    padding: 6px 10px; margin: 8px 0 10px; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .summary { text-align: justify; margin: 0 0 10px; font-size: 10pt; }
+  .tech { font-size: 9.5pt; margin: 0 0 10px; }
+  .sec-bar {
+    background: #5b7c99; color: #fff; text-align: center; font: 700 11pt system-ui,sans-serif;
+    letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 10px; margin: 14px 0 8px;
+  }
+  .job { margin-bottom: 12px; }
+  .job-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
+  .company { font-weight: 700; font-size: 10.5pt; }
+  .role { font: 700 10pt system-ui,sans-serif; color: #1e3a5f; text-transform: uppercase; }
+  .dates { font-weight: 600; white-space: nowrap; font-size: 10pt; }
+  .subhead { font: 700 9.5pt system-ui,sans-serif; color: #1e3a5f; text-decoration: underline; margin: 8px 0 4px; }
+  ul { margin: 2px 0 6px; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .checks li { list-style: none; margin-left: -6px; }
+  .muted { color: #444; font-weight: 400; }
+  .edu-row { margin-bottom: 4px; }
+  `;
+  const body = `
+  <div class="wrap">
+    <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
+    <div class="contact">${contacts}</div>
+    ${cv.headline ? `<div class="title-bar">${esc(cv.headline)}</div>` : ""}
+    ${cv.summary ? `<p class="summary">${rich(cv.summary)}</p>` : ""}
+    ${cv.skillsProfile ? `<p class="tech"><strong>Technology profile:</strong> ${esc(cv.skillsProfile)}</p>` : ""}
+    <div class="sec-bar">Professional experience</div>
+    ${expHtml(cv, { checkMarks: true, showScope: true, bulletClass: "checks" })}
+    ${eduHtml(cv) ? `<div class="sec-bar">Education</div>${eduHtml(cv)}` : ""}
+    ${
+      (cv.certifications || []).filter(Boolean).length
+        ? `<div class="sec-bar">Certifications</div><ul>${(cv.certifications || [])
+            .filter(Boolean)
+            .map((c) => `<li>${esc(c)}</li>`)
+            .join("")}</ul>`
+        : ""
+    }
+  </div>`;
+  return baseShell(css, body, locked);
+}
+
+/** Modern clean */
+function renderModern(cv: CvTplPayload, locked?: boolean) {
+  const contacts = contactLine(cv, " · ");
+  const css = `
+  body { font: 10.5pt/1.45 "Georgia", serif; color: #111; }
+  .wrap { max-width: 200mm; margin: 0 auto; }
+  .name { text-align: center; font-size: 24pt; margin: 0 0 4px; letter-spacing: 0.02em; }
+  .headline { text-align: center; font: 600 11pt system-ui,sans-serif; color: #333; margin: 0 0 4px; }
+  .contact { text-align: center; font-size: 9pt; color: #444; margin-bottom: 14px; }
+  hr { border: 0; border-top: 1px solid #ccc; margin: 12px 0; }
+  h2 { font: 700 10pt system-ui,sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #222; margin: 14px 0 6px; }
+  .summary { text-align: justify; margin-bottom: 10px; }
+  .job { margin-bottom: 12px; }
+  .job-head { display: flex; justify-content: space-between; }
+  .company { font-weight: 700; }
+  .role { font-style: italic; color: #333; }
+  .dates { color: #555; font-size: 9.5pt; }
+  ul { margin: 4px 0; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .skills-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2px 12px; list-style: disc; padding-left: 18px; }
+  .edu-row { margin-bottom: 4px; }
   .muted { color: #555; }
   `;
-  return shell(cv.fullName || "CV", css, body, locked);
-}
-
-function renderHr(cv: CvTplPayload, locked?: boolean) {
-  const contacts = contactBits(cv).join(" | ");
   const body = `
-  <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
-  <p class="contact">${contacts}</p>
-  <div class="title-bar">${esc(cv.headline || "Professional")}${cv.areasOfExpertise ? ` | ${esc(cv.areasOfExpertise)}` : ""}</div>
-  ${cv.summary ? `<p class="summary">${esc(cv.summary)}</p>` : ""}
-  ${(cv.skills || []).length ? `<p class="tech"><strong>Technology / skills:</strong> ${(cv.skills || []).map(esc).join(" | ")}</p>` : ""}
-  <h2 class="sec">Professional experience</h2>
-  ${expBlocks(cv, "hr")}
-  ${(cv.education || []).length ? `<h2 class="sec">Education</h2>${eduBlocks(cv)}` : ""}
-  ${(cv.certifications || []).filter(Boolean).length ? `<h2 class="sec">Credentials</h2><p>${(cv.certifications || []).filter(Boolean).map(esc).join(" · ")}</p>` : ""}
-  `;
-  const css = `
-  body { font-family: Calibri, Arial, sans-serif; font-size: 10pt; }
-  .name { font-family: Georgia, serif; font-size: 22pt; text-align: center; margin: 0 0 4px; color: #1e293b; }
-  .contact { text-align: center; font-size: 9pt; margin: 0 0 8px; color: #334155; }
-  .title-bar { border: 1px solid #1e293b; text-align: center; padding: 6px 8px; font-weight: 700; font-size: 10pt; margin-bottom: 10px; }
-  .summary { font-size: 9.5pt; line-height: 1.45; margin: 0 0 8px; }
-  .tech { font-size: 9pt; margin: 0 0 12px; }
-  .sec { font-size: 11pt; font-weight: 700; border-bottom: 2px solid #1e293b; padding-bottom: 3px; margin: 14px 0 8px; color: #1e293b; }
-  .job { margin-bottom: 12px; }
-  .job-head { display: flex; justify-content: space-between; gap: 8px; font-size: 9.5pt; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; margin-bottom: 4px; }
-  .role-title { color: #1e40af; }
-  .dates { white-space: nowrap; }
-  .subhead { font-size: 9pt; font-weight: 700; color: #1e40af; margin: 6px 0 2px; text-transform: uppercase; letter-spacing: 0.03em; }
-  ul { margin: 0 0 6px; padding-left: 16px; font-size: 9pt; line-height: 1.4; }
-  .scope { font-size: 9pt; color: #334155; }
-  .edu { font-size: 9.5pt; margin-bottom: 4px; }
-  .muted { color: #64748b; }
-  `;
-  return shell(cv.fullName || "CV", css, body, locked);
-}
-
-function renderModern(cv: CvTplPayload, locked?: boolean) {
-  const contacts = contactBits(cv).join(" · ");
-  const body = `
-  <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
-  <p class="contact">${contacts}</p>
-  ${cv.headline ? `<p class="headline">${esc(cv.headline)}</p>` : ""}
-  <hr/>
-  ${cv.summary ? `<h2 class="sec">Profile</h2><p class="summary">${esc(cv.summary)}</p>` : ""}
-  ${(cv.skills || []).length ? `<h2 class="sec">Skills</h2><p>${(cv.skills || []).map(esc).join(" · ")}</p>` : ""}
-  <h2 class="sec">Experience</h2>
-  ${expBlocks(cv, "clean")}
-  ${(cv.education || []).length ? `<h2 class="sec">Education</h2>${eduBlocks(cv)}` : ""}
-  `;
-  const css = `
-  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10pt; color: #0f172a; }
-  .name { font-size: 20pt; font-weight: 700; text-align: center; margin: 0; letter-spacing: 0.02em; }
-  .contact { text-align: center; font-size: 9pt; color: #475569; margin: 4px 0 6px; }
-  .headline { text-align: center; font-size: 10pt; font-weight: 600; color: #1e40af; margin: 0 0 8px; }
-  hr { border: none; border-top: 1.5px solid #0f172a; margin: 8px 0 12px; }
-  .sec { font-size: 10pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 14px 0 6px; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
-  .summary { line-height: 1.45; font-size: 9.5pt; }
-  .job { margin-bottom: 10px; }
-  .job-head { display: flex; justify-content: space-between; font-size: 9.5pt; }
-  .role-title { font-weight: 700; }
-  .subhead { font-size: 8.5pt; font-weight: 700; margin: 6px 0 2px; }
-  ul { margin: 0 0 6px; padding-left: 16px; font-size: 9pt; line-height: 1.4; }
-  .edu { font-size: 9.5pt; margin-bottom: 4px; }
-  .muted { color: #64748b; }
-  `;
-  return shell(cv.fullName || "CV", css, body, locked);
+  <div class="wrap">
+    <h1 class="name">${esc(cv.fullName || "Your Name")}</h1>
+    ${cv.headline ? `<div class="headline">${esc(cv.headline)}</div>` : ""}
+    <div class="contact">${contacts}</div>
+    <hr/>
+    ${cv.summary ? `<h2>Profile</h2><p class="summary">${rich(cv.summary)}</p>` : ""}
+    ${(cv.skills || []).filter(Boolean).length ? `<h2>Skills</h2>${skillsGrid(cv.skills, 3)}` : ""}
+    <h2>Experience</h2>
+    ${expHtml(cv)}
+    ${eduHtml(cv) ? `<h2>Education</h2>${eduHtml(cv)}` : ""}
+  </div>`;
+  return baseShell(css, body, locked);
 }
 
 export function renderPremiumCvHtml(

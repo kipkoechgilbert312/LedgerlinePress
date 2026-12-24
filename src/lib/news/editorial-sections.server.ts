@@ -523,11 +523,10 @@ export async function removeSectionItem(data: { sectionId: string; articleId: st
 const LIVE = `a.status in ('approved','published')`;
 
 async function autoSelectStories(mode: string, limit: number, excludeIds: string[], sectionSlug?: string): Promise<any[]> {
-  // Prefer central ranking engine (70+ methods, admin weights, windows, decay)
+  // Central ranking engine: weights, exclusions, featured, new-content boost, rotation-aware excludes
   try {
     const eng = await import("./ranking-engine.server");
-    const methodKey = eng.selectionModeToMethod(mode, sectionSlug);
-    const ranked = await eng.rankByMethod(methodKey, { limit, excludeIds });
+    const ranked = await eng.rankForEditorialSection(mode, sectionSlug || "", limit, excludeIds);
     if (ranked.length) {
       return ranked.map((s: any) => ({
         id: s.id,
@@ -542,6 +541,8 @@ async function autoSelectStories(mode: string, limit: number, excludeIds: string
         likes: s.likes,
         shares: s.shares,
         comments_count: s.comments,
+        ranking_score: s.rankingScore,
+        ranking_reasons: s.rankingReasons,
       }));
     }
   } catch {
@@ -707,6 +708,13 @@ async function getHomepageEditorialSectionsUncached(lim: number) {
   ).catch(() => []);
 
   const usedIds = new Set<string>();
+  const appearanceCounts = new Map<string, number>();
+  let maxAppearances = 2;
+  try {
+    const eng = await import("./ranking-engine.server");
+    const rs = await eng.getRankingSettings();
+    maxAppearances = rs.maxHomepageAppearances || 2;
+  } catch { /* default 2 */ }
   const out: any[] = [];
 
   for (const s of sections) {
@@ -729,12 +737,17 @@ async function getHomepageEditorialSectionsUncached(lim: number) {
     let stories = manual.map((r: any) => storyCard({ ...r, id: r.article_id, slug: r.article_slug }));
     if (!allowDup) {
       stories = stories.filter((st) => {
-        if (usedIds.has(st.id)) return false;
+        const n = appearanceCounts.get(st.id) || 0;
+        if (usedIds.has(st.id) || n >= maxAppearances) return false;
         usedIds.add(st.id);
+        appearanceCounts.set(st.id, n + 1);
         return true;
       });
     } else {
-      stories.forEach((st) => usedIds.add(st.id));
+      stories.forEach((st) => {
+        usedIds.add(st.id);
+        appearanceCounts.set(st.id, (appearanceCounts.get(st.id) || 0) + 1);
+      });
     }
 
     const mode = text(s.selection_mode) || "manual";

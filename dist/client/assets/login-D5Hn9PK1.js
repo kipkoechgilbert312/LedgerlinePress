@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-Bp-IsM_v.js";import{gn as n,hn as r}from"./index-bqW64u0i.js";var i=e(),a=function(){return r().length>0?(0,i.jsx)(n,{}):(0,i.jsx)(t,{kind:`subscriber`})};export{a as component};

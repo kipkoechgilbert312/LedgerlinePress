@@ -42,6 +42,15 @@ export type PremiumService = {
   deliveryNote: string;
 };
 
+
+async function ensureCvOrderColumns() {
+  const sql = await getSql();
+  try {
+    await (sql as any).unsafe?.(`alter table service_orders add column if not exists downloaded_at timestamptz`);
+    await (sql as any).unsafe?.(`alter table service_orders add column if not exists download_count int not null default 0`);
+  } catch { /* */ }
+}
+
 export type ServiceOrder = {
   id: string;
   serviceId: string;
@@ -62,6 +71,8 @@ export type ServiceOrder = {
   createdAt: string;
   paidAt: string | null;
   deliveredAt: string | null;
+  downloadedAt: string | null;
+  downloadCount: number;
 };
 
 /** Structured CV data — layout matches executive ICT-style template (name, contact, dense summary, skills profile, scoped roles + achievements). */
@@ -181,6 +192,8 @@ function mapOrder(r: Record<string, any>): ServiceOrder {
     createdAt: text(r.created_at),
     paidAt: r.paid_at ? text(r.paid_at) : null,
     deliveredAt: r.delivered_at ? text(r.delivered_at) : null,
+    downloadedAt: r.downloaded_at ? text(r.downloaded_at) : null,
+    downloadCount: typeof r.download_count === 'number' ? r.download_count : Number(r.download_count || 0),
   };
 }
 
@@ -322,6 +335,117 @@ export async function createServiceOrder(input: {
   return mapOrder(rows[0]);
 }
 
+
+/** Email paid CV to customer + mark delivery. Uses site SMTP (same as auth mail). */
+export async function deliverCvAfterPayment(orderId: string): Promise<{ emailed: boolean; reason?: string }> {
+  await ensureCvOrderColumns();
+  const order = await getOrderById(orderId);
+  if (!order) return { emailed: false, reason: "Order not found" };
+  if (!["paid", "in_progress", "delivered"].includes(order.status)) {
+    return { emailed: false, reason: "Not paid" };
+  }
+  const cv = order.payload as CvPayload;
+  const html = renderCvHtml(cv, {
+    locked: false,
+    templateId: (cv as any)?.templateId,
+  });
+  const to = String(order.customerEmail || "").trim().toLowerCase();
+  if (!to || !to.includes("@")) {
+    return { emailed: false, reason: "No customer email on order" };
+  }
+  const name = String(cv.fullName || order.customerName || "CV").replace(/[^\w\- ]+/g, "_").slice(0, 60);
+  const filename = `${name || "CV"}_CV.html`;
+  let emailed = false;
+  try {
+    const { sendAuthEmail } = await import("@/lib/auth/send-auth-email");
+    // Prefer attachment if nodemailer path supports it via extended send
+    emailed = await sendCvEmail({
+      to,
+      subject: `Your LedgerlinePress CV — ${cv.fullName || order.customerName || "ready"}`,
+      customerName: order.customerName || cv.fullName || "there",
+      htmlCv: html,
+      filename,
+    });
+  } catch (e) {
+    console.error("[cv-deliver] email failed", e);
+    return { emailed: false, reason: e instanceof Error ? e.message : "Email failed" };
+  }
+  const sql = await getSql();
+  await sql`
+    update service_orders set
+      status = case when status in ('paid', 'in_progress') then 'delivered' else status end,
+      delivered_at = coalesce(delivered_at, now()),
+      updated_at = now(),
+      admin_note = case
+        when ${emailed} then left(coalesce(admin_note,'') || ' | CV emailed to customer', 500)
+        else admin_note
+      end
+    where id = ${orderId}
+  `.catch(() => null);
+  return { emailed, reason: emailed ? undefined : "SMTP not configured or send failed" };
+}
+
+async function sendCvEmail(opts: {
+  to: string;
+  subject: string;
+  customerName: string;
+  htmlCv: string;
+  filename: string;
+}): Promise<boolean> {
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
+  const rows = await sql`
+    select smtp_host, smtp_port, smtp_user, smtp_password, smtp_secure, smtp_from_email, smtp_from_name
+    from site_settings where id = 1
+  `;
+  const r = rows[0] || {};
+  const host = String(r.smtp_host || "");
+  const fromEmail = String(r.smtp_from_email || "");
+  const bodyText =
+    `Hi ${opts.customerName},\n\n` +
+    `Your professional CV is ready. Open the attached HTML file on your phone or computer, then use Print → Save as PDF if you need a PDF.\n\n` +
+    `You can also return to the CV builder and download again anytime with your order link.\n\n` +
+    `— LedgerlinePress`;
+  const bodyHtml =
+    `<p>Hi ${opts.customerName.replace(/</g, "")},</p>` +
+    `<p>Your professional CV is ready. The full document is attached as <strong>${opts.filename}</strong>.</p>` +
+    `<p>On your phone: open the attachment in a browser, then use <em>Share / Print → Save as PDF</em> if needed.</p>` +
+    `<p>— LedgerlinePress</p>`;
+  if (!host || !fromEmail) {
+    console.warn("[cv-email] SMTP not configured; CV not emailed to", opts.to);
+    console.info("[cv-email] subject", opts.subject);
+    return false;
+  }
+  const nodemailer = await import("nodemailer").catch(() => null);
+  if (!nodemailer) {
+    console.error("[cv-email] nodemailer missing");
+    return false;
+  }
+  const port = Number(r.smtp_port) || 587;
+  const transport = nodemailer.createTransport({
+    host,
+    port,
+    secure: r.smtp_secure === true || r.smtp_secure === "t" || r.smtp_secure === "true",
+    auth: r.smtp_user ? { user: String(r.smtp_user), pass: String(r.smtp_password || "") } : undefined,
+  });
+  await transport.sendMail({
+    from: `"${String(r.smtp_from_name || "LedgerlinePress")}" <${fromEmail}>`,
+    to: opts.to,
+    subject: opts.subject,
+    text: bodyText,
+    html: bodyHtml,
+    attachments: [
+      {
+        filename: opts.filename,
+        content: opts.htmlCv,
+        contentType: "text/html; charset=utf-8",
+      },
+    ],
+  });
+  return true;
+}
+
+
 export async function markServiceOrderPaid(input: {
   orderId: string;
   paymentMethod: string;
@@ -343,6 +467,13 @@ export async function markServiceOrderPaid(input: {
     await onServiceOrderPaid(input.orderId);
   } catch (e) {
     console.error("[services] tax invoice after pay", e);
+  }
+  // Auto-email professional CV to customer
+  try {
+    const result = await deliverCvAfterPayment(input.orderId);
+    if (!result.emailed) console.warn("[services] CV email:", result.reason);
+  } catch (e) {
+    console.error("[services] CV deliver after pay", e);
   }
 }
 
@@ -372,6 +503,7 @@ export async function getOrderById(id: string): Promise<ServiceOrder | null> {
 }
 
 export async function listOrders(limit = 80): Promise<ServiceOrder[]> {
+  await ensureCvOrderColumns();
   const sql = await getSql();
   const rows = await sql`
     select o.*, s.title as service_title
@@ -719,15 +851,30 @@ export const previewCvHtmlFn = createServerFn({ method: "POST" })
 export const downloadCvHtmlFn = createServerFn({ method: "POST" })
   .validator((input: { token: string }) => input)
   .handler(async ({ data }) => {
+    await ensureCvOrderColumns();
     const order = await getOrderByToken(data.token);
     if (!order) throw new Error("Order not found.");
     if (!["paid", "in_progress", "delivered"].includes(order.status)) {
-      throw new Error("Payment required before download.");
+      throw new Error("Payment required before download. Complete payment or wait for desk confirmation.");
     }
     const cv = order.payload as CvPayload;
     const settings = await getServicePaymentSettings();
+    const sql = await getSql();
+    await sql`
+      update service_orders set
+        download_count = coalesce(download_count, 0) + 1,
+        downloaded_at = coalesce(downloaded_at, now()),
+        status = case when status = 'paid' then 'delivered' else status end,
+        delivered_at = coalesce(delivered_at, now()),
+        updated_at = now()
+      where id = ${order.id}
+    `.catch(() => null);
     return {
-      html: renderCvHtml(cv, { locked: false, sectionOrder: settings.cvSectionOrder }),
+      html: renderCvHtml(cv, {
+        locked: false,
+        sectionOrder: settings.cvSectionOrder,
+        templateId: (cv as any).templateId,
+      }),
       filename: `${(cv.fullName || "CV").replace(/[^\w]+/g, "_")}_CV.html`,
     };
   });
@@ -820,3 +967,53 @@ export const serviceOrderStatusFn = createServerFn({ method: "GET" })
 
 export const servicePaymentSettingsFn = createServerFn({ method: "GET" })
   .handler(async () => getServicePaymentSettings());
+
+
+/** CV builder orders for admin desk — filter by lifecycle. */
+export async function listCvBuilderOrders(filter: "all" | "created" | "pending_payment" | "paid" | "downloaded" = "all") {
+  await ensureCvOrderColumns();
+  const sql = await getSql();
+  const rows = await sql`
+    select o.*, s.title as service_title, s.service_type
+    from service_orders o
+    join premium_services s on s.id = o.service_id
+    where s.service_type = 'cv_builder'
+       or lower(s.title) like '%cv%'
+       or lower(s.title) like '%resume%'
+    order by o.created_at desc
+    limit 200
+  `;
+  let list = rows.map(mapOrder);
+  if (filter === "pending_payment") list = list.filter((o) => o.status === "pending_payment");
+  else if (filter === "paid") list = list.filter((o) => ["paid", "in_progress", "delivered"].includes(o.status));
+  else if (filter === "downloaded") list = list.filter((o) => Boolean(o.downloadedAt) || (o.downloadCount || 0) > 0);
+  else if (filter === "created") list = list; // all created
+  return list;
+}
+
+export const listCvBuilderOrdersFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((input?: { filter?: string }) => input || {})
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    const me = await sql`select role from profiles where user_id = ${(context as any).userId} limit 1`;
+    if (!["admin", "super_admin", "editor"].includes(String(me[0]?.role || ""))) throw new Error("Staff only");
+    const f = (data?.filter || "all") as any;
+    return listCvBuilderOrders(f);
+  });
+
+
+export const deliverCvOrderFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: { orderId: string }) => input)
+  .handler(async ({ context, data }) => {
+    const sql = await getSql();
+    const me = await sql`select role from profiles where user_id = ${(context as any).userId} limit 1`;
+    const role = String(me[0]?.role || "");
+    // Staff can always re-send; customers only their own — simplified: staff only from desk
+    if (!["admin", "super_admin", "editor"].includes(role)) {
+      // allow if order email matches? skip — staff resend
+      throw new Error("Staff only");
+    }
+    return deliverCvAfterPayment(data.orderId);
+  });
