@@ -4,6 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { JobsSampleCvsSection } from "@/components/jobs-sample-cvs";
 import { SiteFrame } from "@/components/site-frame";
 import { jobsSearchFn, jobMetaFn, getHome, listFeaturedEmployersFn } from "@/lib/news/api-functions";
 import { JobCard, JobRail, type JobCardModel } from "@/components/job-card";
@@ -664,6 +665,8 @@ function JobsDiscoveryPage() {
               cta="View ad options"
             />
           </section>
+
+          <JobsSampleCvsSection />
 
           <div className="mt-12">
             <DistributionPlacement placement="jobs_bottom" />

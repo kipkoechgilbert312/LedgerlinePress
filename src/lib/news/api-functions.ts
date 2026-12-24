@@ -359,62 +359,13 @@ export const settleNoteFn = createServerFn({ method: "GET" })
   .handler(({ context }) => maybeSettle(context.userId, false));
 
 // ── Competitions ──
-import {
-  listCompetitions, createCompetition, setCompetitionVisibility,
-  enterCompetition, judgeCompetition,
-} from "./competitions";
 import { dailyReport, indexedArticles, recordVisit, adminSiteSnapshot, adminListPosts } from "./analytics";
 import { logSecurityEvent, recentSecurityEvents } from "./security";
 import { submitClaim, listClaims, searchClaimByCode, resolveClaim } from "./claims";
 
-export const competitionsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    // Authors see only visible ones; admins see all
-    const sql = await (await import("@/lib/db")).getSql();
-    const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    const isAdmin = me[0] && ["admin","editor"].includes(String(me[0].role));
-    return listCompetitions(!isAdmin);
-  });
 
-export const createCompetitionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: {
-    title: string; description: string; topic: string; rewardCents: number;
-    maxWinners: number; startsAt?: string; endsAt?: string; visibleToAuthors: boolean;
-  }) => input)
-  .handler(({ context, data }) => guard(async () => {
-    const id = await createCompetition(context.userId, data);
-    return `Competition created (${id}).`;
-  }));
 
-export const toggleCompetitionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: { id: string; visible: boolean }) => input)
-  .handler(({ context, data }) => guard(async () => {
-    await setCompetitionVisibility(data.id, data.visible);
-    return data.visible ? "Visible to authors." : "Hidden from authors.";
-  }));
 
-export const enterCompetitionFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((input: { competitionId: string; articleId: string }) => input)
-  .handler(({ context, data }) => guard(() => enterCompetition(context.userId, data.competitionId, data.articleId)));
-
-export const analyticsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async () => ({ days: await dailyReport(14), indexed: await indexedArticles() }));
-
-export const securityEventsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async ({ context }) => {
-    const sql = await (await import("@/lib/db")).getSql();
-    const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
-      throw new (await import("./store.server")).DeskError("Admins only.");
-    }
-    return recentSecurityEvents(50);
-  });
 
 export const claimsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -985,6 +936,8 @@ export {
   createOrderFn,
   markOrderPaidFn,
   listOrdersFn,
+  listCvBuilderOrdersFn,
+  deliverCvOrderFn,
   updateOrderStatusFn,
   getOrderByTokenFn,
   previewCvHtmlFn,
@@ -2002,6 +1955,55 @@ export { myDirectoryListingsFn } from "./directory-owner-function";
 export {
   listRankingMethodsFn,
   getRankingWeightsFn,
+  getRankingSettingsFn,
   saveRankingWeightsFn,
+  saveRankingSettingsFn,
   rankContentFn,
+  getRankingAnalyticsFn,
 } from "./ranking-engine-function";
+
+
+// ── Author Competitions (full module) ──
+export {
+  competitionsFn,
+  publicCompetitionsFn,
+  getCompetitionFn,
+  createCompetitionFn,
+  updateCompetitionFn,
+  toggleCompetitionFn,
+  setCompetitionStatusFn,
+  startCompetitionEntryFn,
+  enterCompetitionFn,
+  competitionLeaderboardFn,
+  judgeCompetitionFn,
+  fileCompetitionDisputeFn,
+  disqualifyCompetitionEntryFn,
+} from "./competitions";
+
+
+export const listPublishedSampleCvsFn = createServerFn({ method: "GET" })
+  .validator((d?: { category?: string }) => d || {})
+  .handler(async ({ data }) => {
+    const mod = await import("./sample-cvs.server");
+    return mod.listPublishedSampleCvsFn({ data } as any);
+  });
+
+export const listManageSampleCvsFn = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const mod = await import("./sample-cvs.server");
+    return mod.listManageSampleCvsFn();
+  });
+
+export const saveSampleCvFn = createServerFn({ method: "POST" })
+  .validator((d: any) => d)
+  .handler(async ({ data }) => {
+    const mod = await import("./sample-cvs.server");
+    return mod.saveSampleCvFn({ data } as any);
+  });
+
+export const deleteSampleCvFn = createServerFn({ method: "POST" })
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data }) => {
+    const mod = await import("./sample-cvs.server");
+    return mod.deleteSampleCvFn({ data } as any);
+  });

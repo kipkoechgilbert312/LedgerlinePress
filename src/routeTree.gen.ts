@@ -96,6 +96,8 @@ import { Route as CommunityDashboardRouteImport } from './routes/community.dashb
 import { Route as CommunityInboxRouteImport } from './routes/community.inbox'
 import { Route as CompaniesIndexRouteImport } from './routes/companies/index'
 import { Route as CompaniesIdRouteImport } from './routes/companies/$id'
+import { Route as CompetitionsIndexRouteImport } from './routes/competitions/index'
+import { Route as CompetitionsIdRouteImport } from './routes/competitions/$id'
 import { Route as CoursesIndexRouteImport } from './routes/courses/index'
 import { Route as CoursesSlugRouteImport } from './routes/courses/$slug'
 import { Route as CvBuilderRouteImport } from './routes/cv/builder'
@@ -701,6 +703,16 @@ const CompaniesIndexRoute = CompaniesIndexRouteImport.update({
 const CompaniesIdRoute = CompaniesIdRouteImport.update({
   id: '/companies/$id',
   path: '/companies/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompetitionsIndexRoute = CompetitionsIndexRouteImport.update({
+  id: '/competitions/',
+  path: '/competitions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompetitionsIdRoute = CompetitionsIdRouteImport.update({
+  id: '/competitions/$id',
+  path: '/competitions/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CoursesIndexRoute = CoursesIndexRouteImport.update({
@@ -1646,6 +1658,7 @@ export interface FileRoutesByFullPath {
   '/community/dashboard': typeof CommunityDashboardRoute
   '/community/inbox': typeof CommunityInboxRoute
   '/companies/$id': typeof CompaniesIdRoute
+  '/competitions/$id': typeof CompetitionsIdRoute
   '/courses/$slug': typeof CoursesSlugRouteWithChildren
   '/cv/builder': typeof CvBuilderRoute
   '/dashboard/products': typeof DashboardProductsRoute
@@ -1778,6 +1791,7 @@ export interface FileRoutesByFullPath {
   '/categories/': typeof CategoriesIndexRoute
   '/classifieds/': typeof ClassifiedsIndexRoute
   '/companies/': typeof CompaniesIndexRoute
+  '/competitions/': typeof CompetitionsIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/directory/': typeof DirectoryIndexRoute
   '/entertainment/': typeof EntertainmentIndexRoute
@@ -1905,6 +1919,7 @@ export interface FileRoutesByTo {
   '/community/dashboard': typeof CommunityDashboardRoute
   '/community/inbox': typeof CommunityInboxRoute
   '/companies/$id': typeof CompaniesIdRoute
+  '/competitions/$id': typeof CompetitionsIdRoute
   '/courses/$slug': typeof CoursesSlugRouteWithChildren
   '/cv/builder': typeof CvBuilderRoute
   '/dashboard/products': typeof DashboardProductsRoute
@@ -2037,6 +2052,7 @@ export interface FileRoutesByTo {
   '/categories': typeof CategoriesIndexRoute
   '/classifieds': typeof ClassifiedsIndexRoute
   '/companies': typeof CompaniesIndexRoute
+  '/competitions': typeof CompetitionsIndexRoute
   '/courses': typeof CoursesIndexRoute
   '/directory': typeof DirectoryIndexRoute
   '/entertainment': typeof EntertainmentIndexRoute
@@ -2166,6 +2182,7 @@ export interface FileRoutesById {
   '/community/dashboard': typeof CommunityDashboardRoute
   '/community/inbox': typeof CommunityInboxRoute
   '/companies/$id': typeof CompaniesIdRoute
+  '/competitions/$id': typeof CompetitionsIdRoute
   '/courses/$slug': typeof CoursesSlugRouteWithChildren
   '/cv/builder': typeof CvBuilderRoute
   '/dashboard/products': typeof DashboardProductsRoute
@@ -2298,6 +2315,7 @@ export interface FileRoutesById {
   '/categories/': typeof CategoriesIndexRoute
   '/classifieds/': typeof ClassifiedsIndexRoute
   '/companies/': typeof CompaniesIndexRoute
+  '/competitions/': typeof CompetitionsIndexRoute
   '/courses/': typeof CoursesIndexRoute
   '/directory/': typeof DirectoryIndexRoute
   '/entertainment/': typeof EntertainmentIndexRoute
@@ -2428,6 +2446,7 @@ export interface FileRouteTypes {
     | '/community/dashboard'
     | '/community/inbox'
     | '/companies/$id'
+    | '/competitions/$id'
     | '/courses/$slug'
     | '/cv/builder'
     | '/dashboard/products'
@@ -2560,6 +2579,7 @@ export interface FileRouteTypes {
     | '/categories/'
     | '/classifieds/'
     | '/companies/'
+    | '/competitions/'
     | '/courses/'
     | '/directory/'
     | '/entertainment/'
@@ -2687,6 +2707,7 @@ export interface FileRouteTypes {
     | '/community/dashboard'
     | '/community/inbox'
     | '/companies/$id'
+    | '/competitions/$id'
     | '/courses/$slug'
     | '/cv/builder'
     | '/dashboard/products'
@@ -2819,6 +2840,7 @@ export interface FileRouteTypes {
     | '/categories'
     | '/classifieds'
     | '/companies'
+    | '/competitions'
     | '/courses'
     | '/directory'
     | '/entertainment'
@@ -2947,6 +2969,7 @@ export interface FileRouteTypes {
     | '/community/dashboard'
     | '/community/inbox'
     | '/companies/$id'
+    | '/competitions/$id'
     | '/courses/$slug'
     | '/cv/builder'
     | '/dashboard/products'
@@ -3079,6 +3102,7 @@ export interface FileRouteTypes {
     | '/categories/'
     | '/classifieds/'
     | '/companies/'
+    | '/competitions/'
     | '/courses/'
     | '/directory/'
     | '/entertainment/'
@@ -3203,6 +3227,7 @@ export interface RootRouteChildren {
   ClassifiedsSlugRoute: typeof ClassifiedsSlugRoute
   ClassifiedsDashboardRoute: typeof ClassifiedsDashboardRoute
   CompaniesIdRoute: typeof CompaniesIdRoute
+  CompetitionsIdRoute: typeof CompetitionsIdRoute
   CoursesSlugRoute: typeof CoursesSlugRouteWithChildren
   CvBuilderRoute: typeof CvBuilderRoute
   DashboardProductsRoute: typeof DashboardProductsRoute
@@ -3266,6 +3291,7 @@ export interface RootRouteChildren {
   CategoriesIndexRoute: typeof CategoriesIndexRoute
   ClassifiedsIndexRoute: typeof ClassifiedsIndexRoute
   CompaniesIndexRoute: typeof CompaniesIndexRoute
+  CompetitionsIndexRoute: typeof CompetitionsIndexRoute
   CoursesIndexRoute: typeof CoursesIndexRoute
   DirectoryIndexRoute: typeof DirectoryIndexRoute
   EntertainmentIndexRoute: typeof EntertainmentIndexRoute
@@ -3910,6 +3936,20 @@ declare module '@tanstack/react-router' {
       path: '/companies/$id'
       fullPath: '/companies/$id'
       preLoaderRoute: typeof CompaniesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/competitions/': {
+      id: '/competitions/'
+      path: '/competitions'
+      fullPath: '/competitions/'
+      preLoaderRoute: typeof CompetitionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/competitions/$id': {
+      id: '/competitions/$id'
+      path: '/competitions/$id'
+      fullPath: '/competitions/$id'
+      preLoaderRoute: typeof CompetitionsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/courses/': {
@@ -5517,6 +5557,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClassifiedsSlugRoute: ClassifiedsSlugRoute,
   ClassifiedsDashboardRoute: ClassifiedsDashboardRoute,
   CompaniesIdRoute: CompaniesIdRoute,
+  CompetitionsIdRoute: CompetitionsIdRoute,
   CoursesSlugRoute: CoursesSlugRouteWithChildren,
   CvBuilderRoute: CvBuilderRoute,
   DashboardProductsRoute: DashboardProductsRoute,
@@ -5580,6 +5621,7 @@ const rootRouteChildren: RootRouteChildren = {
   CategoriesIndexRoute: CategoriesIndexRoute,
   ClassifiedsIndexRoute: ClassifiedsIndexRoute,
   CompaniesIndexRoute: CompaniesIndexRoute,
+  CompetitionsIndexRoute: CompetitionsIndexRoute,
   CoursesIndexRoute: CoursesIndexRoute,
   DirectoryIndexRoute: DirectoryIndexRoute,
   EntertainmentIndexRoute: EntertainmentIndexRoute,

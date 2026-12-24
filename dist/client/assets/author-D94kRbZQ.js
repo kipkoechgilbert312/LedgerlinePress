@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-B74pBk57.js";import{n as t}from"./role-auth-panel-DWEaMhEY.js";import{n}from"./site-frame-BWpK7MC1.js";var r=e();function i(){return(0,r.jsx)(n,{children:(0,r.jsx)(t,{kind:`author`})})}export{i as component};

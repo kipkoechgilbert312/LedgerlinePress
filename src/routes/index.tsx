@@ -580,7 +580,35 @@ function Home() {
               Open Discover →
             </Link>
           </div>
-          <HomepageEditorialSections limitSections={40} />
+
+      {/* Professional CV builder */}
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg">
+          <div className="grid gap-6 p-6 sm:grid-cols-[1.2fr_1fr] sm:p-8">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300">Career tools</p>
+              <h2 className="mt-2 font-serif text-3xl tracking-tight">Professional CV builder</h2>
+              <p className="mt-2 text-sm text-white/75">
+                Executive, sales, and HR-style templates. Preview free. Download a clean, print-ready CV after payment — M-Pesa, bank, PayPal or USDT.
+              </p>
+              <a
+                href="/services/cv-builder"
+                className="mt-5 inline-flex rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-amber-300"
+              >
+                Build your CV
+              </a>
+            </div>
+            <ul className="grid gap-2 text-sm text-white/80 sm:content-center">
+              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">Executive Navy — leadership layouts</li>
+              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">Sales &amp; Growth — achievement-focused</li>
+              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">HR Classic — compliance &amp; people roles</li>
+              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">Modern Clean — universal professional</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+<HomepageEditorialSections limitSections={40} />
         </Band>
 
         {/* Platform modules — always available */}

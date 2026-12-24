@@ -908,19 +908,29 @@ function MultiPayStep(props: {
       const st = await serviceOrderStatusFn({ data: { token: props.token } });
       if (st?.unlocked) {
         props.setPaid(true);
-        props.setMsg("Payment confirmed. Download is ready.");
-        if (st.autoDownload) {
-          try {
-            const res = await downloadCvHtmlFn({ data: { token: props.token } });
-            const blob = new Blob([res.html], { type: "text/html;charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = res.filename || "CV.html";
-            a.click();
-            URL.revokeObjectURL(url);
-            props.setMsg("Payment confirmed — download started (no watermark).");
-          } catch { /* */ }
+        props.setMsg(
+          "Payment confirmed. Your CV is downloading to this device and is being emailed to the address on your order (when SMTP is configured).",
+        );
+        // Always auto-download to phone/desktop after successful payment
+        try {
+          const res = await downloadCvHtmlFn({ data: { token: props.token } });
+          const blob = new Blob([res.html], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = res.filename || "CV.html";
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          props.setMsg(
+            "Payment confirmed — CV downloaded to your device. A copy is also emailed to you when mail is configured.",
+          );
+        } catch {
+          props.setMsg(
+            "Payment confirmed. Tap Download CV below if the file did not start automatically. A copy is emailed when mail is configured.",
+          );
         }
         return;
       }
@@ -1002,7 +1012,7 @@ function MultiPayStep(props: {
     <div className="mt-8 space-y-4 border border-line p-6">
       <h2 className="font-serif text-2xl">Payment</h2>
       <p className="text-sm text-mute">
-        Amount: <strong>{props.priceLabel}</strong>. Choose a method enabled by LedgerlinePress. M-Pesa and PayPal can confirm automatically.
+        Amount: <strong>{props.priceLabel}</strong>. After payment is confirmed, your CV downloads to this device and is emailed to the order address. M-Pesa and PayPal can confirm automatically.
       </p>
       <div className="flex flex-wrap gap-2">
         {methods.map((m) => (
