@@ -15,6 +15,19 @@ create table if not exists content_revival_campaigns (
   updated_at timestamptz not null default now()
 );
 
+alter table content_revival_campaigns
+  add column if not exists title text not null default '',
+  add column if not exists objective text not null default '',
+  add column if not exists status text not null default 'draft',
+  add column if not exists created_by text,
+  add column if not exists tenant_id text,
+  add column if not exists started_at timestamptz,
+  add column if not exists ended_at timestamptz,
+  add column if not exists notes text not null default '',
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
+
+
 create table if not exists content_revival_actions (
   id text primary key,
   campaign_id text,
@@ -82,6 +95,14 @@ create table if not exists content_revival_events (
   created_at timestamptz not null default now()
 );
 
+alter table content_revival_events
+  add column if not exists action_id text not null default '',
+  add column if not exists event_type text not null default '',
+  add column if not exists detail text not null default '',
+  add column if not exists actor_id text,
+  add column if not exists created_at timestamptz not null default now();
+
+
 create index if not exists cre_action_idx on content_revival_events (action_id, created_at desc);
 
 create table if not exists content_media_audit (
@@ -101,6 +122,21 @@ create table if not exists content_media_audit (
   unique (content_type, content_id, field_name)
 );
 
+alter table content_media_audit
+  add column if not exists content_type text not null default 'article',
+  add column if not exists content_id text not null default '',
+  add column if not exists field_name text not null default 'cover_url',
+  add column if not exists media_url text not null default '',
+  add column if not exists status text not null default 'unknown',
+  add column if not exists http_status int,
+  add column if not exists mime_type text not null default '',
+  add column if not exists failure_reason text not null default '',
+  add column if not exists suggested_url text not null default '',
+  add column if not exists repaired_url text not null default '',
+  add column if not exists repaired_by text,
+  add column if not exists checked_at timestamptz not null default now();
+
+
 create table if not exists content_rediscovery_log (
   id text primary key,
   action_id text not null,
@@ -109,6 +145,14 @@ create table if not exists content_rediscovery_log (
   event_type text not null default 'impression',
   created_at timestamptz not null default now()
 );
+
+alter table content_rediscovery_log
+  add column if not exists action_id text not null default '',
+  add column if not exists placement text not null default '',
+  add column if not exists viewer_key text not null default '',
+  add column if not exists event_type text not null default 'impression',
+  add column if not exists created_at timestamptz not null default now();
+
 
 create index if not exists crl_action_idx on content_rediscovery_log (action_id, created_at desc);
 create index if not exists crl_viewer_idx on content_rediscovery_log (viewer_key, action_id, event_type);
