@@ -60,6 +60,7 @@ import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PromoteRouteImport } from './routes/promote'
 import { Route as QuizRouteImport } from './routes/quiz'
+import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ReportRouteImport } from './routes/report'
 import { Route as ReportersRouteImport } from './routes/reporters'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -523,6 +524,11 @@ const PromoteRoute = PromoteRouteImport.update({
 const QuizRoute = QuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecipesRoute = RecipesRouteImport.update({
+  id: '/recipes',
+  path: '/recipes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportRoute = ReportRouteImport.update({
@@ -1627,6 +1633,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/promote': typeof PromoteRoute
   '/quiz': typeof QuizRouteWithChildren
+  '/recipes': typeof RecipesRoute
   '/report': typeof ReportRoute
   '/reporters': typeof ReportersRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
@@ -1889,6 +1896,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/promote': typeof PromoteRoute
   '/quiz': typeof QuizRouteWithChildren
+  '/recipes': typeof RecipesRoute
   '/report': typeof ReportRoute
   '/reporters': typeof ReportersRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
@@ -2151,6 +2159,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/promote': typeof PromoteRoute
   '/quiz': typeof QuizRouteWithChildren
+  '/recipes': typeof RecipesRoute
   '/report': typeof ReportRoute
   '/reporters': typeof ReportersRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
@@ -2415,6 +2424,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/promote'
     | '/quiz'
+    | '/recipes'
     | '/report'
     | '/reporters'
     | '/reset-password'
@@ -2677,6 +2687,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/promote'
     | '/quiz'
+    | '/recipes'
     | '/report'
     | '/reporters'
     | '/reset-password'
@@ -2938,6 +2949,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/promote'
     | '/quiz'
+    | '/recipes'
     | '/report'
     | '/reporters'
     | '/reset-password'
@@ -3201,6 +3213,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   PromoteRoute: typeof PromoteRoute
   QuizRoute: typeof QuizRouteWithChildren
+  RecipesRoute: typeof RecipesRoute
   ReportRoute: typeof ReportRoute
   ReportersRoute: typeof ReportersRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -3684,6 +3697,13 @@ declare module '@tanstack/react-router' {
       path: '/quiz'
       fullPath: '/quiz'
       preLoaderRoute: typeof QuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recipes': {
+      id: '/recipes'
+      path: '/recipes'
+      fullPath: '/recipes'
+      preLoaderRoute: typeof RecipesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/report': {
@@ -5531,6 +5551,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   PromoteRoute: PromoteRoute,
   QuizRoute: QuizRouteWithChildren,
+  RecipesRoute: RecipesRoute,
   ReportRoute: ReportRoute,
   ReportersRoute: ReportersRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,

@@ -5,7 +5,10 @@
  */
 import { getSql } from "@/lib/db";
 import { createServerFn } from "@tanstack/react-start";
-import { authMiddleware } from "@/lib/auth/middleware";
+import { authMiddleware } from "@/lib/auth/middleware"
+import { assertSafeUploadBuffer } from "@/lib/security/file-guard";
+import { assertSafeMediaFile } from "@/lib/security/input-hardening";
+import { checkRateLimit } from "@/lib/news/rate-limit.server";;
 import { putObjectWithAwsSdk, type S3SiteConfig } from "@/lib/news/s3-aws-sdk";
 
 function text(v: unknown) {
@@ -291,7 +294,7 @@ export async function uploadImageFile(input: {
     "image/gif",
     "image/webp",
     "image/avif",
-    "image/svg+xml",
+    // SVG intentionally excluded — can embed scripts
   ];
   const allowedVideo = ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
   if (isVideo) {
@@ -301,6 +304,13 @@ export async function uploadImageFile(input: {
   } else if (!allowedImage.includes(mime)) {
     throw new Error("Unsupported file. Use JPEG, PNG, GIF, WebP, or MP4/WebM video.");
   }
+  // Extension / double-extension / malware name checks
+  assertSafeMediaFile({
+    fileName: input.fileName,
+    mime,
+    bytes: 1, // size checked after decode
+    maxMb,
+  });
 
   const raw = input.base64Data.replace(/\s/g, "");
   let binary: string;
@@ -314,6 +324,25 @@ export async function uploadImageFile(input: {
   }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+  // Magic-byte verification — blocks renamed executables and polyglots
+  let safeMime = mime;
+  try {
+    safeMime = assertSafeUploadBuffer({
+      buf: bytes,
+      fileName: input.fileName,
+      claimedMime: mime,
+      kind: "media",
+      maxMb,
+    });
+  } catch (sigErr) {
+    // Some valid MOV/quicktime files lack a simple ftyp at byte 0; still reject executables
+    const { assertNotExecutablePayload } = await import("@/lib/security/file-guard");
+    assertNotExecutablePayload(bytes);
+    if (!isVideo) throw sigErr;
+    // video path: allow declared video mime after executable check
+    safeMime = mime;
+  }
 
   const endpoint = text(r.s3_endpoint);
   const bucket = text(r.s3_bucket);
@@ -343,7 +372,7 @@ export async function uploadImageFile(input: {
           config: s3cfg,
           key,
           body: bytes,
-          contentType: mime,
+          contentType: safeMime,
         });
         return { url: result.url, storage: "s3" };
       } catch {
@@ -355,7 +384,7 @@ export async function uploadImageFile(input: {
           secretKey,
           key,
           body: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
-          contentType: mime,
+          contentType: safeMime,
         });
         return { url: `${publicBase}/${key}`, storage: "s3" };
       }
@@ -369,7 +398,7 @@ export async function uploadImageFile(input: {
     const local = await saveLocalUpload({
       userId: input.userId,
       fileName: input.fileName,
-      contentType: mime,
+      contentType: safeMime,
       bytes,
     });
     return { url: local.url, storage: "local" };
@@ -379,7 +408,7 @@ export async function uploadImageFile(input: {
       const db = await saveDbUpload({
         userId: input.userId,
         fileName: input.fileName,
-        contentType: mime,
+        contentType: safeMime,
         bytes,
         base64Data: raw,
       });
@@ -404,6 +433,8 @@ export const uploadImageFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = ((context as any)?.userId || (context as any)?.user?.id) as string | undefined;
     if (!userId) throw new Error("Sign in required to upload images.");
+    const rl = await checkRateLimit({ kind: "upload", identity: userId });
+    if (!rl.allowed) throw new Error("Upload rate limit exceeded. Try again shortly.");
     try {
       return await uploadImageFile({
         userId,

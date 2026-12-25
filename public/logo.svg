@@ -1,20 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ledgerline">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80" role="img" aria-label="LedgerlinePress">
   <defs>
-    <linearGradient id="ll-g" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#9B2B3C"/>
+    <linearGradient id="ll-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B91C3C"/>
+      <stop offset="55%" stop-color="#9B2B3C"/>
       <stop offset="100%" stop-color="#6B1220"/>
     </linearGradient>
+    <linearGradient id="ll-sheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="ll-soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#6B1220" flood-opacity="0.25"/>
+    </filter>
   </defs>
-  <!-- Rounded mark -->
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ll-g)"/>
-  <!-- Subtle paper lines -->
-  <g stroke="#F7F4EF" stroke-opacity="0.15" stroke-width="1.5">
-    <line x1="18" y1="22" x2="46" y2="22"/>
-    <line x1="18" y1="30" x2="42" y2="30"/>
-    <line x1="18" y1="38" x2="38" y2="38"/>
+  <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#ll-mark)" filter="url(#ll-soft)"/>
+  <rect x="4" y="4" width="72" height="72" rx="18" fill="url(#ll-sheen)"/>
+  <g stroke="#F7F4EF" stroke-opacity="0.22" stroke-width="1.6" stroke-linecap="round">
+    <line x1="22" y1="28" x2="52" y2="28"/>
+    <line x1="22" y1="36" x2="48" y2="36"/>
+    <line x1="22" y1="44" x2="44" y2="44"/>
   </g>
-  <!-- Press column / L mark -->
-  <path fill="#F7F4EF" d="M20 16h8v24h14v8H20V16z"/>
-  <!-- Accent dot -->
-  <circle cx="46" cy="18" r="3.5" fill="#E8C9A0"/>
+  <path fill="#F7F4EF" d="M24 20h10v28h18v10H24V20z"/>
+  <circle cx="56" cy="24" r="5" fill="#E8C9A0"/>
+  <circle cx="56" cy="24" r="2.2" fill="#9B2B3C" fill-opacity="0.35"/>
 </svg>

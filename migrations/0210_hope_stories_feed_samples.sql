@@ -13,22 +13,15 @@ update site_settings set
 where id = 1;
 
 -- Sample system contributor profile (idempotent)
-insert into profiles (user_id, display_name, handle, role, status, referral_code)
+insert into profiles (user_id, display_name, handle, role, status)
 values
-  ('hope-sample-aisha', 'Aisha Njeri', 'aisha-njeri', 'hope_contributor', 'active', 'hopeaisha01'),
-  ('hope-sample-james', 'James Ochieng', 'james-ochieng', 'hope_contributor', 'active', 'hopejames02'),
-  ('hope-sample-grace', 'Grace Wambui', 'grace-wambui', 'hope_contributor', 'active', 'hopegrace03'),
-  ('hope-sample-david', 'David Kamau', 'david-kamau', 'hope_contributor', 'active', 'hopedavid04'),
-  ('hope-sample-mary', 'Mary Atieno', 'mary-atieno', 'hope_contributor', 'active', 'hopemary05'),
-  ('hope-sample-peter', 'Peter Mwangi', 'peter-mwangi', 'hope_contributor', 'active', 'hopepeter06')
-on conflict (user_id) do update set
-  display_name = excluded.display_name,
-  handle = excluded.handle,
-  referral_code = case
-    when profiles.referral_code is null or profiles.referral_code = ''
-    then excluded.referral_code
-    else profiles.referral_code
-  end;
+  ('hope-sample-aisha', 'Aisha Njeri', 'aisha-njeri', 'hope_contributor', 'active'),
+  ('hope-sample-james', 'James Ochieng', 'james-ochieng', 'hope_contributor', 'active'),
+  ('hope-sample-grace', 'Grace Wambui', 'grace-wambui', 'hope_contributor', 'active'),
+  ('hope-sample-david', 'David Kamau', 'david-kamau', 'hope_contributor', 'active'),
+  ('hope-sample-mary', 'Mary Atieno', 'mary-atieno', 'hope_contributor', 'active'),
+  ('hope-sample-peter', 'Peter Mwangi', 'peter-mwangi', 'hope_contributor', 'active')
+on conflict (user_id) do update set display_name = excluded.display_name, handle = excluded.handle;
 
 -- 12 sample stories (skip if already seeded by id)
 insert into hope_stories (

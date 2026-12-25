@@ -239,12 +239,86 @@ export function renderSampleCvHtml(sample: SampleCv, locked = true) {
   );
 }
 
+
+async function ensureCategories() {
+  const sql = await getSql();
+  await sql`
+    create table if not exists sample_cv_categories (
+      id text primary key,
+      key text not null unique,
+      label text not null,
+      sort_order int not null default 0,
+      active boolean not null default true,
+      created_at timestamptz not null default now()
+    )
+  `.catch(() => null);
+  await sql`
+    insert into sample_cv_categories (id, key, label, sort_order) values
+      ('sc-health', 'health', 'Health CV', 1),
+      ('sc-it', 'it', 'IT CV', 2),
+      ('sc-finance', 'finance', 'Finance CV', 3),
+      ('sc-sales', 'sales', 'Sales CV', 4),
+      ('sc-hr', 'hr', 'HR CV', 5),
+      ('sc-education', 'education', 'Education CV', 6),
+      ('sc-engineering', 'engineering', 'Engineering CV', 7),
+      ('sc-marketing', 'marketing', 'Marketing CV', 8),
+      ('sc-legal', 'legal', 'Legal CV', 9),
+      ('sc-hospitality', 'hospitality', 'Hospitality CV', 10),
+      ('sc-media', 'media', 'Media & Journalism CV', 11),
+      ('sc-general', 'general', 'General professional', 12)
+    on conflict (key) do nothing
+  `.catch(() => null);
+}
+
+export async function listSampleCvCategories(activeOnly = false) {
+  await ensureCategories();
+  const sql = await getSql();
+  const rows = activeOnly
+    ? await sql`select * from sample_cv_categories where active = true order by sort_order asc, label asc`
+    : await sql`select * from sample_cv_categories order by sort_order asc, label asc`;
+  return rows.map((r: any) => ({
+    id: text(r.id),
+    key: text(r.key),
+    label: text(r.label),
+    sortOrder: num(r.sort_order),
+    active: r.active !== false && r.active !== "f",
+  }));
+}
+
+export async function saveSampleCvCategory(actorId: string, input: { id?: string; key: string; label: string; sortOrder?: number; active?: boolean }) {
+  const ctx = await actorContext(actorId);
+  if (!ctx.isAdmin) throw new Error("Only admins can manage CV categories");
+  await ensureCategories();
+  const sql = await getSql();
+  const id = text(input.id) || crypto.randomUUID();
+  const key = text(input.key).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) || "general";
+  await sql`
+    insert into sample_cv_categories (id, key, label, sort_order, active)
+    values (${id}, ${key}, ${text(input.label).slice(0, 80)}, ${num(input.sortOrder)}, ${input.active !== false})
+    on conflict (key) do update set
+      label = excluded.label,
+      sort_order = excluded.sort_order,
+      active = excluded.active
+  `;
+  return listSampleCvCategories(false);
+}
+
+export async function deleteSampleCvCategory(actorId: string, idOrKey: string) {
+  const ctx = await actorContext(actorId);
+  if (!ctx.isAdmin) throw new Error("Only admins can delete CV categories");
+  const sql = await getSql();
+  await sql`delete from sample_cv_categories where id = ${idOrKey} or key = ${idOrKey}`;
+  return listSampleCvCategories(false);
+}
+
+
 export const listPublishedSampleCvsFn = createServerFn({ method: "GET" })
   .validator((d?: { category?: string }) => d || {})
   .handler(async ({ data }) => {
     const list = await listPublishedSampleCvs(data?.category);
+    const cats = await listSampleCvCategories(true);
     return {
-      categories: SAMPLE_CV_CATEGORIES,
+      categories: cats.length ? cats : SAMPLE_CV_CATEGORIES,
       samples: list.map((s) => ({
         ...s,
         previewHtml: renderSampleCvHtml(s, true),
@@ -255,8 +329,11 @@ export const listPublishedSampleCvsFn = createServerFn({ method: "GET" })
 export const listManageSampleCvsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const list = await listAllSampleCvs((context as any).userId);
-    return { categories: SAMPLE_CV_CATEGORIES, samples: list };
+    const uid = (context as any).userId;
+    const list = await listAllSampleCvs(uid);
+    const ctx = await actorContext(uid);
+    const cats = await listSampleCvCategories(ctx.isAdmin ? false : true);
+    return { categories: cats.length ? cats : SAMPLE_CV_CATEGORIES, samples: list };
   });
 
 export const saveSampleCvFn = createServerFn({ method: "POST" })
@@ -273,4 +350,23 @@ export const deleteSampleCvFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await deleteSampleCv((context as any).userId, data.id);
     return { ok: true as const, message: "Deleted." };
+  });
+
+export const listSampleCvCategoriesFn = createServerFn({ method: "GET" })
+  .handler(async () => listSampleCvCategories(true));
+
+export const saveSampleCvCategoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { id?: string; key: string; label: string; sortOrder?: number; active?: boolean }) => d)
+  .handler(async ({ context, data }) => {
+    const cats = await saveSampleCvCategory((context as any).userId, data);
+    return { ok: true as const, categories: cats };
+  });
+
+export const deleteSampleCvCategoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { id: string }) => d)
+  .handler(async ({ context, data }) => {
+    const cats = await deleteSampleCvCategory((context as any).userId, data.id);
+    return { ok: true as const, categories: cats };
   });

@@ -82,9 +82,11 @@ export function StudioStat({
 export function PortfolioTabs({
   value,
   onChange,
+  counts,
 }: {
   value: "published" | "review" | "draft" | "rejected";
   onChange: (v: "published" | "review" | "draft" | "rejected") => void;
+  counts?: Partial<Record<"published" | "review" | "draft" | "rejected", number>>;
 }) {
   const items = [
     { id: "published" as const, label: "Published" },
@@ -93,21 +95,61 @@ export function PortfolioTabs({
     { id: "rejected" as const, label: "Rejected" },
   ];
   return (
-    <div className="flex flex-wrap gap-4 border-b border-slate-200 text-sm font-semibold">
-      {items.map((it) => (
-        <button
-          key={it.id}
-          type="button"
-          className={
-            "pb-2 " + (value === it.id ? "border-b-2 border-slate-900 text-slate-900" : "text-slate-400")
-          }
-          onClick={() => onChange(it.id)}
-        >
-          {it.label}
-        </button>
-      ))}
+    <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50/80 p-1 text-sm font-semibold">
+      {items.map((it) => {
+        const n = counts?.[it.id];
+        const active = value === it.id;
+        return (
+          <button
+            key={it.id}
+            type="button"
+            className={
+              "rounded-lg px-3 py-2 transition " +
+              (active
+                ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                : "text-slate-500 hover:text-slate-800")
+            }
+            onClick={() => onChange(it.id)}
+          >
+            {it.label}
+            {typeof n === "number" ? (
+              <span
+                className={
+                  "ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 text-[11px] " +
+                  (active ? "bg-slate-900 text-white" : "bg-slate-200 text-slate-700")
+                }
+              >
+                {n}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
+}
+
+function statusBadge(status?: string) {
+  const st = String(status || "").toLowerCase();
+  if (st === "published" || st === "approved" || st === "live")
+    return "bg-emerald-50 text-emerald-800 ring-emerald-200";
+  if (st === "pending" || st === "review" || st === "submitted" || st === "under_review")
+    return "bg-amber-50 text-amber-900 ring-amber-200";
+  if (st === "revision") return "bg-sky-50 text-sky-900 ring-sky-200";
+  if (st === "rejected" || st === "declined" || st === "soft_rejected")
+    return "bg-rose-50 text-rose-900 ring-rose-200";
+  return "bg-slate-100 text-slate-700 ring-slate-200";
+}
+
+function statusLabel(status?: string) {
+  const st = String(status || "").toLowerCase();
+  if (st === "approved" || st === "published" || st === "live") return "Published";
+  if (st === "pending" || st === "review" || st === "submitted" || st === "under_review") return "Under review";
+  if (st === "revision") return "Revision requested";
+  if (st === "rejected" || st === "declined") return "Rejected";
+  if (st === "soft_rejected") return "Needs changes";
+  if (st === "draft" || st === "local" || !st) return "Draft";
+  return status || "Draft";
 }
 
 export function PortfolioRow({
@@ -121,6 +163,8 @@ export function PortfolioRow({
   rejectionNote,
   storyId,
   canReedit,
+  locked,
+  earnedLabel,
 }: {
   title: string;
   date?: string;
@@ -132,40 +176,61 @@ export function PortfolioRow({
   rejectionNote?: string;
   storyId?: string;
   canReedit?: boolean;
+  locked?: boolean;
+  earnedLabel?: string;
 }) {
   return (
-    <article className="flex gap-3 border-b border-slate-100 py-3">
+    <article className="flex gap-3 rounded-xl border border-slate-100 bg-white p-3 shadow-sm transition hover:border-slate-200">
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-bold leading-snug text-slate-900 line-clamp-2">{title}</h3>
-        <p className="mt-1 text-[11px] text-slate-400">
-          {date || ""}
-          {status ? ` · ${status}` : ""}
-        </p>
+        <div className="flex flex-wrap items-start gap-2">
+          <h3 className="text-sm font-bold leading-snug text-slate-900 line-clamp-2">{title}</h3>
+          <span
+            className={
+              "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 " +
+              statusBadge(status)
+            }
+          >
+            {statusLabel(status)}
+          </span>
+          {locked ? (
+            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600 ring-1 ring-slate-200">
+              Locked
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-[11px] text-slate-400">{date || ""}</p>
         {rejectionNote ? (
           <p className="mt-1.5 rounded-md bg-amber-50 px-2 py-1 text-[11px] text-amber-950">
-            <span className="font-semibold">Rejection reason: </span>
+            <span className="font-semibold">
+              {String(status || "").toLowerCase() === "revision" ? "Editor note: " : "Rejection reason: "}
+            </span>
             {rejectionNote}
           </p>
         ) : null}
         <p className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-          <span>👁 {views ?? 0}</span>
-          <span>💬 {comments ?? 0}</span>
-          <span>♥ {likes ?? 0}</span>
-          {canReedit && storyId ? (
+          <span>👁 {Number(views ?? 0).toLocaleString()}</span>
+          <span>💬 {Number(comments ?? 0).toLocaleString()}</span>
+          <span>♥ {Number(likes ?? 0).toLocaleString()}</span>
+          {earnedLabel ? <span className="font-semibold text-emerald-700">◈ {earnedLabel}</span> : null}
+          {canReedit && storyId && !locked ? (
             <Link
               to="/author/compose"
               search={{ edit: storyId } as any}
               className="font-semibold text-emerald-700 no-underline"
             >
-              Re-edit & resubmit →
+              {String(status || "").toLowerCase() === "revision" ||
+              String(status || "").toLowerCase() === "soft_rejected"
+                ? "Revise & resubmit →"
+                : "Edit →"}
             </Link>
           ) : null}
+          {locked ? <span className="text-slate-400">Not editable</span> : null}
         </p>
       </div>
       {thumb ? (
-        <img src={thumb} alt="" className="h-14 w-20 rounded-lg object-cover" loading="lazy" />
+        <img src={thumb} alt="" className="h-16 w-24 rounded-lg object-cover" loading="lazy" />
       ) : (
-        <div className="h-14 w-20 rounded-lg bg-slate-100" />
+        <div className="h-16 w-24 rounded-lg bg-gradient-to-br from-slate-100 to-slate-50" />
       )}
     </article>
   );

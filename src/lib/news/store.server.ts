@@ -147,7 +147,16 @@ function text(v: unknown): string {
 }
 
 function clean(value: unknown, max: number): string {
-  return text(value).replace(/\u0000/g, "").trim().slice(0, max);
+  let s = text(value).replace(/\u0000/g, "").trim().slice(0, max);
+  // Defense-in-depth: strip script/event payloads from free-text fields
+  if (/<script|javascript:|vbscript:|onerror\s*=|onload\s*=/i.test(s)) {
+    s = s
+      .replace(/<script[\s\S]*?<\/script>/gi, "")
+      .replace(/javascript:/gi, "")
+      .replace(/vbscript:/gi, "")
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  }
+  return s;
 }
 
 function slugify(value: string): string {
@@ -311,6 +320,7 @@ function chromeOf(s: Settings): Chrome {
       autoPayout: s.autoPayout,
       minPayout: s.minPayout,
       authorDailyArticleLimit: s.authorDailyArticleLimit ?? 0,
+      showAuthorRatesTable: s.showAuthorRatesTable !== false,
     },
     minWords: s.minWords,
     maxWords: s.maxWords,
@@ -367,6 +377,7 @@ async function readSettings(sql: Sql): Promise<Settings> {
     autoPayout: flag(r.auto_payout),
     minPayout: num(r.min_payout_cents),
     authorDailyArticleLimit: num(r.author_daily_article_limit),
+    showAuthorRatesTable: !(r.show_author_rates_table === false || r.show_author_rates_table === 'f' || r.show_author_rates_table === 0 || r.show_author_rates_table === 'false'),
     minWords: num(r.min_words) || 150,
     maxWords: num(r.max_words) || 5000,
     allowVideos: r.allow_videos === undefined || r.allow_videos === null ? true : flag(r.allow_videos),
@@ -1200,6 +1211,7 @@ export async function sitemapCoreXml(origin: string): Promise<string> {
     "/entertainment/competitions",
     "/heartbridge",
     "/hope",
+    "/recipes",
     "/classifieds",
     "/directory",
     "/events",
@@ -2214,28 +2226,129 @@ export async function loadAuthorDashboardFast(userId: string): Promise<DeskData>
   };
 
   const emptyMoney = { balance: 0, earned: 0, paid: 0 };
-  const [money, storyRows, ledgerRows, payoutRows] = await Promise.all([
+  const AUTHOR_STORIES_SQL = `
+    select a.id, a.title, a.slug, a.dek, a.category, a.monetized, a.featured,
+      a.views, a.shares, a.minutes, a.status,
+      to_char(coalesce(a.published_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as published_on,
+      a.author_id as author_id,
+      coalesce(nullif(p.display_name, ''), nullif(u.name, ''), 'Staff') as author_name,
+      coalesce(nullif(p.handle, ''), '') as author_handle,
+      coalesce(nullif(p.avatar_url, ''), nullif(u.image, ''), '') as author_avatar,
+      (select count(*)::int from likes l where l.article_id = a.id) as likes,
+      (select count(*)::int from comments c where c.article_id = a.id and c.status = 'visible') as comments,
+      a.photos, coalesce(a.share_image, '') as share_image,
+      coalesce(a.is_premium, false) as is_premium,
+      coalesce(a.has_video, false) as has_video,
+      coalesce(a.editor_note, '') as editor_note,
+      to_char(coalesce(a.updated_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as updated_on
+    from articles a
+    left join profiles p on p.user_id = a.author_id
+    left join "user" u on u.id = a.author_id
+    where a.author_id = $1
+    order by coalesce(a.updated_at, a.created_at) desc
+    limit 80
+  `;
+  const AUTHOR_STORIES_SQL_FALLBACK = `
+    select a.id, a.title, a.slug, a.dek, a.category, a.monetized, a.featured,
+      a.views, a.shares, a.minutes, a.status,
+      to_char(coalesce(a.published_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as published_on,
+      a.author_id as author_id,
+      coalesce(nullif(p.display_name, ''), nullif(u.name, ''), 'Staff') as author_name,
+      coalesce(nullif(p.handle, ''), '') as author_handle,
+      coalesce(nullif(p.avatar_url, ''), nullif(u.image, ''), '') as author_avatar,
+      (select count(*)::int from likes l where l.article_id = a.id) as likes,
+      (select count(*)::int from comments c where c.article_id = a.id and c.status = 'visible') as comments,
+      a.photos, coalesce(a.share_image, '') as share_image,
+      coalesce(a.is_premium, false) as is_premium,
+      coalesce(a.has_video, false) as has_video,
+      '' as editor_note,
+      to_char(coalesce(a.updated_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as updated_on
+    from articles a
+    left join profiles p on p.user_id = a.author_id
+    left join "user" u on u.id = a.author_id
+    where a.author_id = $1
+    order by coalesce(a.updated_at, a.created_at) desc
+    limit 80
+  `;
+
+  const loadAuthorStories = async (): Promise<CardRow[]> => {
+    try {
+      if (typeof (sql as any).query === "function") {
+        try {
+          return await (sql as any).query(AUTHOR_STORIES_SQL, [userId]);
+        } catch {
+          return await (sql as any).query(AUTHOR_STORIES_SQL_FALLBACK, [userId]);
+        }
+      }
+      // Tagged-template fallback
+      try {
+        const rows = await sql`
+          select a.id, a.title, a.slug, a.dek, a.category, a.monetized, a.featured,
+            a.views, a.shares, a.minutes, a.status,
+            to_char(coalesce(a.published_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as published_on,
+            a.author_id as author_id,
+            coalesce(nullif(p.display_name, ''), nullif(u.name, ''), 'Staff') as author_name,
+            coalesce(nullif(p.handle, ''), '') as author_handle,
+            coalesce(nullif(p.avatar_url, ''), nullif(u.image, ''), '') as author_avatar,
+            (select count(*)::int from likes l where l.article_id = a.id) as likes,
+            (select count(*)::int from comments c where c.article_id = a.id and c.status = 'visible') as comments,
+            a.photos, coalesce(a.share_image, '') as share_image,
+            coalesce(a.is_premium, false) as is_premium,
+            coalesce(a.has_video, false) as has_video,
+            coalesce(a.editor_note, '') as editor_note,
+            to_char(coalesce(a.updated_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as updated_on
+          from articles a
+          left join profiles p on p.user_id = a.author_id
+          left join "user" u on u.id = a.author_id
+          where a.author_id = ${userId}
+          order by coalesce(a.updated_at, a.created_at) desc
+          limit 80
+        `;
+        return rows as any;
+      } catch {
+        const rows = await sql`
+          select a.id, a.title, a.slug, a.dek, a.category, a.monetized, a.featured,
+            a.views, a.shares, a.minutes, a.status,
+            to_char(coalesce(a.published_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as published_on,
+            a.author_id as author_id,
+            coalesce(nullif(p.display_name, ''), nullif(u.name, ''), 'Staff') as author_name,
+            coalesce(nullif(p.handle, ''), '') as author_handle,
+            coalesce(nullif(p.avatar_url, ''), nullif(u.image, ''), '') as author_avatar,
+            (select count(*)::int from likes l where l.article_id = a.id) as likes,
+            (select count(*)::int from comments c where c.article_id = a.id and c.status = 'visible') as comments,
+            a.photos, coalesce(a.share_image, '') as share_image,
+            coalesce(a.is_premium, false) as is_premium,
+            coalesce(a.has_video, false) as has_video,
+            '' as editor_note,
+            to_char(coalesce(a.updated_at, a.created_at) at time zone 'UTC', 'DD Mon YYYY') as updated_on
+          from articles a
+          left join profiles p on p.user_id = a.author_id
+          left join "user" u on u.id = a.author_id
+          where a.author_id = ${userId}
+          order by coalesce(a.updated_at, a.created_at) desc
+          limit 80
+        `;
+        return rows as any;
+      }
+    } catch (e) {
+      console.error("[loadAuthorDashboardFast] stories", e);
+      return [];
+    }
+  };
+
+  const [money, storyRows, ledgerRows, payoutRows, articleEarnRows, referralRows, refSum] = await Promise.all([
     withTimeout(balanceOf(sql, userId), 4000, emptyMoney),
-    withTimeout(
-      sql
-        .query<CardRow>(
-          `${CARD_SQL().replace("as comments", "as comments, a.editor_note")} where a.author_id = $1 order by coalesce(a.updated_at, a.created_at) desc limit 50`,
-          [userId],
-        )
-        .catch(() => [] as CardRow[]),
-      5000,
-      [] as CardRow[],
-    ),
+    withTimeout(loadAuthorStories(), 6000, [] as CardRow[]),
     withTimeout(
       sql<Record<string, any>>`
-        select e.id, e.kind, e.amount_cents, e.note,
+        select e.id, e.kind, e.amount_cents, e.note, e.article_id,
           to_char(e.created_at at time zone 'UTC', 'DD Mon YYYY') as created_on,
           coalesce(a.title, '') as story_title
         from earnings e
         left join articles a on a.id = e.article_id
         where e.user_id = ${userId}
         order by e.created_at desc
-        limit 15
+        limit 40
       `.catch(() => [] as any[]),
       4000,
       [] as any[],
@@ -2249,18 +2362,61 @@ export async function loadAuthorDashboardFast(userId: string): Promise<DeskData>
       4000,
       [] as any[],
     ),
+    withTimeout(
+      sql<{ article_id: string; amount: number }>`
+        select article_id, coalesce(sum(amount_cents), 0)::int as amount
+        from earnings
+        where user_id = ${userId} and article_id is not null
+          and coalesce(reverse_reason, '') = ''
+        group by article_id
+      `.catch(() => [] as any[]),
+      4000,
+      [] as any[],
+    ),
+    withTimeout(
+      sql<Record<string, any>>`
+        select p.user_id, p.display_name, p.handle,
+          to_char(p.created_at at time zone 'UTC', 'DD Mon YYYY') as joined_on,
+          p.application_status
+        from profiles p
+        where p.referred_by = ${userId}
+        order by p.created_at desc
+        limit 30
+      `.catch(() => [] as any[]),
+      4000,
+      [] as any[],
+    ),
+    withTimeout(
+      sql<{ amount: number }>`
+        select coalesce(sum(amount_cents), 0)::int as amount
+        from earnings
+        where user_id = ${userId} and kind = 'referral'
+          and coalesce(reverse_reason, '') = ''
+      `.catch(() => [{ amount: 0 }]),
+      3000,
+      [{ amount: 0 }],
+    ),
   ]);
+
+  const earnByArticle = new Map<string, number>();
+  for (const row of articleEarnRows || []) {
+    if (row?.article_id) earnByArticle.set(String(row.article_id), num(row.amount));
+  }
 
   data.balance = money.balance;
   data.earned = money.earned;
   data.paid = money.paid;
-  data.stories = (storyRows || []).map((r) => ({
-    ...card(r),
-    body: "",
-    editorNote: text((r as any).editor_note),
-    earned: 0,
-    status: text((r as any).status),
-  }));
+  data.stories = (storyRows || []).map((r) => {
+    const id = text((r as any).id);
+    return {
+      ...card(r),
+      body: "",
+      editorNote: text((r as any).editor_note),
+      earned: earnByArticle.get(id) || 0,
+      status: text((r as any).status),
+      updatedOn: text((r as any).updated_on),
+    };
+  });
   data.ledger = (ledgerRows || []).map((r: any) => ({
     id: text(r.id),
     kind: text(r.kind),
@@ -2268,6 +2424,7 @@ export async function loadAuthorDashboardFast(userId: string): Promise<DeskData>
     note: text(r.note),
     createdOn: text(r.created_on),
     storyTitle: text(r.story_title) || "Untitled",
+    articleId: text(r.article_id),
   }));
   try {
     data.payouts = (payoutRows || []).map(mapPayout);
@@ -2276,7 +2433,46 @@ export async function loadAuthorDashboardFast(userId: string): Promise<DeskData>
   }
   data.breakdown = [];
   data.threads = [];
-  data.referrals = [];
+  data.referrals = (referralRows || []).map((r: any) => ({
+    userId: text(r.user_id),
+    displayName: text(r.display_name) || "Author",
+    handle: text(r.handle),
+    joinedOn: text(r.joined_on),
+    applicationStatus: text(r.application_status),
+  }));
+  data.referralEarned = num((refSum as any)?.[0]?.amount);
+  // Expose referral reward amount from admin-configured rates (cents)
+  (data as any).referralRewardCents = chrome?.rates?.referral ?? 0;
+  (data as any).postRewardCents = chrome?.rates?.post ?? 0;
+  (data as any).showAuthorRatesTable = chrome?.rates?.showAuthorRatesTable !== false;
+  // Daily submission quota for authors (admin-configured)
+  try {
+    const { getAuthorDailyArticleLimit, countAuthorArticlesToday } = await import("./author-daily-limit.server");
+    const dailyLimit = await getAuthorDailyArticleLimit();
+    const usedToday = dailyLimit > 0 ? await countAuthorArticlesToday(userId) : 0;
+    (data as any).authorDaily = {
+      limit: dailyLimit,
+      used: usedToday,
+      remaining: dailyLimit > 0 ? Math.max(0, dailyLimit - usedToday) : null,
+    };
+  } catch {
+    (data as any).authorDaily = { limit: chrome?.rates?.authorDailyArticleLimit ?? 0, used: 0, remaining: null };
+  }
+  // Topic settings snapshot for dashboard (max pick per period)
+  try {
+    const { getAuthorTopics } = await import("./author-topics");
+    const t = await getAuthorTopics(userId);
+    (data as any).authorTopics = {
+      topics: t.topics || [],
+      canEdit: t.canEdit,
+      nextEditAt: t.nextEditAt,
+      maxAuthorTopics: t.settings?.maxAuthorTopics ?? 4,
+      topicEditDays: t.settings?.topicEditDays ?? 30,
+      allowedCategories: t.settings?.allowedCategories || [],
+    };
+  } catch {
+    (data as any).authorTopics = null;
+  }
   return data;
 }
 
@@ -2819,6 +3015,21 @@ export async function saveStory(
     if (body.length < 40 && photoCount < 1) {
       throw new DeskError("Add story text (or at least one image) before sending to the editor.");
     }
+    // Recipe structured data must be valid before submit/publish (Google rich results)
+    const fmtCheck = String((input as any).postFormat || "article").toLowerCase();
+    if (fmtCheck === "recipe") {
+      const { parseRecipe, validateRecipeForPublish } = await import("./recipes");
+      const recipeParsed = parseRecipe((input as any).recipe ?? (input as any).recipeJson ?? {});
+      const v = validateRecipeForPublish(recipeParsed, {
+        title,
+        imageCount: photoCount,
+        description: String((input as any).dek || input.dek || ""),
+      });
+      const errs = v.issues.filter((i) => i.severity === "error").map((i) => i.message);
+      if (!v.ok) {
+        throw new DeskError("Recipe failed SEO structured-data checks: " + errs.join("; "));
+      }
+    }
   }
   // Authors → pending review. Admin / editor / super_admin start as approved (auto-publish path below).
   let status = input.submit ? (isDeskStaff ? "approved" : "pending") : "draft";
@@ -2861,6 +3072,22 @@ export async function saveStory(
     qualityReport = JSON.stringify({ local: analysis, gates });
     if (!gates.passed) {
       throw new DeskError("Article failed content gates: " + gates.messages.join("; "));
+    }
+    if (String((input as any).postFormat || "").toLowerCase() === "recipe") {
+      const { parseRecipe, validateRecipeForPublish } = await import("./recipes");
+      const recipeParsed = parseRecipe((input as any).recipe ?? (input as any).recipeJson ?? {});
+      const photoN = ((input.photos ?? []) as string[]).filter(Boolean).length;
+      const v = validateRecipeForPublish(recipeParsed, {
+        title,
+        imageCount: photoN,
+        description: String((input as any).dek || ""),
+      });
+      if (!v.ok) {
+        throw new DeskError(
+          "Recipe failed SEO structured-data checks: "
+          + v.issues.filter((i) => i.severity === "error").map((i) => i.message).join("; "),
+        );
+      }
     }
     if (gates.external.uniquenessPct != null) {
       originalityScore = Math.max(originalityScore, Math.round(gates.external.uniquenessPct));
@@ -3662,6 +3889,7 @@ export async function saveRates(
     autoPayout: boolean;
     minPayout: number;
     authorDailyArticleLimit?: number;
+    showAuthorRatesTable?: boolean;
   },
 ): Promise<string> {
   const sql = await getSql();
@@ -3677,6 +3905,10 @@ export async function saveRates(
     await ensureAuthorDailyLimitColumn();
   } catch { /* */ }
   const dailyLimit = Math.max(0, Math.floor(Number(input.authorDailyArticleLimit ?? 0) || 0));
+  const showRatesTable = input.showAuthorRatesTable !== false;
+  try {
+    await sql`alter table site_settings add column if not exists show_author_rates_table boolean not null default true`;
+  } catch { /* */ }
   await sql`
     update site_settings set
       currency = ${currency},
@@ -3690,6 +3922,7 @@ export async function saveRates(
       auto_payout = ${Boolean(input.autoPayout)},
       min_payout_cents = ${centsField(input.minPayout, "Minimum payout")},
       author_daily_article_limit = ${dailyLimit},
+      show_author_rates_table = ${showRatesTable},
       updated_at = now()
     where id = 1
   `;

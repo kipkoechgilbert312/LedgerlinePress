@@ -3,6 +3,7 @@ import { ContentIntelligencePanel } from "@/components/content-intelligence-pane
 import { AdminProfilePanel } from "@/components/admin-profile-panel";
 import { SocialCredentialsAdminPanel } from "@/components/social-credentials-admin-panel";
 import { EditorialSectionsAdminPanel } from "@/components/editorial-sections-admin-panel";
+import { RecipeKitchenAdminPanel } from "@/components/recipe-kitchen-admin-panel";
 import { RankingEngineAdminPanel } from "@/components/ranking-engine-admin-panel";
 import { AuthorCompetitionsAdminPanel } from "@/components/author-competitions-admin-panel";
 import { SampleCvsAdminPanel } from "@/components/sample-cvs-admin-panel";
@@ -525,7 +526,7 @@ export function DeskApp() {
           </a>
         </div>
       </div>
-        {tab === "Overview" ? <><div className="mb-6 space-y-4">{["admin","super_admin","editor"].includes(desk.profile.role) ? <AdminOverviewStats /> : null}<ContentMonitorPanel title="Your content engagement" /></div><Overview data={desk} busy={busy} act={act} /></> : null}
+        {tab === "Overview" ? <><div className="mb-6 space-y-4">{["admin","super_admin","editor"].includes(String(desk.profile.role||"")) ? <AdminOverviewStats /> : null}{!["admin","super_admin","editor"].includes(String(desk.profile.role||"")) ? <ContentMonitorPanel title="Your content engagement" /> : null}</div><Overview data={desk} busy={busy} act={act} /></> : null}
         {tab === "Stories" ? <Stories data={desk} busy={busy} act={act} /> : null}
         {tab === "Jobs" ? <JobsDesk /> : null}
         {tab === "Earnings" ? <Earnings data={desk} /> : null}
@@ -571,6 +572,7 @@ export function DeskApp() {
         {tab === "Discovery" ? <DiscoveryAdminPanel /> : null}
         {tab === "Intelligence" ? <ContentIntelligencePanel /> : null}
         {tab === "Editorial" ? <EditorialSectionsAdminPanel /> : null}
+        {tab === "Recipes kitchen" ? <RecipeKitchenAdminPanel /> : null}
         {tab === "Ranking" ? <RankingEngineAdminPanel /> : null}
         {tab === "Social networks" ? <SocialCredentialsAdminPanel /> : null}
         {tab === "Analytics" ? <AnalyticsTab /> : null}
@@ -2329,14 +2331,33 @@ function Rates({
   busy: boolean;
   act: (promise: Promise<Result>) => Promise<void>;
 }) {
-  const rates = data.chrome?.rates || { currency: 'KES', post: 0, view: 0, like: 0, share: 0, comment: 0, referral: 0, payoutDay: 25, autoPayout: false, minPayout: 0 };
-  const [form, setForm] = useState(rates);
+  // Sample starter rates (cents) — admin can load these then edit monthly
+  const SAMPLE_RATES = {
+    currency: "KES",
+    post: 15000,
+    view: 5,
+    like: 20,
+    share: 50,
+    comment: 30,
+    referral: 50000,
+    payoutDay: 25,
+    autoPayout: false,
+    minPayout: 50000,
+    authorDailyArticleLimit: 5,
+    showAuthorRatesTable: true,
+  };
+  const rates = data.chrome?.rates || SAMPLE_RATES;
+  const [form, setForm] = useState({
+    ...SAMPLE_RATES,
+    ...rates,
+    showAuthorRatesTable: (rates as any).showAuthorRatesTable !== false,
+  });
   const set = (key: keyof typeof form, value: string | boolean) => {
-    setForm({ ...form, [key]: typeof form[key] === "number" ? Number(value) : value });
+    setForm({ ...form, [key]: typeof (form as any)[key] === "number" ? Number(value) : value });
   };
   return (
     <form
-      className="max-w-xl space-y-3"
+      className="max-w-2xl space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
         void act(ratesFn({ data: form }));
@@ -2344,9 +2365,22 @@ function Rates({
     >
       <h2 className="font-serif text-3xl">Earning rules</h2>
       <p className="text-sm text-mute">
-        Enter cents. 50000 with currency KES is {money(50000, "KES")}. New events use the new rate. The ledger is not
-        rewritten.
+        Enter amounts in <strong>cents</strong> of the currency below. Example: 15000 with currency KES is{" "}
+        {money(15000, "KES")}. New events use the new rate; the ledger is not rewritten. You can revise these
+        each month or leave them as-is.
       </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={btnClass + " text-sm"}
+          onClick={() => setForm({ ...SAMPLE_RATES })}
+        >
+          Load sample rates
+        </button>
+        <span className="self-center text-xs text-mute">
+          Sample: approved story 150 KES · referral 500 KES · daily limit 5 · min payout 500 KES
+        </span>
+      </div>
       <Field label="Currency code">
         <input className={inputClass} value={form.currency} onChange={(e) => set("currency", e.target.value)} />
       </Field>
@@ -2357,11 +2391,11 @@ function Rates({
           ["like", "Like"],
           ["share", "Share"],
           ["comment", "Comment"],
-          ["referral", "Referral"],
+          ["referral", "Referral (first approved story from invitee)"],
           ["minPayout", "Minimum payout"],
         ] as const
       ).map(([key, label]) => (
-        <Field key={key} label={`${label} · ${money(Number(form[key]), form.currency)}`}>
+        <Field key={key} label={`${label} · ${money(Number((form as any)[key]), form.currency)}`}>
           <input
             className={inputClass}
             inputMode="numeric"
@@ -2383,9 +2417,25 @@ function Rates({
           }
         />
         <p className="mt-1 text-xs text-mute">
-          Maximum new articles an author can submit per day (e.g. 5 or 10). Admins and editors are not limited.
+          Maximum new articles an author can submit per day (e.g. 3 or 5). Admins and editors are not limited.
+          Topic caps (e.g. 3–5 topics per month) are set under site / topic settings: Max topics per author.
         </p>
       </Field>
+      <label className="flex items-start gap-2 rounded-xl border border-line bg-paper px-3 py-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={(form as any).showAuthorRatesTable !== false}
+          onChange={(e) => setForm({ ...form, showAuthorRatesTable: e.target.checked } as any)}
+        />
+        <span>
+          <strong>Show earnings rates table on author dashboard</strong>
+          <span className="mt-0.5 block text-xs text-mute">
+            When enabled, authors see a clear table of how they earn (post, views, likes, shares, comments,
+            referral, minimum payout). When disabled, that table is hidden from authors.
+          </span>
+        </span>
+      </label>
       <Field label="Payout day (1–28, Nairobi)">
         <input
           className={inputClass}

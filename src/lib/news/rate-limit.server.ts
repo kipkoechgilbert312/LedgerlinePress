@@ -25,7 +25,7 @@ function bucketHash(kind: string, id: string) {
 }
 
 export async function checkRateLimit(opts: {
-  kind: "global" | "search" | "api";
+  kind: "global" | "search" | "api" | "auth" | "upload" | "comment";
   identity: string; // ip or user id
 }): Promise<RateLimitResult> {
   const sql = await getSql();
@@ -45,6 +45,9 @@ export async function checkRateLimit(opts: {
       maxReq = Math.max(10, num(r.rate_limit_max_requests) || 120);
       if (opts.kind === "search") maxReq = Math.max(5, num(r.rate_limit_search_max) || 40);
       if (opts.kind === "api") maxReq = Math.max(5, num(r.rate_limit_api_max) || 60);
+      if (opts.kind === "auth") maxReq = Math.max(3, Math.min(maxReq, 20));
+      if (opts.kind === "upload") maxReq = Math.max(3, Math.min(maxReq, 30));
+      if (opts.kind === "comment") maxReq = Math.max(5, Math.min(maxReq, 40));
     }
   } catch {
     /* defaults */

@@ -1,0 +1,53 @@
+Recipe SEO, discoverability & admin update
+==========================================
+
+1) Structured data validated before publishing
+   - validateRecipeForPublish() requires: title, ≥1 photo, ≥2 ingredients, ≥2 steps, servings
+   - Warnings for missing cuisine/course/times/description
+   - Enforced on author submit and desk publish (store.server.ts)
+
+2) Recipe schema on story pages
+   - Server already builds Recipe JSON-LD via buildRecipeJsonLd
+   - Client head() uses @type Recipe when postFormat=recipe
+   - Richer schema: prep/cook/total ISO durations, nutrition, HowToStep, publisher, free access
+
+3) Optimized photos + lazy loading
+   - Recipes hub uses OptimizedImage (width/height, lazy, async decode)
+   - Lead card uses priority for LCP
+   - Meaningful alt text: "{title} — recipe photo"
+
+4) Sample recipes never overwrite production
+   - migrations/0217: ON CONFLICT (id) DO NOTHING on articles
+   - Safe to re-run migrate on live sites
+
+5) Admin (Desk → Recipes kitchen)
+   - Add / edit / enable / delete recipe categories
+   - Approve, revise, or reject pending recipes
+   - Edit published recipe titles & category assignment
+   - Migration 0218 creates recipe_categories + recipe_category_slug column
+
+6) Discoverability / ad-partner friendly SEO
+   - /recipes: index,follow,max-image-preview:large, OG + Twitter meta, canonical
+   - CollectionPage + BreadcrumbList JSON-LD on hub
+   - /recipes in core sitemap
+   - Story robots: max-image-preview:large, max-snippet:-1
+   - Existing ads.txt, privacy, terms, about remain for policy compliance
+
+Deploy
+------
+npm run db:migrate   # 0217 (safe) + 0218
+npm run build && restart
+
+Key files
+---------
+src/lib/news/recipes.ts
+src/lib/news/store.server.ts
+src/routes/story/$slug.tsx
+src/routes/recipes.tsx
+src/lib/news/recipe-admin.server.ts
+src/lib/news/recipe-admin-function.ts
+src/components/recipe-kitchen-admin-panel.tsx
+src/components/desk-app.tsx
+src/lib/news/staff.ts
+migrations/0217_recipes_kitchen_samples.sql
+migrations/0218_recipe_categories_seo.sql
