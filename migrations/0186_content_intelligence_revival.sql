@@ -44,13 +44,30 @@ create table if not exists content_revival_actions (
 );
 
 alter table content_revival_actions
+  add column if not exists campaign_id text,
   add column if not exists content_type text not null default 'article',
   add column if not exists content_id text not null default '',
+  add column if not exists content_slug text not null default '',
+  add column if not exists content_title text not null default '',
+  add column if not exists classification text not null default 'underexposed',
+  add column if not exists strategy text not null default 'homepage_rediscovery',
+  add column if not exists label_key text not null default 'worth_revisiting',
+  add column if not exists status text not null default 'proposed',
+  add column if not exists evidence jsonb not null default '{}'::jsonb,
+  add column if not exists proposal text not null default '',
+  add column if not exists result_note text not null default '',
+  add column if not exists error_detail text not null default '',
+  add column if not exists approved_by text,
+  add column if not exists executed_by text,
+  add column if not exists baseline jsonb not null default '{}'::jsonb,
+  add column if not exists measured jsonb not null default '{}'::jsonb,
   add column if not exists priority int not null default 5,
   add column if not exists frequency_cap int not null default 3,
   add column if not exists impressions_served int not null default 0,
   add column if not exists last_shown_at timestamptz,
-  add column if not exists expires_at timestamptz;
+  add column if not exists expires_at timestamptz,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
 
 create index if not exists cra_status_idx on content_revival_actions (status, priority, last_shown_at);
 create index if not exists cra_content_idx on content_revival_actions (content_type, content_id);
