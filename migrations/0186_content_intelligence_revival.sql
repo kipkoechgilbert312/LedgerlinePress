@@ -44,6 +44,8 @@ create table if not exists content_revival_actions (
 );
 
 alter table content_revival_actions
+  add column if not exists content_type text not null default 'article',
+  add column if not exists content_id text not null default '',
   add column if not exists priority int not null default 5,
   add column if not exists frequency_cap int not null default 3,
   add column if not exists impressions_served int not null default 0,
