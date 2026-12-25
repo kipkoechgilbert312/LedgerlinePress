@@ -43,6 +43,13 @@ create table if not exists content_revival_actions (
   updated_at timestamptz not null default now()
 );
 
+alter table content_revival_actions
+  add column if not exists priority int not null default 5,
+  add column if not exists frequency_cap int not null default 3,
+  add column if not exists impressions_served int not null default 0,
+  add column if not exists last_shown_at timestamptz,
+  add column if not exists expires_at timestamptz;
+
 create index if not exists cra_status_idx on content_revival_actions (status, priority, last_shown_at);
 create index if not exists cra_content_idx on content_revival_actions (content_type, content_id);
 create index if not exists cra_label_idx on content_revival_actions (label_key, status);
