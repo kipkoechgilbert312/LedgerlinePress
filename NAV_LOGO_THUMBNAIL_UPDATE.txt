@@ -1,0 +1,44 @@
+LedgerlinePress — Navbar, Logo & Homepage Thumbnails Update
+============================================================
+
+What changed
+------------
+1. Premium dual navbar design
+   - Top product nav (dark gradient bar): For you, Discover, CareerBridge, SokoHub, etc.
+   - Topics / categories bar under the header: Home, Politics, Business, Sports, …
+   - Both use polished pill styles with clear active states and smooth hover.
+
+2. Fully admin-managed (nothing hardcoded in the UI)
+   - Desk → Navbar & footer chrome
+   - Locations: "Top product nav", "Topics / categories bar", Footer, Both, Hidden
+   - Admin can add, edit, reorder, enable/disable, or delete any link
+   - "Topics bar enabled" toggle shows/hides the category strip
+   - First-run seed migration: 0216_premium_nav_topics_logo.sql
+
+3. Logo
+   - New professional mark (rounded claret tile, L column, gold seal)
+   - Admin can show/hide logo via existing chrome / branding settings (showLogo)
+   - Header uses larger rounded logo with subtle ring/shadow
+
+4. Homepage article thumbnails (all 150+ editorial sections)
+   - List / lead side rails: always show a right-side thumbnail (image or letter placeholder)
+   - Compact / Most-read / Trending layouts: left-side thumbnail on every row
+   - Grid / lead still use large cover images as before
+   - Driven by the same editorial_sections system — no per-section hardcoding
+
+Deploy notes
+------------
+1. Run migrations: npm run db:migrate  (applies 0216)
+2. Rebuild / restart the app
+3. In Desk → Navbar & chrome: review Top vs Topics lists, reorder as needed
+4. Optional: upload a custom logo in branding settings; toggle show logo on/off
+
+Files touched
+-------------
+- public/logo.svg
+- src/components/chrome-nav.tsx
+- src/components/site-frame.tsx
+- src/components/homepage-editorial-sections.tsx
+- src/components/admin-nav-layout-panel.tsx
+- src/lib/news/nav-layout.server.ts
+- migrations/0216_premium_nav_topics_logo.sql

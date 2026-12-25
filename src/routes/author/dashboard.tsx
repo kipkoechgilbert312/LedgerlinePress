@@ -103,6 +103,144 @@ function money(cents: number, currency = "KES") {
   return `${(Number(cents) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
+
+function AuthorTopicsCard({
+  initial,
+  onMsg,
+}: {
+  currency?: string;
+  initial?: {
+    topics?: string[];
+    canEdit?: boolean;
+    nextEditAt?: string | null;
+    maxAuthorTopics?: number;
+    topicEditDays?: number;
+    allowedCategories?: string[];
+  } | null;
+  onMsg: (m: string) => void;
+}) {
+  const ALL = ["politics", "business", "sports", "tech", "health", "city", "world", "opinion", "football"];
+  const [topics, setTopics] = useState<string[]>(initial?.topics || []);
+  const [allowed, setAllowed] = useState<string[]>(
+    initial?.allowedCategories?.length ? initial.allowedCategories : ALL,
+  );
+  const [max, setMax] = useState(Number(initial?.maxAuthorTopics) || 4);
+  const [canEdit, setCanEdit] = useState(initial?.canEdit !== false);
+  const [nextEditAt, setNextEditAt] = useState<string | null>(initial?.nextEditAt || null);
+  const [editDays, setEditDays] = useState(Number(initial?.topicEditDays) || 30);
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(initial));
+
+  useEffect(() => {
+    if (initial) {
+      setTopics(initial.topics || []);
+      setMax(Number(initial.maxAuthorTopics) || 4);
+      setCanEdit(initial.canEdit !== false);
+      setNextEditAt(initial.nextEditAt || null);
+      setEditDays(Number(initial.topicEditDays) || 30);
+      if (initial.allowedCategories?.length) setAllowed(initial.allowedCategories);
+      setLoaded(true);
+      return;
+    }
+    void (async () => {
+      try {
+        const { myAuthorTopicsFn } = await import("@/lib/news/api-functions");
+        const data = await myAuthorTopicsFn();
+        setTopics(data.topics || []);
+        setCanEdit(data.canEdit);
+        setNextEditAt(data.nextEditAt);
+        setMax(data.settings?.maxAuthorTopics || 4);
+        setEditDays(data.settings?.topicEditDays || 30);
+        const a = data.settings?.allowedCategories || [];
+        setAllowed(a.length ? a : ALL);
+      } catch {
+        /* optional */
+      } finally {
+        setLoaded(true);
+      }
+    })();
+  }, [initial]);
+
+  function toggle(t: string) {
+    if (!canEdit) return;
+    setTopics((prev) => {
+      if (prev.includes(t)) return prev.filter((x) => x !== t);
+      if (max < 50 && prev.length >= max) return prev;
+      return [...prev, t];
+    });
+  }
+
+  async function save() {
+    setBusy(true);
+    onMsg("");
+    try {
+      const { setAuthorTopicsFn } = await import("@/lib/news/api-functions");
+      await setAuthorTopicsFn({ data: { topics } });
+      onMsg("Topics saved. You can change them again after the lock period set by admin.");
+      setCanEdit(false);
+    } catch (e) {
+      onMsg(e instanceof Error ? e.message : "Could not save topics");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!loaded) return null;
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-bold text-slate-900">Your writing topics</h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Choose up to <strong>{max}</strong> topic{max === 1 ? "" : "s"} (set by admin). You can update this
+            selection about every <strong>{editDays}</strong> day{editDays === 1 ? "" : "s"}.
+          </p>
+        </div>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
+          {topics.length} / {max} selected
+        </span>
+      </div>
+      {!canEdit && nextEditAt ? (
+        <p className="mt-2 text-sm text-amber-800">
+          Next change allowed after {String(nextEditAt).slice(0, 10)}.
+        </p>
+      ) : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {allowed.map((t) => {
+          const on = topics.includes(t);
+          return (
+            <button
+              key={t}
+              type="button"
+              disabled={!canEdit}
+              className={
+                "rounded-full border px-3 py-1.5 text-sm capitalize transition " +
+                (on
+                  ? "border-claret bg-claret/10 font-semibold text-claret"
+                  : "border-slate-200 text-slate-600 hover:border-slate-300") +
+                (!canEdit ? " opacity-60" : "")
+              }
+              onClick={() => toggle(t)}
+            >
+              {t}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className={btnClass + " mt-4 bg-claret text-sm text-white"}
+        disabled={!canEdit || busy}
+        onClick={() => void save()}
+      >
+        {busy ? "Saving…" : "Save topics"}
+      </button>
+    </div>
+  );
+}
+
+
 function AuthorDashboard() {
   const [tab, setTab] = useState<StudioTab | "stories" | "monitor">("overview");
   const [portfolioFilter, setPortfolioFilter] = useState<"published" | "review" | "draft" | "rejected">("review");
@@ -254,7 +392,14 @@ function AuthorDashboard() {
   });
   const reviewStories = storyList.filter((s: any) => {
     const st = String(s.status || s.state || "").toLowerCase();
-    return st === "pending" || st === "review" || st === "submitted" || st === "under_review";
+    // pending/submitted after author submit; revision is editor-requested rewrite still in pipeline
+    return (
+      st === "pending" ||
+      st === "review" ||
+      st === "submitted" ||
+      st === "under_review" ||
+      st === "revision"
+    );
   });
   const draftStories = storyList.filter((s: any) => {
     const st = String(s.status || s.state || "").toLowerCase();
@@ -262,7 +407,8 @@ function AuthorDashboard() {
   });
   const rejectedStories = storyList.filter((s: any) => {
     const st = String(s.status || s.state || "").toLowerCase();
-    return st === "rejected" || st === "declined" || st === "soft_rejected";
+    // Hard rejects stay locked; soft_rejected / revision appear under review for rewrite
+    return st === "rejected" || st === "declined";
   });
   const portfolioStories =
     portfolioFilter === "published"
@@ -279,6 +425,12 @@ function AuthorDashboard() {
                   !reviewStories.includes(s) &&
                   !rejectedStories.includes(s),
               );
+  const referralRewardCents = Number(
+    data?.referralRewardCents ?? data?.chrome?.rates?.referral ?? 0,
+  );
+  const postRewardCents = Number(data?.postRewardCents ?? data?.chrome?.rates?.post ?? 0);
+  const referralEarned = Number(data?.referralEarned || 0);
+  const referralsList = Array.isArray(data?.referrals) ? data.referrals : [];
 
   const studioTab: StudioTab =
     tab === "stories" ? "portfolio" : tab === "monitor" ? "analytics" : (tab as StudioTab);
@@ -314,104 +466,283 @@ function AuthorDashboard() {
       ) : null}
 
       {tab === "overview" ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <DashStat label="Stories" value={data ? storyList.length : "—"} />
+        <div className="space-y-5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 via-slate-800 to-claret p-5 text-white shadow-lg">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">Author studio</p>
+            <h2 className="mt-1 font-serif text-2xl tracking-tight">
+              {data?.profile?.displayName || data?.profile?.name || "Your newsroom desk"}
+            </h2>
+            <p className="mt-1 max-w-xl text-sm text-white/80">
+              Track submissions, review status, earnings, and referrals in one place.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/author/compose" className={btnClass + " bg-white text-sm text-slate-900"}>
+                Write a story
+              </Link>
+              <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("stories")}>
+                My articles
+              </button>
+              <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("earnings")}>
+                Earnings
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <DashStat label="All stories" value={data ? storyList.length : "—"} />
             <DashStat label="Published" value={data ? publishedStories.length : "—"} />
-            <DashStat label="In review" value={data ? reviewStories.length : "—"} />
-            <DashStat label="Balance" value={data ? money(balance, currency) : "—"} hint={`Views ${totalViews}`} />
+            <DashStat label="Under review" value={data ? reviewStories.length : "—"} />
+            <DashStat label="Drafts" value={data ? draftStories.length : "—"} />
+            <DashStat label="Rejected" value={data ? rejectedStories.length : "—"} />
+            <DashStat label="Balance" value={data ? money(balance, currency) : "—"} hint={`Views ${totalViews.toLocaleString()}`} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/author/compose" className={btnClass + " bg-claret text-sm text-white"}>
-              Write a story
-            </Link>
-            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("stories")}>
-              My articles
-            </button>
-            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("profile")}>
-              Edit profile
-            </button>
-            <button type="button" className={btnClass + " text-sm"} onClick={() => setTab("payments")}>
-              Payout method
-            </button>
-          </div>
+
           {data?.chrome?.rates?.authorDailyArticleLimit > 0 ? (
             <p className="rounded-xl border border-amber-100 bg-amber-50 px-3 py-2 text-sm text-amber-950">
               Daily submission limit: <strong>{data.chrome.rates.authorDailyArticleLimit}</strong> articles per day
-              (set by admin). Staff accounts are unlimited.
+              (configured by admin).
             </p>
           ) : null}
+
           <RoleEnhancements
             title="Grow as an author"
             items={[
               { label: "Publish your first story", done: publishedStories.length > 0, href: "/author/compose" },
               { label: "Add a payout method", done: payout.saved },
               { label: "Reach minimum payout balance", done: balance >= minPayout && minPayout > 0 },
+              { label: "Invite an author and earn the referral reward", done: referralEarned > 0 || referralsList.length > 0 },
             ]}
           />
-          <DashCard title="Recent posts" description="Latest submissions and their review status.">
-            {storyList.length === 0 ? (
-              <p className="text-sm text-mute">{data ? "No stories yet." : ""}</p>
-            ) : (
-              <ul className="divide-y divide-line text-sm">
-                {storyList.slice(0, 5).map((s: any) => (
-                  <li key={s.id || s.slug} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span className="font-medium text-ink">{s.title || "Untitled"}</span>
-                    <span className="text-xs uppercase tracking-wide text-mute">{s.status || s.state || "draft"}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </DashCard>
-          <DashCard
-            title="Invite authors"
-            description="Share an author invite code. When someone joins with your code and starts posting, you can earn referral rewards set by LedgerlinePress admin. You cannot assign admin or staff roles."
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className={btnClass + " text-xs bg-claret text-paper"}
-                disabled={inviteBusy}
-                onClick={() => void createAuthorInvite()}
-              >
-                {inviteBusy ? "Creating…" : "Create author invite code"}
-              </button>
-              {data?.profile?.referralCode ? (
-                <p className="text-xs text-mute">
-                  Referral link:{" "}
-                  <span className="font-mono text-ink">
-                    /register/author?ref={String(data.profile.referralCode)}
-                  </span>
+
+          {/* Daily publish quota */}
+          {data?.authorDaily && Number(data.authorDaily.limit) > 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">Daily publish allowance</h3>
+                  <p className="text-xs text-slate-500">
+                    Admin allows up to <strong>{data.authorDaily.limit}</strong> new article
+                    {Number(data.authorDaily.limit) === 1 ? "" : "s"} per day.
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-slate-900">
+                    {data.authorDaily.used}
+                    <span className="text-base font-semibold text-slate-400"> / {data.authorDaily.limit}</span>
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {data.authorDaily.remaining != null
+                      ? `${data.authorDaily.remaining} remaining today`
+                      : "Unlimited"}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-claret transition-all"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      (Number(data.authorDaily.used) / Math.max(1, Number(data.authorDaily.limit))) * 100,
+                    )}%`,
+                  }}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {/* How you earn — rates table (admin can hide) */}
+          {data && data.showAuthorRatesTable !== false ? (
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-5 py-4">
+                <h3 className="text-base font-bold text-slate-900">How you earn</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Live rates configured by LedgerlinePress admin. Amounts update when admin saves new rates.
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[28rem] text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100 bg-slate-50/80 text-[11px] uppercase tracking-wide text-slate-500">
+                      <th className="px-5 py-3 font-semibold">Activity</th>
+                      <th className="px-5 py-3 font-semibold">When you earn</th>
+                      <th className="px-5 py-3 font-semibold text-right">Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {[
+                      {
+                        label: "Approved story",
+                        when: "Editor approves your submitted article",
+                        cents: Number(data?.chrome?.rates?.post ?? data?.postRewardCents ?? 0),
+                      },
+                      {
+                        label: "Unique read",
+                        when: "A reader views your published story (unique)",
+                        cents: Number(data?.chrome?.rates?.view ?? 0),
+                      },
+                      {
+                        label: "Like",
+                        when: "Someone likes your published story",
+                        cents: Number(data?.chrome?.rates?.like ?? 0),
+                      },
+                      {
+                        label: "Share",
+                        when: "Your story is shared",
+                        cents: Number(data?.chrome?.rates?.share ?? 0),
+                      },
+                      {
+                        label: "Comment",
+                        when: "A comment is posted on your story",
+                        cents: Number(data?.chrome?.rates?.comment ?? 0),
+                      },
+                      {
+                        label: "Referral",
+                        when: "Someone you invited joins and gets their first story approved",
+                        cents: Number(
+                          data?.referralRewardCents ?? data?.chrome?.rates?.referral ?? 0,
+                        ),
+                      },
+                    ].map((row) => (
+                      <tr key={row.label} className="hover:bg-slate-50/60">
+                        <td className="px-5 py-3 font-medium text-slate-900">{row.label}</td>
+                        <td className="px-5 py-3 text-slate-500">{row.when}</td>
+                        <td className="px-5 py-3 text-right font-semibold tabular-nums text-emerald-800">
+                          {money(row.cents, currency)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-slate-200 bg-slate-50/50">
+                      <td className="px-5 py-3 text-slate-600" colSpan={2}>
+                        Minimum balance before payout
+                      </td>
+                      <td className="px-5 py-3 text-right font-bold tabular-nums text-slate-900">
+                        {money(Number(data?.chrome?.rates?.minPayout ?? minPayout ?? 0), currency)}
+                      </td>
+                    </tr>
+                    {Number(data?.chrome?.rates?.payoutDay) > 0 ? (
+                      <tr className="bg-slate-50/50">
+                        <td className="px-5 py-2 text-xs text-slate-500" colSpan={3}>
+                          Scheduled payout day: {data.chrome.rates.payoutDay} of each month
+                          {data.chrome.rates.autoPayout ? " · auto-approve enabled" : ""}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Monthly topic selection */}
+          <AuthorTopicsCard currency={currency} initial={data?.authorTopics} onMsg={setMsg} />
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <DashCard title="Recent posts" description="Latest submissions and their review status.">
+              {storyList.length === 0 ? (
+                <p className="text-sm text-mute">{data ? "No stories yet — write your first one." : "Loading…"}</p>
+              ) : (
+                <ul className="divide-y divide-line text-sm">
+                  {storyList.slice(0, 6).map((s: any) => {
+                    const st = String(s.status || s.state || "draft").toLowerCase();
+                    return (
+                      <li key={s.id || s.slug} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                        <span className="font-medium text-ink line-clamp-1">{s.title || "Untitled"}</span>
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-mute">
+                          {st === "approved" || st === "published" || st === "live"
+                            ? "Published"
+                            : st === "pending" || st === "under_review" || st === "submitted" || st === "review"
+                              ? "Under review"
+                              : st === "revision"
+                                ? "Revision"
+                                : st === "rejected" || st === "declined"
+                                  ? "Rejected"
+                                  : "Draft"}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </DashCard>
+
+            <DashCard
+              title="Referral rewards"
+              description="Earn when someone you invite joins as an author and gets their first story approved."
+            >
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/80 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Your reward per qualified referral</p>
+                <p className="mt-1 font-serif text-2xl text-emerald-950">
+                  {referralRewardCents > 0 ? money(referralRewardCents, currency) : "Set by admin"}
+                </p>
+                <p className="mt-2 text-sm text-emerald-900/90">
+                  Credit is added after the referred author joins and their <strong>first content is approved</strong>.
+                  {postRewardCents > 0 ? (
+                    <> The new author also earns {money(postRewardCents, currency)} for that approved story.</>
+                  ) : null}
+                </p>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={btnClass + " text-xs bg-claret text-paper"}
+                  disabled={inviteBusy}
+                  onClick={() => void createAuthorInvite()}
+                >
+                  {inviteBusy ? "Creating…" : "Create author invite code"}
+                </button>
+                {data?.profile?.referralCode ? (
+                  <p className="text-xs text-mute">
+                    Referral link:{" "}
+                    <span className="font-mono text-ink">
+                      /register/author?ref={String(data.profile.referralCode)}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+              {inviteCode ? (
+                <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                  Code <strong className="font-mono">{inviteCode}</strong> — share{" "}
+                  <span className="font-mono">/register/author?invite={inviteCode}</span>
                 </p>
               ) : null}
-            </div>
-            {inviteCode ? (
-              <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                Code <strong className="font-mono">{inviteCode}</strong> — share{" "}
-                <span className="font-mono">/register/author?invite={inviteCode}</span>
-              </p>
-            ) : null}
-            {authorInvites.length ? (
-              <ul className="mt-3 space-y-1 text-sm text-mute">
-                {authorInvites.map((inv) => (
-                  <li key={inv.code}>
-                    <span className="font-mono text-ink">{inv.code}</span> · author · {inv.used ? "used" : "open"}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-2 text-xs text-mute">
-                Invite codes only register new <strong>authors</strong>. Role changes for staff remain admin-only.
-              </p>
-            )}
-            {(data?.referralEarned || data?.referrals?.length) ? (
-              <p className="mt-3 text-sm">
-                Referral earnings:{" "}
-                <strong>{money(Number(data?.referralEarned || 0), currency)}</strong>
-                {Array.isArray(data?.referrals) ? ` · ${data.referrals.length} referral(s)` : ""}
-              </p>
-            ) : null}
-          </DashCard>
+              {authorInvites.length ? (
+                <ul className="mt-3 space-y-1 text-sm text-mute">
+                  {authorInvites.map((inv) => (
+                    <li key={inv.code}>
+                      <span className="font-mono text-ink">{inv.code}</span> · author · {inv.used ? "used" : "open"}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-lg border border-line bg-paper px-3 py-2">
+                  <p className="text-xs text-mute">Referral earnings</p>
+                  <p className="font-semibold text-ink">{money(referralEarned, currency)}</p>
+                </div>
+                <div className="rounded-lg border border-line bg-paper px-3 py-2">
+                  <p className="text-xs text-mute">People referred</p>
+                  <p className="font-semibold text-ink">{referralsList.length}</p>
+                </div>
+              </div>
+              {referralsList.length ? (
+                <ul className="mt-3 max-h-40 space-y-1 overflow-auto text-sm text-mute">
+                  {referralsList.slice(0, 10).map((r: any) => (
+                    <li key={r.userId || r.handle}>
+                      <span className="text-ink">{r.displayName || r.handle || "Author"}</span>
+                      {r.joinedOn ? ` · joined ${r.joinedOn}` : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-xs text-mute">
+                  Share your invite or referral link. Amounts are configured by admin in rates (referral reward).
+                </p>
+              )}
+            </DashCard>
+          </div>
         </div>
       ) : null}
 
@@ -531,40 +862,107 @@ function AuthorDashboard() {
       ) : null}
 
 {tab === "stories" ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">Portfolio</h2>
-          <p className="text-xs text-slate-500">Published, under review, and draft work.</p>
-          <div className="mt-3">
-            <PortfolioTabs value={portfolioFilter} onChange={setPortfolioFilter} />
-          </div>
-          <div className="mt-2">
-            {portfolioStories.slice(0, 30).map((s: any) => {
-              const st = String(s.status || s.state || "").toLowerCase();
-              const note = s.editorNote || s.editor_note || s.rejectionReason || s.review_note || "";
-              const canReedit = ["rejected", "declined", "soft_rejected", "draft", "local", "pending"].includes(st);
-              return (
-              <PortfolioRow
-                key={s.id || s.slug}
-                title={s.title || s.slug || "Untitled"}
-                date={String(s.publishedOn || s.published_on || s.createdAt || s.created_at || "").slice(0, 16).replace("T", " ")}
-                thumb={s.coverUrl || s.cover_url || s.imageUrl || s.image}
-                views={Number(s.views || s.viewCount || 0)}
-                likes={Number(s.likes || s.likeCount || 0)}
-                comments={Number(s.comments || s.commentCount || 0)}
-                status={st}
-                rejectionNote={note}
-                storyId={s.id}
-                canReedit={canReedit}
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">My articles</h2>
+                <p className="text-xs text-slate-500">
+                  Published work, items under review, drafts, and rejections — with earnings on approved stories.
+                </p>
+              </div>
+              <Link to="/author/compose" className={btnClass + " bg-claret text-sm text-white"}>
+                Compose new
+              </Link>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Published</p>
+                <p className="text-lg font-bold text-slate-900">{publishedStories.length}</p>
+              </div>
+              <div className="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Under review</p>
+                <p className="text-lg font-bold text-amber-950">{reviewStories.length}</p>
+              </div>
+              <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Drafts</p>
+                <p className="text-lg font-bold text-slate-900">{draftStories.length}</p>
+              </div>
+              <div className="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-center">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-800">Rejected</p>
+                <p className="text-lg font-bold text-rose-950">{rejectedStories.length}</p>
+              </div>
+            </div>
+            <div className="mt-4">
+              <PortfolioTabs
+                value={portfolioFilter}
+                onChange={setPortfolioFilter}
+                counts={{
+                  published: publishedStories.length,
+                  review: reviewStories.length,
+                  draft: draftStories.length,
+                  rejected: rejectedStories.length,
+                }}
               />
-            );
-            })}
-            {!portfolioStories.length ? (
-              <p className="py-8 text-center text-sm text-slate-500">No items in this list yet.</p>
-            ) : null}
+            </div>
+            <div className="mt-3 space-y-2">
+              {portfolioStories.slice(0, 40).map((s: any) => {
+                const st = String(s.status || s.state || "").toLowerCase();
+                const note = s.editorNote || s.editor_note || s.rejectionReason || s.review_note || "";
+                // Hard rejected: locked — no edit/delete. Revision / soft / draft / pending: editable.
+                const locked = st === "rejected" || st === "declined";
+                const canReedit =
+                  !locked &&
+                  ["revision", "soft_rejected", "draft", "local", "pending", "submitted", "under_review", "review", ""].includes(st);
+                const earnedCents = Number(s.earned || 0);
+                const isPublished = st === "published" || st === "approved" || st === "live";
+                const thumb =
+                  s.coverUrl ||
+                  s.cover_url ||
+                  s.imageUrl ||
+                  s.image ||
+                  (Array.isArray(s.photos) ? s.photos[0] : null) ||
+                  "";
+                return (
+                  <PortfolioRow
+                    key={s.id || s.slug}
+                    title={s.title || s.slug || "Untitled"}
+                    date={String(
+                      s.updatedOn ||
+                        s.publishedOn ||
+                        s.published_on ||
+                        s.createdAt ||
+                        s.created_at ||
+                        "",
+                    )
+                      .slice(0, 16)
+                      .replace("T", " ")}
+                    thumb={thumb || undefined}
+                    views={Number(s.views || s.viewCount || 0)}
+                    likes={Number(s.likes || s.likeCount || 0)}
+                    comments={Number(s.comments || s.commentCount || 0)}
+                    status={st}
+                    rejectionNote={note}
+                    storyId={s.id}
+                    canReedit={canReedit}
+                    locked={locked}
+                    earnedLabel={isPublished || earnedCents > 0 ? money(earnedCents, currency) : undefined}
+                  />
+                );
+              })}
+              {!portfolioStories.length ? (
+                <p className="py-10 text-center text-sm text-slate-500">
+                  {portfolioFilter === "review"
+                    ? "Nothing under review right now. Submitted stories appear here until an editor decides."
+                    : portfolioFilter === "published"
+                      ? "No published articles yet."
+                      : portfolioFilter === "rejected"
+                        ? "No rejected articles."
+                        : "No drafts yet."}
+                </p>
+              ) : null}
+            </div>
           </div>
-          <Link to="/author/compose" className="mt-3 inline-flex text-sm font-semibold text-emerald-700 no-underline">
-            Compose new →
-          </Link>
         </div>
       ) : null}
 

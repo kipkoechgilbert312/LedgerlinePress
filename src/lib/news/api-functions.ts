@@ -1986,8 +1986,9 @@ export const listPublishedSampleCvsFn = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const mod = await import("./sample-cvs.server");
     const list = await mod.listPublishedSampleCvs(data?.category);
+    const cats = await mod.listSampleCvCategories(true);
     return {
-      categories: mod.SAMPLE_CV_CATEGORIES,
+      categories: cats.length ? cats : mod.SAMPLE_CV_CATEGORIES,
       samples: list.map((sample) => ({
         ...sample,
         previewHtml: mod.renderSampleCvHtml(sample, true),
@@ -1999,8 +2000,14 @@ export const listManageSampleCvsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const mod = await import("./sample-cvs.server");
-    const samples = await mod.listAllSampleCvs((context as any).userId);
-    return { categories: mod.SAMPLE_CV_CATEGORIES, samples };
+    const uid = (context as any).userId;
+    const samples = await mod.listAllSampleCvs(uid);
+    const ctx = await mod.actorContext(uid);
+    const cats = await mod.listSampleCvCategories(ctx.isAdmin ? false : true);
+    return {
+      categories: cats.length ? cats : mod.SAMPLE_CV_CATEGORIES,
+      samples,
+    };
   });
 
 export const saveSampleCvFn = createServerFn({ method: "POST" })
@@ -2019,4 +2026,28 @@ export const deleteSampleCvFn = createServerFn({ method: "POST" })
     const mod = await import("./sample-cvs.server");
     await mod.deleteSampleCv((context as any).userId, data.id);
     return { ok: true as const, message: "Deleted." };
+  });
+
+export const listSampleCvCategoriesFn = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const mod = await import("./sample-cvs.server");
+    return mod.listSampleCvCategories(true);
+  });
+
+export const saveSampleCvCategoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { id?: string; key: string; label: string; sortOrder?: number; active?: boolean }) => d)
+  .handler(async ({ context, data }) => {
+    const mod = await import("./sample-cvs.server");
+    const categories = await mod.saveSampleCvCategory((context as any).userId, data);
+    return { ok: true as const, categories };
+  });
+
+export const deleteSampleCvCategoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { id: string }) => d)
+  .handler(async ({ context, data }) => {
+    const mod = await import("./sample-cvs.server");
+    const categories = await mod.deleteSampleCvCategory((context as any).userId, data.id);
+    return { ok: true as const, categories };
   });

@@ -225,40 +225,67 @@ function ListLayout({ stories }: { stories: any[] }) {
 function CompactLayout({ stories, numbered }: { stories: any[]; numbered?: boolean }) {
   return (
     <ol className="divide-y divide-neutral-100">
-      {stories.map((st, i) => (
-        <li key={st.id}>
-          <Link
-            to="/story/$slug"
-            params={{ slug: st.slug }}
-            className="flex gap-3 py-2.5 no-underline first:pt-0 last:pb-0"
-          >
-            {numbered ? (
-              <span className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-rose-200">{i + 1}</span>
-            ) : (
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-600" />
-            )}
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold leading-snug text-[#0a0a0a] line-clamp-2">
-                {st.title}
+      {stories.map((st, i) => {
+        const img = storyImg(st);
+        return (
+          <li key={st.id}>
+            <Link
+              to="/story/$slug"
+              params={{ slug: st.slug }}
+              className="group flex items-start gap-3 py-2.5 no-underline first:pt-0 last:pb-0"
+            >
+              {numbered ? (
+                <span className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-rose-200">{i + 1}</span>
+              ) : null}
+              {img ? (
+                <img
+                  src={img}
+                  alt=""
+                  className="h-14 w-20 shrink-0 rounded-lg object-cover sm:h-16 sm:w-24"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="flex h-14 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-100 to-neutral-200 text-sm font-serif font-bold text-neutral-400 sm:h-16 sm:w-24">
+                  {(st.title || "·").slice(0, 1)}
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold leading-snug text-[#0a0a0a] line-clamp-2 group-hover:text-rose-800">
+                  {st.title}
+                </span>
+                <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-neutral-500">
+                  {categoryLabel(st.category)}
+                  {st.publishedAt || st.publishedOn
+                    ? ` · ${relativeTime(st.publishedAt || st.publishedOn)}`
+                    : ""}
+                </span>
               </span>
-              <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-                {categoryLabel(st.category)}
-                {st.publishedAt || st.publishedOn
-                  ? ` · ${relativeTime(st.publishedAt || st.publishedOn)}`
-                  : ""}
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
+            </Link>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
-function StoryThumb({ story }: { story: any }) {
+
+function StoryThumb({ story, thumbSide = "right" }: { story: any; thumbSide?: "left" | "right" }) {
   const img = storyImg(story);
+  const thumb = img ? (
+    <img
+      src={img}
+      alt=""
+      className="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-[72px] sm:w-28"
+      loading="lazy"
+    />
+  ) : (
+    <span className="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-100 to-neutral-200 text-base font-serif font-bold text-neutral-400 sm:h-[72px] sm:w-28">
+      {(story.title || "·").slice(0, 1)}
+    </span>
+  );
   return (
     <Link to="/story/$slug" params={{ slug: story.slug }} className="group flex gap-3 no-underline">
+      {thumbSide === "left" ? thumb : null}
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-semibold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-800">
           {story.title}
@@ -268,9 +295,7 @@ function StoryThumb({ story }: { story: any }) {
           {categoryLabel(story.category)}
         </p>
       </div>
-      {img ? (
-        <img src={img} alt="" className="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-[72px] sm:w-28" loading="lazy" />
-      ) : null}
+      {thumbSide === "right" ? thumb : null}
     </Link>
   );
 }

@@ -75,7 +75,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "super_admin":
       return [
         ...writer,
-        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
+        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
         "Super admin",
@@ -83,12 +83,12 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "admin":
       return [
         ...writer,
-        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
+        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
       ];
     case "editor":
-      return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Sample CVs", "Support"];
+      return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Sample CVs", "Recipes kitchen", "Support"];
     case "accountant":
       return ["Overview", "Payroll", "Float", "Claims", "Wealth / Savings", "Support", "Notifications", "Messages"];
     case "support":

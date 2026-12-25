@@ -91,33 +91,83 @@ export const Route = createFileRoute("/story/$slug")({
     const image = abs(String(imageRaw));
     const image2 = photos[1] ? abs(String(photos[1])) : "";
     const url = story?.canonical || (story ? abs(`/story/${story.slug}`) : abs("/"));
-    const jsonLd = story
-      ? {
-          "@context": "https://schema.org",
-          "@type": "NewsArticle",
-          headline: story.title,
-          articleSection: categoryLabel(story.category),
-          isAccessibleForFree: true,
-          description,
-          datePublished: (story as any).publishedOn || (story as any).publishedAt || undefined,
-          dateModified: (story as any).updatedOn || (story as any).updatedAt || undefined,
-          author: story.authorName
-            ? { "@type": "Person", name: story.authorName }
-            : undefined,
-          publisher: {
-            "@type": "Organization",
-            name: siteName,
-            logo: { "@type": "ImageObject", url: abs(chrome?.logoUrl || "/logo.svg") },
-          },
-          mainEntityOfPage: url,
-          image: [image, image2].filter(Boolean),
+    const isRecipe = String((story as any)?.postFormat || "").toLowerCase() === "recipe";
+    const recipeData = (story as any)?.recipe;
+    let jsonLd: any = null;
+    if (story && isRecipe && recipeData) {
+      // Prefer server-built Recipe schema when available; fall back to client shape
+      try {
+        // story.jsonLd may already be a JSON string of [Recipe, Breadcrumb]
+        if ((story as any).jsonLd && String((story as any).jsonLd).includes('"Recipe"')) {
+          jsonLd = null; // body script already injects full Recipe schema from server
+        } else {
+          jsonLd = {
+            "@context": "https://schema.org",
+            "@type": "Recipe",
+            name: story.title,
+            description,
+            image: [image, image2].filter(Boolean),
+            author: story.authorName ? { "@type": "Person", name: story.authorName } : undefined,
+            datePublished: (story as any).publishedOn || (story as any).publishedAt || undefined,
+            dateModified: (story as any).updatedOn || (story as any).updatedAt || undefined,
+            recipeYield: String(recipeData.servings || 1),
+            recipeIngredient: (recipeData.ingredients || []).filter(Boolean),
+            recipeInstructions: (recipeData.steps || []).filter(Boolean).map((t: string, i: number) => ({
+              "@type": "HowToStep",
+              position: i + 1,
+              text: t,
+            })),
+            recipeCuisine: recipeData.cuisine || undefined,
+            recipeCategory: recipeData.course || categoryLabel(story.category),
+            prepTime: recipeData.prepTimeMin ? `PT${recipeData.prepTimeMin}M` : undefined,
+            cookTime: recipeData.cookTimeMin ? `PT${recipeData.cookTimeMin}M` : undefined,
+            totalTime:
+              recipeData.totalTimeMin || recipeData.prepTimeMin || recipeData.cookTimeMin
+                ? `PT${recipeData.totalTimeMin || recipeData.prepTimeMin + recipeData.cookTimeMin}M`
+                : undefined,
+            nutrition:
+              recipeData.calories > 0
+                ? { "@type": "NutritionInformation", calories: `${recipeData.calories} calories` }
+                : undefined,
+            publisher: {
+              "@type": "Organization",
+              name: siteName,
+              logo: { "@type": "ImageObject", url: abs(chrome?.logoUrl || "/logo.svg") },
+            },
+            mainEntityOfPage: url,
+            isAccessibleForFree: true,
+          };
         }
-      : null;
+      } catch {
+        jsonLd = null;
+      }
+    } else if (story) {
+      jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "NewsArticle",
+        headline: story.title,
+        articleSection: categoryLabel(story.category),
+        isAccessibleForFree: true,
+        description,
+        datePublished: (story as any).publishedOn || (story as any).publishedAt || undefined,
+        dateModified: (story as any).updatedOn || (story as any).updatedAt || undefined,
+        author: story.authorName
+          ? { "@type": "Person", name: story.authorName }
+          : undefined,
+        publisher: {
+          "@type": "Organization",
+          name: siteName,
+          logo: { "@type": "ImageObject", url: abs(chrome?.logoUrl || "/logo.svg") },
+        },
+        mainEntityOfPage: url,
+        image: [image, image2].filter(Boolean),
+      };
+    }
     return {
       meta: [
         { title: `${title} · ${siteName}` },
         { name: "description", content: description },
-        { name: "robots", content: story ? "index,follow" : "noindex" },
+        { name: "robots", content: story ? "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" : "noindex" },
         // Open Graph — Facebook, LinkedIn, WhatsApp, etc.
         { property: "og:site_name", content: siteName },
         { property: "og:title", content: title },

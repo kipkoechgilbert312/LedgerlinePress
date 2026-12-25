@@ -172,6 +172,16 @@ export async function navigateToResolvedDashboard(opts?: {
       preferredRole: preferred,
     });
     path = resolved.path;
+    // Hard rule: staff / founding always /desk — never author or subscriber surfaces first
+    if (resolved.isStaff || s?.founding) {
+      path = "/desk";
+    } else if (preferred === "admin" || preferred === "super_admin" || preferred === "editor") {
+      // Admin gate login: if profile is already staff, force desk
+      const role = String(s?.role || resolved.role || "").toLowerCase();
+      if (["admin", "super_admin", "superadmin", "editor"].includes(role) || s?.founding) {
+        path = "/desk";
+      }
+    }
     try {
       if (resolved.isStaff) {
         sessionStorage.setItem("ll-preferred-role", "admin");

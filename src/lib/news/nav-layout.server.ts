@@ -106,9 +106,19 @@ export const listPublicNavFn = createServerFn({ method: "GET" })
          order by sort_order, label`,
       ).catch(() => []);
     }
+    if (loc === "topics" || loc === "category") {
+      return q(
+        `select id, label, href, location, sort_order, open_new_tab, group_key, icon
+         from site_nav_links
+         where enabled = true and location in ('topics','category')
+         order by sort_order, label`,
+      ).catch(() => []);
+    }
     return q(
       `select id, label, href, location, sort_order, open_new_tab, group_key, icon
-       from site_nav_links where enabled = true order by sort_order`,
+       from site_nav_links where enabled = true and location = $1
+       order by sort_order, label`,
+      [loc],
     ).catch(() => []);
   });
 

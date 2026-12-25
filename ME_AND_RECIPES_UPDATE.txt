@@ -1,0 +1,46 @@
+Me page + Recipes kitchen update
+================================
+
+1) /me — professional directory
+   - Hero with account CTAs and Recipes kitchen shortcut
+   - Grouped card grid (account, community, products, hubs, kitchen, join, company, legal)
+   - Icons, blurbs, hover states; CMS links still load when available
+
+2) /recipes — yummy discovery hub
+   - 50+ section titles (Trending recipes, Most read, Just plated, Quick weeknight wins,
+     Comfort bowls, Weekend feasts, Breakfast table, Dinner tonight, Sweet finish,
+     Chef's picks, Reader loved, Most shared, Beginner friendly, Kenyan classics, …)
+   - Grid / lead / compact layouts with thumbnails
+   - Empty state + author CTA when no recipes yet
+
+3) Recipe story experience
+   - Upgraded RecipeBlock (amber/orange “cook this dish” card, timed pills, numbered method)
+   - Full story page already provides: SocialShareBar, ShareButtons, ReactionBar,
+     likes, comments with reply threads — same as other articles
+
+4) Authors & earnings
+   - post_format = "recipe" (Post format picker includes Recipe)
+   - recipe_chef role supported
+   - Same workflow: draft → pending / under review → approved / published
+   - Same monetization: views, likes, shares, comments via existing earnings
+
+5) Sample content
+   - Migration 0217 seeds 12 published Kenyan/East African recipes with structured
+     recipe_json, photos, engagement counts
+   - Nav links for Recipes on topics + top product bars
+   - Me fallback includes Kitchen group
+
+Deploy
+------
+npm run db:migrate
+npm run build && restart
+
+Files
+-----
+src/routes/me.tsx
+src/routes/recipes.tsx
+src/components/recipe-block.tsx
+src/lib/news/recipes.server.ts
+src/lib/news/recipes-function.ts
+src/routeTree.gen.ts (Recipes route registered)
+migrations/0217_recipes_kitchen_samples.sql

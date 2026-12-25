@@ -18,6 +18,10 @@ export type Rates = {
   payoutDay: number;
   autoPayout: boolean;
   minPayout: number;
+  /** Max new author submissions per day; 0 = unlimited. Staff unlimited. */
+  authorDailyArticleLimit?: number;
+  /** When false, hide the earnings rates table on the author dashboard. */
+  showAuthorRatesTable?: boolean;
 };
 
 export type AdNetwork = {

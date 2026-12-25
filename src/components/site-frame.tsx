@@ -1,4 +1,5 @@
 import { AuthModalTrigger } from "@/components/auth-modal";
+import { ChromeTopNav, ChromeTopicsNav } from "@/components/chrome-nav";
 import { getChromeSettingsFn } from "@/lib/news/nav-layout-function";
 import { PresenceBeacon, ReturnVisitGoodie } from "@/components/keep-reading-engine";
 import { ReactNode, useEffect, useState } from "react";
@@ -125,6 +126,7 @@ export function SiteFrame({
       <IdleLogoutWatcher />
 
       <div className="min-h-screen bg-paper text-ink pb-16 sm:pb-0">
+        <ChromeTopNav />
         {/* Top utility bar */}
         <div className="border-b border-line bg-card/80 text-[11px] text-mute">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-1.5 sm:px-4">
@@ -139,7 +141,7 @@ export function SiteFrame({
         </div>
 
         {/* Main header: logo + search + auth */}
-        <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90">
+        <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 shadow-sm shadow-slate-900/5 backdrop-blur supports-[backdrop-filter]:bg-white/90">
           <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-2.5 sm:gap-4 sm:px-4">
             {/* Logo block */}
             <Link
@@ -151,18 +153,18 @@ export function SiteFrame({
                 <img
                   src={chrome.logoUrl}
                   alt=""
-                  className="h-9 w-9 rounded-lg object-contain sm:h-10 sm:w-10"
-                  width={40}
-                  height={40}
+                  className="h-10 w-10 rounded-xl object-contain shadow-sm ring-1 ring-black/5 sm:h-11 sm:w-11"
+                  width={44}
+                  height={44}
                 />
-              ) : (
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white sm:h-10 sm:w-10">
+              ) : chrome.showLogo !== false ? (
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-700 to-rose-950 text-sm font-bold text-white shadow-sm sm:h-11 sm:w-11">
                   L
                 </span>
-              )}
+              ) : null}
               <div className="min-w-0 hidden xs:block sm:block">
                 {chrome.showSiteName !== false ? (
-                  <span className="block font-serif text-base font-bold leading-tight text-claret sm:text-lg truncate">
+                  <span className="block font-serif text-base font-bold leading-tight tracking-tight text-slate-900 sm:text-lg truncate">
                     {chrome.siteName || "Ledgerline"}
                   </span>
                 ) : null}
@@ -241,136 +243,8 @@ export function SiteFrame({
             </div>
           </div>
 
-          {/* Primary category / product pills */}
-          <nav
-            className="mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-3 pb-2.5 sm:gap-2 sm:px-4 scrollbar-none"
-            aria-label="Topics"
-          >
-            <Link
-              to="/"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path === "/" ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
-              }
-            >
-              For you
-            </Link>
-            <Link
-              to="/discover"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/discover")
-                  ? "bg-slate-900 text-white"
-                  : "bg-card text-ink border border-line hover:border-slate-900")
-              }
-            >
-              Discover
-            </Link>
-            {/* Entertainment — memes, jokes, comedy clips (always visible, links to /entertainment) */}
-            <Link
-              to="/entertainment"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/entertainment")
-                  ? "bg-fuchsia-600 text-white"
-                  : "bg-fuchsia-50 text-fuchsia-800 border border-fuchsia-200 hover:border-fuchsia-500")
-              }
-            >
-              Entertainment
-            </Link>
-            <Link
-              to="/classifieds"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/classifieds") ? "bg-teal-700 text-white" : "bg-card text-ink border border-line hover:border-teal-700")
-              }
-            >
-              SokoHub
-            </Link>
-            <Link
-              to="/heartbridge"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/heartbridge") ? "bg-fuchsia-700 text-white" : "bg-card text-ink border border-line hover:border-fuchsia-700")
-              }
-            >
-              HeartBridge
-            </Link>
-            <Link
-              to="/hope"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/hope") ? "bg-rose-700 text-white" : "bg-card text-ink border border-line hover:border-rose-700")
-              }
-            >
-              Hope
-            </Link>
-            <Link
-              to="/events"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/events") || path.startsWith("/event") ? "bg-indigo-700 text-white" : "bg-card text-ink border border-line hover:border-indigo-700")
-              }
-            >
-              Events
-            </Link>
-            <Link
-              to="/directory"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/directory") ? "bg-sky-700 text-white" : "bg-card text-ink border border-line hover:border-sky-700")
-              }
-            >
-              BizConnect
-            </Link>
-
-            {categories
-              .filter((section) => !/entertain/i.test(section.slug) && !/entertain/i.test(section.label))
-              .map((section) => {
-              const href = `/section/${section.slug}`;
-              const active = path === href || path.startsWith(href + "/");
-              return (
-                <Link
-                  key={section.slug}
-                  to="/section/$category"
-                  params={{ category: section.slug }}
-                  className={
-                    "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                    (active ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
-                  }
-                >
-                  {section.label}
-                </Link>
-              );
-            })}
-            <Link
-              to="/reporters"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/reporters") ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
-              }
-            >
-              Community Reporters
-            </Link>
-            <Link
-              to="/jobs"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/jobs") ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
-              }
-            >
-              Jobs
-            </Link>
-            <Link
-              to="/classifieds"
-              className={
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition " +
-                (path.startsWith("/classifieds") ? "bg-claret text-white" : "bg-card text-ink border border-line hover:border-claret")
-              }
-            >
-              SokoHub
-            </Link>
-          </nav>
+          {/* Topics / categories — admin-managed via location "topics" (no hardcoded items) */}
+          <ChromeTopicsNav />
         </header>
 
         <BreakingTicker />

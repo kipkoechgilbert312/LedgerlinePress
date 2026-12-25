@@ -157,7 +157,7 @@ export function AdminNavLayoutPanel() {
               }
             />
             <ChromeToggle
-              label="Categories in top"
+              label="Topics bar enabled"
               checked={chrome.show_categories_in_top !== false}
               onChange={(v) =>
                 void adminSaveChromeSettingsFn({ data: { showCategoriesInTop: v } }).then(load)
@@ -210,12 +210,17 @@ export function AdminNavLayoutPanel() {
         </div>
       </section>
 
-      {(["top", "footer", "both", "none"] as const).map((loc) => {
+      {(["top", "topics", "footer", "both", "none"] as const).map((loc) => {
         const list = rows.filter((r) => r.location === loc).sort((a, b) => a.sort_order - b.sort_order);
         if (!list.length && loc === "none") return null;
         return (
           <section key={loc}>
-            <h3 className="text-sm font-semibold capitalize">{loc === "none" ? "Hidden" : `${loc} nav`} ({list.length})</h3>
+            <h3 className="text-sm font-semibold capitalize">{
+              loc === "none" ? "Hidden" :
+              loc === "topics" ? "Topics / categories bar" :
+              loc === "top" ? "Top product nav (dark)" :
+              `${loc} nav`
+            } ({list.length})</h3>
             <ul className="mt-2 space-y-1">
               {list.map((r) => (
                 <li
@@ -241,7 +246,8 @@ export function AdminNavLayoutPanel() {
                     value={r.location}
                     onChange={(e) => void setLocation(r.id, e.target.value)}
                   >
-                    <option value="top">Top</option>
+                    <option value="top">Top product</option>
+                    <option value="topics">Topics bar</option>
                     <option value="footer">Footer</option>
                     <option value="both">Both</option>
                     <option value="none">Hidden</option>

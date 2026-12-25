@@ -310,7 +310,13 @@ export function RoleAuthPanel({
         /* */
       }
       // Destination from REAL profile role — founding/admin always /desk, never author hop
-      await navigateToResolvedDashboard({
+      if (kind === "admin") {
+          try {
+            sessionStorage.setItem("ll-preferred-role", "admin");
+            sessionStorage.setItem("ll-post-login-redirect", "/desk");
+          } catch { /* */ }
+        }
+        await navigateToResolvedDashboard({
         preferredRole: preferredRoleFor(kind),
         fallbackPath: destFor(kind, postLogin),
       });

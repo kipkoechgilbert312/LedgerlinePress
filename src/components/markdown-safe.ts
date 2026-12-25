@@ -63,7 +63,10 @@ export function bodyToSafeHtml(raw: string): string {
     const withImgs = markdownImagesToHtml(src).html;
     return withImgs
       .replace(BLOCKED_TAGS, "")
-      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(/\s(href|src|xlink:href)\s*=\s*(['"])\s*(javascript:|vbscript:|data:text\/html)[^'"]*\2/gi, ' $1=$2#$2')
+      .replace(/<svg[\s\S]*?<\/svg>/gi, "")
+      .replace(/\u0000/g, "");
   }
 
   // Legacy markdown path — images first, then strip other markers

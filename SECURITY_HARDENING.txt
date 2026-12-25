@@ -1,0 +1,44 @@
+LedgerlinePress — Security hardening package
+============================================
+
+Threats addressed
+-----------------
+• SQL injection — parameterized queries (neon/postgres tagged templates) + input pattern
+  rejection (union select, drop table, stacked queries, pg_sleep, etc.)
+• XSS — script/event-handler stripping in clean(), markdown-safe HTML, sanitize helpers
+• Malware / virus uploads — extension allow-list, double-extension block, SVG disabled,
+  magic-byte (file signature) verification, PE/ELF/Mach-O/shebang rejection
+• Path traversal — blocked in hardenText / file names
+• CSRF / cross-origin mutations — Origin/Referer same-host checks (request-guard)
+• Clickjacking / MIME sniffing — CSP, X-Frame-Options, X-Content-Type-Options
+• Abuse — rate limits for global, search, api, auth, upload, comment
+
+Key modules
+-----------
+src/lib/security/input-hardening.ts
+src/lib/security/file-guard.ts
+src/lib/security/headers.ts
+src/lib/security/origin-guard.ts
+src/lib/security/html-sanitize.ts
+src/lib/security/request-guard.ts
+src/lib/security/index.ts
+
+Wired into
+----------
+• Image / media uploads (magic bytes + rate limit + no SVG)
+• Article/comment free-text clean()
+• Public HTML rendering (markdown-safe)
+• Root document CSP + security meta
+• Rate limiter kinds expanded
+
+Deploy
+------
+npm run db:migrate
+npm run build && restart
+
+Admin tips
+----------
+• Keep uploads restricted to signed-in authors
+• Review Desk security events if configured
+• Never disable parameterized SQL patterns
+• Prefer S3 with private write / public read for media at scale
