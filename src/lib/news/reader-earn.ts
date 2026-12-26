@@ -2,8 +2,14 @@
  * Reader earning: read / share / like / react once per article,
  * verification deposits, invite + welcome bonuses, simple dashboard.
  */
+import { createServerOnlyFn, createServerFn } from "@tanstack/react-start";
+
+const ensureReaderEarnRuntimeSchema = createServerOnlyFn(async () => {
+  const { ensureRuntimeSchema } = await import("./runtime-schema.server");
+  await ensureRuntimeSchema();
+});
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+
 import { authMiddleware } from "@/lib/auth/middleware";
 
 function text(v: unknown) {
@@ -41,6 +47,16 @@ export type ReaderEarnSettings = {
   welcomeBonusCents: number;
   welcomeRequiresActivity: boolean;
   currency: string;
+  /** Share of an invited reader's earnings paid to the inviter (percent). */
+  inviterSharePercent: number;
+  /** Maximum reader rewards per day, in cents. 0 means no daily limit. */
+  dailyBudgetCents: number;
+  /** Money added to the reward pool by the admin, in cents. Rewards are paid only from this. */
+  poolFundedCents: number;
+  /** Money already paid out from the pool, in cents. */
+  poolPaidCents: number;
+  /** Maximum reader rewards per calendar month, in cents. 0 means no monthly limit. */
+  monthlyBudgetCents: number;
 };
 
 const DEFAULT_VERIFY_INFO =
@@ -50,6 +66,7 @@ const DEFAULT_AUTHOR_INFO =
   "Authors who pay the verification deposit are approved faster because the deposit proves seriousness and reduces spam applications. Your deposit is recorded on your account. Manual review remains available if you choose not to deposit.";
 
 export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
+  await ensureReaderEarnRuntimeSchema();
   const sql = await getSql();
   try {
     const rows = await sql`
@@ -62,12 +79,19 @@ export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
         author_verify_deposit_enabled, author_verify_deposit_cents,
         earn_verify_info, author_verify_info,
         invite_earn_enabled, invite_bonus_cents, welcome_bonus_cents, welcome_bonus_requires_activity,
-        currency
+        currency,
+        reader_inviter_share_percent, reader_daily_budget_cents, reader_pool_funded_cents, reader_pool_paid_cents,
+        reader_monthly_budget_cents
       from site_settings where id = 1
     `;
     const r = rows[0] || {};
     return {
       enabled: flag(r.reader_earn_enabled),
+      inviterSharePercent: r.reader_inviter_share_percent == null ? 10 : Math.min(100, Math.max(0, Math.round(Number(r.reader_inviter_share_percent) || 0))),
+      dailyBudgetCents: Math.max(0, Math.round(Number(r.reader_daily_budget_cents) || 0)),
+      poolFundedCents: Math.max(0, Number(r.reader_pool_funded_cents) || 0),
+      poolPaidCents: Math.max(0, Number(r.reader_pool_paid_cents) || 0),
+      monthlyBudgetCents: Math.max(0, Math.round(Number(r.reader_monthly_budget_cents) || 0)),
       readEnabled: r.reader_earn_read_enabled == null ? true : flag(r.reader_earn_read_enabled),
       shareEnabled: r.reader_earn_share_enabled == null ? true : flag(r.reader_earn_share_enabled),
       likeEnabled: r.reader_earn_like_enabled == null ? true : flag(r.reader_earn_like_enabled),
@@ -115,6 +139,11 @@ export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
       authorVerifyInfo: DEFAULT_AUTHOR_INFO,
       inviteEnabled: true,
       inviteBonusCents: 5000,
+      inviterSharePercent: 10,
+      dailyBudgetCents: 0,
+      poolFundedCents: 0,
+      poolPaidCents: 0,
+      monthlyBudgetCents: 0,
       welcomeBonusCents: 3000,
       welcomeRequiresActivity: true,
       currency: "KES",
@@ -155,6 +184,9 @@ export async function saveReaderEarnSettings(
       invite_bonus_cents = ${Math.max(0, num(input.inviteBonusCents))},
       welcome_bonus_cents = ${Math.max(0, num(input.welcomeBonusCents))},
       welcome_bonus_requires_activity = ${Boolean(input.welcomeRequiresActivity)},
+      reader_inviter_share_percent = ${Math.min(100, Math.max(0, Math.round(Number(input.inviterSharePercent) || 0)))},
+      reader_daily_budget_cents = ${Math.max(0, Math.round(Number(input.dailyBudgetCents) || 0))},
+      reader_monthly_budget_cents = ${Math.max(0, Math.round(Number(input.monthlyBudgetCents) || 0))},
       updated_at = now()
     where id = 1
   `;
@@ -326,6 +358,9 @@ export async function claimReaderEarn(input: {
   const amount = rateMap[input.kind] || 0;
   if (amount <= 0) return { ok: false, message: "Rate is zero." };
 
+  const blocked = await rewardBudgetBlock(sql, settings, amount);
+  if (blocked) return { ok: false, message: blocked };
+
   const eventId = crypto.randomUUID();
   try {
     await sql`
@@ -354,6 +389,8 @@ export async function claimReaderEarn(input: {
     `re:${input.kind}:${input.articleId}:${input.userId}`,
     `Earn by ${input.kind}`,
   );
+
+  await awardReaderShare(sql, settings, input.userId, input.articleId, amount, eventId);
 
   await touchActivity(input.userId);
 
@@ -785,3 +822,80 @@ export const adminConfirmEarnDepositFn = createServerFn({ method: "POST" })
     if (!context.userId) throw new Error("Sign in required.");
     return adminConfirmDeposit(context.userId, data.depositId);
   });
+
+/** Refuses a reward when the pool has no money for it, or today's budget is used up. */
+async function rewardBudgetBlock(sql: any, s: ReaderEarnSettings, amount: number): Promise<string | null> {
+  const available = (s.poolFundedCents || 0) - (s.poolPaidCents || 0);
+  if ((s.poolFundedCents || 0) <= 0 || available < amount) {
+    return "Reader rewards are paused until the reward pool is funded.";
+  }
+  if (s.dailyBudgetCents > 0) {
+    const r = await sql`select coalesce(sum(amount_cents), 0)::int as total from reader_earn_events where created_at >= date_trunc('day', now())`;
+    if (Number(r[0]?.total || 0) + amount > s.dailyBudgetCents) {
+      return "Today's reader reward budget has been used. It resets tomorrow.";
+    }
+  }
+  if (s.monthlyBudgetCents > 0) {
+    const m = await sql`select coalesce(sum(amount_cents), 0)::int as total from reader_earn_events where created_at >= date_trunc('month', now())`;
+    if (Number(m[0]?.total || 0) + amount > s.monthlyBudgetCents) {
+      return "This month's reader reward budget has been used. It resets next month.";
+    }
+  }
+  return null;
+}
+
+/** Records the payout from the pool, and pays the inviter their share of this earning. */
+async function awardReaderShare(
+  sql: any,
+  s: ReaderEarnSettings,
+  userId: string,
+  articleId: string,
+  amount: number,
+  eventId: string,
+) {
+  await sql`update site_settings set reader_pool_paid_cents = reader_pool_paid_cents + ${amount} where id = 1`;
+  const prof = await sql`select referred_by from profiles where user_id = ${userId} limit 1`;
+  const inviter = text(prof[0]?.referred_by);
+  const pct = s.inviterSharePercent || 0;
+  if (!inviter || inviter === userId || pct <= 0) return;
+  const share = Math.floor((amount * pct) / 100);
+  if (share <= 0) return;
+  const left = (s.poolFundedCents || 0) - (s.poolPaidCents || 0) - amount;
+  if (left < share) return;
+  await sql`update site_settings set reader_pool_paid_cents = reader_pool_paid_cents + ${share} where id = 1`;
+  await awardReader(sql, inviter, articleId, "referral" as any, share, `invshare:${eventId}`, "Share of an invited reader's earnings");
+}
+
+/** Admin: add money to the reward pool. Rewards are only paid from funded money. */
+export async function addRewardPoolFunding(adminId: string, cents: number, note: string) {
+  await ensureReaderEarnRuntimeSchema();
+  const sql = await getSql();
+  const me = await sql`select role from profiles where user_id = ${adminId}`;
+  if (!me[0] || !["admin", "super_admin"].includes(text(me[0].role))) throw new Error("Admins only.");
+  const amt = Math.round(Number(cents) || 0);
+  if (amt <= 0) throw new Error("Enter an amount above zero.");
+  await sql`update site_settings set reader_pool_funded_cents = reader_pool_funded_cents + ${amt} where id = 1`;
+  await sql`insert into reward_pool_ledger (id, kind, amount_cents, note) values (${crypto.randomUUID()}, 'funding', ${amt}, ${String(note || "").slice(0, 200)})`;
+  return { ok: true };
+}
+
+/** Admin: the reward pool ledger (funding entries) and current balances. */
+export async function listRewardPoolLedger() {
+  await ensureReaderEarnRuntimeSchema();
+  const sql = await getSql();
+  const rows = await sql`select id, kind, amount_cents, note, created_at from reward_pool_ledger order by created_at desc limit 50`;
+  const s = await getReaderEarnSettings();
+  return {
+    fundedCents: s.poolFundedCents,
+    paidCents: s.poolPaidCents,
+    availableCents: s.poolFundedCents - s.poolPaidCents,
+    entries: rows.map((r: any) => ({
+      id: text(r.id),
+      kind: text(r.kind),
+      amountCents: num(r.amount_cents),
+      note: text(r.note),
+      createdAt: r.created_at ? new Date(r.created_at).toISOString() : "",
+    })),
+  };
+}
+
