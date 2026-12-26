@@ -1,4 +1,5 @@
-import { T } from "@/lib/site-copy";
+import { getCrossRecommendationsFn } from "@/lib/news/api-functions";
+import { T, useCopy } from "@/lib/site-copy";
 import { LiveScoresStrip } from "@/components/football-widgets";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -21,11 +22,12 @@ import { stripMarkdownPlain } from "@/components/markdown-safe";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [home, enabledNavHrefs] = await Promise.all([
+    const [home, enabledNavHrefs, cross] = await Promise.all([
       getHome(),
       listEnabledNavHrefsFn().catch(() => null),
+      getCrossRecommendationsFn({ data: { placement: "home", limit: 8 } }).catch(() => null),
     ]);
-    return { ...(home || {}), enabledNavHrefs } as any;
+    return { ...(home || {}), enabledNavHrefs, crossItems: (cross as any)?.items || [] } as any;
   },
   staleTime: 120_000,
   gcTime: 600_000,
@@ -547,9 +549,7 @@ function Home() {
                 <T k="cv_home_button" />
               </a>
             </div>
-            <ul className="grid gap-2 whitespace-pre-line rounded-xl border border-white/15 bg-white/10 p-4 text-sm leading-7 text-white sm:content-center">
-              <li><T k="cv_home_points" /></li>
-            </ul>
+            <CvPoints />
           </div>
         </div>
       </section>
@@ -646,7 +646,7 @@ function Home() {
         {/* ===== Cross discovery + fair feed ===== */}
         <Band>
           <SectionHeader title={(<T k="home_for_you_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover" />
-          <CrossDiscoveryRail />
+          <CrossDiscoveryRail initialItems={(data as any)?.crossItems} />
           <div className="mt-8">
             <FairHomeFeed
               stories={unique}
@@ -744,3 +744,14 @@ function EmptyHome() {
 
 
 
+
+function CvPoints() {
+  const copy = useCopy();
+  return (
+    <ul className="grid content-center gap-3">
+      {copy.cv_home_points.split("\n").filter(Boolean).map((p) => (
+        <li key={p} className="rounded-2xl border-l-4 border-amber-400 bg-white p-4 text-base font-semibold text-slate-900 shadow-lg">{p}</li>
+      ))}
+    </ul>
+  );
+}

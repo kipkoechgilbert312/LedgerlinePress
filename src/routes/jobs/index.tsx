@@ -1,3 +1,4 @@
+import { JobShowcase } from "@/components/job-showcase";
 /**
  * CareerBridge — premium job discovery homepage.
  * Dynamic sections, filters, SEO, ads. Ranking: Boosted → Urgent → Premium → Newest.
@@ -34,18 +35,19 @@ export const Route = createFileRoute("/jobs/")({
   }),
   loader: async () => {
     try {
-      const home = await getHome();
-      const jobs = await jobsSearchFn({ data: { limit: 100 } }).catch(() => []);
-      const meta = await jobMetaFn().catch(() => ({}));
-      const featured = await listFeaturedEmployersFn({ data: { limit: 10 } }).catch(() => ({
-        employers: [],
-      }));
-      return { chrome: home.chrome, jobs: Array.isArray(jobs) ? jobs : [], meta, featured };
+      const [home, jobs, meta, featured] = await Promise.all([
+        getHome().catch(() => null),
+        jobsSearchFn({ data: { limit: 100 } }).catch(() => []),
+        jobMetaFn().catch(() => ({})),
+        listFeaturedEmployersFn({ data: { limit: 10 } }).catch(() => ({ employers: [] })),
+      ]);
+      return { chrome: home?.chrome, jobs: Array.isArray(jobs) ? jobs : [], meta, featured };
     } catch (err) {
       console.error("[jobs loader]", err);
       return { chrome: undefined, jobs: [], meta: {}, featured: { employers: [] } };
     }
   },
+  staleTime: 120_000,
   component: JobsDiscoveryPage,
 });
 
@@ -534,17 +536,7 @@ function JobsDiscoveryPage() {
           {/* Discovery sections */}
           {!q && !results ? (
             <div className="space-y-2">
-              <JobRail
-                title="Featured opportunities"
-                jobs={featuredJobs}
-                countLabel={featuredJobs.length ? String(featuredJobs.length) : undefined}
-              />
-              <JobRail title="Urgent hiring" jobs={urgent} />
-              <JobRail title="Fresh opportunities" subtitle="Newest published roles" jobs={fresh} />
-              <JobRail title="Most viewed" jobs={trending} />
-              <JobRail title="Remote & flexible" jobs={remote} />
-              <JobRail title="Internships & entry level" jobs={intern} />
-              <JobRail title="Closing soon" jobs={closingSoon} />
+              <JobShowcase jobs={all} />
             </div>
           ) : null}
 

@@ -1,3 +1,4 @@
+import { EventShowcase } from "@/components/event-showcase";
 /**
  * Public Events discovery — Upcoming Events style (filters + grid).
  * Organizer tools live under Me → EventsHub.
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/events")({
     ],
     links: [{ rel: "canonical", href: "/events" }],
   }),
+  loader: async () => ({ events: await listPublicEventsFn({ data: { limit: 60 } }).catch(() => []) }),
   component: EventsLayout,
 });
 
@@ -50,13 +52,14 @@ const CATEGORIES = [
 ];
 
 function PublicEventsPage() {
-  const [items, setItems] = useState<any[]>([]);
+  const initial = (Route.useLoaderData() as any)?.events;
+  const [items, setItems] = useState<any[]>(Array.isArray(initial) ? initial : []);
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [q, setQ] = useState("");
   const [dateFilter, setDateFilter] = useState<"any" | "today" | "weekend" | "custom">("any");
   const [priceMode, setPriceMode] = useState<"all" | "free" | "paid">("all");
   const [sort, setSort] = useState<"relevance" | "date" | "price">("relevance");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   // Load + light polling so new/published events appear without full page refresh
   useEffect(() => {
@@ -72,7 +75,7 @@ function PublicEventsPage() {
         if (!cancelled && !silent) setLoading(false);
       }
     }
-    void load(false);
+    void load(true);
     const id = window.setInterval(() => void load(true), 25000);
     return () => {
       cancelled = true;
@@ -293,6 +296,8 @@ function PublicEventsPage() {
                 <option value="price">Sort: Price</option>
               </select>
             </div>
+
+            {!q && !selectedCats.length && priceMode === "all" && dateFilter === "any" ? <EventShowcase events={items} /> : null}
 
             <p className="mb-3 text-sm text-slate-500"><T k="events_showing" />{" "}<strong className="text-slate-800">{filtered.length}</strong>
               {loading ? " · updating…" : null}

@@ -20,12 +20,18 @@ function iconGlyph(icon: unknown) {
 export function ChromeTopNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
-  const [links, setLinks] = useState<any[]>([]);
+  const [links, setLinks] = useState<any[]>([
+    { id: "d1", label: "For you", href: "/" },
+    { id: "d2", label: "Discover", href: "/discover" },
+    { id: "d3", label: "Community Reporters", href: "/reporters" },
+    { id: "d4", label: "More", href: "/more" },
+  ]);
 
   useEffect(() => {
     void getChromeSettingsFn().then(setChrome).catch(() => null);
     try {
-      setLinks(JSON.parse(localStorage.getItem("ll-top-nav") || "[]"));
+      const saved = JSON.parse(localStorage.getItem("ll-top-nav") || "[]");
+      if (saved.length) setLinks(saved);
     } catch {
       /* storage blocked */
     }

@@ -5,6 +5,8 @@ import { getDb } from "@/lib/db";
 
 /** Starting text only; whatever the admin saves replaces it. */
 export const COPY_DEFAULTS = {
+  events_sections: "Happening today ; today ; poster\nThis week ; week ; spotlight\nThis month ; month ; flyer\nComing up next ; soon ; film\nTrending events ; popular ; cards\nMost booked ; popular ; hero\nFeatured events ; featured ; ranked\nSponsored spotlight ; sponsored ; list\nFree to attend ; free ; chips\nTicketed experiences ; paid ; tiles\nBudget friendly ; cheap ; gradient\nPremium experiences ; premium ; midnight\nOnline events ; online ; timeline\nIn person ; inperson ; zigzag\nWeekend plans ; weekend ; magazine\nEvening outings ; evening ; ticket\nMusic and concerts ; music ; snap\nTech meetups ; tech ; mosaic\nBusiness and networking ; business ; bubbles\nFood and drink ; food ; ribbon\nHealth and wellness ; health ; outline\nArt and design ; art ; pastel\nSports action ; sport ; stack\nCommunity gatherings ; community ; banner",
+  jobs_sections: "Most viewed jobs ; viewed ; cards\nTrending jobs today ; viewed ; hero\nMost popular jobs ; viewed ; ranked\nRecently added opportunities ; newest ; list\nFresh this week ; newest ; chips\nJust posted ; newest ; tiles\nFeatured jobs ; featured ; gradient\nEditor's picks ; featured ; midnight\nPremium opportunities ; featured ; timeline\nUrgent hiring ; urgent ; zigzag\nApply today ; closing ; magazine\nClosing soon ; closing ; ticket\nLast chance to apply ; closing ; snap\nHighest paying jobs ; salary ; mosaic\nTop salary roles ; salary ; bubbles\nRemote jobs ; remote|hybrid ; ribbon\nWork from home ; remote ; outline\nFull-time careers ; full ; pastel\nPart-time jobs ; part ; stack\nContract work ; contract|consult ; banner\nInternships ; intern|attach ; cards\nGraduate and entry level ; graduate|entry|trainee ; hero\nICT and technology ; ict|software|developer|network|data ; ranked\nSales and marketing ; sales|marketing ; list\nFinance and accounting ; finance|account|audit ; chips\nAdministration and office ; admin|assistant|secretar ; tiles\nNGO and development ; ngo|programme|community ; gradient\nHealth careers ; health|nurse|clinic|medical ; midnight\nTeaching and training ; teach|tutor|train ; timeline\nEngineering jobs ; engineer|technician ; zigzag\nCustomer service ; customer|call cent ; magazine\nLogistics and drivers ; driver|logistic|courier|warehouse ; ticket\nHospitality and tourism ; hotel|chef|waiter|tour ; snap\nManagement and leadership ; manager|supervisor|lead|director ; mosaic",
   "jobsindex_careerbridge": "CareerBridge",
   "jobsindex_find_work_that_fits_your_ambition": "Find work that fits your ambition",
   "jobsindex_verified_employers_across_kenya_and_beyo": "Verified employers across Kenya and beyond. Filter by salary, location and type.",
@@ -94,7 +96,7 @@ export const COPY_DEFAULTS = {
   "more_loading_channels": "Loading channels…",
   "more_our_social_channels_will_appear_here_soo": "Our social channels will appear here soon.",
   "cvbuilder_services": "← Services",
-  "cvbuilder_review_free_download_for": "Review free. Download for",
+  "cvbuilder_review_free_download_for": "Your polished CV:",
   "cvbuilder_ats_optimization": "ATS optimization",
   "cvbuilder_check_how_applicant_tracking_systems_wil": "Check how applicant tracking systems will read your CV, then paste a job description to align keywords.",
   "cvbuilder_ats_readiness": "ATS readiness",
@@ -106,7 +108,7 @@ export const COPY_DEFAULTS = {
   "cvbuilder_missing_keywords_to_weave_in": "Missing keywords to weave in:",
   "cvbuilder_matched": "Matched:",
   "cvbuilder_choose_a_premium_template": "Choose a premium template",
-  "cvbuilder_layouts_inspired_by_professional_executi": "Layouts inspired by professional executive, sales, and HR resumes. Preview free; download after payment.",
+  "cvbuilder_layouts_inspired_by_professional_executi": "Designs that help your strengths stand out.",
   "cvbuilder_cv_fonts_sizes": "CV fonts & sizes",
   "cvbuilder_choose_how_your_cv_looks_subheadings_sec": "Choose how your CV looks. Subheadings (section titles like Experience) use the heading font and size.",
   "cvbuilder_body_font": "Body font",
@@ -204,20 +206,20 @@ export const COPY_DEFAULTS = {
   "homepagerevenuewidgets_grow_with_us": "Grow with us",
   "homepagerevenuewidgets_offer_a_service_request_a_managed_space_": "Offer a service? Request a managed space on Ledgerline.",
   "homepagerevenuewidgets_request_a_space": "Request a space",
-  cv_home_kicker: "Your career starts here",
-  cv_why_points: "Preview your full CV before you pay\nStudents: lead with projects and attachments\nMatch your wording to the job advert\nDownload a clean copy with no watermark",
+  cv_home_kicker: "Your next chapter",
+  cv_why_points: "🎓 Turn coursework and attachments into real strengths\n🎯 Speak the language of the job advert\n✨ Choose a design that looks the part\n🚀 Be ready the moment a vacancy opens",
   more_kicker: "Stay in the loop",
   discover_title: "Find your next favourite story",
   discover_text: "Fresh angles, useful guides and people worth knowing.",
   reporters_title: "Your street has a story",
   reporters_text: "See it, report it, and help your community be heard.",
   section_styles: "politics | magazine | Power, decisions and what they mean for you\nbusiness | grid | Money moves, markets and ideas that pay\nsport | spotlight | The wins, the drama and the names to watch\nworld | timeline | The global stories reaching home\nentertainment | spotlight | Stars, screens and the talk of the moment\nculture | magazine | The way we live, create and celebrate\nhealth | grid | Clear information for a stronger you\ntechnology | grid | Tools and breakthroughs changing tomorrow\nlocal | timeline | What is happening near you\nhope | magazine | Real people, real comebacks\nevents | grid | Make your next plan\njobs | timeline | Your next opportunity starts here",
-  cv_home_title: "Get seen. Get called. Get hired.",
-  cv_home_text: "One strong CV can open the door to your next job, attachment or internship. Build yours today, see it before you pay, and apply with confidence.",
-  cv_home_button: "Create my CV",
-  cv_home_points: "Students: show projects, attachments and strengths, even without a job yet\nJob seekers: match your CV to the advert before you send it\nReview every line on screen before paying\nDownload a clean copy with no watermark",
-  cv_page_title: "Your experience deserves an interview",
-  cv_page_text: "Students and job seekers: turn coursework, attachments, side jobs and wins into a CV employers can scan in seconds.",
+  cv_home_title: "That job has your name on it",
+  cv_home_text: "Stop being overlooked. Turn what you have studied, built and done into a CV that makes employers want to meet you.",
+  cv_home_button: "Build my winning CV",
+  cv_home_points: "🎓 No experience yet? Your projects and attachments can speak for you\n🎯 Aim every line at the job you really want\n✨ Stand out with a sharp, professional design\n🚀 Apply today while the opening is still open",
+  cv_page_title: "Make them call you for the interview",
+  cv_page_text: "You have worked for your skills. Give them a CV that gets them noticed.",
   more_title: "Never miss an opening",
   more_text: "Jobs, breaking stories and recipes, delivered where you already chat.",
   home_open_roles_career_moves_and_opportunities_near_you: "Open roles, career moves and opportunities near you.",
@@ -250,8 +252,9 @@ async function rows(sql: string, params: any[] = []): Promise<any[]> {
   return r?.rows ?? r ?? [];
 }
 const ensure = () => rows("create table if not exists site_copy (key text primary key, value text not null)");
-function assertAdmin(ctx: any) {
-  if (!["admin", "super_admin"].includes(ctx?.user?.role)) throw new Error("Admins only");
+async function assertAdmin(ctx: any) {
+  const found = await rows("select role from profiles where user_id = $1 limit 1", [ctx.userId]);
+  if (!["admin", "super_admin"].includes(found[0]?.role)) throw new Error("Admins only");
 }
 
 export const getCopyFn = createServerFn({ method: "GET" }).handler(async () => {
@@ -264,11 +267,11 @@ export const saveCopyFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { copy: Record<string, string>; price?: number }) => d)
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
+    await assertAdmin(context);
     await ensure();
     for (const k of Object.keys(COPY_DEFAULTS)) {
       if (typeof data.copy[k] !== "string") continue;
-      await rows("insert into site_copy (key, value) values ($1,$2) on conflict (key) do update set value = excluded.value", [k, data.copy[k].slice(0, 2000)]);
+      await rows("insert into site_copy (key, value) values ($1,$2) on conflict (key) do update set value = excluded.value", [k, data.copy[k].slice(0, 6000)]);
     }
     if (data.price && data.price > 0) {
       await rows("insert into premium_services (id, slug, title, service_type, price_cents) values ('svc-cv-builder','cv-builder','Professional CV builder','cv_builder',$1) on conflict (slug) do update set price_cents = excluded.price_cents", [Math.round(data.price * 100)]);
@@ -280,7 +283,7 @@ export const saveCopyFn = createServerFn({ method: "POST" })
 export const restoreTopNavFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    assertAdmin(context);
+    await assertAdmin(context);
     const items = [["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["More", "/more"]];
     for (const [i, [label, href]] of items.entries()) {
       const found = await rows("update site_nav_links set enabled = true where href = $1 and location in ('top','both') returning id", [href]);

@@ -1,0 +1,76 @@
+import { Link } from "@tanstack/react-router";
+import { useCopy } from "@/lib/site-copy";
+
+const time = (v: any, none: number) => Date.parse(String(v || "")) || none;
+
+function pick(jobs: any[], rule: string): any[] {
+  const by = (fn: (j: any) => number) => [...jobs].sort((a, b) => fn(b) - fn(a));
+  if (rule === "viewed") return by((j) => j.views || 0);
+  if (rule === "newest") return by((j) => time(j.publishedAt || j.createdAt, 0));
+  if (rule === "salary") return by((j) => j.salaryMax || j.salaryMin || 0).filter((j) => j.salaryMax || j.salaryMin);
+  if (rule === "closing") return by((j) => -time(j.applicationDeadline || j.expiresAt, 9e15)).filter((j) => j.applicationDeadline || j.expiresAt);
+  if (rule === "urgent") return jobs.filter((j) => j.isUrgent);
+  if (rule === "featured") return jobs.filter((j) => j.isFeatured || j.isPremium || j.isBoosted);
+  let match: RegExp;
+  try {
+    match = new RegExp("\\b(" + rule + ")", "i");
+  } catch {
+    return [];
+  }
+  return jobs.filter((j) => match.test([j.title, j.category, j.employmentType, j.arrangement, j.experience].join(" ")));
+}
+
+// name: [list classes, item classes, extra classes for the first item]
+export const STYLES: Record<string, [string, string, string]> = {
+  cards: ["flex gap-4 overflow-x-auto pb-2", "w-64 shrink-0 rounded-2xl border-t-8 border-teal-500 bg-white p-4 shadow-lg", ""],
+  hero: ["grid gap-3 sm:grid-cols-3", "rounded-2xl bg-amber-50 p-4", "!bg-slate-950 p-7 text-white text-2xl sm:col-span-3"],
+  ranked: ["grid gap-3 sm:grid-cols-2", "flex gap-4 rounded-2xl border border-slate-200 bg-white p-4", ""],
+  list: ["divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white", "p-4", ""],
+  chips: ["flex flex-wrap gap-2", "rounded-full border border-teal-200 bg-teal-50 px-4 py-2", ""],
+  tiles: ["grid grid-cols-2 gap-3 sm:grid-cols-4", "aspect-square rounded-3xl bg-teal-700 p-4 text-white flex items-end", ""],
+  gradient: ["grid gap-4 sm:grid-cols-3", "rounded-3xl bg-gradient-to-br from-rose-600 to-orange-500 p-5 text-white shadow-xl", ""],
+  midnight: ["space-y-3 rounded-3xl bg-slate-950 p-4 text-white", "rounded-2xl border border-white/15 p-4", ""],
+  timeline: ["space-y-4 border-l-4 border-teal-500 pl-5", "rounded-2xl bg-white p-4 shadow", ""],
+  zigzag: ["space-y-3", "mr-10 rounded-2xl border-l-8 border-rose-500 bg-white p-4 even:ml-10 even:mr-0 even:border-l-0 even:border-r-8 even:border-blue-600", ""],
+  magazine: ["grid gap-4 sm:grid-cols-2", "border-b-2 border-slate-300 pb-3", "sm:row-span-3 !border-b-0 rounded-3xl bg-amber-100 p-6 text-2xl"],
+  ticket: ["grid gap-4 sm:grid-cols-2", "rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 p-4", ""],
+  snap: ["flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2", "min-w-[85%] snap-center rounded-3xl bg-blue-900 p-6 text-white sm:min-w-[45%]", ""],
+  mosaic: ["grid grid-cols-2 gap-3", "rounded-2xl bg-sky-100 p-4", "col-span-2 !bg-indigo-700 p-6 text-white text-xl"],
+  bubbles: ["space-y-3", "w-fit max-w-[90%] rounded-3xl rounded-bl-none bg-emerald-100 p-4 even:ml-auto even:rounded-bl-3xl even:rounded-br-none even:bg-violet-100", ""],
+  ribbon: ["space-y-2", "rounded-r-full bg-gradient-to-r from-slate-900 to-teal-700 py-3 pl-4 pr-8 text-white", ""],
+  outline: ["grid gap-3 sm:grid-cols-3", "rounded-none border-2 border-slate-900 bg-white p-4 shadow-[6px_6px_0_#0f172a]", ""],
+  pastel: ["grid gap-3 sm:grid-cols-3", "rounded-3xl bg-pink-100 p-5 even:bg-lime-100", ""],
+  stack: ["flex flex-col", "-mt-2 rounded-t-3xl border border-slate-200 bg-white px-5 pb-6 pt-4 shadow-[0_-8px_20px_-12px_#0f172a] first:mt-0", ""],
+  banner: ["space-y-3", "rounded-2xl bg-yellow-300 p-5 text-lg text-slate-900 even:bg-slate-900 even:text-white", ""],
+};
+
+/** Admin-managed job sections; a section appears only when it has jobs. */
+export function JobShowcase({ jobs }: { jobs: any[] }) {
+  const copy = useCopy();
+  return (
+    <>
+      {copy.jobs_sections.split("\n").map((line, n) => {
+        const [title, rule, kind = "cards"] = line.split(";").map((x) => x.trim());
+        if (!title || !rule) return null;
+        const found = pick(jobs, rule).slice(0, kind === "hero" ? 4 : 6);
+        if (!found.length) return null;
+        return (
+          <section key={n} className="mt-10">
+            <h2 className="mb-4 text-2xl font-bold">{title}</h2>
+            <ul className={(STYLES[kind] || STYLES.cards)[0]}>
+              {found.map((j, i) => (
+                <li key={j.slug || j.id} className={(STYLES[kind] || STYLES.cards)[1] + (i === 0 ? " " + (STYLES[kind] || STYLES.cards)[2] : "")}>
+                  {kind === "ranked" ? <span className="text-3xl font-black text-rose-500">{i + 1}</span> : null}
+                  <Link to="/jobs/$slug" params={{ slug: j.slug }} className="block no-underline">
+                    <span className="block font-bold">{j.title}</span>
+                    {kind !== "chips" ? <span className="block text-sm opacity-70">{[j.companyName, j.city || j.location].filter(Boolean).join(", ")}</span> : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </>
+  );
+}
