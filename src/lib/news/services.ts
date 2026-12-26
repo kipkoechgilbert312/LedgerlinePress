@@ -47,6 +47,22 @@ export type PremiumService = {
   featured: boolean;
   sortOrder: number;
   deliveryNote: string;
+  highlights: string[];
+  discountPercent: number;
+  discountLabel: string;
+  discountEndsAt: string | null;
+  /** Price the customer pays now (admin price minus an active discount). */
+  effectivePriceCents: number;
+  /** Admin-managed sales copy for the service page. */
+  salesHeadline: string;
+  salesPoints: string[];
+  guarantee: string;
+  turnaroundText: string;
+  paymentNote: string;
+  faq: { q: string; a: string }[];
+  ctaLabel: string;
+  /** Whether customers may attach a file (CV) to this order. */
+  allowAttachments: boolean;
 };
 
 
@@ -169,7 +185,48 @@ function mapService(r: Record<string, any>): PremiumService {
     featured: flag(r.featured),
     sortOrder: num(r.sort_order),
     deliveryNote: text(r.delivery_note),
+    highlights: text(r.highlights)
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .slice(0, 12),
+    discountPercent: Math.min(90, Math.max(0, num(r.discount_percent))),
+    discountLabel: text(r.discount_label),
+    discountEndsAt: r.discount_ends_at ? new Date(r.discount_ends_at).toISOString() : null,
+    effectivePriceCents: effectivePrice(num(r.price_cents), num(r.discount_percent), r.discount_ends_at),
+    salesHeadline: text(r.sales_headline),
+    salesPoints: text(r.sales_points).split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 12),
+    guarantee: text(r.guarantee),
+    turnaroundText: text(r.turnaround_text),
+    paymentNote: text(r.payment_note),
+    faq: parseFaq(text(r.faq)),
+    ctaLabel: text(r.cta_label),
+    allowAttachments: r.allow_attachments !== false,
   };
+}
+
+/** "Q: ... / A: ..." blocks separated by blank lines. */
+export function parseFaq(raw: string): { q: string; a: string }[] {
+  return raw
+    .split(/\n\s*\n/)
+    .map((block) => {
+      const q = (block.match(/^\s*Q:\s*(.+)$/m) || [])[1] || "";
+      const a = (block.match(/^\s*A:\s*([\s\S]+)$/m) || [])[1] || "";
+      return { q: q.trim(), a: a.trim() };
+    })
+    .filter((x) => x.q && x.a)
+    .slice(0, 12);
+}
+
+/** Admin price minus an active discount (no end date, or an end date still in the future). */
+export function effectivePrice(priceCents: number, discountPercent: number, endsAt: unknown): number {
+  const pct = Math.min(90, Math.max(0, Math.round(Number(discountPercent) || 0)));
+  if (!pct || priceCents <= 0) return Math.max(0, priceCents);
+  if (endsAt) {
+    const t = new Date(endsAt as any).getTime();
+    if (Number.isFinite(t) && t <= Date.now()) return Math.max(0, priceCents);
+  }
+  return Math.max(0, Math.round((priceCents * (100 - pct)) / 100));
 }
 
 function mapOrder(r: Record<string, any>): ServiceOrder {
@@ -280,6 +337,22 @@ export async function saveService(input: Partial<PremiumService> & { id?: string
       )
     `;
   }
+  await sql`
+    update premium_services set
+      highlights = ${(input as any).highlights ? String((input as any).highlights).slice(0, 2000) : ""},
+      sales_headline = ${clean((input as any).salesHeadline || "", 200)},
+      sales_points = ${String((input as any).salesPoints || "").slice(0, 3000)},
+      guarantee = ${clean((input as any).guarantee || "", 400)},
+      turnaround_text = ${clean((input as any).turnaroundText || "", 200)},
+      payment_note = ${clean((input as any).paymentNote || "", 300)},
+      faq = ${String((input as any).faq || "").slice(0, 6000)},
+      cta_label = ${clean((input as any).ctaLabel || "", 60)},
+      allow_attachments = ${(input as any).allowAttachments !== false},
+      discount_percent = ${Math.min(90, Math.max(0, Math.round(Number((input as any).discountPercent) || 0)))},
+      discount_label = ${clean((input as any).discountLabel || "", 80)},
+      discount_ends_at = ${(input as any).discountEndsAt ? new Date((input as any).discountEndsAt) : null}
+    where id = ${id}
+  `;
   return id;
 }
 
@@ -309,8 +382,8 @@ export async function createServiceOrder(input: {
       ${clean(input.customerPhone || "", 30)},
       ${clean(input.brief || "", 4000)},
       ${JSON.stringify(input.payload || {})}::jsonb,
-      ${s.priceCents}, ${s.currency},
-      ${s.priceCents > 0 ? "pending_payment" : "paid"},
+      ${s.effectivePriceCents}, ${s.currency},
+      ${s.effectivePriceCents > 0 ? "pending_payment" : "paid"},
       ${token}
     )
   `;

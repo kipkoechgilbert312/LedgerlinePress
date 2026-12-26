@@ -1,0 +1,1 @@
+import{n as e,t}from"./createServerFn-BoRI-Y1l.js";var n=t({method:`GET`}).handler(e(`67035518b8dcee85a8a3547f3a1e2347b2eae37a78191c435d6d7a64f17b112c`));export{n as listTopicBarFn};

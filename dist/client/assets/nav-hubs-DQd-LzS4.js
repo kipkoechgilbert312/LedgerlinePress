@@ -1,0 +1,1 @@
+var e=[`/`,`/discover`,`/reporters`,`/open-feed`,`/headlines`,`/business`,`/quiz`,`/events`,`/directory`,`/courses`,`/jobs`,`/predictions`,`/entertainment`,`/services`,`/career-resources`,`/heartbridge`,`/hope`,`/recipes`,`/tools`,`/promote`];function t(t,n){return!e.includes(t)||n==null||n.includes(t)}export{t};

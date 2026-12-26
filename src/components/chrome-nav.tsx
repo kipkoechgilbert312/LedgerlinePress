@@ -90,56 +90,51 @@ export function ChromeTopNav() {
   );
 }
 
+const TOPIC_TONES = [
+  "bg-rose-500", "bg-amber-500", "bg-emerald-500", "bg-sky-500", "bg-violet-500",
+  "bg-orange-500", "bg-teal-500", "bg-fuchsia-500", "bg-indigo-500", "bg-lime-600",
+];
+
 export function ChromeTopicsNav({ className = "" }: { className?: string }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
-  const [links, setLinks] = useState<any[]>([]);
+  const [cats, setCats] = useState<{ slug: string; label: string }[] | null>(null);
 
   useEffect(() => {
     void getChromeSettingsFn().then(setChrome).catch(() => null);
-    void listPublicNavFn({ data: { location: "topics" } })
-      .then((r: any) => {
-        const raw = Array.isArray(r) ? r : r?.links || [];
-        if (raw.length) {
-          setLinks(raw);
-          return;
-        }
-        return listPublicNavFn({ data: { location: "category" } }).then((r2: any) => {
-          const raw2 = Array.isArray(r2) ? r2 : r2?.links || [];
-          setLinks(Array.isArray(raw2) ? raw2 : []);
-        });
-      })
-      .catch(() => setLinks([]));
+    void import("@/lib/news/topic-bar-function")
+      .then((m) => m.listTopicBarFn())
+      .then((rows: any) => setCats(Array.isArray(rows) ? rows : []))
+      .catch(() => setCats([]));
   }, []);
 
   if (chrome && chrome.show_categories_in_top === false) return null;
-  if (!links.length) return null;
+  // Reserve the strip's height while loading so the page does not jump.
+  if (cats === null) return <div className={"h-[52px] border-b border-neutral-200/80 bg-white " + className} aria-hidden="true" />;
+
+  const items = [{ slug: "home", label: "Home", href: "/" }, ...cats.map((c) => ({ slug: c.slug, label: c.label, href: `/section/${c.slug}` }))];
 
   return (
     <nav
-      className={
-        "relative border-b border-neutral-200/80 bg-white/95 shadow-[0_1px_0_rgba(0,0,0,0.02)] backdrop-blur supports-[backdrop-filter]:bg-white/85 " +
-        className
-      }
+      className={"relative border-b border-neutral-200/80 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 " + className}
       aria-label="Topics"
     >
-      <div className="mx-auto flex max-w-[1400px] items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-none sm:px-5">
-        {links.map((l) => {
-          const href = String(l.href || "/");
-          const active = isActive(path, href);
+      <div className="mx-auto flex max-w-[1400px] items-center gap-2 overflow-x-auto px-3 py-3 scrollbar-none sm:px-5">
+        {items.map((l, idx) => {
+          const active = l.href === "/" ? path === "/" : path === l.href || path.startsWith(l.href + "/");
+          const dot = idx === 0 ? "bg-neutral-900" : TOPIC_TONES[(idx - 1) % TOPIC_TONES.length];
           return (
             <Link
-              key={l.id}
-              to={href}
-              target={l.open_new_tab ? "_blank" : undefined}
+              key={l.slug}
+              to={l.href as any}
               className={
-                "shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-bold no-underline transition-all duration-200 " +
+                "group flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-[12.5px] font-bold no-underline transition-all duration-200 " +
                 (active
-                  ? "bg-neutral-950 text-white shadow-md"
-                  : "bg-neutral-100 text-neutral-700 hover:bg-rose-50 hover:text-rose-700 hover:shadow-sm")
+                  ? "bg-gradient-to-r from-rose-600 to-orange-500 text-white shadow-md shadow-rose-200"
+                  : "bg-neutral-100 text-neutral-800 ring-1 ring-transparent hover:bg-white hover:text-rose-700 hover:shadow-sm hover:ring-rose-200")
               }
             >
-              {iconGlyph(l.icon)}
+              <span className={"h-2 w-2 rounded-full " + (active ? "bg-white" : dot)} aria-hidden="true" />
               {l.label}
             </Link>
           );

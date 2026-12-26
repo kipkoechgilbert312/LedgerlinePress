@@ -12,7 +12,6 @@ import { DEFAULT_CHROME, mergeChrome } from "@/lib/news/safe-chrome";
 import { DEFAULT_CATEGORIES } from "@/lib/news/categories";
 import { dashboardPathForRole } from "@/lib/auth/resolve-dashboard";
 import { CookieBar } from "@/components/cookie-bar";
-import { BreakingTicker } from "@/components/breaking-ticker";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SeoHead } from "@/components/seo-head";
 import { CwvBeacon } from "@/components/cwv-beacon";
@@ -256,7 +255,6 @@ export function SiteFrame({
           <ChromeTopicsNav />
         </header>
 
-        <BreakingTicker />
         <UserNotificationsBanner />
 
         {/* Main content — full width container */}

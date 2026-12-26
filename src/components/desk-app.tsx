@@ -9,6 +9,8 @@ import { RankingEngineAdminPanel } from "@/components/ranking-engine-admin-panel
 import { AuthorCompetitionsAdminPanel } from "@/components/author-competitions-admin-panel";
 import { SampleCvsAdminPanel } from "@/components/sample-cvs-admin-panel";
 import { useEffect, useState, type ReactNode } from "react";
+import { AdminNavLayoutPanel } from "@/components/admin-nav-layout-panel";
+import { AdminServiceEditor, AdminRevampSubmissions } from "@/components/admin-services-editor";
 import { readDashCache, writeDashCache, dashCacheKey } from "@/lib/client/dashboard-cache";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -3346,6 +3348,8 @@ function ServicesAdminTab() {
 
   return (
     <section className="space-y-8">
+      <AdminServiceEditor />
+      <AdminRevampSubmissions />
       <div className="border-b border-line pb-5">
         <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-claret">Career services</p>
         <h2 className="mt-1 font-serif text-3xl tracking-tight text-ink">CV builder & premium services</h2>
@@ -5874,6 +5878,11 @@ function SiteSettingsTab() {
           value={String(form.allowedCategories ?? "[]")}
           onChange={(json) => set("allowedCategories", json)}
         />
+        <div className="rounded border border-line p-4 space-y-2">
+          <h3 className="font-serif text-xl">Top navbar links</h3>
+          <p className="text-xs text-mute">Add, rename, reorder, enable, disable or delete the links in the top navbar.</p>
+          <AdminNavLayoutPanel />
+        </div>
         <div className="rounded border border-line bg-card/50 p-3 space-y-2">
           <p className="font-semibold">Article editors (Variant-style)</p>
           <p className="text-xs text-mute">Turn editors on or off for the whole newsroom. Writers only see enabled types.</p>

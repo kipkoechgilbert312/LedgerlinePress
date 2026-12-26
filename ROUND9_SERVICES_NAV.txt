@@ -1,0 +1,44 @@
+Round 9 — navbar, copy crash, premium services, CV revamp orders
+==================================================================
+
+Base: the project you uploaded (LedgerlinePress_1). Round 8 changes were applied to it.
+
+Error fixed: "Cannot read properties of undefined (reading 'cv_home_points')"
+- Saved copy now merges with the built-in defaults. Keys missing from the saved copy
+  fall back to the default (useCopy and the single-text component).
+
+Top navbar and homepage
+- Migration 0227 restores the navbar pages: For You, Discover, Community Reporters, Open Feed,
+  News, Business, Pulse, Events, BizConnect, Hope Stories, CV & Services, Career Advice, Jobs,
+  Predictions, Courses, Recipes, Entertainment, HeartBridge. "More" is removed.
+- Admin edits them in Desk -> Settings -> Top navbar links (add, edit, enable, disable, delete).
+- Every homepage block that links to one of these pages is hidden while its nav link is
+  disabled or deleted.
+
+Topics strip and breaking block (round 8, now in this version)
+- Topics strip reads the admin category list. Breaking news block and sliding news are back.
+
+Premium services
+- Listing page redesigned: hero, highlights with ticks, price with discount, order cards.
+- Order page redesigned: professional description (headings, bullets, steps), highlights,
+  sticky price card with order form.
+- Admin-written descriptions: "What you get", "How it works" headings, "- " bullets, "1. " steps.
+- Discounts: admin sets percent, label and optional end date. Customers pay the discounted price
+  and see the original price struck through.
+- Boilerplate copy on existing services replaced with professional descriptions (migration 0228).
+
+CV revamp orders
+- Flow: place order -> pay with M-Pesa (STK push) -> page confirms payment -> upload current CV
+  (PDF/Word, max 4 MB). The server refuses uploads until the order is paid.
+- Only the customer's own email (matching the order) can see its status or upload.
+- Admin: Desk -> Career services -> "CV revamp orders" lists each order with the customer's email,
+  phone, amount, status, target role, and the uploaded CV (download), and "Mark delivered".
+
+Admin service editor
+- Desk -> Career services -> "Services, prices and discounts": edit title, summary, description,
+  highlights, price, discount, discount label/end date, type, category, visibility and order.
+
+Deploy
+------
+npm run db:migrate     # applies 0227 and 0228 (idempotent)
+npm run build && restart
