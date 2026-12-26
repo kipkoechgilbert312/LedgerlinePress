@@ -1628,12 +1628,8 @@ export async function ensureFoundingAdminProfile(userId: string): Promise<boolea
   } catch {
     /* identity helper optional */
   }
-  const matches =
-    human === pinned ||
-    rawEmail === pinned ||
-    rawEmail.includes(pinned.replace("@", "_at_")) ||
-    human.endsWith(pinned) ||
-    pinned.includes(human);
+  // Exact match only. Partial/substring matches could promote the wrong account to founding admin.
+  const matches = human === pinned || rawEmail === pinned;
   if (!rawEmail || !matches) return false;
 
   const profile = await sql<{ role: string; status: string }>`

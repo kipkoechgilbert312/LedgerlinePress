@@ -13,6 +13,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { RedirectToSignIn, UserButton } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { navigateToResolvedDashboard } from "@/lib/auth/resolve-dashboard";
 import {
   applicationFn,
   applyFn,
@@ -272,38 +273,17 @@ function buildInstantDeskShell(user: { id: string; name?: string; displayName?: 
 export function DeskApp() {
   const { user, isPending } = useCurrentUserState();
   const search = useRouterState({ select: (s) => s.location.searchStr });
-  const [data, setData] = useState<DeskData | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const uid = (window as any).__ll_uid;
-      if (uid) {
-        const cached = readDashCache(dashCacheKey("desk", uid));
-        if (cached && (cached as any).profile) return cached as DeskData;
-      }
-      for (const store of [sessionStorage, localStorage]) {
-        for (let i = 0; i < store.length; i++) {
-          const k = store.key(i) || "";
-          if (!k.includes("desk")) continue;
-          const v = store.getItem(k);
-          if (!v) continue;
-          try {
-            const parsed = JSON.parse(v) as DeskData;
-            if (parsed && (parsed as any).profile) return parsed;
-          } catch { /* */ }
-        }
-      }
-    } catch { /* */ }
-    return null;
-  });
+  const [data, setData] = useState<DeskData | null>(null);
   const [deskRefreshing, setDeskRefreshing] = useState(false);
-  const [tab, setTab] = useState(() => {
-    if (typeof window === "undefined") return "Overview";
+  const [tab, setTab] = useState("Overview");
+  useEffect(() => {
     try {
-      return sessionStorage.getItem("ll-desk-tab") || "Overview";
+      const saved = sessionStorage.getItem("ll-desk-tab");
+      if (saved) setTab(saved);
     } catch {
-      return "Overview";
+      /* */
     }
-  });
+  }, []);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -336,7 +316,10 @@ export function DeskApp() {
     const invite = sessionStorage.getItem("ll-invite") ?? "";
 
     // Synchronous shell so the first paint after login is already the desk UI
-    setData((prev) => normalizeDesk(prev ?? buildInstantDeskShell(user as any)));
+    const cachedForUser = readDashCache<DeskData>(dashCacheKey("desk", user.id));
+    setData((prev) =>
+      normalizeDesk(prev ?? (cachedForUser && (cachedForUser as any).profile ? cachedForUser : buildInstantDeskShell(user as any))),
+    );
 
     void ensureProfileFn({ data: { referralCode: ref, inviteCode: invite } })
       .then((session) => {
@@ -356,7 +339,13 @@ export function DeskApp() {
         setFailed("");
       })
       .catch((err: unknown) => {
-        if (!cancel) setFailed(err instanceof Error ? err.message : "Could not open the desk.");
+        if (cancel) return;
+        const msg = err instanceof Error ? err.message : "Could not open the desk.";
+        if (/staff only|unauthori[sz]ed|forbidden|not staff|admins only/i.test(msg)) {
+          void navigateToResolvedDashboard({ fallbackPath: "/my-dashboard", stayIfThere: true });
+          return;
+        }
+        setFailed(msg);
       })
       .finally(() => {
         if (!cancel) setDeskRefreshing(false);
@@ -1704,7 +1693,6 @@ function Payouts({
   return (
     <section className="grid gap-8 lg:grid-cols-2">
       <form className="rounded-2xl border border-line bg-card p-5 shadow-sm space-y-3"
-        className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
           void act(

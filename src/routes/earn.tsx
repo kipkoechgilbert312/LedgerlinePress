@@ -42,12 +42,20 @@ function EarnDashboardPage() {
   const [note, setNote] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
-
+  const [programmeList, setProgrammeList] = useState<any[]>([]);
+  const [wallet, setWallet] = useState<any>(null);
   async function load() {
     try {
       const d = await readerDashboardFn();
       setData(d);
       setError("");
+      const [progs, w] = await Promise.all([
+        listEarningsProgrammesFn().catch(() => null),
+        getMyWalletFn().catch(() => null),
+      ]);
+      const list = Array.isArray(progs) ? progs : (progs as any)?.programmes;
+      setProgrammeList(Array.isArray(list) ? list : []);
+      setWallet(w);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load dashboard.");
       setData(null);
@@ -58,6 +66,7 @@ function EarnDashboardPage() {
     if (user?.id) void load();
   }, [user?.id]);
 
+  const programmes = programmeList;
   if (isPending) {
     return (
       <SiteFrame chrome={chrome}>

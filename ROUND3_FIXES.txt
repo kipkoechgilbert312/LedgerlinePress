@@ -1,0 +1,17 @@
+Round 3 fixes
+=============
+- Auth emails (password reset, verification) no longer throw before sending
+  (plainText variable read before it was declared).
+- API guard() now shows the real message for handlers that return an object,
+  and "Saved." when they return nothing (was "[object Object]" / blank).
+- Ad network placement save uses the common query method.
+- Hope policy pages tolerate a missing argument.
+- Cross-discovery rail defaults to the home placement when none is given.
+- Desk payment form: duplicate className removed (its styling was dropped).
+- Site extras input type includes requireEmailVerification.
+
+Known, intentionally left as-is
+- Migrations 0120, 0121, 0155, 0156, 0172 share numbers with different names.
+  The runner applies them in name order; they do not depend on each other.
+- Type-only warnings from the scratch check (missing packages, untyped JSX props)
+  need a real install to resolve. Run: npm install && npm run typecheck.

@@ -8,6 +8,7 @@ import { DistributionPlacement } from "@/components/distribution-placement";
 import { CrossDiscoveryRail } from "@/components/cross-discovery-rail";
 import { FairHomeFeed } from "@/components/fair-home-feed";
 import { HomepageEditorialSections } from "@/components/homepage-editorial-sections";
+import { HomeRecipesStrip } from "@/components/home-recipes-strip";
 import { getHome } from "@/lib/news/home-function";
 import { categoryLabel, relativeTime } from "@/lib/news/format";
 import type { StoryCard } from "@/lib/news/types";
@@ -619,6 +620,11 @@ function Home() {
             <ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body="Founders and builders to watch." href="/directory" cta="BizConnect" tone="sky" />
             <ModulePromo title={DISCOVERY_TITLES.futureTech} body="Technology shaping tomorrow." href="/section/$category" params={{ category: "technology" }} cta="Tech" tone="violet" />
           </div>
+        </Band>
+
+        {/* ===== Recipes kitchen (round-robin cards) ===== */}
+        <Band>
+          <HomeRecipesStrip />
         </Band>
 
         {/* ===== Cross discovery + fair feed ===== */}

@@ -285,7 +285,8 @@ export async function upsertSnippetQualityFn(opts?: { data?: any; context?: any 
 }
 
 
-export async function listWeakSnippetsFn() {
+export async function listWeakSnippetsFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireAdmin(context);
     return q(
@@ -351,7 +352,8 @@ export async function enqueueSearchIndexSync(entityType: string, entityId: strin
   }
 }
 
-export async function processSearchIndexSyncFn() {
+export async function processSearchIndexSyncFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireAdmin(context);
     const rows = await q(
@@ -385,7 +387,8 @@ export async function processSearchIndexSyncFn() {
 
 
 // ── 64 ads.txt auditor ──────────────────────────────────────────────────
-export async function auditAdsTxtFn() {
+export async function auditAdsTxtFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireAdmin(context);
     const { adsTxt } = await import("@/lib/news/store.server");
@@ -667,7 +670,8 @@ export async function decideEarningsDisputeFn(opts?: { data?: any; context?: any
 }
 
 
-export async function forecastEarningsLiabilityFn() {
+export async function forecastEarningsLiabilityFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireAdmin(context);
     let pending = 0;
@@ -1058,7 +1062,8 @@ export async function recordServiceHealthFn(opts?: { data?: any; context?: any }
 }
 
 
-export async function serviceHealthDashboardFn() {
+export async function serviceHealthDashboardFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireAdmin(context);
     return q(
@@ -1115,7 +1120,8 @@ export async function resolveControlIncidentFn(opts?: { data?: any; context?: an
 }
 
 
-export async function controlPlaneDashboardFn() {
+export async function controlPlaneDashboardFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireAdmin(context);
     const incidents = await q(

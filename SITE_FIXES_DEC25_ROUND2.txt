@@ -1,0 +1,41 @@
+Round 2 fixes — Dec 25
+======================
+
+Report activity
+- /report is open to everyone; no sign-in. Optional name/email for follow-up.
+- Anonymous reports are stored with an empty reporter id; flood limit 30 / 10 min.
+- The sign-in link that opened the author form is gone.
+- Removed from the top navbar; added to the Me page (Community group).
+  Migration 0221 hides any database nav row for /report and adds the Me row.
+
+Sign-in / admin routing
+- Generic /login tries the staff account first, so admins are not routed through
+  reader/author pages. No callbackURL that sends the browser before the role is known.
+- Signed-in redirect runs in an effect (no navigation during render).
+- Dashboard link in the header follows the resolved role.
+- /desk sends non-staff users to their own dashboard.
+- Founding-admin match is exact (was substring-based).
+- /my-dashboard fallback no longer sends ordinary users to /desk.
+
+Runtime errors fixed
+- Admin report functions lost their auth import (module load error) — restored.
+- Reader dashboard /earn used programmes and wallet without loading them.
+- Story share buttons called an undefined share().
+- Affiliate /go links always redirected to "/" (request was undefined).
+- Control plane, live earnings, platform wallet, verification admin lists read an
+  undefined context — they now accept it.
+- Classifieds listing message used an undefined variable.
+- Election poll vote used an undefined sql handle; the duplicate-phone check never ran.
+- Analytics list called .map on a query result object.
+- Global site ads called functions that did not exist (now uses rotatingAdsFn and
+  getHouseAdsForPlacementFn).
+- Missing exports used by the desk and notifications (analyticsFn, securityEventsFn,
+  markNotificationReadFn) are now exported from the client module.
+- Admin profile display-name save added (updateMyProfileFn).
+- Sample CV admin list: actorContext exported.
+- CV renderer: esc helper defined at module level.
+- Content monitor: optional data argument defaults to {}.
+
+Hydration (refresh) errors
+- Desk, fair homepage feed, rotating widgets, header Dashboard link, and share links
+  no longer read storage, window or the clock during the first render.

@@ -272,12 +272,21 @@ export function ComposePromoCard() {
         <p className="mt-1 text-sm text-slate-600">
           Produce an article anywhere — title, body, media, then submit for desk review.
         </p>
-        <Link
-          to="/author/compose"
-          className="mt-4 inline-flex rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white no-underline"
-        >
-          Open compose
-        </Link>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link
+            to="/author/compose"
+            className="inline-flex rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white no-underline"
+          >
+            Open compose
+          </Link>
+          <Link
+            to="/author/compose"
+            search={{ format: "recipe" }}
+            className="inline-flex rounded-full bg-amber-500 px-5 py-2.5 text-sm font-semibold text-white no-underline"
+          >
+            🍳 Add recipe
+          </Link>
+        </div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { usePageHref } from "@/lib/use-page-href";
 /**
  * Public event detail + registration.
  */
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/event/$slug")({
 });
 
 function EventDetailPage() {
+  const shareUrl = encodeURIComponent(usePageHref(""));
   const { slug } = Route.useParams();
   const [event, setEvent] = useState<any>(null);
   const [err, setErr] = useState("");
@@ -63,7 +65,6 @@ function EventDetailPage() {
       ? "Free"
       : `${event.currency || "KES"} ${(event.priceCents / 100).toLocaleString()}`;
   const shareText = encodeURIComponent(`${event.title} — ${when}`);
-  const shareUrl = encodeURIComponent(typeof window !== "undefined" ? window.location.href : "");
 
   const jsonLd = {
     "@context": "https://schema.org",

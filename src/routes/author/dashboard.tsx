@@ -479,6 +479,13 @@ function AuthorDashboard() {
               <Link to="/author/compose" className={btnClass + " bg-white text-sm text-slate-900"}>
                 Write a story
               </Link>
+              <Link
+                to="/author/compose"
+                search={{ format: "recipe" }}
+                className={btnClass + " bg-amber-400 text-sm text-slate-900"}
+              >
+                🍳 Add recipe
+              </Link>
               <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("stories")}>
                 My articles
               </button>
@@ -871,9 +878,14 @@ function AuthorDashboard() {
                   Published work, items under review, drafts, and rejections — with earnings on approved stories.
                 </p>
               </div>
-              <Link to="/author/compose" className={btnClass + " bg-claret text-sm text-white"}>
-                Compose new
-              </Link>
+              <div className="flex flex-wrap gap-2">
+                <Link to="/author/compose" search={{ format: "recipe" }} className={btnClass + " bg-amber-500 text-sm text-white"}>
+                  🍳 Add recipe
+                </Link>
+                <Link to="/author/compose" className={btnClass + " bg-claret text-sm text-white"}>
+                  Compose new
+                </Link>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-center">

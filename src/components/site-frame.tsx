@@ -10,6 +10,7 @@ import { SignedIn, SignedOut } from "@/lib/auth/gates";
 import type { Chrome } from "@/lib/news/types";
 import { DEFAULT_CHROME, mergeChrome } from "@/lib/news/safe-chrome";
 import { DEFAULT_CATEGORIES } from "@/lib/news/categories";
+import { dashboardPathForRole } from "@/lib/auth/resolve-dashboard";
 import { CookieBar } from "@/components/cookie-bar";
 import { BreakingTicker } from "@/components/breaking-ticker";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -83,6 +84,25 @@ export function SiteFrame({
       })
       .catch(() => setProfileRole(""));
   }, [user?.id]);
+
+  // Dashboard link follows the resolved role (computed after mount: no storage reads during render).
+  const [dashHref, setDashHref] = useState("/my-dashboard");
+  useEffect(() => {
+    let next = "/my-dashboard";
+    try {
+      const pref = (sessionStorage.getItem("ll-preferred-role") || "").toLowerCase();
+      const cachedRole = user?.id ? sessionStorage.getItem("ll-role:" + user.id) || "" : "";
+      const role = (profileRole || cachedRole || "").toLowerCase();
+      const source = role || pref;
+      if (source) {
+        const path = dashboardPathForRole(source);
+        next = path === "/earn" ? "/my-dashboard" : path;
+      }
+    } catch {
+      /* */
+    }
+    setDashHref(next);
+  }, [profileRole, user?.id]);
 
   // Keep in sync when parent provides chrome (e.g. homepage loader)
   useEffect(() => {
@@ -223,18 +243,7 @@ export function SiteFrame({
               <SignedIn>
                 {/* Public site: Dashboard only — Sign out lives inside each dashboard */}
                 <a
-                  href={(() => {
-                    try {
-                      const pref = (sessionStorage.getItem("ll-preferred-role") || "").toLowerCase();
-                      if (pref === "event_organizer" || pref === "organizer" || pref === "events") {
-                        return "/events/dashboard";
-                      }
-                      if (pref === "employer") return "/employer/dashboard";
-                      if (pref === "author" || pref === "writer") return "/author/dashboard";
-                      if (pref === "admin" || pref === "super_admin" || pref === "editor") return "/desk";
-                    } catch { /* */ }
-                    return "/my-dashboard";
-                  })()}
+                  href={dashHref}
                   className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white sm:px-4 sm:text-sm"
                 >
                   Dashboard

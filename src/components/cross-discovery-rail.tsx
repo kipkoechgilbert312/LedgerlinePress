@@ -35,7 +35,7 @@ const KIND_STYLE: Record<string, { label: string; className: string }> = {
 };
 
 export function CrossDiscoveryRail({
-  placement,
+  placement = "home",
   kind,
   category,
   tags,
@@ -44,7 +44,7 @@ export function CrossDiscoveryRail({
   limit = 8,
   heading = "Discover more",
 }: {
-  placement: string;
+  placement?: string;
   kind?: string;
   category?: string;
   tags?: string[];

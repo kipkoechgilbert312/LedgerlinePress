@@ -72,7 +72,13 @@ export function FairHomeFeed({
   laneWeights?: LaneWeight[];
   adsEnabled?: boolean;
 }) {
-  const seed = useMemo(() => rotationSeed(), []);
+  // Seed is set after mount so server HTML and first client render always match.
+  const [seed, setSeed] = useState(0);
+  useEffect(() => {
+    setSeed(rotationSeed());
+    const t = window.setInterval(() => setSeed(rotationSeed()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
   const weights = laneWeights?.length ? laneWeights : DEFAULT_LANE_WEIGHTS;
   const [liveJobs, setLiveJobs] = useState<any[]>(Array.isArray(jobs) ? jobs : []);
   const [jobsOn, setJobsOn] = useState(Boolean(jobsEnabled));

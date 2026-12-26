@@ -97,7 +97,7 @@ function mapRow(r: any): SampleCv {
   };
 }
 
-async function actorContext(userId: string) {
+export async function actorContext(userId: string) {
   const sql = await getSql();
   const rows = await sql`
     select role, job_role, account_type, company_name, display_name

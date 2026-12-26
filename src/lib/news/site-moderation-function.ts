@@ -1,14 +1,17 @@
-import { authMiddleware } from "@/lib/auth/middleware";
+import { authMiddleware, optionalAuthMiddleware } from "@/lib/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 
+/** Public: anyone may report. Signed-in reporters are linked to their account. */
 export const submitSiteReportFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
+  .middleware([optionalAuthMiddleware])
   .validator((d: {
     targetType: string;
     targetId?: string;
     targetUrl?: string;
     reason: string;
     details?: string;
+    reporterName?: string;
+    reporterEmail?: string;
   }) => d)
   .handler(async ({ data, context }: any) => {
     const m = await import("./site-moderation.server");

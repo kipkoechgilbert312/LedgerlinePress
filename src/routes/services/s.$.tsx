@@ -1,3 +1,4 @@
+import { usePageHref } from "@/lib/use-page-href";
 /**
  * Programmatic SEO landing: /services/computer-repair or /services/computer-repair/nairobi
  */
@@ -35,6 +36,7 @@ export const Route = createFileRoute("/services/s/$")({
 });
 
 function SeoLandingPage() {
+  const pageUrl = usePageHref("");
   const { chrome, landing, services, slug } = Route.useLoaderData();
   if (!landing) {
     return (
@@ -47,7 +49,6 @@ function SeoLandingPage() {
       </SiteFrame>
     );
   }
-  const pageUrl = typeof window !== "undefined" ? window.location.href : `/services/s/${slug}`;
   return (
     <SiteFrame chrome={chrome}>
       <article className="mx-auto max-w-3xl px-4 py-8">
@@ -61,7 +62,7 @@ function SeoLandingPage() {
           <p className="mt-1 text-mute">Area: {landing.locationLabel}</p>
         ) : null}
         <div className="mt-4">
-          <ShareButtons url={pageUrl} title={landing.title} entityType="seo_landing" entityId={landing.id} />
+          <ShareButtons url={pageUrl || `/services/s/${slug}`} title={landing.title} entityType="seo_landing" entityId={landing.id} />
         </div>
         {landing.bodyMd ? (
           <div className="prose prose-neutral mt-6 max-w-none whitespace-pre-wrap">{landing.bodyMd}</div>

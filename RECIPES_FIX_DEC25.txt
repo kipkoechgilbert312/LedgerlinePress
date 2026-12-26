@@ -1,0 +1,37 @@
+Recipes kitchen fix — Dec 25
+============================
+
+Why recipes were not showing
+- recipes.server.ts selected a.hero_url, a column no migration creates. Every
+  recipe query failed silently, so /recipes showed "Kitchen opening soon".
+  Fixed: column removed from the query; ordering made safe for non-numeric times.
+- Top navbar fell back to the hardcoded list (no Recipes). Recipes is now in the
+  fallback list and seeded/enabled by migration 0220.
+
+Homepage
+- New "Yummy recipes to cook today" strip (src/components/home-recipes-strip.tsx),
+  round-robin rotated every 30 minutes, links to /story pages and /recipes.
+
+/recipes page
+- Recipe cards and sections only. Hero buttons, "Kitchen opening soon" box and the
+  bottom CTA strip removed. All section titles kept.
+
+Me page
+- Kitchen group shows only "Recipe writer guidelines" and "Earn with recipes".
+- Guideline copy is in CMS pages recipe_guidelines and recipe_earnings. Admins edit
+  them in Desk -> Pages.
+- seedMeDirectory no longer force-resets CMS pages on every /me load (that would
+  have overwritten admin edits).
+
+Author studio
+- "Add recipe" buttons on the dashboard overview, My articles and compose tab.
+- /author/compose?format=recipe opens the recipe form: title, description,
+  category (admin list), cuisine, course, difficulty, prep/cook time, servings,
+  photos, ingredients, method, tips, nutrition note. Draft or submit for review.
+- Saves post_format = 'recipe', recipe_json and recipe_category_slug; then the
+  same desk review as articles.
+
+Deploy
+------
+npm run db:migrate      # applies 0220 (idempotent)
+npm run build && restart

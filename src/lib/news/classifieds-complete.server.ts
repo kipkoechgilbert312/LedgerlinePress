@@ -560,7 +560,7 @@ export const createOrUpdateClassifiedFn = createServerFn({ method: "POST" })
       id,
       slug,
       status,
-      message: auto
+      message: status === "active"
         ? "Listing is live."
         : "Listing submitted — Under review by LedgerlinePress.",
     };

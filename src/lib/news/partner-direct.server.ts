@@ -310,7 +310,8 @@ export async function listPendingPartnerAgreementsFn(opts?: { data?: any; contex
 
 // ─── Admin platform wallet (all money received) ─────────────────────────────
 
-export async function adminPlatformWalletFn() {
+export async function adminPlatformWalletFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const bySource = await q(

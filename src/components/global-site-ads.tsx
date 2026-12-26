@@ -94,7 +94,7 @@ function AdBox({
           return;
         }
         // Probe creatives without rendering empty shells
-        const { listRotatingAdsFn, listHouseAdsFn } = await import("@/lib/news/api-functions");
+        const { rotatingAdsFn: listRotatingAdsFn, getHouseAdsForPlacementFn: listHouseAdsFn } = await import("@/lib/news/api-functions");
         const [net, house] = await Promise.all([
           listRotatingAdsFn({ data: { placement: place } }).catch(() => ({ items: [] })),
           listHouseAdsFn({ data: { placement: pageKey } }).catch(() => ({ ads: [] })),

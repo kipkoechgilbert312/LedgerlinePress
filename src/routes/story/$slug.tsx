@@ -955,3 +955,17 @@ function EditorialContinuum({ articleId }: { articleId: string }) {
     </section>
   );
 }
+
+/** Share the current story to a network in a new window (used by the story share buttons). */
+function share(network: "facebook" | "x" | "whatsapp") {
+  if (typeof window === "undefined") return;
+  const url = encodeURIComponent(window.location.href);
+  const title = encodeURIComponent(document.title || "");
+  const target =
+    network === "facebook"
+      ? `https://www.facebook.com/sharer/sharer.php?u=${url}`
+      : network === "x"
+        ? `https://twitter.com/intent/tweet?url=${url}&text=${title}`
+        : `https://wa.me/?text=${title}%20${url}`;
+  window.open(target, "_blank", "noopener,noreferrer");
+}

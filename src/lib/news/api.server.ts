@@ -49,9 +49,13 @@ async function originOf(): Promise<string> {
   }
 }
 
-async function guard(fn: () => Promise<string>): Promise<Result> {
+async function guard(fn: () => Promise<unknown>): Promise<Result> {
   try {
-    return { ok: true, message: await fn() };
+    // Handlers may return a string, an object with a message, or nothing.
+    const out: any = await fn();
+    if (typeof out === "string") return { ok: true, message: out } as Result;
+    const extra = out && typeof out === "object" && !Array.isArray(out) ? out : {};
+    return { ...extra, ok: true, message: typeof extra.message === "string" ? extra.message : "Saved." } as Result;
   } catch (err) {
     if (err instanceof DeskError) return { ok: false, error: err.message };
     console.error(err);

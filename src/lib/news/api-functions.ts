@@ -52,9 +52,13 @@ async function originOf(): Promise<string> {
   }
 }
 
-async function guard(fn: () => Promise<string>): Promise<Result> {
+async function guard(fn: () => Promise<unknown>): Promise<Result> {
   try {
-    return { ok: true, message: await fn() };
+    // Handlers may return a string, an object with a message, or nothing.
+    const out: any = await fn();
+    if (typeof out === "string") return { ok: true, message: out } as Result;
+    const extra = out && typeof out === "object" && !Array.isArray(out) ? out : {};
+    return { ...extra, ok: true, message: typeof extra.message === "string" ? extra.message : "Saved." } as Result;
   } catch (err) {
     if (err instanceof DeskError) return { ok: false, error: err.message };
     console.error(err);
@@ -2051,3 +2055,21 @@ export const deleteSampleCvCategoryFn = createServerFn({ method: "POST" })
     const categories = await mod.deleteSampleCvCategory((context as any).userId, data.id);
     return { ok: true as const, categories };
   });
+
+// Re-exports used by desk and notification UI (server handlers live in their own modules).
+export const analyticsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const mod = await import("./api.server");
+    return mod.analyticsFn();
+  });
+
+export const securityEventsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const mod = await import("./api.server");
+    return mod.securityEventsFn();
+  });
+export { markNotificationReadFn } from "./course-learning-function";
+export { updateMyProfileFn } from "./profile-name-function";
+

@@ -122,7 +122,7 @@ export const PRIMARY_NAV = [
   { label: "Advice Corner", href: "/heartbridge/home" },
   { label: SECTIONS.kenyaTools.name, href: SECTIONS.kenyaTools.href },
   { label: SECTIONS.hope.name, href: SECTIONS.hope.href },
-  { label: "Report activity", href: "/report" },
+  { label: "Recipes", href: "/recipes" },
 ] as const;
 
 export const FOOTER_ACCOUNT_LINKS = [

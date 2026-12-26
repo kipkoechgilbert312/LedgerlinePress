@@ -1,3 +1,4 @@
+import { usePageHref } from "@/lib/use-page-href";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/community/u/$handle")({
 });
 
 function ProfilePage() {
+  const shareUrl = usePageHref("");
   const { chrome, profile } = Route.useLoaderData();
   const { user } = useCurrentUserState();
   const [note, setNote] = useState("");
@@ -27,7 +29,6 @@ function ProfilePage() {
     );
   }
 
-  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
 
   return (
     <SiteFrame chrome={chrome}>

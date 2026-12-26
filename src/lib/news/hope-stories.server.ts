@@ -242,8 +242,8 @@ export async function hopePolicyFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const slug = data.slug;
-    const meta = POLICY_META[slug];
+    const slug = String(data?.slug ?? "");
+    const meta = POLICY_META[slug as HopePolicySlug];
     if (!meta) throw new Error("Unknown policy page");
     const s = await getHopeSettings();
     return {

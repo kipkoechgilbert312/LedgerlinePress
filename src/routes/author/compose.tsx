@@ -1,8 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { RequireAuth } from "@/lib/auth/gates";
 import { AuthorSimpleCompose } from "@/components/author-simple-compose";
+import { AuthorRecipeCompose } from "@/components/author-recipe-compose";
 
 export const Route = createFileRoute("/author/compose")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    format: search.format === "recipe" ? ("recipe" as const) : ("article" as const),
+  }),
   head: () => ({
     meta: [
       { title: "Create article · Author · LedgerlinePress" },
@@ -14,6 +18,22 @@ export const Route = createFileRoute("/author/compose")({
 
 function AuthorComposePage() {
   const navigate = useNavigate();
+  const { format } = Route.useSearch();
+
+  if (format === "recipe") {
+    return (
+      <RequireAuth redirectTo="/login/author">
+        <div className="fixed inset-0 z-[80] overflow-y-auto bg-white">
+          <AuthorRecipeCompose
+            onSubmitted={(status) => {
+              if (status === "pending") void navigate({ to: "/author/dashboard" });
+            }}
+          />
+        </div>
+      </RequireAuth>
+    );
+  }
+
   return (
     <RequireAuth redirectTo="/login/author">
       <div className="fixed inset-0 z-[80] overflow-y-auto bg-white">

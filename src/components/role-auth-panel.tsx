@@ -4,7 +4,7 @@
  * Remember me / Forgot password, social row, success banners.
  * No claret/red form chrome. Pathway only changes kicker + post-login dest.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AUTH_PROVIDERS, authClient, signIn as oauthSignIn } from "@/lib/auth/client"
 import { toServiceAuthEmail, normalizeHumanEmail } from "@/lib/auth/service-identity";
@@ -165,17 +165,8 @@ export function RoleAuthPanel({
   const [success, setSuccess] = useState("");
 
   const search = (loc.search || {}) as Record<string, unknown>;
-  const justRegistered =
-    search.registered === "1" ||
-    search.registered === 1 ||
-    search.registered === true ||
-    (typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("registered") === "1");
-  const linked =
-    search.linked === "1" ||
-    search.linked === true ||
-    (typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("linked") === "1");
+  const justRegistered = search.registered === "1" || search.registered === 1 || search.registered === true;
+  const linked = search.linked === "1" || search.linked === true;
 
   const redirectParam = typeof search.redirect === "string" ? String(search.redirect) : "";
   const postLogin =
@@ -183,22 +174,25 @@ export function RoleAuthPanel({
       ? redirectParam
       : copy.afterLogin;
 
-  if (!isPending && user && mode !== "forgot") {
-    const fallbackDest = destFor(kind, postLogin);
-    if (typeof window !== "undefined") {
-      try {
-        sessionStorage.setItem("ll-dash-warm", "1");
-        // Pathway intent only; real role decides destination (admin always /desk).
-        sessionStorage.setItem("ll-preferred-role", preferredRoleFor(kind));
-      } catch {
-        /* */
-      }
-      void navigateToResolvedDashboard({
-        preferredRole: preferredRoleFor(kind),
-        fallbackPath: fallbackDest,
-      });
+  const fallbackDest = destFor(kind, postLogin);
+  const showSignedIn = !isPending && !!user && mode !== "forgot";
+  useEffect(() => {
+    if (!showSignedIn || typeof window === "undefined") return;
+    try {
+      // Pathway intent only; the real role decides the destination (staff always /desk).
+      sessionStorage.setItem("ll-dash-warm", "1");
+      sessionStorage.setItem("ll-preferred-role", preferredRoleFor(kind));
+    } catch {
+      /* */
     }
+    void navigateToResolvedDashboard({
+      preferredRole: preferredRoleFor(kind),
+      fallbackPath: fallbackDest,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showSignedIn, kind, fallbackDest]);
 
+  if (showSignedIn) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center bg-[#f4f6f8] px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -224,7 +218,6 @@ export function RoleAuthPanel({
     setInfo("");
     setSuccess("");
     setBusy(true);
-    const dest = destFor(kind, postLogin);
     const fetchOptions = {
       onSuccess: (ctx: { response: Response }) => {
         void keepPreviewToken(ctx.response);
@@ -263,30 +256,31 @@ export function RoleAuthPanel({
     }
 
     try {
-      // Pass callbackURL so Better Auth does not default to homepage
       let authEmail: string;
+      const humanEmail = normalizeHumanEmail(email);
       try {
-        authEmail = toServiceAuthEmail(kind, normalizeHumanEmail(email));
+        authEmail = toServiceAuthEmail(kind, humanEmail);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Enter a valid email address.");
         setBusy(false);
         return;
       }
-      // Primary: service-scoped account. Fallback: legacy global email (pre-isolation users).
-      let r: any = await authClient.signIn.email({
-        email: authEmail,
-        password,
-        callbackURL: dest,
-        fetchOptions,
-      } as any);
+      // Generic /login (reader pathway): a staff account with the same email must win
+      // over a reader account, otherwise staff are routed through subscriber/author pages.
+      let r: any = null;
+      if (kind === "subscriber") {
+        const staffTry: any = await authClient.signIn
+          .email({ email: toServiceAuthEmail("admin", humanEmail), password, fetchOptions } as any)
+          .catch(() => null);
+        if (staffTry && !staffTry.error) r = staffTry;
+      }
+      // Primary: service-scoped account for this pathway.
+      if (!r) {
+        r = await authClient.signIn.email({ email: authEmail, password, fetchOptions } as any);
+      }
       if (r?.error) {
         const legacy = await authClient.signIn
-          .email({
-            email: normalizeHumanEmail(email),
-            password,
-            callbackURL: dest,
-            fetchOptions,
-          } as any)
+          .email({ email: humanEmail, password, fetchOptions } as any)
           .catch(() => null);
         if (legacy && !(legacy as any).error) {
           r = legacy;
