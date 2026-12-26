@@ -1,0 +1,42 @@
+Round 6 — premium layout for every homepage section
+===================================================
+
+New layout library: src/components/home-layouts.tsx (15 layouts, each with its own
+section frame colours, header and structure):
+  Ticker board (dark scoreboard rows, big numerals)      -> trending, most shared
+  Podium leaderboard (top 3 stepped + numbered list)     -> most read
+  Timeline feed (vertical line, live dot)                -> developing stories
+  Magazine bento (asymmetric grid, big and wide tiles)   -> "more stories"
+  Spotlight mosaic (feature + side stories)              -> side stack under the lead
+  Carousel rail (swipeable large cards)                  -> multimedia, discovery rail
+  Reel strip (9:16 portrait cards with play badge)       -> entertainment
+  Stacked feature (feature row + numbered briefs)        -> business, markets, jobs
+  Opinion (pull-quote lead + editorial columns)          -> opinion
+  Card grid (gradient top border, author photo)          -> must reads, general
+  Chip index (topic chips + thumbnail rows)              -> community, topics
+  Versus board (two sides face to face)                  -> elections, politics
+  Hope warm (soft cards with heart badge)                -> Hope Stories
+  Job board (company badge, featured ribbon)             -> live jobs
+  Event tiles (date block, free/paid chip)               -> live events
+
+Homepage (src/routes/index.tsx):
+  - Left/centre/right columns: each block has its own layout (ticker, timeline, chips,
+    spotlight, card grid, podium, bento).
+  - New live bands: real jobs (CareerBridge) and real events (EventsHub), each loading on
+    its own. They hide when empty.
+  - New themed bands: entertainment reel, business stacked feature, elections versus
+    board, opinion columns, Hope warm cards. Each shows only when it has enough stories.
+
+Admin-managed sections (src/components/homepage-editorial-sections.tsx):
+  - Each section picks a layout from its topic (for example "elections" -> versus,
+    "jobs" -> stacked, "events" -> event tiles), then from the admin layout setting, then
+    rotates through the rest. No section repeats the layout above it.
+
+Discovery rail (src/components/cross-discovery-rail.tsx): swipeable carousel.
+
+Not changed: the mixed "For you" feed (fair-home-feed.tsx). It already draws each item
+type (services, jobs, events, multimedia) with its own card.
+
+Deploy
+------
+npm run build && restart

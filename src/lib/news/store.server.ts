@@ -571,72 +571,33 @@ export async function fetchHome(): Promise<HomeData> {
   }
 }
 
-async function fetchHomeUncached(): Promise<HomeData> {
-  const sql = await getSql();
-  const chrome = await readChrome(sql);
-  await articlesHasTenantId(sql); // warm cache for tenantWhere
-  let rows: CardRow[] = [];
-  const liveStatus = LIVE_STATUS_SQL;
-  const order = `order by a.featured desc, coalesce(a.published_at, a.created_at) desc limit 48`;
+async function loadHomeCards(sql: any, order: string): Promise<CardRow[]> {
+  // Only LIVE articles (same rule as the article page). Never show drafts or pending posts.
   try {
-    rows = await sql.query<CardRow>(
-      `${CARD_SQL()} where ${liveStatus} and coalesce(p.can_appear_front, true) = true ${tenantWhere('a')} ${order}`,
+    const rows: CardRow[] = await sql.query(
+      `${CARD_SQL()} where ${LIVE_STATUS_SQL} and coalesce(p.can_appear_front, true) = true ${tenantWhere("a")} ${order}`,
     );
+    if (rows.length) return rows;
   } catch (e: any) {
     const msg = String(e?.message || e || "");
-    if (/tenant_id|column .* does not exist/i.test(msg)) {
-      _articlesHasTenantId = false;
-      try {
-        rows = await sql.query<CardRow>(
-          `${CARD_SQL()} where ${liveStatus} and coalesce(p.can_appear_front, true) = true ${order}`,
-        );
-      } catch {
-        rows = [];
-      }
-    } else if (/can_appear_front|column .* does not exist/i.test(msg)) {
-      try {
-        rows = await sql.query<CardRow>(
-          `${CARD_SQL()} where ${liveStatus} ${order}`,
-        );
-      } catch {
-        rows = [];
-      }
-    } else {
-      console.error("[fetchHomeUncached] primary query", e);
-      rows = [];
-    }
+    if (/tenant_id/i.test(msg)) _articlesHasTenantId = false;
+    console.error("[fetchHomeUncached] primary query", msg);
   }
-  // Never leave the homepage empty when live articles exist (tenant / front flags may hide them)
-  if (!rows.length) {
-    try {
-      rows = await sql.query<CardRow>(
-        `${CARD_SQL()} where ${liveStatus} ${order}`,
-      );
-    } catch (e2) {
-      console.error("[fetchHomeUncached] fallback live-status", e2);
-      try {
-        rows = await sql.query<CardRow>(
-          `${CARD_SQL()} where ${LIVE_STATUS_SQL} ${order}`,
-        );
-      } catch {
-        try {
-          rows = await sql.query<CardRow>(
-            `${CARD_SQL()} where a.published_at is not null ${order}`,
-          );
-        } catch (e3) {
-          console.error("[fetchHomeUncached] last-resort", e3);
-          try {
-            rows = await sql.query<CardRow>(
-              `${CARD_SQL()} where a.status in ('approved','published','live') order by coalesce(a.published_at, a.created_at) desc limit 48`,
-            );
-          } catch (e4) {
-            console.error("[fetchHomeUncached] status-only", e4);
-            rows = [];
-          }
-        }
-      }
-    }
+  // Empty or failed: live articles only, without the optional front-page flags.
+  try {
+    return (await sql.query(`${CARD_SQL()} where ${LIVE_STATUS_SQL} ${order}`)) as CardRow[];
+  } catch (e2) {
+    console.error("[fetchHomeUncached] live fallback", e2);
+    return [];
   }
+}
+
+async function fetchHomeUncached(): Promise<HomeData> {
+  const sql = await getSql();
+  await articlesHasTenantId(sql); // needed before tenantWhere()
+  const order = `order by a.featured desc, coalesce(a.published_at, a.created_at) desc limit 48`;
+  // Independent reads run in parallel to cut time-to-content.
+  const [chrome, rows] = await Promise.all([readChrome(sql), loadHomeCards(sql, order)]);
   const stories = rows.map(card);
   const lead = stories.find((s) => s.featured) ?? stories[0] ?? null;
   const rest = stories.filter((s) => s.id !== lead?.id);

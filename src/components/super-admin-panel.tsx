@@ -2,6 +2,7 @@ import { AdminPlatformWalletPanel } from "@/components/admin-platform-wallet-pan
 import { AdminAiPartnersPanel } from "@/components/admin-ai-partners-panel";
 import { AdminIntegrationsPanel } from "@/components/admin-integrations-panel";
 import { AdminNavLayoutPanel } from "@/components/admin-nav-layout-panel";
+import { AdminRegistrationGatesPanel } from "@/components/admin-registration-gates-panel";
 import { AdminSelfServePanel } from "@/components/admin-self-serve-panel";
 import { AdminMigrationsPanel } from "@/components/admin-migrations-panel";
 /**
@@ -35,6 +36,9 @@ const PERMISSION_KEYS = [
       </section>
       <section className="rounded-xl border border-line bg-card p-4">
         <AdminNavLayoutPanel />
+      </section>
+      <section className="rounded-xl border border-line bg-card p-4">
+        <AdminRegistrationGatesPanel />
       </section>
       <section className="rounded-xl border border-line bg-card p-4">
         <AdminIntegrationsPanel />

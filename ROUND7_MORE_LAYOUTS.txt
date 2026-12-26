@@ -1,0 +1,30 @@
+Round 7 — more layouts (15 added, 30 in total)
+=============================================
+
+New layouts (src/components/home-layouts.tsx):
+  Filmstrip        sprocket-edged film frames            entertainment, film, series
+  Newspaper        broadsheet columns, drop-cap lead     front page digest, headlines
+  Masonry          Pinterest-style mixed heights         photo-led sections
+  Split            two halves with feature pairs         feature pairs
+  Agenda           stories grouped by day                calendar, schedule, week
+  Ranking table    numbered table with reads and shares  leaderboard, league, standings
+  Story deck       overlapping stacked cards             featured stack
+  Quote wall       colourful quote tiles                 quotes, speeches
+  Local board      place cards with stories              local, county, neighbourhood
+  Stat tiles       big-number tiles from reads           by the numbers, insight
+  Polaroid wall    rotated photo prints                  lifestyle, fashion, travel
+  Headline marquee scrolling headline band               live, breaking
+
+Homepage (src/routes/index.tsx):
+  New bands: Live now (headline marquee), By the numbers (stat tiles), Local
+  (local board), Front page digest (newspaper).
+
+Admin-managed sections (src/components/homepage-editorial-sections.tsx):
+  New topic keywords pick the new layouts, and the rotation now covers 27 looks.
+  No section repeats the layout above it.
+
+Styles (src/styles.css): marquee animation for the headline band.
+
+Deploy
+------
+npm run build && restart

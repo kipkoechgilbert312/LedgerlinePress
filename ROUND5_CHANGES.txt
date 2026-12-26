@@ -1,0 +1,32 @@
+Round 5 changes
+===============
+Homepage speed
+- Homepage loader waits at most ~1.5s for the database. If it is slower, the page is
+  sent with an empty shell and the browser fills it in right away. The server finishes
+  in the background and warms its cache, so later visits are faster.
+- Article cards on the homepage are read with one query (plus one live-only fallback
+  when empty), and the chrome and cards are read in parallel.
+
+"Post not found"
+- Homepage and article pages now use the same live-status rule (approved, published).
+  Before, the homepage could show drafts or pending posts whose pages then said
+  "Story not found".
+
+Homepage design
+- New shared design system: src/components/home-cards.tsx. Every section frame, card,
+  promo tile and list on the homepage uses it: lead story with image overlay, article
+  cards with author avatar (or initials when no photo is set), horizontal and mini cards,
+  ranked and compact lists, gradient promo tiles.
+
+Top navigation
+- Dark gradient navbar with pill links and an active gradient pill.
+- Topics strip with clean chips and a dark active pill.
+
+Article page
+- Category badge, read time, large serif headline, italic deck with accent bar,
+  readable body typography (styles.css, .story-body), styled quotes, links and images.
+- Author avatar is shown in the byline; initials are used when no photo is set.
+
+Deploy
+------
+npm run build && restart

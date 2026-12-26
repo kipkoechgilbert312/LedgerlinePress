@@ -357,7 +357,7 @@ function MobileBottomNav() {
         {item("/entertainment", "Fun", "😂", "/entertainment")}
         {item("/jobs", "Jobs", "💼", "/jobs")}
         {item("/me", "Me", "☺", "/me")}
-        {item("/account", "More", "☰", "/account")}
+        {item("/more", "More", "☰", "/more")}
       </div>
     </nav>
   );

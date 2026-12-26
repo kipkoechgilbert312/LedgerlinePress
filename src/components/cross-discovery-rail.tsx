@@ -75,9 +75,11 @@ export function CrossDiscoveryRail({
           Open Discover →
         </Link>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="-mx-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 pb-2 scrollbar-none">
         {items.map((item) => (
-          <DiscoveryCard key={item.id} item={item} placement={placement} />
+          <div key={item.id} className="w-[80%] shrink-0 snap-start sm:w-[46%] lg:w-[28%]">
+            <DiscoveryCard item={item} placement={placement} />
+          </div>
         ))}
       </div>
     </section>

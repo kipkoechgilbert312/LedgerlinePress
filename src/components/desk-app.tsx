@@ -4138,7 +4138,8 @@ function MyTopicsTab() {
   const [canEdit, setCanEdit] = useState(true);
   const [nextEditAt, setNextEditAt] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const ALL = ["politics", "business", "sports", "tech", "health", "city", "world", "opinion", "football"];
+  // Topics come from the admin settings (see getTopicEditorSettings); no hardcoded list.
+  const ALL: string[] = [];
   useEffect(() => {
     void (async () => {
       try {

@@ -1,4 +1,3 @@
-import { OptimizedImage } from "@/components/optimized-image";
 import { LiveScoresStrip } from "@/components/football-widgets";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -9,13 +8,36 @@ import { CrossDiscoveryRail } from "@/components/cross-discovery-rail";
 import { FairHomeFeed } from "@/components/fair-home-feed";
 import { HomepageEditorialSections } from "@/components/homepage-editorial-sections";
 import { HomeRecipesStrip } from "@/components/home-recipes-strip";
+import { Band, SectionHeader, SectionBlock, ModulePromo, LeadHero, storyImage, dekOf } from "@/components/home-cards";
+import { SectionFrame, TickerBoard, TimelineFeed, ChipIndex, PodiumLeaderboard, SpotlightMosaic, CardGrid3, MagazineBento, ReelStrip, StackedFeature, VersusBoard, QuoteOpinion, HopeWarm, HeadlineMarquee, LocalBoard, StatTiles, FilmStrip, AgendaList, NewspaperColumns } from "@/components/home-layouts";
+import { HomeJobsBand, HomeEventsBand } from "@/components/home-live-blocks";
+import { listEnabledNavHrefsFn } from "@/lib/news/enabled-nav-function";
+import { hubVisible } from "@/lib/news/nav-hubs";
 import { getHome } from "@/lib/news/home-function";
 import { categoryLabel, relativeTime } from "@/lib/news/format";
 import type { StoryCard } from "@/lib/news/types";
 import { stripMarkdownPlain } from "@/components/markdown-safe";
 
 export const Route = createFileRoute("/")({
-  loader: () => getHome(),
+  loader: async () => {
+    // Never keep the first byte waiting on a slow database: after ~1.5s the page is sent
+    // with an empty shell and the client fills it in (the server keeps warming its cache).
+    const work = Promise.all([
+      getHome(),
+      listEnabledNavHrefsFn().catch(() => null),
+    ]).catch(() => [null, null] as [null, null]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const winner = await Promise.race([
+      work,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), 1500);
+      }),
+    ]);
+    if (timer) clearTimeout(timer);
+    if (!winner) return { deferred: true, enabledNavHrefs: null } as any;
+    const [home, enabledNavHrefs] = winner as any;
+    return { ...(home || {}), enabledNavHrefs };
+  },
   pendingMs: 0,
   staleTime: 120_000,
   gcTime: 600_000,
@@ -196,52 +218,7 @@ const DISCOVERY_TITLES = {
   success: "Success Stories",
 } as const;
 
-function storyImage(story: StoryCard | null | undefined): string {
-  if (!story) return "";
-  const s = story as any;
-  const photos = Array.isArray(s.photos) ? s.photos : [];
-  const images = Array.isArray(s.images) ? s.images : Array.isArray(s.imageUrls) ? s.imageUrls : [];
-  const firstPhoto =
-    typeof photos[0] === "string" ? photos[0] : photos[0]?.url || photos[0]?.src || "";
-  const firstImage =
-    typeof images[0] === "string" ? images[0] : images[0]?.url || images[0]?.src || "";
-  const direct =
-    s.imageUrl ||
-    s.image_url ||
-    s.heroUrl ||
-    s.hero_url ||
-    s.coverImage ||
-    s.cover_url ||
-    s.featuredImage ||
-    s.featured_image ||
-    s.thumbnail ||
-    s.thumbnail_url ||
-    s.mediaUrl ||
-    s.ogImage ||
-    firstPhoto ||
-    firstImage ||
-    "";
-  if (direct && typeof direct === "string" && (direct.startsWith("http") || direct.startsWith("/"))) {
-    return String(direct);
-  }
-  const body = String(s.body || s.content || s.excerpt || s.summary || "");
-  const md = body.match(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/);
-  if (md?.[1]) return md[1];
-  const html = body.match(/<img[^>]+src=["']([^"']+)["']/i);
-  if (html?.[1]) return html[1];
-  return direct ? String(direct) : "";
-}
 
-function dekOf(story: StoryCard | null | undefined): string {
-  if (!story) return "";
-  const raw =
-    (story as any).dek ||
-    (story as any).summary ||
-    (story as any).excerpt ||
-    (story as any).seoDescription ||
-    "";
-  return stripMarkdownPlain(String(raw)).slice(0, 180);
-}
 
 function scoreStory(s: StoryCard) {
   const a = s as any;
@@ -259,6 +236,8 @@ function filterCat(list: StoryCard[], ...slugs: string[]) {
 
 function Home() {
   const raw = Route.useLoaderData();
+  const enabledNavHrefs: string[] | null = (raw as any).enabledNavHrefs ?? null;
+  const hubOn = (href: string) => hubVisible(href, enabledNavHrefs);
   const fallbackEmpty = {
     chrome: undefined as any,
     today: new Date().toISOString().slice(0, 10),
@@ -480,7 +459,7 @@ function Home() {
                   href="/discover"
                   linkLabel="Explore"
                 >
-                  <RankedList stories={pools.trending} accent="rose" />
+                  <TickerBoard stories={pools.trending} />
                 </SectionBlock>
 
                 <SectionBlock
@@ -488,16 +467,18 @@ function Home() {
                   href="/headlines"
                   linkLabel="View all"
                 >
-                  <CompactList stories={pools.developing} />
+                  <TimelineFeed stories={pools.developing} />
                 </SectionBlock>
 
-                <SectionBlock
+                {hubOn("/hope") ? (
+<SectionBlock
                   title={DISCOVERY_TITLES.community}
                   href="/hope"
                   linkLabel="Hope Stories"
                 >
-                  <CompactList stories={pools.community} />
+                  <ChipIndex stories={pools.community} />
                 </SectionBlock>
+) : null}
 
                 <QuickLinks />
               </aside>
@@ -511,22 +492,14 @@ function Home() {
                   <LeadHero story={lead} />
                 </section>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {sideStack.map((story) => (
-                    <MidCard key={story.id} story={story} />
-                  ))}
-                </div>
+                <SpotlightMosaic stories={sideStack} />
 
                 <SectionBlock
                   title={DISCOVERY_TITLES.mustReads}
                   href="/discover"
                   linkLabel="View all"
                 >
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {pools.mustReads.map((story) => (
-                      <HorizontalCard key={story.id} story={story} />
-                    ))}
-                  </div>
+                  <CardGrid3 stories={pools.mustReads} />
                 </SectionBlock>
               </div>
 
@@ -538,7 +511,7 @@ function Home() {
                   linkLabel="View all"
                   dark
                 >
-                  <RankedList stories={pools.mostRead} numbered />
+                  <PodiumLeaderboard stories={pools.mostRead} />
                 </SectionBlock>
 
                 <SectionBlock
@@ -546,23 +519,27 @@ function Home() {
                   href="/discover"
                   linkLabel="Explore"
                 >
-                  <CompactList stories={pools.mostShared} />
+                  <TickerBoard stories={pools.mostShared} />
                 </SectionBlock>
 
-                <ModulePromo
+                {hubOn("/jobs") ? (
+<ModulePromo
                   title={DISCOVERY_TITLES.jobs}
                   body="Open roles, career moves and opportunities near you."
                   href="/jobs"
                   cta="Browse jobs"
                   tone="slate"
                 />
-                <ModulePromo
+) : null}
+                {hubOn("/events") ? (
+<ModulePromo
                   title={DISCOVERY_TITLES.opportunities}
                   body="Events, tenders and community openings."
                   href="/events"
                   cta="See events"
                   tone="indigo"
                 />
+) : null}
               </aside>
             </div>
           ) : (
@@ -616,11 +593,82 @@ function Home() {
         <Band soft>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <ModulePromo title={DISCOVERY_TITLES.career} body="Guides and moves for your next role." href="/careers" cta="Careers" tone="emerald" />
-            <ModulePromo title={DISCOVERY_TITLES.jobs} body="Fresh openings on the jobs board." href="/jobs" cta="Jobs board" tone="slate" />
-            <ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body="Founders and builders to watch." href="/directory" cta="BizConnect" tone="sky" />
+            {hubOn("/jobs") ? (
+<ModulePromo title={DISCOVERY_TITLES.jobs} body="Fresh openings on the jobs board." href="/jobs" cta="Jobs board" tone="slate" />
+) : null}
+            {hubOn("/directory") ? (
+<ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body="Founders and builders to watch." href="/directory" cta="BizConnect" tone="sky" />
+) : null}
             <ModulePromo title={DISCOVERY_TITLES.futureTech} body="Technology shaping tomorrow." href="/section/$category" params={{ category: "technology" }} cta="Tech" tone="violet" />
           </div>
         </Band>
+
+        {/* ===== Live jobs and events (each its own layout) ===== */}
+        <HomeJobsBand />
+        <HomeEventsBand />
+
+        {/* ===== Themed bands: every theme has its own layout ===== */}
+        {(() => {
+          const ent = take(filterCat(unique, "entertainment", "culture"), 10);
+          const pol = take(filterCat(unique, "politics", "elections", "world"), 4);
+          const opi = take(filterCat(unique, "opinion"), 5);
+          const hope = take(filterCat(unique, "hope"), 6);
+          const biz = take(filterCat(unique, "business", "markets"), 6);
+          const live = unique.slice(0, 10);
+          const local = take(filterCat(unique, "city", "local", "counties"), 8);
+          const numbers = take(pools.mostRead || [], 4);
+          return (
+            <Band soft>
+              <div className="space-y-8">
+                {live.length >= 4 ? (
+                  <SectionFrame variant="marquee" eyebrow="Live now" title="Breaking across Ledgerline" href="/discover" linkLabel="Open Discover">
+                    <HeadlineMarquee stories={live} />
+                  </SectionFrame>
+                ) : null}
+                {numbers.length >= 4 ? (
+                  <SectionFrame variant="stats" eyebrow="By the numbers" title="Most read right now" href="/discover">
+                    <StatTiles stories={numbers} />
+                  </SectionFrame>
+                ) : null}
+                {local.length >= 3 ? (
+                  <SectionFrame variant="local" eyebrow="Local" title="Your neighbourhood" href="/section/$category" params={{ category: "local" }}>
+                    <LocalBoard stories={local} />
+                  </SectionFrame>
+                ) : null}
+                {ent.length >= 3 ? (
+                  <SectionFrame variant="reel" eyebrow="Entertainment" title="Watch and read the buzz" href="/entertainment" linkLabel="All entertainment">
+                    <ReelStrip stories={ent} />
+                  </SectionFrame>
+                ) : null}
+                {biz.length >= 2 ? (
+                  <SectionFrame variant="stacked" eyebrow="Business" title="Markets and money" href="/section/$category" params={{ category: "business" }}>
+                    <StackedFeature stories={biz} />
+                  </SectionFrame>
+                ) : null}
+                {pol.length >= 2 ? (
+                  <SectionFrame variant="versus" eyebrow="Elections and politics" title="Both sides, side by side" href="/section/$category" params={{ category: "politics" }}>
+                    <VersusBoard stories={pol} />
+                  </SectionFrame>
+                ) : null}
+                {unique.length >= 4 ? (
+                  <SectionFrame variant="newspaper" eyebrow="The desk" title="Front page digest" href="/headlines" linkLabel="All headlines">
+                    <NewspaperColumns stories={take(unique, 6, 2)} />
+                  </SectionFrame>
+                ) : null}
+                {opi.length >= 2 ? (
+                  <SectionFrame variant="opinion" eyebrow="Opinion" title="Voices and columns" href="/section/$category" params={{ category: "opinion" }}>
+                    <QuoteOpinion stories={opi} />
+                  </SectionFrame>
+                ) : null}
+                {hope.length >= 2 ? (
+                  <SectionFrame variant="hope" eyebrow="Hope Stories" title="Good news that lifts you" href="/hope">
+                    <HopeWarm stories={hope} />
+                  </SectionFrame>
+                ) : null}
+              </div>
+            </Band>
+          );
+        })()}
 
         {/* ===== Recipes kitchen (round-robin cards) ===== */}
         <Band>
@@ -646,11 +694,7 @@ function Home() {
         {pools.rest.length ? (
           <Band soft>
             <SectionHeader title={DISCOVERY_TITLES.icymi} href="/discover" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pools.rest.map((story) => (
-                <MidCard key={story.id} story={story} />
-              ))}
-            </div>
+            <MagazineBento stories={pools.rest} />
           </Band>
         ) : null}
 
@@ -682,88 +726,8 @@ function Home() {
 
 /* ---------- layout primitives ---------- */
 
-function Band({ children, soft }: { children: ReactNode; soft?: boolean }) {
-  return (
-    <div className={soft ? "border-t border-neutral-200/80 bg-[#f3f0eb]" : "border-t border-neutral-200 bg-white"}>
-      <div className="mx-auto max-w-[1400px] px-3 py-8 sm:px-5 lg:py-10">{children}</div>
-    </div>
-  );
-}
 
-function SectionHeader({
-  title,
-  href,
-  linkLabel = "View all",
-  params,
-}: {
-  title: string;
-  href?: string;
-  linkLabel?: string;
-  params?: Record<string, string>;
-}) {
-  return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-      <h2 className="font-serif text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-2xl">{title}</h2>
-      {href ? (
-        <Link
-          to={href as any}
-          params={params as any}
-          className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline"
-        >
-          {linkLabel} →
-        </Link>
-      ) : null}
-    </div>
-  );
-}
 
-function SectionBlock({
-  title,
-  href,
-  linkLabel = "View all",
-  params,
-  children,
-  dark,
-}: {
-  title: string;
-  href?: string;
-  linkLabel?: string;
-  params?: Record<string, string>;
-  children: ReactNode;
-  dark?: boolean;
-}) {
-  return (
-    <section
-      className={
-        dark
-          ? "overflow-hidden rounded-2xl border border-neutral-800 bg-[#0b1220] text-white shadow-sm"
-          : "overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm"
-      }
-    >
-      <div
-        className={
-          dark
-            ? "flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3"
-            : "flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3"
-        }
-      >
-        <h2 className={"text-[12px] font-bold uppercase tracking-[0.12em] " + (dark ? "text-white" : "text-[#0a0a0a]")}>
-          {title}
-        </h2>
-        {href ? (
-          <Link
-            to={href as any}
-            params={params as any}
-            className={"text-[11px] font-semibold no-underline " + (dark ? "text-rose-300 hover:text-white" : "text-rose-700 hover:underline")}
-          >
-            {linkLabel} →
-          </Link>
-        ) : null}
-      </div>
-      <div className="p-3 sm:p-4">{children}</div>
-    </section>
-  );
-}
 
 function QuickLinks() {
   const links = [
@@ -795,40 +759,6 @@ function QuickLinks() {
   );
 }
 
-function ModulePromo({
-  title,
-  body,
-  href,
-  cta,
-  tone,
-  params,
-}: {
-  title: string;
-  body: string;
-  href: string;
-  cta: string;
-  tone: "slate" | "indigo" | "emerald" | "sky" | "violet";
-  params?: Record<string, string>;
-}) {
-  const tones: Record<string, string> = {
-    slate: "from-slate-900 to-slate-700",
-    indigo: "from-indigo-900 to-indigo-700",
-    emerald: "from-emerald-900 to-emerald-700",
-    sky: "from-sky-900 to-sky-700",
-    violet: "from-violet-900 to-violet-700",
-  };
-  return (
-    <Link
-      to={href as any}
-      params={params as any}
-      className={`block overflow-hidden rounded-2xl bg-gradient-to-br ${tones[tone]} p-4 text-white no-underline shadow-md transition hover:-translate-y-0.5 hover:shadow-lg`}
-    >
-      <p className="text-[11px] font-bold uppercase tracking-wider text-white/80">{title}</p>
-      <p className="mt-1 text-sm font-semibold leading-snug">{body}</p>
-      <span className="mt-3 inline-block text-xs font-bold text-white/95">{cta} →</span>
-    </Link>
-  );
-}
 
 function EmptyHome() {
   return (
@@ -844,232 +774,9 @@ function EmptyHome() {
 
 /* ---------- story cards ---------- */
 
-function LeadHero({ story }: { story: StoryCard }) {
-  const img = storyImage(story);
-  return (
-    <Link to="/story/$slug" params={{ slug: story.slug }} className="group block no-underline">
-      <div className="overflow-hidden rounded-2xl bg-neutral-200 shadow-md ring-1 ring-black/5">
-        {img ? (
-          <OptimizedImage
-            src={img}
-            alt=""
-            className="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-          />
-        ) : (
-          <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-neutral-200 to-neutral-300 font-serif text-4xl font-bold text-neutral-400">
-            {(story.title || "L").slice(0, 1)}
-          </div>
-        )}
-      </div>
-      <div className="mt-4">
-        <p className="text-[11px] font-bold uppercase tracking-wide text-rose-700">
-          {categoryLabel(story.category)}
-        </p>
-        <h1 className="mt-1 font-serif text-2xl font-bold leading-[1.15] tracking-tight text-[#0a0a0a] group-hover:text-rose-900 sm:text-3xl lg:text-[2.15rem]">
-          {story.title}
-        </h1>
-        {dekOf(story) ? (
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-neutral-600 line-clamp-3">
-            {dekOf(story)}
-          </p>
-        ) : null}
-        <p className="mt-2 text-xs text-neutral-500">
-          {story.authorName || "Desk"}
-          {story.publishedOn ? ` · ${relativeTime(story.publishedOn)}` : ""}
-        </p>
-      </div>
-    </Link>
-  );
-}
 
-function MidCard({ story }: { story: StoryCard }) {
-  const img = storyImage(story);
-  return (
-    <Link to="/story/$slug" params={{ slug: story.slug }} className="group block no-underline">
-      <div className="overflow-hidden rounded-xl bg-neutral-100 ring-1 ring-black/5">
-        {img ? (
-          <OptimizedImage
-            src={img}
-            alt=""
-            className="aspect-[16/10] w-full object-cover transition duration-400 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200 text-sm font-semibold text-neutral-400">
-            {(story.title || "·").slice(0, 1)}
-          </div>
-        )}
-      </div>
-      <p className="mt-2 text-[10px] font-bold uppercase tracking-wide text-rose-700">
-        {categoryLabel(story.category)}
-      </p>
-      <h3 className="mt-0.5 text-[15px] font-bold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-900">
-        {story.title}
-      </h3>
-      {dekOf(story) ? (
-        <p className="mt-1 text-xs leading-relaxed text-neutral-600 line-clamp-2">{dekOf(story)}</p>
-      ) : null}
-    </Link>
-  );
-}
 
-function HorizontalCard({ story }: { story: StoryCard }) {
-  const img = storyImage(story);
-  return (
-    <Link
-      to="/story/$slug"
-      params={{ slug: story.slug }}
-      className="group flex gap-3 rounded-xl border border-neutral-100 bg-white p-2 no-underline shadow-sm transition hover:border-rose-200 hover:shadow-md"
-    >
-      <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
-        {img ? (
-          <OptimizedImage src={img} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-xs text-neutral-400">
-            {(story.title || "·").slice(0, 1)}
-          </div>
-        )}
-      </div>
-      <div className="min-w-0 flex-1 py-0.5">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-rose-700">
-          {categoryLabel(story.category)}
-        </p>
-        <h3 className="mt-0.5 text-[13px] font-bold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-900">
-          {story.title}
-        </h3>
-      </div>
-    </Link>
-  );
-}
 
-function MiniImageCard({ story }: { story: StoryCard }) {
-  const img = storyImage(story);
-  return (
-    <Link to="/story/$slug" params={{ slug: story.slug }} className="group block no-underline">
-      <div className="overflow-hidden rounded-lg bg-neutral-100">
-        {img ? (
-          <OptimizedImage src={img} alt="" className="aspect-[4/3] w-full object-cover transition group-hover:scale-[1.03]" />
-        ) : (
-          <div className="flex aspect-[4/3] items-center justify-center bg-neutral-200 text-neutral-400">
-            {(story.title || "·").slice(0, 1)}
-          </div>
-        )}
-      </div>
-      <h3 className="mt-1.5 text-[12px] font-bold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-900">
-        {story.title}
-      </h3>
-    </Link>
-  );
-}
 
-function FeaturedSoftCard({ story }: { story: StoryCard }) {
-  const img = storyImage(story);
-  return (
-    <Link
-      to="/story/$slug"
-      params={{ slug: story.slug }}
-      className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-    >
-      <div className="aspect-[16/9] overflow-hidden bg-neutral-100">
-        {img ? (
-          <OptimizedImage src={img} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200 font-serif text-3xl text-neutral-400">
-            {(story.title || "·").slice(0, 1)}
-          </div>
-        )}
-      </div>
-      <div className="p-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-rose-700">
-          {categoryLabel(story.category)}
-        </p>
-        <h3 className="mt-1 text-[15px] font-bold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-900">
-          {story.title}
-        </h3>
-        {dekOf(story) ? (
-          <p className="mt-1.5 text-xs leading-relaxed text-neutral-600 line-clamp-2">{dekOf(story)}</p>
-        ) : null}
-      </div>
-    </Link>
-  );
-}
 
-function RankedList({
-  stories,
-  numbered,
-  accent = "rose",
-}: {
-  stories: StoryCard[];
-  numbered?: boolean;
-  accent?: "rose" | "slate";
-}) {
-  if (!stories.length) return null;
-  return (
-    <ol className="divide-y divide-neutral-100">
-      {stories.map((story, i) => (
-        <li key={story.id}>
-          <Link
-            to="/story/$slug"
-            params={{ slug: story.slug }}
-            className="flex gap-3 py-2.5 no-underline transition first:pt-0 last:pb-0 hover:opacity-90"
-          >
-            {numbered ? (
-              <span
-                className={
-                  "w-7 shrink-0 font-serif text-2xl font-bold leading-none " +
-                  (accent === "rose" ? "text-rose-200" : "text-neutral-300")
-                }
-              >
-                {i + 1}
-              </span>
-            ) : (
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-600" />
-            )}
-            <span className="min-w-0">
-              <span className="block text-[13px] font-semibold leading-snug text-inherit line-clamp-2 group-hover:underline">
-                {story.title}
-              </span>
-              <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-                {categoryLabel(story.category)}
-                {story.publishedOn ? ` · ${relativeTime(story.publishedOn)}` : ""}
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
-function CompactList({ stories }: { stories: StoryCard[] }) {
-  if (!stories.length) return null;
-  return (
-    <ul className="space-y-0 divide-y divide-neutral-100">
-      {stories.map((story) => {
-        const img = storyImage(story);
-        return (
-          <li key={story.id}>
-            <Link
-              to="/story/$slug"
-              params={{ slug: story.slug }}
-              className="group flex gap-3 py-2.5 no-underline first:pt-0 last:pb-0"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold leading-snug text-[#0a0a0a] line-clamp-2 group-hover:text-rose-800">
-                  {story.title}
-                </p>
-                <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-                  {categoryLabel(story.category)}
-                </p>
-              </div>
-              {img ? (
-                <div className="h-14 w-20 shrink-0 overflow-hidden rounded-md bg-neutral-100">
-                  <OptimizedImage src={img} alt="" className="h-full w-full object-cover" />
-                </div>
-              ) : null}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}

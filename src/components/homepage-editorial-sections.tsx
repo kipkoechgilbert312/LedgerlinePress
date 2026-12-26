@@ -1,13 +1,11 @@
 /**
- * Public homepage blocks driven by editorial_sections (admin-configured).
- * Titles, visibility, order, layout, selection mode and item limits are managed in Desk → Editorial sections.
- * Empty sections are skipped automatically.
+ * Admin-configured homepage sections. Each section picks its own premium layout
+ * from its topic and the admin layout setting, and never repeats the layout above it.
  */
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getHomepageEditorialSectionsFn } from "@/lib/news/api-functions";
-import { categoryLabel, relativeTime } from "@/lib/news/format";
-import { OptimizedImage } from "@/components/optimized-image";
+import { SectionFrame, TickerBoard, PodiumLeaderboard, TimelineFeed, MagazineBento, SpotlightMosaic, CarouselRail, ReelStrip, StackedFeature, QuoteOpinion, CardGrid3, ChipIndex, VersusBoard, HopeWarm, EventTiles, FilmStrip, NewspaperColumns, MasonryWall, SplitFeature, AgendaList, RankingTable, StoryDeck, QuoteWall, LocalBoard, StatTiles, PolaroidWall, HeadlineMarquee, type FrameVariant } from "@/components/home-layouts";
 
 function storyImg(story: any): string {
   if (!story) return "";
@@ -69,233 +67,131 @@ export function HomepageEditorialSections({
 
   if (!sections.length) return null;
 
+  // Each section gets a layout that differs from the one before it.
+  const used: string[] = [];
   return (
     <div className={"space-y-10 " + className}>
       {sections.map((sec, idx) => {
-        const stories = sec.stories || [];
+        const stories: any[] = sec.stories || [];
         if (!stories.length) return null;
-        const layout = String(sec.layout || "list");
+        const choice = pickLayout(sec, idx, used, stories);
+        used.push(choice.variant);
         const href = exploreHref(sec);
-        const soft = idx % 3 === 1;
-
         return (
-          <section
-            key={sec.id || sec.slug}
-            aria-labelledby={`ed-${sec.slug}`}
-            className={
-              soft
-                ? "rounded-2xl border border-neutral-200/80 bg-[#f7f5f2] p-4 sm:p-5"
-                : "rounded-2xl border border-neutral-200/80 bg-white p-4 sm:p-5 shadow-sm"
-            }
-          >
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-neutral-200/80 pb-3">
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500">
-                  {sec.groupKey || "Discovery"}
-                </p>
-                <h2
-                  id={`ed-${sec.slug}`}
-                  className="mt-0.5 font-serif text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-2xl"
-                >
-                  {sec.title}
-                  {sec.selectionMode && sec.selectionMode !== "manual" ? (
-                    <span className="ml-2 align-middle text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-                      Auto
-                    </span>
-                  ) : null}
-                </h2>
-                {sec.description ? (
-                  <p className="mt-1 max-w-2xl text-xs text-neutral-500 line-clamp-2">{sec.description}</p>
-                ) : null}
-              </div>
-              <Link
-                to={href.to as any}
-                params={href.params as any}
-                className="shrink-0 text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline"
-              >
-                View all →
-              </Link>
-            </div>
-
-            {layout === "lead" || layout === "spotlight" ? (
-              <LeadLayout stories={stories} />
-            ) : layout === "grid" || layout === "multimedia" ? (
-              <GridLayout stories={stories} />
-            ) : layout === "compact" ? (
-              <CompactLayout stories={stories} numbered={/most-read|most-shared|trending|talking/i.test(String(sec.slug))} />
-            ) : (
-              <ListLayout stories={stories} />
-            )}
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function LeadLayout({ stories }: { stories: any[] }) {
-  const lead = stories[0];
-  const rest = stories.slice(1);
-  const img = storyImg(lead);
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Link
-        to="/story/$slug"
-        params={{ slug: lead.slug }}
-        className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white no-underline shadow-sm"
-      >
-        <div className="aspect-[16/10] overflow-hidden bg-neutral-100">
-          {img ? (
-            <OptimizedImage src={img} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
-          ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200 font-serif text-3xl text-neutral-400">
-              {(lead.title || "·").slice(0, 1)}
-            </div>
-          )}
-        </div>
-        <div className="p-4">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-rose-700">
-            {categoryLabel(lead.category)}
-          </p>
-          <p className="mt-1 font-serif text-xl font-bold text-[#0a0a0a] line-clamp-3 group-hover:text-rose-900">
-            {lead.title}
-          </p>
-          {lead.dek ? <p className="mt-2 text-sm text-neutral-600 line-clamp-3">{lead.dek}</p> : null}
-        </div>
-      </Link>
-      <ul className="space-y-0 divide-y divide-neutral-100">
-        {rest.map((st) => (
-          <li key={st.id} className="py-3 first:pt-0">
-            <StoryThumb story={st} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function GridLayout({ stories }: { stories: any[] }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {stories.map((st) => {
-        const img = storyImg(st);
-        return (
-          <Link
-            key={st.id}
-            to="/story/$slug"
-            params={{ slug: st.slug }}
-            className="group block overflow-hidden rounded-xl border border-neutral-100 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <div className="aspect-[16/10] overflow-hidden bg-neutral-100">
-              {img ? (
-                <OptimizedImage src={img} alt="" className="h-full w-full object-cover transition group-hover:scale-[1.03]" />
-              ) : (
-                <div className="flex h-full items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200 text-neutral-400">
-                  {(st.title || "·").slice(0, 1)}
-                </div>
-              )}
-            </div>
-            <div className="p-3">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-rose-700">
-                {categoryLabel(st.category)}
-              </p>
-              <p className="mt-0.5 text-[14px] font-bold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-900">
-                {st.title}
-              </p>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
-function ListLayout({ stories }: { stories: any[] }) {
-  return (
-    <ul className="space-y-0 divide-y divide-neutral-100">
-      {stories.map((st) => (
-        <li key={st.id} className="py-3 first:pt-0 last:pb-0">
-          <StoryThumb story={st} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function CompactLayout({ stories, numbered }: { stories: any[]; numbered?: boolean }) {
-  return (
-    <ol className="divide-y divide-neutral-100">
-      {stories.map((st, i) => {
-        const img = storyImg(st);
-        return (
-          <li key={st.id}>
-            <Link
-              to="/story/$slug"
-              params={{ slug: st.slug }}
-              className="group flex items-start gap-3 py-2.5 no-underline first:pt-0 last:pb-0"
+          <div key={sec.id || sec.slug} id={`ed-${sec.slug}`}>
+            <SectionFrame
+              variant={choice.variant}
+              eyebrow={sec.groupKey || "Discovery"}
+              title={sec.title}
+              description={sec.description || undefined}
+              href={href.to}
+              params={href.params as any}
             >
-              {numbered ? (
-                <span className="w-7 shrink-0 font-serif text-2xl font-bold leading-none text-rose-200">{i + 1}</span>
-              ) : null}
-              {img ? (
-                <img
-                  src={img}
-                  alt=""
-                  className="h-14 w-20 shrink-0 rounded-lg object-cover sm:h-16 sm:w-24"
-                  loading="lazy"
-                />
-              ) : (
-                <span className="flex h-14 w-20 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-100 to-neutral-200 text-sm font-serif font-bold text-neutral-400 sm:h-16 sm:w-24">
-                  {(st.title || "·").slice(0, 1)}
-                </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold leading-snug text-[#0a0a0a] line-clamp-2 group-hover:text-rose-800">
-                  {st.title}
-                </span>
-                <span className="mt-1 block text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-                  {categoryLabel(st.category)}
-                  {st.publishedAt || st.publishedOn
-                    ? ` · ${relativeTime(st.publishedAt || st.publishedOn)}`
-                    : ""}
-                </span>
-              </span>
-            </Link>
-          </li>
+              {renderLayout(choice.variant, stories, sec)}
+            </SectionFrame>
+          </div>
         );
       })}
-    </ol>
+    </div>
   );
 }
 
+const FALLBACK_ORDER: FrameVariant[] = [
+  "cards", "bento", "carousel", "spotlight", "chips", "stacked", "timeline", "opinion", "ticker", "reel", "versus", "hope", "podium",
+  "filmstrip", "newspaper", "masonry", "split", "agenda", "ranking", "deck", "quotes", "local", "stats", "polaroid", "marquee",
+];
 
-function StoryThumb({ story, thumbSide = "right" }: { story: any; thumbSide?: "left" | "right" }) {
-  const img = storyImg(story);
-  const thumb = img ? (
-    <img
-      src={img}
-      alt=""
-      className="h-16 w-24 shrink-0 rounded-lg object-cover sm:h-[72px] sm:w-28"
-      loading="lazy"
-    />
-  ) : (
-    <span className="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-neutral-100 to-neutral-200 text-base font-serif font-bold text-neutral-400 sm:h-[72px] sm:w-28">
-      {(story.title || "·").slice(0, 1)}
-    </span>
-  );
-  return (
-    <Link to="/story/$slug" params={{ slug: story.slug }} className="group flex gap-3 no-underline">
-      {thumbSide === "left" ? thumb : null}
-      <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-semibold leading-snug text-[#0a0a0a] line-clamp-3 group-hover:text-rose-800">
-          {story.title}
-        </p>
-        {story.dek ? <p className="mt-1 text-xs text-neutral-500 line-clamp-2">{story.dek}</p> : null}
-        <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-neutral-500">
-          {categoryLabel(story.category)}
-        </p>
-      </div>
-      {thumbSide === "right" ? thumb : null}
-    </Link>
-  );
+/** Pick a premium layout from the section's topic first, then the admin layout, then rotate. */
+function pickLayout(sec: any, idx: number, used: string[], stories: any[] = []): { variant: FrameVariant } {
+  const slug = String(sec.slug || "").toLowerCase();
+  const layout = String(sec.layout || "");
+  let v: FrameVariant | null = null;
+  if (/film|movie|cinema|series|show/.test(slug)) v = "filmstrip";
+  else if (/photo|gallery|lifestyle|fashion|travel/.test(slug)) v = "polaroid";
+  else if (/agenda|calendar|schedule|week/.test(slug)) v = "agenda";
+  else if (/ranking|leaderboard|table|league|standings/.test(slug)) v = "ranking";
+  else if (/newspaper|front-page|headline|broadsheet/.test(slug)) v = "newspaper";
+  else if (/breaking|alert|live-now|just-in/.test(slug)) v = "marquee";
+  else if (/stats|numbers|data|insight/.test(slug)) v = "stats";
+  else if (/quote|say|speech/.test(slug)) v = "quotes";
+  else if (/local|county|neighbour|neighbor|grassroots/.test(slug)) v = "local";
+  else if (/entertain|celebrit|culture|music|movie|video|film/.test(slug)) v = "reel";
+  else if (/elect|politic|debate|vote|campaign/.test(slug)) v = "versus";
+  else if (/opinion|column|editorial|analysis|voices/.test(slug)) v = "opinion";
+  else if (/hope|inspir|good-news|human/.test(slug)) v = "hope";
+  else if (/job|career|employ|vacan/.test(slug)) v = "stacked";
+  else if (/event|tender|meetup/.test(slug)) v = "events" as FrameVariant;
+  else if (/most-read|most-shared|trending|popular|talking|top/.test(slug)) v = "podium";
+  else if (/develop|pulse|live|breaking|latest|update/.test(slug)) v = "timeline";
+  else if (/business|money|market|econom|entrepren/.test(slug)) v = "stacked";
+  else if (/community|local|county|city/.test(slug)) v = "chips";
+  else if (layout === "lead" || layout === "spotlight") v = "spotlight";
+  else if (layout === "grid") v = "bento";
+  else if (layout === "multimedia") v = "carousel";
+  else if (layout === "compact") v = "ticker";
+  else if (layout === "list") v = "cards";
+  if (!v) v = FALLBACK_ORDER[idx % FALLBACK_ORDER.length];
+  if (v === "reel" && stories.length < 3) v = "carousel";
+  // never repeat the previous section's look
+  if (used[used.length - 1] === v) {
+    v = FALLBACK_ORDER.find((x) => x !== v && x !== used[used.length - 1]) || v;
+  }
+  return { variant: v };
+}
+
+function renderLayout(variant: FrameVariant, stories: any[], sec: any) {
+  switch (variant) {
+    case "spotlight":
+      return <SpotlightMosaic stories={stories} />;
+    case "bento":
+      return <MagazineBento stories={stories} />;
+    case "carousel":
+      return <CarouselRail stories={stories} />;
+    case "reel":
+      return <ReelStrip stories={stories} />;
+    case "ticker":
+      return <TickerBoard stories={stories} />;
+    case "podium":
+      return <PodiumLeaderboard stories={stories} />;
+    case "timeline":
+      return <TimelineFeed stories={stories} />;
+    case "stacked":
+      return <StackedFeature stories={stories} />;
+    case "opinion":
+      return <QuoteOpinion stories={stories} />;
+    case "chips":
+      return <ChipIndex stories={stories} />;
+    case "versus":
+      return <VersusBoard stories={stories} />;
+    case "hope":
+      return <HopeWarm stories={stories} />;
+    case "events":
+      return <EventTiles events={stories} />;
+    case "filmstrip":
+      return <FilmStrip stories={stories} />;
+    case "newspaper":
+      return <NewspaperColumns stories={stories} />;
+    case "masonry":
+      return <MasonryWall stories={stories} />;
+    case "split":
+      return <SplitFeature stories={stories} />;
+    case "agenda":
+      return <AgendaList stories={stories} />;
+    case "ranking":
+      return <RankingTable stories={stories} />;
+    case "deck":
+      return <StoryDeck stories={stories} />;
+    case "quotes":
+      return <QuoteWall stories={stories} />;
+    case "local":
+      return <LocalBoard stories={stories} />;
+    case "stats":
+      return <StatTiles stories={stories} />;
+    case "polaroid":
+      return <PolaroidWall stories={stories} />;
+    case "marquee":
+      return <HeadlineMarquee stories={stories} />;
+    default:
+      return <CardGrid3 stories={stories} />;
+  }
 }

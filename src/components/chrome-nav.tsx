@@ -1,12 +1,22 @@
-import { PRIMARY_NAV } from "@/lib/brand-labels";
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { getChromeSettingsFn, listPublicNavFn } from "@/lib/news/nav-layout-function";
 
 /**
- * Premium top utility / product nav — fully driven by admin nav links (location: top).
- * Falls back to PRIMARY_NAV only when the admin list is empty so first-run sites still work.
+ * Top navigation (For you, Community Reporters, Open Feed, …) and the topics strip
+ * (Home, Politics, …). Both come only from the admin nav list: no hardcoded fallback,
+ * so a link that is disabled or deleted never appears.
  */
+
+function isActive(path: string, href: string) {
+  return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
+}
+
+function iconGlyph(icon: unknown) {
+  const s = String(icon || "").trim();
+  return s ? <span className="mr-1.5 text-[13px] leading-none opacity-90">{s}</span> : null;
+}
+
 export function ChromeTopNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
@@ -17,15 +27,9 @@ export function ChromeTopNav() {
     void listPublicNavFn({ data: { location: "top" } })
       .then((r: any) => {
         const raw = Array.isArray(r) ? r : r?.links || [];
-        setLinks(
-          raw.length
-            ? raw
-            : PRIMARY_NAV.map((l, i) => ({ id: "p" + i, href: l.href, label: l.label })),
-        );
+        setLinks(Array.isArray(raw) ? raw : []);
       })
-      .catch(() =>
-        setLinks(PRIMARY_NAV.map((l, i) => ({ id: "p" + i, href: l.href, label: l.label }))),
-      );
+      .catch(() => setLinks([]));
   }, []);
 
   if (chrome && chrome.top_nav_enabled === false) return null;
@@ -35,30 +39,27 @@ export function ChromeTopNav() {
     <nav
       className={
         (sticky ? "sticky top-0 z-[45] " : "") +
-        "border-b border-slate-200/80 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white shadow-sm"
+        "relative border-b border-white/5 bg-[#0b1020] bg-gradient-to-r from-[#0b1020] via-[#111a33] to-[#0b1020] text-white shadow-[0_8px_24px_-12px_rgba(2,6,23,0.6)]"
       }
       aria-label="Product navigation"
     >
-      <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-3 py-2 sm:gap-1.5 sm:px-4 scrollbar-none">
+      <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-3 py-2.5 scrollbar-none sm:px-5">
         {links.map((l) => {
           const href = String(l.href || "/");
-          const active =
-            href === "/"
-              ? path === "/"
-              : path === href || path.startsWith(href + "/");
+          const active = isActive(path, href);
           return (
             <Link
               key={l.id}
               to={href}
               target={l.open_new_tab ? "_blank" : undefined}
               className={
-                "shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-semibold tracking-wide transition-all duration-200 sm:text-xs " +
+                "group shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-bold tracking-wide no-underline transition-all duration-200 " +
                 (active
-                  ? "bg-white text-slate-900 shadow-md shadow-black/20"
-                  : "text-slate-200/90 hover:bg-white/10 hover:text-white")
+                  ? "bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-900/40"
+                  : "text-slate-200 ring-1 ring-white/10 hover:bg-white/10 hover:text-white hover:ring-white/20")
               }
             >
-              {l.icon ? <span className="mr-1.5 opacity-80">{l.icon}</span> : null}
+              {iconGlyph(l.icon)}
               {l.label}
             </Link>
           );
@@ -68,15 +69,7 @@ export function ChromeTopNav() {
   );
 }
 
-/**
- * Secondary topics / category strip — driven by admin links with location "topics"
- * (or "category"). Used under the main header so Home / Politics / etc. are not hardcoded.
- */
-export function ChromeTopicsNav({
-  className = "",
-}: {
-  className?: string;
-}) {
+export function ChromeTopicsNav({ className = "" }: { className?: string }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
   const [links, setLinks] = useState<any[]>([]);
@@ -104,31 +97,28 @@ export function ChromeTopicsNav({
   return (
     <nav
       className={
-        "border-b border-slate-100 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/90 " +
+        "relative border-b border-neutral-200/80 bg-white/95 shadow-[0_1px_0_rgba(0,0,0,0.02)] backdrop-blur supports-[backdrop-filter]:bg-white/85 " +
         className
       }
       aria-label="Topics"
     >
-      <div className="mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-3 py-2 sm:gap-2 sm:px-4 scrollbar-none">
+      <div className="mx-auto flex max-w-[1400px] items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-none sm:px-5">
         {links.map((l) => {
           const href = String(l.href || "/");
-          const active =
-            href === "/"
-              ? path === "/"
-              : path === href || path.startsWith(href + "/");
+          const active = isActive(path, href);
           return (
             <Link
               key={l.id}
               to={href}
               target={l.open_new_tab ? "_blank" : undefined}
               className={
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 " +
+                "shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-bold no-underline transition-all duration-200 " +
                 (active
-                  ? "bg-claret text-white shadow-sm shadow-rose-900/20"
-                  : "border border-slate-200/90 bg-slate-50/80 text-slate-700 hover:border-claret/40 hover:bg-rose-50 hover:text-claret")
+                  ? "bg-neutral-950 text-white shadow-md"
+                  : "bg-neutral-100 text-neutral-700 hover:bg-rose-50 hover:text-rose-700 hover:shadow-sm")
               }
             >
-              {l.icon ? <span className="mr-1 opacity-70">{l.icon}</span> : null}
+              {iconGlyph(l.icon)}
               {l.label}
             </Link>
           );
@@ -138,9 +128,7 @@ export function ChromeTopicsNav({
   );
 }
 
-/**
- * Optional secondary footer strip driven only by admin-configured nav links.
- */
+/** Optional secondary footer strip driven only by admin-configured nav links. */
 export function ChromeFooterNav() {
   const [chrome, setChrome] = useState<any>(null);
   const [links, setLinks] = useState<any[]>([]);
@@ -158,15 +146,12 @@ export function ChromeFooterNav() {
   const sticky = !!chrome?.footer_nav_sticky;
   return (
     <nav
-      className={
-        (sticky ? "sticky bottom-0 z-40 " : "") +
-        "hidden border-t border-line bg-card/95 backdrop-blur sm:block"
-      }
+      className={(sticky ? "sticky bottom-0 z-40 " : "") + "hidden border-t border-neutral-200 bg-white/95 backdrop-blur sm:block"}
       aria-label="Additional footer links"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-xs text-mute">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 text-xs font-semibold text-neutral-600">
         {links.map((l) => (
-          <Link key={l.id} to={l.href} className="hover:text-claret transition-colors">
+          <Link key={l.id} to={l.href} className="no-underline transition-colors hover:text-rose-700">
             {l.label}
           </Link>
         ))}

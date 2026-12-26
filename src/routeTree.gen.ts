@@ -50,6 +50,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MediaKitRouteImport } from './routes/media-kit'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as MoreRouteImport } from './routes/more'
 import { Route as MyDashboardRouteImport } from './routes/my-dashboard'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
 import { Route as NotificationsRouteImport } from './routes/notifications'
@@ -474,6 +475,11 @@ const MediaKitRoute = MediaKitRouteImport.update({
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MoreRoute = MoreRouteImport.update({
+  id: '/more',
+  path: '/more',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MyDashboardRoute = MyDashboardRouteImport.update({
@@ -1623,6 +1629,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/media-kit': typeof MediaKitRoute
   '/messages': typeof MessagesRoute
+  '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
@@ -1886,6 +1893,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/media-kit': typeof MediaKitRoute
   '/messages': typeof MessagesRoute
+  '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
@@ -2149,6 +2157,7 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/media-kit': typeof MediaKitRoute
   '/messages': typeof MessagesRoute
+  '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
@@ -2414,6 +2423,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/media-kit'
     | '/messages'
+    | '/more'
     | '/my-dashboard'
     | '/newsletter'
     | '/notifications'
@@ -2677,6 +2687,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/media-kit'
     | '/messages'
+    | '/more'
     | '/my-dashboard'
     | '/newsletter'
     | '/notifications'
@@ -2939,6 +2950,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/media-kit'
     | '/messages'
+    | '/more'
     | '/my-dashboard'
     | '/newsletter'
     | '/notifications'
@@ -3203,6 +3215,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   MediaKitRoute: typeof MediaKitRoute
   MessagesRoute: typeof MessagesRoute
+  MoreRoute: typeof MoreRoute
   MyDashboardRoute: typeof MyDashboardRoute
   NewsletterRoute: typeof NewsletterRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
@@ -3627,6 +3640,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/more': {
+      id: '/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof MoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/my-dashboard': {
@@ -5541,6 +5561,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   MediaKitRoute: MediaKitRoute,
   MessagesRoute: MessagesRoute,
+  MoreRoute: MoreRoute,
   MyDashboardRoute: MyDashboardRoute,
   NewsletterRoute: NewsletterRouteWithChildren,
   NotificationsRoute: NotificationsRoute,

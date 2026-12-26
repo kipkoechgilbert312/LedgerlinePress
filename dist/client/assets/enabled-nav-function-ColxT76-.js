@@ -1,0 +1,1 @@
+import{n as e,t}from"./createServerFn-BoRI-Y1l.js";var n=t({method:`GET`}).handler(e(`219efb372e2073b985cf38277fb018db9dd1b916661d534d7e1a82f16d1f5929`));export{n as t};

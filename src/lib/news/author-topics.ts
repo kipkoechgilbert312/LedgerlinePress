@@ -3,6 +3,7 @@
  * Article sources, editor preferences.
  */
 import { getSql } from "@/lib/db";
+import { DEFAULT_CATEGORIES } from "@/lib/news/categories";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -31,6 +32,20 @@ export async function getTopicEditorSettings() {
     allowed = JSON.parse(String(r.allowed_categories || "[]"));
   } catch {
     allowed = [];
+  }
+  if (!Array.isArray(allowed) || !allowed.length) {
+    // Admin has not set a list: use the built-in site categories (never a short hardcoded list).
+    allowed = DEFAULT_CATEGORIES.map((c) => c.slug);
+  }
+  // Topics the admin enables in the navigation are selectable too.
+  try {
+    const navRows = await sql`select href from site_nav_links where enabled = true and location in ('topics','category')`;
+    for (const n of navRows as any[]) {
+      const slug = String(n.href || "").split("/").filter(Boolean).pop() || "";
+      if (slug && !allowed.includes(slug)) allowed.push(slug);
+    }
+  } catch {
+    /* table missing: built-in list only */
   }
   try {
     editors = JSON.parse(String(r.enabled_editors || "[]"));

@@ -347,11 +347,24 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
           {/* Main column */}
           <div className="min-w-0 lg:col-span-6">
       <article className="w-full">
-        <p className="text-xs font-semibold tracking-widest text-claret uppercase">
-          {categoryLabel(story.category)}
-        </p>
-        <h1 className="mt-3 font-serif text-4xl sm:text-5xl">{story.title}</h1>
-        <p className="mt-4 text-lg text-ink">{story.dek}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-rose-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-rose-700 ring-1 ring-rose-100">
+            {categoryLabel(story.category)}
+          </span>
+          {story.minutes ? (
+            <span className="rounded-full bg-neutral-100 px-3 py-1 text-[11px] font-semibold text-neutral-600">
+              {story.minutes} min read
+            </span>
+          ) : null}
+        </div>
+        <h1 className="mt-4 font-serif text-[2.1rem] font-bold leading-[1.12] tracking-tight text-neutral-950 sm:text-5xl">
+          {story.title}
+        </h1>
+        {story.dek ? (
+          <p className="mt-4 border-l-4 border-rose-500 pl-4 font-serif text-lg italic leading-relaxed text-neutral-600 sm:text-xl">
+            {story.dek}
+          </p>
+        ) : null}
         <div className="mt-4">
           {((story as any).isSponsored || (story as any).sponsored) ? (
             <SponsoredDisclosure />
@@ -870,7 +883,7 @@ function InArticleBody({ html, monetized }: { html: string; monetized: boolean }
   const every = 4;
   let adSlot = 1; // 0 reserved for top-of-story contextual band
   return (
-    <div className="story-body space-y-5">
+    <div className="story-body">
       {parts.map((block, i) => {
         const showAd =
           monetized && (i + 1) % every === 0 && i < parts.length - 1 && i + 1 >= every;

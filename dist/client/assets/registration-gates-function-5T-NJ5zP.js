@@ -1,0 +1,1 @@
+import{n as e,t}from"./createServerFn-BoRI-Y1l.js";import{t as n}from"./middleware-5CWbmFDq.js";var r=t({method:`GET`}).handler(e(`53249f48f3ccaba1e3da8d5235dbdec5fb38d82d6ef682d60f9a6f5be54a5886`));t({method:`POST`}).middleware([n]).handler(e(`ce3d38cdbea1093c43f640385d6909fda0da5eb1d55b526dbf116455dfb2dc04`));export{r as registrationGatesFn};

@@ -59,7 +59,9 @@ export const adminSetAuthGatesFn = createServerFn({ method: "POST" })
     idleLogoutEnabled?: boolean;
     sitePublicUrl?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
+    const role = (context as any)?.user?.role;
+    if (role !== "admin" && role !== "super_admin") throw new Error("Admins only");
     await q(
       `update site_settings set
         registration_enabled = coalesce($1, registration_enabled),

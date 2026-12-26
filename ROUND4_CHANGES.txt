@@ -1,0 +1,43 @@
+Round 4 changes
+===============
+Navigation (admin controlled)
+- Top navbar comes only from the admin nav list. The hardcoded fallback is removed,
+  so a link that is disabled or deleted never comes back.
+- Migration 0222 adds any navbar and footer hub links that are missing, using
+  "insert only if missing", so links an admin deleted stay deleted.
+- Homepage hubs (Hope, Jobs, Events, Directory, Courses, Quiz, Recipes, Tools, Promote,
+  HeartBridge, Reporters, Open Feed) appear only while an enabled nav link exists for them.
+  If the lookup fails, everything stays visible.
+- Explore page lists only enabled hubs.
+- Me page no longer re-adds a hardcoded kitchen group.
+
+Registration switches (admin controlled)
+- New table registration_gates (migration 0222): readers, authors, employers, reporters,
+  hope, heartbridge, soko, business, seeker, openfeed, wealth, advertiser, community,
+  entertainment, events.
+- Admin: Super Admin panel -> "Registration switches".
+- Server refuses new accounts for a closed type (auth create hook).
+- The sign-up form shows a "Registration closed" notice for a closed type.
+- Security fix: the function that saved the site-wide registration flag had no admin check.
+
+More page (bottom navigation)
+- "More" opens /more, which shows only the social channels the admin added
+  (Telegram, Facebook, X, YouTube, Instagram, LinkedIn, TikTok, WhatsApp, GitHub,
+  Threads, website). No sign-in or account links.
+
+Topics and categories
+- Author and admin topic lists now use the built-in site categories (13) plus any
+  enabled topic links in the navigation. The hardcoded nine-topic list is removed.
+- Admin adds or removes topics in Desk -> Settings -> Sources & topics (the category editor).
+
+Author dashboard
+- Recent posts show a thumbnail on the left for every status, including Under review.
+
+Recipes on the homepage
+- The recipe strip now shows recipe category chips above the recipe cards.
+- Migration 0223 re-seeds the sample recipes (idempotent, on conflict do nothing).
+
+Deploy
+------
+npm run db:migrate
+npm run build && restart
