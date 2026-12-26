@@ -9503,6 +9503,7 @@ function PaymentGatewaysPanel() {
           >
             PayPal
           </button>
+          <a href="/desk/site-copy" className="mr-4 text-sm font-semibold text-claret hover:underline">Website text, CV price and top bar</a>
           <a href="/desk/payments-config" className="text-sm font-semibold text-claret hover:underline">
             Full payments desk →
           </a>

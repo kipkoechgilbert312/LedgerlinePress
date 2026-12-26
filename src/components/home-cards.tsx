@@ -2,6 +2,7 @@
  * Homepage design system: section frames, story cards and promo tiles.
  * Shared by every homepage section so the whole front page looks consistent.
  */
+import { T } from "@/lib/site-copy";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -284,7 +285,7 @@ export function LeadHero({ story }: { story: StoryCard }) {
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
             <CategoryPill category={story.category} tone="white" />
-            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-900">Top story</span>
+            <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-900"><T k="homecards_top_story" /></span>
           </div>
           <h2 className="mt-3 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem]">{story.title}</h2>
           {dekOf(story) ? <p className="mt-3 line-clamp-2 max-w-2xl text-sm text-white/85 sm:text-base">{dekOf(story)}</p> : null}

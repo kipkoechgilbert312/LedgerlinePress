@@ -1,6 +1,7 @@
 /**
  * Presentable front-page habit widgets — data-driven from homepage_widgets registry.
  */
+import { T } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -32,10 +33,9 @@ export function BreakingFlashBar({ text }: { text?: string }) {
   if (!text) return null;
   return (
     <div className="flex items-center gap-2 rounded-xl bg-claret/10 border border-claret/30 px-3 py-2 text-sm">
-      <span className="font-bold text-claret uppercase text-[10px] tracking-wider">Breaking</span>
+      <span className="font-bold text-claret uppercase text-[10px] tracking-wider"><T k="homepagehabitwidgets_breaking" /></span>
       <span className="flex-1 truncate">{text}</span>
-      <button type="button" className="text-[10px] underline" onClick={() => setOn(!on)}>
-        Sound {on ? "on" : "off"}
+      <button type="button" className="text-[10px] underline" onClick={() => setOn(!on)}><T k="homepagehabitwidgets_sound" />{" "}{on ? "on" : "off"}
       </button>
     </div>
   );
@@ -72,9 +72,7 @@ export function DailyBriefingWidget() {
       </ol>
       {data.is_premium ? (
         <p className="mt-2 text-xs text-mute">
-          <Link to="/premium" className="underline text-teal-800">
-            Unlock full briefing
-          </Link>
+          <Link to="/premium" className="underline text-teal-800"><T k="homepagehabitwidgets_unlock_full_briefing" />{" "}</Link>
         </p>
       ) : null}
     </Card>
@@ -92,18 +90,14 @@ export function StreakCheckinWidget() {
     return (
       <Card title="Daily streak">
         <p className="text-xs text-mute">
-          <Link to="/join" className="underline">
-            Sign in
-          </Link>{" "}
-          to start a visit streak and earn rewards.
-        </p>
+          <Link to="/join" className="underline"><T k="homepagehabitwidgets_sign_in" />{" "}</Link>{" "}<T k="homepagehabitwidgets_to_start_a_visit_streak_and_earn_rewards" />{" "}</p>
       </Card>
     );
   }
   return (
     <Card title="Daily streak">
-      <p className="text-2xl font-semibold tabular-nums">{streak?.current_streak ?? 0} days</p>
-      <p className="text-xs text-mute">Longest: {streak?.longest_streak ?? 0}</p>
+      <p className="text-2xl font-semibold tabular-nums">{streak?.current_streak ?? 0}{" "}<T k="homepagehabitwidgets_days" /></p>
+      <p className="text-xs text-mute"><T k="homepagehabitwidgets_longest" />{" "}{streak?.longest_streak ?? 0}</p>
       <button
         type="button"
         className={btnClass + " mt-2 text-xs"}
@@ -118,9 +112,7 @@ export function StreakCheckinWidget() {
             })
             .catch((e) => setMsg(e?.message || "Failed"))
         }
-      >
-        Check in today
-      </button>
+      ><T k="homepagehabitwidgets_check_in_today" />{" "}</button>
       {msg ? <p className="text-xs mt-1">{msg}</p> : null}
     </Card>
   );
@@ -134,7 +126,7 @@ export function UtilityBarWidget() {
   if (!data) {
     return (
       <Card title="Today in your area">
-        <p className="text-xs text-mute">Fuel, weather and rates appear when admin publishes a snapshot.</p>
+        <p className="text-xs text-mute"><T k="homepagehabitwidgets_fuel_weather_and_rates_appear_when_admin" /></p>
       </Card>
     );
   }
@@ -149,13 +141,13 @@ export function UtilityBarWidget() {
   return (
     <Card title="Utility bar">
       <div className="flex flex-wrap gap-3 text-xs">
-        {fuel.petrol ? <span>Petrol: <strong>{fuel.petrol}</strong></span> : null}
-        {fuel.diesel ? <span>Diesel: <strong>{fuel.diesel}</strong></span> : null}
-        {rates.USD ? <span>USD: <strong>{rates.USD}</strong></span> : null}
+        {fuel.petrol ? <span><T k="homepagehabitwidgets_petrol" />{" "}<strong>{fuel.petrol}</strong></span> : null}
+        {fuel.diesel ? <span><T k="homepagehabitwidgets_diesel" />{" "}<strong>{fuel.diesel}</strong></span> : null}
+        {rates.USD ? <span><T k="homepagehabitwidgets_usd" />{" "}<strong>{rates.USD}</strong></span> : null}
         {data.transport_tip ? <span className="text-mute">{data.transport_tip}</span> : null}
       </div>
       {data.sponsored_by ? (
-        <p className="text-[10px] text-mute mt-2">Sponsored by {data.sponsored_by}</p>
+        <p className="text-[10px] text-mute mt-2"><T k="homepagehabitwidgets_sponsored_by" />{" "}{data.sponsored_by}</p>
       ) : null}
     </Card>
   );
@@ -207,9 +199,7 @@ export function AuthorOfDayWidget() {
     <Card title="Author of the day">
       <p className="text-sm font-medium">{a.display_name || a.handle}</p>
       <p className="text-xs text-mute mt-1">{a.blurb}</p>
-      <Link to="/support" className="text-xs underline text-teal-800 mt-2 inline-block">
-        Support this writer
-      </Link>
+      <Link to="/support" className="text-xs underline text-teal-800 mt-2 inline-block"><T k="homepagehabitwidgets_support_this_writer" />{" "}</Link>
     </Card>
   );
 }
@@ -240,12 +230,10 @@ export function SponsoredGoodMorning() {
   if (!s) return null;
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-      <p className="text-[10px] uppercase tracking-wider text-amber-800">Good morning · Sponsored</p>
+      <p className="text-[10px] uppercase tracking-wider text-amber-800"><T k="homepagehabitwidgets_good_morning_sponsored" /></p>
       <p className="font-medium">{s.headline || s.brand_name}</p>
       {s.cta_url ? (
-        <a href={s.cta_url} className="text-xs underline" target="_blank" rel="noreferrer">
-          Learn more
-        </a>
+        <a href={s.cta_url} className="text-xs underline" target="_blank" rel="noreferrer"><T k="homepagehabitwidgets_learn_more" />{" "}</a>
       ) : null}
     </div>
   );

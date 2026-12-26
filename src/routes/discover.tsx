@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 /**
  * Universal Discover — mixed intelligent feed across news, jobs, entertainment, memes, community, ads.
  */
@@ -54,14 +55,16 @@ function DiscoverPage() {
 
   return (
     <SiteFrame>
+      <header className="mx-auto mb-6 max-w-6xl rounded-3xl border-b-8 border-amber-400 bg-slate-950 p-7 text-white sm:p-10">
+        <h2 className="font-serif text-4xl font-bold"><T k="discover_title" /></h2>
+        <p className="mt-3 max-w-xl text-white/80"><T k="discover_text" /></p>
+      </header>
       <div className="mx-auto max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
         <PageAd pageKey="discover" className="mb-4" />
         <header className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-claret">Discovery</p>
-          <h1 className="font-serif text-3xl text-ink sm:text-4xl">Discover</h1>
-          <p className="mt-1 max-w-2xl text-sm text-mute">
-            News, jobs, memes, entertainment and community — mixed intelligently so you can move across the whole platform.
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-claret"><T k="discover_discovery" /></p>
+          <h1 className="font-serif text-3xl text-ink sm:text-4xl"><T k="discover_discover" /></h1>
+          <p className="mt-1 max-w-2xl text-sm text-mute"><T k="discover_news_jobs_memes_entertainment_and_commun" />{" "}</p>
         </header>
 
         <div className="mb-6 flex flex-wrap gap-2">
@@ -81,21 +84,19 @@ function DiscoverPage() {
         </div>
 
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="ll-mosaic grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((i) => (
               <div key={i} className="h-56 animate-pulse rounded-2xl bg-neutral-100" />
             ))}
           </div>
         ) : !items.length ? (
           <div className="rounded-2xl border border-dashed border-line bg-card px-6 py-16 text-center">
-            <p className="font-serif text-xl text-ink">Nothing to discover yet</p>
-            <p className="mt-2 text-sm text-mute">Publish stories, jobs or entertainment — they will appear here automatically.</p>
-            <Link to="/" className="mt-4 inline-block text-sm font-semibold text-claret">
-              Back to home →
-            </Link>
+            <p className="font-serif text-xl text-ink"><T k="discover_nothing_to_discover_yet" /></p>
+            <p className="mt-2 text-sm text-mute"><T k="discover_publish_stories_jobs_or_entertainment_th" /></p>
+            <Link to="/" className="mt-4 inline-block text-sm font-semibold text-claret"><T k="discover_back_to_home" />{" "}</Link>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="ll-mosaic grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((item) => (
               <DiscoverCard key={item.id} item={item} />
             ))}

@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { listHomepageEmployerContentFn } from "@/lib/news/employer-dashboard-function";
@@ -45,14 +46,10 @@ export function HomepageEmployerStrip() {
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-300">
-                CareerBridge
-              </p>
-              <h2 className="text-sm font-semibold text-white">Hiring now</h2>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-teal-300"><T k="homepageemployerstrip_careerbridge" />{" "}</p>
+              <h2 className="text-sm font-semibold text-white"><T k="homepageemployerstrip_hiring_now" /></h2>
             </div>
-            <Link to="/jobs" className="text-xs text-teal-200 underline hover:text-white">
-              All jobs →
-            </Link>
+            <Link to="/jobs" className="text-xs text-teal-200 underline hover:text-white"><T k="homepageemployerstrip_all_jobs" />{" "}</Link>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {jobs.map((j) => (
@@ -64,7 +61,7 @@ export function HomepageEmployerStrip() {
 
       {data?.advice?.length ? (
         <div>
-          <h2 className="text-sm font-semibold text-white">Career advice from employers</h2>
+          <h2 className="text-sm font-semibold text-white"><T k="homepageemployerstrip_career_advice_from_employers" /></h2>
           <ul className="mt-2 space-y-2">
             {(data?.advice || []).map((a: any) => (
               <li
@@ -89,18 +86,10 @@ export function HomepageEmployerStrip() {
       ) : null}
 
       <div className="flex flex-wrap gap-3 text-xs text-slate-300">
-        <Link to="/cv/builder" className="underline hover:text-white">
-          Build your CV
-        </Link>
-        <Link to="/seeker/dashboard" className="underline hover:text-white">
-          Seeker dashboard
-        </Link>
-        <Link to="/employer/dashboard" className="underline hover:text-white">
-          Employer dashboard
-        </Link>
-        <Link to="/register/employer" className="underline hover:text-white">
-          Register as employer
-        </Link>
+        <Link to="/cv/builder" className="underline hover:text-white"><T k="homepageemployerstrip_build_your_cv" />{" "}</Link>
+        <Link to="/seeker/dashboard" className="underline hover:text-white"><T k="homepageemployerstrip_seeker_dashboard" />{" "}</Link>
+        <Link to="/employer/dashboard" className="underline hover:text-white"><T k="homepageemployerstrip_employer_dashboard" />{" "}</Link>
+        <Link to="/register/employer" className="underline hover:text-white"><T k="homepageemployerstrip_register_as_employer" />{" "}</Link>
       </div>
     </section>
   );
