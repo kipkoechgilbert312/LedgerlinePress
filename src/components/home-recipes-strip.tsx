@@ -2,6 +2,7 @@
  * Homepage recipe strip — yummy recipe cards pulled live from the kitchen.
  * Round-robin rotation happens on the server; renders nothing when empty.
  */
+import { T } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getHomeRecipesFn } from "@/lib/news/recipes-function";
@@ -51,14 +52,10 @@ export function HomeRecipesStrip() {
     <section aria-labelledby="home-recipes-title" className="mb-10">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-700">Ledgerline kitchen</p>
-          <h2 id="home-recipes-title" className="font-serif text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-2xl">
-            Yummy recipes to cook today
-          </h2>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-700"><T k="homerecipesstrip_ledgerline_kitchen" /></p>
+          <h2 id="home-recipes-title" className="font-serif text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-2xl"><T k="homerecipesstrip_yummy_recipes_to_cook_today" />{" "}</h2>
         </div>
-        <Link to="/recipes" className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline">
-          All recipes →
-        </Link>
+        <Link to="/recipes" className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline"><T k="homerecipesstrip_all_recipes" />{" "}</Link>
       </div>
 
       {cats.length ? (
@@ -100,8 +97,7 @@ export function HomeRecipesStrip() {
               )}
               {r.totalTimeMin ? (
                 <span className="absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-orange-900 shadow-sm">
-                  ⏱ {r.totalTimeMin} min
-                </span>
+                  ⏱ {r.totalTimeMin}{" "}<T k="homerecipesstrip_min" />{" "}</span>
               ) : null}
             </div>
             <div className="p-3 sm:p-4">

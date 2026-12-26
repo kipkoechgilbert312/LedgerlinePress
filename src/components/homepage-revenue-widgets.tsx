@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getHomepageWidgetsFn } from "@/lib/news/api-functions";
@@ -38,7 +39,7 @@ export function HomepageRevenueWidgets() {
       {/* Service explorer — rotates */}
       {show("hero_services") && features.length > 0 ? (
         <section className="mx-auto max-w-6xl px-3">
-          <h2 className="font-serif text-xl text-claret">Explore Ledgerline</h2>
+          <h2 className="font-serif text-xl text-claret"><T k="homepagerevenuewidgets_explore_ledgerline" /></h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(features || []).slice(0, 8).map((f: any, i: number) => (
               <Link
@@ -68,10 +69,8 @@ export function HomepageRevenueWidgets() {
       {show("classifieds_strip") ? (
         <section className="mx-auto max-w-6xl px-3">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-xl text-claret">Latest classifieds</h2>
-            <Link to="/classifieds" className="text-sm text-claret underline">
-              See all
-            </Link>
+            <h2 className="font-serif text-xl text-claret"><T k="homepagerevenuewidgets_latest_classifieds" /></h2>
+            <Link to="/classifieds" className="text-sm text-claret underline"><T k="homepagerevenuewidgets_see_all" />{" "}</Link>
           </div>
           <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
             {(classifieds.length ? classifieds : placeholderCards(3, "Listing coming soon")).map(
@@ -84,7 +83,7 @@ export function HomepageRevenueWidgets() {
                     className="min-w-[200px] max-w-[220px] shrink-0 rounded-xl border border-line bg-card p-3"
                   >
                     {l.featured ? (
-                      <span className="text-[10px] font-semibold text-claret">Featured</span>
+                      <span className="text-[10px] font-semibold text-claret"><T k="homepagerevenuewidgets_featured" /></span>
                     ) : null}
                     <p className="font-semibold text-sm line-clamp-2">{l.title}</p>
                     <p className="mt-1 text-xs text-mute">{l.city || "Kenya"}</p>
@@ -106,10 +105,8 @@ export function HomepageRevenueWidgets() {
       {show("courses_strip") ? (
         <section className="mx-auto max-w-6xl px-3">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-xl text-claret">Learn something new</h2>
-            <Link to="/courses" className="text-sm text-claret underline">
-              All courses
-            </Link>
+            <h2 className="font-serif text-xl text-claret"><T k="homepagerevenuewidgets_learn_something_new" /></h2>
+            <Link to="/courses" className="text-sm text-claret underline"><T k="homepagerevenuewidgets_all_courses" />{" "}</Link>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(courses.length ? courses : placeholderCards(4, "Course coming soon")).map((c: any, i: number) =>
@@ -140,10 +137,8 @@ export function HomepageRevenueWidgets() {
       {show("directory_strip") ? (
         <section className="mx-auto max-w-6xl px-3">
           <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-xl text-claret">Trusted local businesses</h2>
-            <Link to="/directory" className="text-sm text-claret underline">
-              Directory
-            </Link>
+            <h2 className="font-serif text-xl text-claret"><T k="homepagerevenuewidgets_trusted_local_businesses" /></h2>
+            <Link to="/directory" className="text-sm text-claret underline"><T k="homepagerevenuewidgets_directory" />{" "}</Link>
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {(directory.length ? directory : placeholderCards(4, "Business coming soon")).map(
@@ -154,7 +149,7 @@ export function HomepageRevenueWidgets() {
                     {b.category || ""} {b.city ? `· ${b.city}` : ""}
                   </p>
                   {b.verified ? (
-                    <span className="mt-1 inline-block text-[10px] text-green-700">Verified</span>
+                    <span className="mt-1 inline-block text-[10px] text-green-700"><T k="homepagerevenuewidgets_verified" /></span>
                   ) : null}
                 </div>
               ),
@@ -167,11 +162,9 @@ export function HomepageRevenueWidgets() {
       {show("newsletter_cta") ? (
         <section className="mx-auto max-w-6xl px-3">
           <div className="rounded-xl border border-claret/30 bg-claret/5 p-6 text-center">
-            <h2 className="font-serif text-xl text-claret">Stay ahead</h2>
-            <p className="mt-1 text-sm text-mute">Free tips or paid digests — you choose.</p>
-            <Link to="/newsletter" className="mt-3 inline-block rounded-lg bg-claret px-4 py-2 text-sm font-semibold text-paper">
-              Join the newsletter
-            </Link>
+            <h2 className="font-serif text-xl text-claret"><T k="homepagerevenuewidgets_stay_ahead" /></h2>
+            <p className="mt-1 text-sm text-mute"><T k="homepagerevenuewidgets_free_tips_or_paid_digests_you_choose" /></p>
+            <Link to="/newsletter" className="mt-3 inline-block rounded-lg bg-claret px-4 py-2 text-sm font-semibold text-paper"><T k="homepagerevenuewidgets_join_the_newsletter" />{" "}</Link>
           </div>
         </section>
       ) : null}
@@ -180,13 +173,9 @@ export function HomepageRevenueWidgets() {
       {show("space_cta") ? (
         <section className="mx-auto max-w-6xl px-3">
           <div className="rounded-xl border border-line bg-card p-6 text-center">
-            <h2 className="font-serif text-lg text-ink">Grow with us</h2>
-            <p className="mt-1 text-sm text-mute">
-              Offer a service? Request a managed space on Ledgerline.
-            </p>
-            <Link to="/space-request" className="mt-3 inline-block text-sm font-semibold text-claret underline">
-              Request a space
-            </Link>
+            <h2 className="font-serif text-lg text-ink"><T k="homepagerevenuewidgets_grow_with_us" /></h2>
+            <p className="mt-1 text-sm text-mute"><T k="homepagerevenuewidgets_offer_a_service_request_a_managed_space_" />{" "}</p>
+            <Link to="/space-request" className="mt-3 inline-block text-sm font-semibold text-claret underline"><T k="homepagerevenuewidgets_request_a_space" />{" "}</Link>
           </div>
         </section>
       ) : null}

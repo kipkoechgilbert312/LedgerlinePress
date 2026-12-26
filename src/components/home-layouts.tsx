@@ -2,6 +2,7 @@
  * Premium homepage layouts. Every section uses its own layout, so the front page
  * never repeats one card pattern down the page.
  */
+import { T } from "@/lib/site-copy";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { categoryLabel, relativeTime } from "@/lib/news/format";
@@ -126,8 +127,7 @@ export function TickerBoard({ stories }: { stories: S[] }) {
               <span className="block line-clamp-2 font-sans text-[15px] font-semibold leading-snug text-white group-hover:text-amber-200">{st.title}</span>
               <span className="mt-1 flex items-center gap-2 text-[10px] uppercase tracking-widest text-white/50">
                 <span className="inline-flex h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500" aria-hidden="true" />
-                {categoryLabel(st.category)} · {Number(st.views || 0).toLocaleString()} reads
-              </span>
+                {categoryLabel(st.category)} · {Number(st.views || 0).toLocaleString()}{" "}<T k="homelayouts_reads" />{" "}</span>
             </span>
           </Link>
         </li>
@@ -415,7 +415,7 @@ export function VersusBoard({ stories }: { stories: S[] }) {
               <span key={j} />
             ),
           )}
-          <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-neutral-900 shadow-lg">VS</span>
+          <span className="pointer-events-none absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-neutral-900 shadow-lg"><T k="homelayouts_vs" /></span>
         </div>
       ))}
     </div>
@@ -459,7 +459,7 @@ export function JobBoard({ jobs }: { jobs: S[] }) {
               )}
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
-                  {j.is_premium ? <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-neutral-900">Featured</span> : null}
+                  {j.is_premium ? <span className="rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-neutral-900"><T k="homelayouts_featured" /></span> : null}
                   {j.employment_type ? <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-teal-100">{String(j.employment_type)}</span> : null}
                 </span>
                 <span className="mt-2 line-clamp-2 block font-semibold leading-snug text-white group-hover:text-teal-200">{j.title}</span>
@@ -537,7 +537,7 @@ export function FilmStrip({ stories }: { stories: S[] }) {
             </span>
             <span className="relative block aspect-video overflow-hidden rounded-sm bg-neutral-900">
               <Thumb src={storyImage(st)} alt={st.title} className="absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />
-              <span className="absolute left-2 top-2 rounded-sm bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">FR {String(i + 1).padStart(2, "0")}</span>
+              <span className="absolute left-2 top-2 rounded-sm bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-amber-300"><T k="homelayouts_fr" />{" "}{String(i + 1).padStart(2, "0")}</span>
             </span>
             <span className="block px-1 pt-2">
               <span className="line-clamp-2 block font-serif text-[15px] font-bold leading-snug text-white group-hover:text-amber-200">{st.title}</span>
@@ -560,7 +560,7 @@ export function NewspaperColumns({ stories }: { stories: S[] }) {
   return (
     <div className="grid gap-8 lg:grid-cols-3 lg:divide-x lg:divide-stone-300">
       <Link to="/story/$slug" params={{ slug: lead.slug }} className="group lg:col-span-2 lg:pr-8 no-underline">
-        <span className="block border-y-2 border-stone-900 py-1 text-center text-[10px] font-black uppercase tracking-[0.3em] text-stone-700">Front page</span>
+        <span className="block border-y-2 border-stone-900 py-1 text-center text-[10px] font-black uppercase tracking-[0.3em] text-stone-700"><T k="homelayouts_front_page" /></span>
         <span className="mt-4 block font-serif text-3xl font-black leading-tight text-stone-950 group-hover:text-stone-600 sm:text-4xl">{lead.title}</span>
         {dekOf(lead) ? (
           <span className="mt-3 block font-serif text-lg italic text-stone-600 first-letter:float-left first-letter:mr-2 first-letter:text-6xl first-letter:font-black first-letter:leading-[0.8] first-letter:text-stone-900">
@@ -673,10 +673,10 @@ export function RankingTable({ stories }: { stories: S[] }) {
         <thead className="bg-rose-50 text-[10px] font-black uppercase tracking-widest text-rose-800">
           <tr>
             <th className="px-4 py-3">#</th>
-            <th className="px-4 py-3">Story</th>
-            <th className="hidden px-4 py-3 sm:table-cell">Section</th>
-            <th className="px-4 py-3 text-right">Reads</th>
-            <th className="px-4 py-3 text-right">Shares</th>
+            <th className="px-4 py-3"><T k="homelayouts_story" /></th>
+            <th className="hidden px-4 py-3 sm:table-cell"><T k="homelayouts_section" /></th>
+            <th className="px-4 py-3 text-right"><T k="homelayouts_reads_2" /></th>
+            <th className="px-4 py-3 text-right"><T k="homelayouts_shares" /></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-rose-50">
@@ -773,7 +773,7 @@ export function StatTiles({ stories }: { stories: S[] }) {
         <Link key={st.id} to="/story/$slug" params={{ slug: st.slug }} className="group relative overflow-hidden rounded-2xl border border-lime-400/20 bg-zinc-950 p-5 no-underline transition hover:border-lime-300/60">
           <span className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-lime-300/10 blur-xl" aria-hidden="true" />
           <span className="font-mono text-4xl font-black tabular-nums text-lime-300">{Number((st as any).views || 0).toLocaleString()}</span>
-          <span className="mt-1 block text-[10px] font-bold uppercase tracking-widest text-lime-200/60">reads · #{i + 1}</span>
+          <span className="mt-1 block text-[10px] font-bold uppercase tracking-widest text-lime-200/60"><T k="homelayouts_reads_3" />{i + 1}</span>
           <span className="mt-4 line-clamp-3 block text-sm font-semibold leading-snug text-white group-hover:text-lime-200">{st.title}</span>
         </Link>
       ))}

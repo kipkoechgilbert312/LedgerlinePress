@@ -2,6 +2,7 @@
  * Public Events discovery — Upcoming Events style (filters + grid).
  * Organizer tools live under Me → EventsHub.
  */
+import { T } from "@/lib/site-copy";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, Outlet, useChildMatches } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -147,13 +148,10 @@ function PublicEventsPage() {
 
       <div className="border-b border-slate-100 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-          <p className="text-xs text-slate-400">
-            Home / <span className="text-indigo-600">Upcoming Events</span>
+          <p className="text-xs text-slate-400"><T k="events_home" />{" "}<span className="text-indigo-600"><T k="events_upcoming_events" /></span>
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Upcoming Events</h1>
-          <p className="mt-2 max-w-xl text-sm text-slate-500">
-            Discover local experiences — concerts, workshops and meetups near you.
-          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"><T k="events_upcoming_events" /></h1>
+          <p className="mt-2 max-w-xl text-sm text-slate-500"><T k="events_discover_local_experiences_concerts_work" />{" "}</p>
           {/* Horizontal category chips — placed below title so event grid sits higher */}
           <div className="mt-4 flex flex-wrap gap-2">
             {CATEGORIES.map((c) => {
@@ -179,9 +177,7 @@ function PublicEventsPage() {
                 type="button"
                 onClick={() => setSelectedCats([])}
                 className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500 hover:bg-slate-100"
-              >
-                Clear
-              </button>
+              ><T k="events_clear" />{" "}</button>
             )}
           </div>
         </div>
@@ -195,7 +191,7 @@ function PublicEventsPage() {
           <aside className="w-full shrink-0 lg:w-64">
             <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-bold text-slate-900">Filters</h2>
+                <h2 className="text-sm font-bold text-slate-900"><T k="events_filters" /></h2>
                 <button
                   type="button"
                   className="text-xs font-semibold text-indigo-600"
@@ -205,12 +201,10 @@ function PublicEventsPage() {
                     setPriceMode("all");
                     setQ("");
                   }}
-                >
-                  Clear all
-                </button>
+                ><T k="events_clear_all" />{" "}</button>
               </div>
 
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Categories</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400"><T k="events_categories" /></p>
               <ul className="mt-2 space-y-1.5">
                 {CATEGORIES.map((c) => (
                   <li key={c}>
@@ -227,7 +221,7 @@ function PublicEventsPage() {
                 ))}
               </ul>
 
-              <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Date</p>
+              <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-slate-400"><T k="events_date" /></p>
               <ul className="mt-2 space-y-1.5">
                 {(
                   [
@@ -251,7 +245,7 @@ function PublicEventsPage() {
                 ))}
               </ul>
 
-              <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-slate-400">Price</p>
+              <p className="mt-5 text-[11px] font-bold uppercase tracking-wide text-slate-400"><T k="events_price" /></p>
               <div className="mt-2 flex gap-2">
                 <button
                   type="button"
@@ -262,9 +256,7 @@ function PublicEventsPage() {
                       ? "border-indigo-600 bg-indigo-50 text-indigo-700"
                       : "border-slate-200 text-slate-600")
                   }
-                >
-                  Free
-                </button>
+                ><T k="events_free" />{" "}</button>
                 <button
                   type="button"
                   onClick={() => setPriceMode(priceMode === "paid" ? "all" : "paid")}
@@ -274,9 +266,7 @@ function PublicEventsPage() {
                       ? "border-indigo-600 bg-indigo-50 text-indigo-700"
                       : "border-slate-200 text-slate-600")
                   }
-                >
-                  Paid
-                </button>
+                ><T k="events_paid" />{" "}</button>
               </div>
             </div>
           </aside>
@@ -304,8 +294,7 @@ function PublicEventsPage() {
               </select>
             </div>
 
-            <p className="mb-3 text-sm text-slate-500">
-              Showing <strong className="text-slate-800">{filtered.length}</strong>
+            <p className="mb-3 text-sm text-slate-500"><T k="events_showing" />{" "}<strong className="text-slate-800">{filtered.length}</strong>
               {loading ? " · updating…" : null}
             </p>
 
@@ -317,12 +306,9 @@ function PublicEventsPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-16 text-center">
-                <p className="font-semibold text-slate-800">No events match these filters</p>
-                <p className="mt-1 text-sm text-slate-500">
-                  Organizers publish through{" "}
-                  <Link to="/eventshub" className="font-semibold text-indigo-700">
-                    EventsHub
-                  </Link>
+                <p className="font-semibold text-slate-800"><T k="events_no_events_match_these_filters" /></p>
+                <p className="mt-1 text-sm text-slate-500"><T k="events_organizers_publish_through" />{" "}
+                  <Link to="/eventshub" className="font-semibold text-indigo-700"><T k="events_eventshub" />{" "}</Link>
                   .
                 </p>
               </div>

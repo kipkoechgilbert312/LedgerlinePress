@@ -2,6 +2,7 @@
  * CareerBridge — premium job discovery homepage.
  * Dynamic sections, filters, SEO, ads. Ranking: Boosted → Urgent → Premium → Newest.
  */
+import { T } from "@/lib/site-copy";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { JobsSampleCvsSection } from "@/components/jobs-sample-cvs";
@@ -272,15 +273,10 @@ function JobsDiscoveryPage() {
           }}
         />
         <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-14 sm:px-6 sm:pb-16 sm:pt-20 lg:max-w-7xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-teal-400/90">
-            CareerBridge
-          </p>
-          <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.08]">
-            Find work that fits your ambition
-          </h1>
-          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-slate-400 sm:text-base">
-            Verified employers across Kenya and beyond. Filter by salary, location and type.{" "}
-            <span className="font-medium text-white">Never pay to apply.</span>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-teal-400/90"><T k="jobsindex_careerbridge" />{" "}</p>
+          <h1 className="mt-4 max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl sm:leading-[1.08]"><T k="jobsindex_find_work_that_fits_your_ambition" />{" "}</h1>
+          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-slate-400 sm:text-base"><T k="jobsindex_verified_employers_across_kenya_and_beyo" />{" "}
+            <span className="font-medium text-white"><T k="jobsindex_never_pay_to_apply" /></span>
           </p>
 
           {/* Search — full-width bar */}
@@ -347,17 +343,11 @@ function JobsDiscoveryPage() {
 
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-slate-500">
             <span>
-              <span className="font-medium text-slate-300">{all.length}</span> open roles · {visitorCurrency}
+              <span className="font-medium text-slate-300">{all.length}</span>{" "}<T k="jobsindex_open_roles" />{" "}{visitorCurrency}
             </span>
-            <Link to="/career-resources" className="font-medium text-teal-400 no-underline hover:text-teal-300">
-              Career resources
-            </Link>
-            <Link to="/services/cv-builder" className="font-medium text-teal-400 no-underline hover:text-teal-300">
-              CV builder
-            </Link>
-            <Link to="/careers" className="font-medium text-teal-400 no-underline hover:text-teal-300">
-              Career advice
-            </Link>
+            <Link to="/career-resources" className="font-medium text-teal-400 no-underline hover:text-teal-300"><T k="jobsindex_career_resources" />{" "}</Link>
+            <Link to="/services/cv-builder" className="font-medium text-teal-400 no-underline hover:text-teal-300"><T k="jobsindex_cv_builder" />{" "}</Link>
+            <Link to="/careers" className="font-medium text-teal-400 no-underline hover:text-teal-300"><T k="jobsindex_career_advice" />{" "}</Link>
           </div>
         </div>
       </section>
@@ -377,9 +367,7 @@ function JobsDiscoveryPage() {
           >
             <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
               <path d="M1.5 3.5a.5.5 0 0 1 .5-.5h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5zm2 4a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.5-.5zm2 4a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H6a.5.5 0 0 1-.5-.5z" />
-            </svg>
-            Filters
-          </button>
+            </svg><T k="jobsindex_filters" />{" "}</button>
 
           {/* Quick chips */}
           {["Full-time", "Remote", "Internship", "Contract"].map((chip) => {
@@ -426,7 +414,7 @@ function JobsDiscoveryPage() {
           <div className="border-t border-slate-100 bg-slate-50/80">
             <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Employment</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500"><T k="jobsindex_employment" /></p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {["", "Full-time", "Part-time", "Contract", "Internship"].map((t) => (
                     <button
@@ -446,7 +434,7 @@ function JobsDiscoveryPage() {
                 </div>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Workplace</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500"><T k="jobsindex_workplace" /></p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {["", "Remote", "Hybrid", "On-site"].map((t) => (
                     <button
@@ -466,7 +454,7 @@ function JobsDiscoveryPage() {
                 </div>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Experience</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500"><T k="jobsindex_experience" /></p>
                 <select
                   className="mt-2 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none"
                   value={experience}
@@ -480,9 +468,7 @@ function JobsDiscoveryPage() {
                 </select>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Salary (monthly)
-                </p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500"><T k="jobsindex_salary_monthly" />{" "}</p>
                 <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
                   <span>{minSalary.toLocaleString()}</span>
                   <span>{maxSalary.toLocaleString()}</span>
@@ -508,9 +494,7 @@ function JobsDiscoveryPage() {
               </div>
             </div>
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 border-t border-slate-200/60 px-4 py-3 sm:px-6">
-              <p className="text-[11px] text-slate-500">
-                Legitimate employers never require payment to apply.
-              </p>
+              <p className="text-[11px] text-slate-500"><T k="jobsindex_legitimate_employers_never_require_payme" />{" "}</p>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -526,9 +510,7 @@ function JobsDiscoveryPage() {
                     setQ("");
                     setResults(null);
                   }}
-                >
-                  Reset
-                </button>
+                ><T k="jobsindex_reset" />{" "}</button>
                 <button
                   type="button"
                   className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white"
@@ -536,9 +518,7 @@ function JobsDiscoveryPage() {
                     void runServerSearch();
                     setFiltersOpen(false);
                   }}
-                >
-                  Apply
-                </button>
+                ><T k="jobsindex_apply" />{" "}</button>
               </div>
             </div>
           </div>
@@ -571,9 +551,7 @@ function JobsDiscoveryPage() {
           {/* Employers */}
           {employers.length ? (
             <section className="mt-16">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-                Featured employers
-              </h2>
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl"><T k="jobsindex_featured_employers" />{" "}</h2>
               <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 {employers.slice(0, 12).map((e: any) => (
                   <div
@@ -591,7 +569,7 @@ function JobsDiscoveryPage() {
                     </div>
                     <p className="mt-3 line-clamp-2 text-sm font-semibold text-slate-800">{e.name}</p>
                     {e.verified ? (
-                      <span className="mt-1 text-[10px] font-semibold text-emerald-600">Verified</span>
+                      <span className="mt-1 text-[10px] font-semibold text-emerald-600"><T k="jobsindex_verified" /></span>
                     ) : null}
                   </div>
                 ))}
@@ -607,9 +585,7 @@ function JobsDiscoveryPage() {
                   {q || results ? "Search results" : "All open roles"}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  <span className="font-medium text-slate-700">{filteredLocal.length}</span> roles ·
-                  boosted and urgent first
-                </p>
+                  <span className="font-medium text-slate-700">{filteredLocal.length}</span>{" "}<T k="jobsindex_roles_boosted_and_urgent_first" />{" "}</p>
               </div>
             </div>
 
@@ -621,8 +597,8 @@ function JobsDiscoveryPage() {
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-24 text-center">
-                <p className="text-lg font-semibold text-slate-800">No roles match these filters</p>
-                <p className="mt-2 text-sm text-slate-500">Try widening location or salary range.</p>
+                <p className="text-lg font-semibold text-slate-800"><T k="jobsindex_no_roles_match_these_filters" /></p>
+                <p className="mt-2 text-sm text-slate-500"><T k="jobsindex_try_widening_location_or_salary_range" /></p>
                 <button
                   type="button"
                   className="mt-6 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white"
@@ -637,9 +613,7 @@ function JobsDiscoveryPage() {
                     setQ("");
                     setResults(null);
                   }}
-                >
-                  Clear filters
-                </button>
+                ><T k="jobsindex_clear_filters" />{" "}</button>
               </div>
             )}
           </section>

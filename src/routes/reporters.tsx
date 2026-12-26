@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 /**
  * Top-nav Community Reporters — published updates only (images, social, engagement).
  * Register / how-it-works / earn live only at /reporters/join (Me / footer pathway).
@@ -61,14 +62,18 @@ function ReportersUpdatesPage() {
 
   return (
     <SiteFrame>
+      <header className="mx-auto mb-6 max-w-6xl rounded-3xl border-b-8 border-amber-400 bg-slate-950 p-7 text-white sm:p-10">
+        <h2 className="font-serif text-4xl font-bold"><T k="reporters_title" /></h2>
+        <p className="mt-3 max-w-xl text-white/80"><T k="reporters_text" /></p>
+      </header>
       <div className="mx-auto max-w-3xl px-4 py-6">
         <PageAd pageKey="reporters" className="mb-4" />
         {!ready ? null : err ? (
           <p className="text-sm text-red-800">{err}</p>
         ) : posts.length === 0 ? (
-          <p className="py-16 text-center text-sm text-mute">No published community reports yet.</p>
+          <p className="py-16 text-center text-sm text-mute"><T k="reporters_no_published_community_reports_yet" /></p>
         ) : (
-          <div className="space-y-6">
+          <div className="ll-zigzag space-y-6">
             {posts.map((p) => {
               const img = p.coverUrl || p.cover_url || p.imageUrl || p.image_url;
               const title = p.title || p.headline || "Community update";
@@ -92,7 +97,7 @@ function ReportersUpdatesPage() {
                     <div className="mt-3 flex flex-wrap gap-3 text-xs text-mute">
                       <span>👍 {p.likes || 0}</span>
                       <span>💬 {p.comments || 0}</span>
-                      <span>↗ Share</span>
+                      <span><T k="reporters_share" /></span>
                     </div>
                   </div>
                 </article>
@@ -100,7 +105,7 @@ function ReportersUpdatesPage() {
             })}
             {/* Mixed discovery under updates */}
             <div className="border-t border-line pt-6">
-              <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-ink">You may also like</h3>
+              <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-ink"><T k="reporters_you_may_also_like" /></h3>
               <FairHomeFeed stories={stories as any} limit={12} adsEnabled jobsEnabled={false} />
             </div>
           </div>

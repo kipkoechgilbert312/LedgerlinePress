@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 /**
  * "More" (bottom navigation). Shows the social channels the admin added
  * (Telegram, Facebook, X, YouTube …). No sign-in or account links here.
@@ -67,21 +68,17 @@ function MorePage() {
       <div className="mx-auto max-w-3xl px-4 pb-16 pt-8">
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-claret p-7 text-white shadow-xl sm:p-10">
           <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300">Stay connected</p>
-          <h1 className="mt-2 font-serif text-3xl font-bold leading-tight sm:text-4xl">Follow LedgerlinePress</h1>
-          <p className="mt-3 max-w-md text-sm text-white/75">
-            Breaking news, jobs, recipes and community updates — straight to the channels you already use.
-          </p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-300"><T k="more_kicker" /></p>
+          <h1 className="mt-2 font-serif text-3xl font-bold leading-tight sm:text-4xl"><T k="more_title" /></h1>
+          <p className="mt-3 max-w-md text-sm text-white/75"><T k="more_text" /></p>
         </section>
 
         {links === null ? (
-          <p className="mt-10 text-center text-sm text-slate-500">Loading channels…</p>
+          <p className="mt-10 text-center text-sm text-slate-500"><T k="more_loading_channels" /></p>
         ) : links.length === 0 ? (
-          <p className="mt-10 rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-            Our social channels will appear here soon.
-          </p>
+          <p className="mt-10 rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500"><T k="more_our_social_channels_will_appear_here_soo" />{" "}</p>
         ) : (
-          <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+          <ul className="ll-mosaic mt-8 grid gap-3 sm:grid-cols-2">
             {links.map((l) => {
               const b = brandFor(l.icon);
               return (

@@ -34,11 +34,12 @@
     font-family: var(--font-heading, var(--font-serif));
     text-wrap: balance;
     line-height: 1.2;
-    color: var(--color-ink);
+    color: inherit;
   }
   h1 { font-size: var(--title-size, 2rem); }
   h2 { font-size: var(--h2-size, 1.35rem); }
   h3 { font-size: var(--h3-size, 1.15rem); }
+  :where(.bg-white, .bg-card, .bg-paper, .bg-slate-50, .bg-amber-50) { color: var(--color-ink); }
   p { text-wrap: pretty; }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -195,3 +196,10 @@
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
+
+.ll-mosaic > * { border-top: 6px solid #f59e0b; border-radius: 1.25rem; box-shadow: 0 14px 30px -22px rgba(15,23,42,.6); }
+.ll-mosaic > *:nth-child(3n+2) { border-top-color: #e11d48; }
+.ll-mosaic > *:nth-child(3n) { border-top-color: #1d4ed8; }
+@media (min-width: 640px) { .ll-mosaic > :first-child { grid-column: span 2; font-size: 1.15rem; } }
+.ll-zigzag > * { border-left: 8px solid #e11d48; border-radius: 1rem; padding-left: 1rem; }
+.ll-zigzag > *:nth-child(even) { border-left: 0; border-right: 8px solid #1d4ed8; padding-right: 1rem; }

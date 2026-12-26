@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -20,8 +21,8 @@ import { AutoRotatingAd } from "@/components/ad-slot";
 export const Route = createFileRoute("/services/cv-builder")({
   loader: async () => {
     const [service, page, cvSettings] = await Promise.all([
-      getServiceFn({ data: { slug: "cv-builder" } }),
-      getPage({ data: "about" }),
+      getServiceFn({ data: { slug: "cv-builder" } }).catch(() => null),
+      getPage({ data: "about" }).catch(() => null),
       jobCvSettingsFn().catch(() => null),
     ]);
     return {
@@ -276,16 +277,13 @@ function CvBuilderPage() {
   return (
     <SiteFrame chrome={chrome}>
       <div className="mx-auto max-w-5xl">
-        <Link to="/services" className="text-sm text-mute">
-          ← Services
-        </Link>
-        <h1 className="mt-2 font-serif text-4xl">Professional CV builder</h1>
-        <p className="mt-2 text-mute">
-          Premium professional layouts (executive, sales, HR, modern). Build, review on-screen, then
-          pay the admin-set fee to download a clean CV with <strong>no watermark</strong>. Use it for
-          LedgerlinePress job applications or external employers. Download price:{" "}
-          <strong>{priceLabel}</strong>
-        </p>
+        <Link to="/services" className="text-sm text-mute"><T k="cvbuilder_services" />{" "}</Link>
+        <header className="mt-3 rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-blue-900 p-6 text-white sm:p-10">
+          <h1 className="font-serif text-4xl font-bold"><T k="cv_page_title" /></h1>
+          <p className="mt-3 max-w-xl text-white/85"><T k="cv_page_text" /></p>
+          <p className="mt-5 whitespace-pre-line border-l-4 border-amber-400 pl-4 text-sm leading-7"><T k="cv_why_points" /></p>
+          <p className="mt-5 inline-block rounded-full bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900"><T k="cvbuilder_review_free_download_for" />{" "}{priceLabel}</p>
+        </header>
 
         {adsEnabled ? (
           <div className="mt-4">
@@ -296,10 +294,8 @@ function CvBuilderPage() {
         {step === "edit" && (
           <div className="mt-8 space-y-6">
             <section className="rounded border border-line bg-card p-4 space-y-3">
-              <h2 className="font-serif text-xl">ATS optimization</h2>
-              <p className="text-sm text-mute">
-                Check how applicant tracking systems will read your CV, then paste a job description to align keywords.
-              </p>
+              <h2 className="font-serif text-xl"><T k="cvbuilder_ats_optimization" /></h2>
+              <p className="text-sm text-mute"><T k="cvbuilder_check_how_applicant_tracking_systems_wil" />{" "}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={btnLine} disabled={atsBusy} onClick={() => void runAts()}>
                   {atsBusy ? "Checking…" : "Run ATS score"}
@@ -309,11 +305,11 @@ function CvBuilderPage() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wide text-slate-500">ATS readiness</p>
+                      <p className="text-xs font-bold uppercase tracking-wide text-slate-500"><T k="cvbuilder_ats_readiness" /></p>
                       <p className="font-serif text-3xl font-bold text-slate-900">
                         {ats.score}
                         <span className="text-lg text-slate-500">/100</span>
-                        <span className="ml-2 text-base font-semibold text-blue-800">Grade {ats.grade}</span>
+                        <span className="ml-2 text-base font-semibold text-blue-800"><T k="cvbuilder_grade" />{" "}{ats.grade}</span>
                       </p>
                       <p className="mt-1 text-sm text-slate-600">{ats.summary}</p>
                     </div>
@@ -334,7 +330,7 @@ function CvBuilderPage() {
                   </ul>
                   {(ats.nextSteps || []).length ? (
                     <div className="mt-3">
-                      <p className="text-xs font-bold uppercase text-slate-500">Next steps</p>
+                      <p className="text-xs font-bold uppercase text-slate-500"><T k="cvbuilder_next_steps" /></p>
                       <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
                         {ats.nextSteps.map((s: string, i: number) => (
                           <li key={i}>{s}</li>
@@ -343,15 +339,14 @@ function CvBuilderPage() {
                     </div>
                   ) : null}
                   {(ats.keywordHints || []).length ? (
-                    <p className="mt-3 text-xs text-slate-500">
-                      Detected terms: {(ats.keywordHints as string[]).join(" · ")}
+                    <p className="mt-3 text-xs text-slate-500"><T k="cvbuilder_detected_terms" />{" "}{(ats.keywordHints as string[]).join(" · ")}
                     </p>
                   ) : null}
                 </div>
               ) : null}
 
               <div className="border-t border-line pt-3 space-y-2">
-                <p className="text-sm font-semibold text-slate-900">Match a job description</p>
+                <p className="text-sm font-semibold text-slate-900"><T k="cvbuilder_match_a_job_description" /></p>
                 <input
                   className={inputClass}
                   placeholder="Job title (optional)"
@@ -370,18 +365,15 @@ function CvBuilderPage() {
                 </button>
                 {jobMatch ? (
                   <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-                    <p className="font-semibold text-slate-900">
-                      Match {jobMatch.score}% · {jobMatch.advice === "apply" ? "Ready to apply" : jobMatch.advice === "revamp" ? "Revamp recommended" : "Borderline"}
+                    <p className="font-semibold text-slate-900"><T k="cvbuilder_match" />{" "}{jobMatch.score}% · {jobMatch.advice === "apply" ? "Ready to apply" : jobMatch.advice === "revamp" ? "Revamp recommended" : "Borderline"}
                     </p>
                     <p className="mt-1 text-slate-600">{jobMatch.message}</p>
                     {(jobMatch.missingKeywords || []).length ? (
-                      <p className="mt-2 text-xs text-amber-800">
-                        Missing keywords to weave in: {(jobMatch.missingKeywords as string[]).slice(0, 12).join(", ")}
+                      <p className="mt-2 text-xs text-amber-800"><T k="cvbuilder_missing_keywords_to_weave_in" />{" "}{(jobMatch.missingKeywords as string[]).slice(0, 12).join(", ")}
                       </p>
                     ) : null}
                     {(jobMatch.matchedKeywords || []).length ? (
-                      <p className="mt-1 text-xs text-emerald-800">
-                        Matched: {(jobMatch.matchedKeywords as string[]).slice(0, 12).join(", ")}
+                      <p className="mt-1 text-xs text-emerald-800"><T k="cvbuilder_matched" />{" "}{(jobMatch.matchedKeywords as string[]).slice(0, 12).join(", ")}
                       </p>
                     ) : null}
                     {(jobMatch.suggestions || []).length ? (
@@ -397,10 +389,8 @@ function CvBuilderPage() {
             </section>
 
             <section className="rounded border border-line bg-card p-4 space-y-3">
-              <h2 className="font-serif text-xl">Choose a premium template</h2>
-              <p className="text-sm text-mute">
-                Layouts inspired by professional executive, sales, and HR resumes. Preview free; download after payment.
-              </p>
+              <h2 className="font-serif text-xl"><T k="cvbuilder_choose_a_premium_template" /></h2>
+              <p className="text-sm text-mute"><T k="cvbuilder_layouts_inspired_by_professional_executi" />{" "}</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {TEMPLATE_CHOICES.map((t) => (
                   <button
@@ -428,14 +418,10 @@ function CvBuilderPage() {
             </section>
 
             <section className="rounded border border-line bg-card p-4 space-y-3">
-              <h2 className="font-serif text-xl">CV fonts &amp; sizes</h2>
-              <p className="text-sm text-mute">
-                Choose how your CV looks. Subheadings (section titles like Experience) use the heading font and size.
-              </p>
+              <h2 className="font-serif text-xl"><T k="cvbuilder_cv_fonts_sizes" /></h2>
+              <p className="text-sm text-mute"><T k="cvbuilder_choose_how_your_cv_looks_subheadings_sec" />{" "}</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="text-sm">
-                  Body font
-                  <select
+                <label className="text-sm"><T k="cvbuilder_body_font" />{" "}<select
                     className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.themeFont || "Calibri"}
                     onChange={(e) => setCv({ ...cv, themeFont: e.target.value })}
@@ -445,9 +431,7 @@ function CvBuilderPage() {
                     ))}
                   </select>
                 </label>
-                <label className="text-sm">
-                  Heading font
-                  <select
+                <label className="text-sm"><T k="cvbuilder_heading_font" />{" "}<select
                     className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.themeHeadingFont || cv.themeFont || "Calibri"}
                     onChange={(e) => setCv({ ...cv, themeHeadingFont: e.target.value })}
@@ -457,33 +441,23 @@ function CvBuilderPage() {
                     ))}
                   </select>
                 </label>
-                <label className="text-sm">
-                  Name size (pt)
-                  <input type="number" min={12} max={28} className="mt-1 w-full border border-line bg-paper px-2 py-2"
+                <label className="text-sm"><T k="cvbuilder_name_size_pt" />{" "}<input type="number" min={12} max={28} className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.nameSizePt ?? 16}
                     onChange={(e) => setCv({ ...cv, nameSizePt: Number(e.target.value) || 16 })} />
                 </label>
-                <label className="text-sm">
-                  Section heading size (pt)
-                  <input type="number" min={9} max={16} className="mt-1 w-full border border-line bg-paper px-2 py-2"
+                <label className="text-sm"><T k="cvbuilder_section_heading_size_pt" />{" "}<input type="number" min={9} max={16} className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.sectionSizePt ?? 10.5}
                     onChange={(e) => setCv({ ...cv, sectionSizePt: Number(e.target.value) || 10.5 })} />
                 </label>
-                <label className="text-sm">
-                  Body text size (pt)
-                  <input type="number" min={8} max={14} className="mt-1 w-full border border-line bg-paper px-2 py-2"
+                <label className="text-sm"><T k="cvbuilder_body_text_size_pt" />{" "}<input type="number" min={8} max={14} className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.bodySizePt ?? 10}
                     onChange={(e) => setCv({ ...cv, bodySizePt: Number(e.target.value) || 10 })} />
                 </label>
-                <label className="text-sm">
-                  Line height
-                  <input type="number" min={1.1} max={2} step={0.05} className="mt-1 w-full border border-line bg-paper px-2 py-2"
+                <label className="text-sm"><T k="cvbuilder_line_height" />{" "}<input type="number" min={1.1} max={2} step={0.05} className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.lineHeight ?? 1.38}
                     onChange={(e) => setCv({ ...cv, lineHeight: Number(e.target.value) || 1.38 })} />
                 </label>
-                <label className="text-sm">
-                  Section spacing (px)
-                  <input type="number" min={6} max={28} className="mt-1 w-full border border-line bg-paper px-2 py-2"
+                <label className="text-sm"><T k="cvbuilder_section_spacing_px" />{" "}<input type="number" min={6} max={28} className="mt-1 w-full border border-line bg-paper px-2 py-2"
                     value={cv.sectionSpacingPx ?? 14}
                     onChange={(e) => setCv({ ...cv, sectionSpacingPx: Number(e.target.value) || 14 })} />
                 </label>
@@ -558,10 +532,10 @@ function CvBuilderPage() {
               />
             </Field>
 
-            <h2 className="font-serif text-2xl">Professional experience</h2>
+            <h2 className="font-serif text-2xl"><T k="cvbuilder_professional_experience" /></h2>
             {cv.experience.map((job, i) => (
               <div key={i} className="space-y-3 border border-line p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-mute">Role {i + 1}</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-mute"><T k="cvbuilder_role" />{" "}{i + 1}</p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     className={inputClass}
@@ -638,9 +612,7 @@ function CvBuilderPage() {
                       sections: [...(job.sections || []), { heading: "", bullets: [""] }],
                     })
                   }
-                >
-                  + Add subsection
-                </button>
+                ><T k="cvbuilder_add_subsection" />{" "}</button>
 
                 <Field label="Tools & systems">
                   <input
@@ -664,11 +636,9 @@ function CvBuilderPage() {
               type="button"
               className={btnLine}
               onClick={() => setCv({ ...cv, experience: [...cv.experience, emptyJob()] })}
-            >
-              + Add role
-            </button>
+            ><T k="cvbuilder_add_role" />{" "}</button>
 
-            <h2 className="font-serif text-2xl">Skills and competence</h2>
+            <h2 className="font-serif text-2xl"><T k="cvbuilder_skills_and_competence" /></h2>
             <Field label="Personal skills & attributes (one per line)">
               <textarea
                 className={areaClass}
@@ -688,7 +658,7 @@ function CvBuilderPage() {
               />
             </Field>
 
-            <h2 className="font-serif text-2xl">Education</h2>
+            <h2 className="font-serif text-2xl"><T k="cvbuilder_education" /></h2>
             {cv.education.map((ed, i) => (
               <div key={i} className="grid gap-2 border border-line p-4 sm:grid-cols-2">
                 <input
@@ -742,9 +712,7 @@ function CvBuilderPage() {
                   education: [...cv.education, { degree: "", school: "", year: "", detail: "" }],
                 })
               }
-            >
-              + Add education
-            </button>
+            ><T k="cvbuilder_add_education" />{" "}</button>
 
             <Field label="Languages (comma-separated)">
               <input className={inputClass} value={langsText} onChange={(e) => setLangsText(e.target.value)} />
@@ -752,8 +720,8 @@ function CvBuilderPage() {
             <Field label="Certifications (comma-separated)">
               <input className={inputClass} value={certsText} onChange={(e) => setCertsText(e.target.value)} />
             </Field>
-            <h2 className="font-serif text-2xl">Referees</h2>
-            <p className="text-sm text-mute">Add referees if available. Leave blank to show “Available upon request.”</p>
+            <h2 className="font-serif text-2xl"><T k="cvbuilder_referees" /></h2>
+            <p className="text-sm text-mute"><T k="cvbuilder_add_referees_if_available_leave_blank_to" /></p>
             {(cv.refereeList || []).map((ref, i) => (
               <div key={i} className="grid gap-2 border border-line p-4 sm:grid-cols-2">
                 <input className={inputClass} placeholder="Name" value={ref.name}
@@ -791,15 +759,13 @@ function CvBuilderPage() {
             <button type="button" className={btnLine} onClick={() => setCv({
               ...cv,
               refereeList: [...(cv.refereeList || []), { name: "", title: "", organisation: "", phone: "", email: "" }],
-            })}>+ Add referee</button>
+            })}><T k="cvbuilder_add_referee" /></button>
             <Field label="Fallback line (if no named referees)">
               <input className={inputClass} value={cv.referees}
                 onChange={(e) => setCv({ ...cv, referees: e.target.value })} />
             </Field>
 
-            <button type="button" className={btnClass} disabled={busy} onClick={() => void doPreview()}>
-              Preview CV
-            </button>
+            <button type="button" className={btnClass} disabled={busy} onClick={() => void doPreview()}><T k="cvbuilder_preview_cv" />{" "}</button>
             {err ? <p className="text-sm text-claret">{err}</p> : null}
           </div>
         )}
@@ -807,22 +773,16 @@ function CvBuilderPage() {
         {step === "preview" && (
           <div className="mt-8 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={btnLine} onClick={() => setStep("edit")}>
-                Edit details
-              </button>
-              <button type="button" className={btnClass} disabled={busy} onClick={() => void createAndPay()}>
-                Continue to payment ({priceLabel})
+              <button type="button" className={btnLine} onClick={() => setStep("edit")}><T k="cvbuilder_edit_details" />{" "}</button>
+              <button type="button" className={btnClass} disabled={busy} onClick={() => void createAndPay()}><T k="cvbuilder_continue_to_payment" />{priceLabel})
               </button>
             </div>
             {ats ? (
-              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
-                ATS readiness <strong>{ats.score}/100</strong> (grade {ats.grade}).{" "}
+              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"><T k="cvbuilder_ats_readiness" />{" "}<strong>{ats.score}/100</strong>{" "}<T k="cvbuilder_grade_2" />{" "}{ats.grade}).{" "}
                 {ats.score < 70 ? "Improve flagged items before applying at scale." : "Structure looks solid for most ATS parsers."}
               </p>
             ) : null}
-            <p className="text-sm text-mute">
-              Preview shows a notice bar. Paid download has no watermark and matches this layout.
-            </p>
+            <p className="text-sm text-mute"><T k="cvbuilder_preview_shows_a_notice_bar_paid_download" />{" "}</p>
             <iframe title="CV preview" className="h-[75vh] w-full border border-line bg-white" srcDoc={previewHtml} />
             {adsEnabled ? (
               <AutoRotatingAd placement="jobs" slotIndex={1} className="rounded-xl border border-line bg-card px-3 py-3" />
@@ -1010,10 +970,8 @@ function MultiPayStep(props: {
 
   return (
     <div className="mt-8 space-y-4 border border-line p-6">
-      <h2 className="font-serif text-2xl">Payment</h2>
-      <p className="text-sm text-mute">
-        Amount: <strong>{props.priceLabel}</strong>. After payment is confirmed, your CV downloads to this device and is emailed to the order address. M-Pesa and PayPal can confirm automatically.
-      </p>
+      <h2 className="font-serif text-2xl"><T k="cvbuilder_payment" /></h2>
+      <p className="text-sm text-mute"><T k="cvbuilder_amount" />{" "}<strong>{props.priceLabel}</strong><T k="cvbuilder_after_payment_is_confirmed_your_cv_downl" />{" "}</p>
       <div className="flex flex-wrap gap-2">
         {methods.map((m) => (
           <button
@@ -1030,27 +988,22 @@ function MultiPayStep(props: {
       {method === "mpesa" && (
         <div className="space-y-3">
           {recv?.mpesaTill || recv?.mpesaPaybill || recv?.mpesaPhone ? (
-            <p className="text-xs text-mute">
-              Till: {recv.mpesaTill || "—"} · Paybill: {recv.mpesaPaybill || "—"}
-              {recv.mpesaPaybillAccount ? ` (acc ${recv.mpesaPaybillAccount})` : ""} · Phone: {recv.mpesaPhone || "—"}
+            <p className="text-xs text-mute"><T k="cvbuilder_till" />{" "}{recv.mpesaTill || "—"}{" "}<T k="cvbuilder_paybill" />{" "}{recv.mpesaPaybill || "—"}
+              {recv.mpesaPaybillAccount ? ` (acc ${recv.mpesaPaybillAccount})` : ""}{" "}<T k="cvbuilder_phone" />{" "}{recv.mpesaPhone || "—"}
             </p>
           ) : null}
           <Field label="M-Pesa phone (2547XXXXXXXX)">
             <input className={inputClass} value={props.payPhone} onChange={(e) => props.setPayPhone(e.target.value)} />
           </Field>
-          <button type="button" className={btnClass} disabled={props.busy || !props.orderId} onClick={() => void payMpesa()}>
-            Pay with M-Pesa (STK)
-          </button>
+          <button type="button" className={btnClass} disabled={props.busy || !props.orderId} onClick={() => void payMpesa()}><T k="cvbuilder_pay_with_m_pesa_stk" />{" "}</button>
         </div>
       )}
 
       {method === "paypal" && (
         <div className="space-y-3">
-          <p className="text-sm text-mute">You will be redirected to PayPal to complete payment. Return here to download after confirmation.</p>
-          <button type="button" className={btnClass} disabled={props.busy || !props.orderId || !cfg?.paypalEnabled} onClick={() => void payPaypal()}>
-            Pay with PayPal
-          </button>
-          {!cfg?.paypalEnabled ? <p className="text-xs text-claret">PayPal is not configured by LedgerlinePress yet.</p> : null}
+          <p className="text-sm text-mute"><T k="cvbuilder_you_will_be_redirected_to_paypal_to_comp" /></p>
+          <button type="button" className={btnClass} disabled={props.busy || !props.orderId || !cfg?.paypalEnabled} onClick={() => void payPaypal()}><T k="cvbuilder_pay_with_paypal" />{" "}</button>
+          {!cfg?.paypalEnabled ? <p className="text-xs text-claret"><T k="cvbuilder_paypal_is_not_configured_by_ledgerlinepr" /></p> : null}
         </div>
       )}
 
@@ -1062,14 +1015,12 @@ function MultiPayStep(props: {
               {recv.bankBranch ? ` · ${recv.bankBranch}` : ""}
             </p>
           ) : (
-            <p className="text-sm text-mute">Transfer to the bank account published by the desk, then enter the reference below.</p>
+            <p className="text-sm text-mute"><T k="cvbuilder_transfer_to_the_bank_account_published_b" /></p>
           )}
           <Field label="Bank transfer reference">
             <input className={inputClass} value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Bank ref / transaction code" />
           </Field>
-          <button type="button" className={btnClass} disabled={props.busy || !bankRef} onClick={() => void submitBank()}>
-            Submit bank reference
-          </button>
+          <button type="button" className={btnClass} disabled={props.busy || !bankRef} onClick={() => void submitBank()}><T k="cvbuilder_submit_bank_reference" />{" "}</button>
         </div>
       )}
 
@@ -1079,9 +1030,7 @@ function MultiPayStep(props: {
           <Field label="Transaction hash / reference">
             <input className={inputClass} value={usdtRef} onChange={(e) => setUsdtRef(e.target.value)} />
           </Field>
-          <button type="button" className={btnClass} disabled={props.busy || !usdtRef} onClick={() => void submitUsdt()}>
-            Submit crypto reference
-          </button>
+          <button type="button" className={btnClass} disabled={props.busy || !usdtRef} onClick={() => void submitUsdt()}><T k="cvbuilder_submit_crypto_reference" />{" "}</button>
         </div>
       )}
 
@@ -1089,7 +1038,7 @@ function MultiPayStep(props: {
         <button type="button" className={btnClass} disabled={props.busy || !props.token} onClick={() => void props.unlockDownload()}>
           {props.paid ? "Download again" : "Download CV (when paid)"}
         </button>
-        <button type="button" className={btnLine} onClick={props.onBack}>Back to preview</button>
+        <button type="button" className={btnLine} onClick={props.onBack}><T k="cvbuilder_back_to_preview" /></button>
       </div>
       {props.msg ? <p className="text-sm text-green-800">{props.msg}</p> : null}
       {props.err ? <p className="text-sm text-claret">{props.err}</p> : null}

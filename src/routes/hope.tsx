@@ -2,6 +2,7 @@
  * Hope Stories — premium public discovery feed.
  * Stories only on the homepage; share / dashboard live in the contributor studio.
  */
+import { T } from "@/lib/site-copy";
 import { useEffect, useMemo, useState } from "react";
 import { routeParent } from "@/components/route-parent";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -236,11 +237,9 @@ function HopeStoriesPage() {
     return (
       <SiteFrame>
         <main className="mx-auto max-w-3xl px-4 py-16 text-center">
-          <h1 className="text-2xl font-semibold text-slate-900">Hope Stories</h1>
-          <p className="mt-2 text-slate-500">This section is currently unavailable.</p>
-          <Link to="/" className="mt-6 inline-block font-medium text-rose-700 underline">
-            Back home
-          </Link>
+          <h1 className="text-2xl font-semibold text-slate-900"><T k="hope_hope_stories" /></h1>
+          <p className="mt-2 text-slate-500"><T k="hope_this_section_is_currently_unavailable" /></p>
+          <Link to="/" className="mt-6 inline-block font-medium text-rose-700 underline"><T k="hope_back_home" />{" "}</Link>
         </main>
       </SiteFrame>
     );
@@ -253,7 +252,7 @@ function HopeStoriesPage() {
       <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-br from-[#1a0a0f] via-[#2d1219] to-[#4a1525] text-white">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(251,113,133,0.25),transparent_50%)]" />
         <div className="relative mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-rose-300">Hope</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.32em] text-rose-300"><T k="hope_hope" /></p>
           <h1 className="mt-3 max-w-2xl font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
             {settings?.pageTitle || "Hope Stories"}
           </h1>
@@ -293,9 +292,7 @@ function HopeStoriesPage() {
         {error ? (
           <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {error}
-            <button type="button" className="ml-3 font-semibold underline" onClick={() => void load()}>
-              Retry
-            </button>
+            <button type="button" className="ml-3 font-semibold underline" onClick={() => void load()}><T k="hope_retry" />{" "}</button>
           </div>
         ) : null}
 
@@ -310,8 +307,8 @@ function HopeStoriesPage() {
           </div>
         ) : stories.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-24 text-center shadow-sm">
-            <p className="text-lg font-semibold text-slate-800">No stories in this category yet</p>
-            <p className="mt-2 text-sm text-slate-500">Try another filter or check back soon.</p>
+            <p className="text-lg font-semibold text-slate-800"><T k="hope_no_stories_in_this_category_yet" /></p>
+            <p className="mt-2 text-sm text-slate-500"><T k="hope_try_another_filter_or_check_back_soon" /></p>
           </div>
         ) : (
           <div className="space-y-10">
@@ -337,8 +334,7 @@ function HopeStoriesPage() {
                         </span>
                       ) : null}
                       <span className="text-xs text-white/70">
-                        {readMinutes(hero.body)} min read
-                        {hero.views != null ? ` · ${formatCount(hero.views)} views` : ""}
+                        {readMinutes(hero.body)}{" "}<T k="hope_min_read" />{" "}{hero.views != null ? ` · ${formatCount(hero.views)} views` : ""}
                       </span>
                     </div>
                     <h2 className="mt-3 max-w-3xl text-2xl font-semibold leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
@@ -361,7 +357,7 @@ function HopeStoriesPage() {
                         <p className="text-sm font-semibold text-white">
                           {hero.authorName || "Contributor"}
                           {hero.authorVerified ? (
-                            <span className="ml-1.5 text-[10px] font-medium text-emerald-300">Verified</span>
+                            <span className="ml-1.5 text-[10px] font-medium text-emerald-300"><T k="hope_verified" /></span>
                           ) : null}
                         </p>
                         <p className="text-xs text-white/60">{hero.locationName || "Hope Stories"}</p>
@@ -430,12 +426,11 @@ function StoryCard({ story: s }: { story: Story }) {
             <p className="truncate text-xs font-semibold text-slate-800">
               {s.authorName || "Contributor"}
               {s.authorVerified ? (
-                <span className="ml-1 text-[10px] font-medium text-emerald-600">Verified</span>
+                <span className="ml-1 text-[10px] font-medium text-emerald-600"><T k="hope_verified" /></span>
               ) : null}
             </p>
             <p className="text-[11px] text-slate-400">
-              {readMinutes(s.body)} min
-              {s.views != null ? ` · ${formatCount(s.views)} views` : ""}
+              {readMinutes(s.body)}{" "}<T k="hope_min" />{" "}{s.views != null ? ` · ${formatCount(s.views)} views` : ""}
               {s.likes != null && s.likes > 0 ? ` · ${formatCount(s.likes)} likes` : ""}
             </p>
           </div>
@@ -466,7 +461,7 @@ function SpotlightCard({ story: s, label }: { story: Story; label: string }) {
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-600">Featured story</p>
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-600"><T k="hope_featured_story" /></p>
         <h2 className="mt-1 text-[15px] font-semibold leading-snug tracking-tight text-slate-900 line-clamp-2">
           {s.title}
         </h2>
@@ -475,8 +470,7 @@ function SpotlightCard({ story: s, label }: { story: Story; label: string }) {
           {s.authorName || "Contributor"}
           {s.views != null ? ` · ${formatCount(s.views)} views` : ""}
           {" · "}
-          {readMinutes(s.body)} min read
-        </p>
+          {readMinutes(s.body)}{" "}<T k="hope_min_read" />{" "}</p>
       </div>
     </Link>
   );

@@ -118,6 +118,7 @@ import { Route as DeskPublisherReadinessRouteImport } from './routes/desk.publis
 import { Route as DeskSeoRouteImport } from './routes/desk/seo'
 import { Route as DeskSeoRevenueRouteImport } from './routes/desk/seo-revenue'
 import { Route as DeskSiteControlsRouteImport } from './routes/desk/site-controls'
+import { Route as DeskSiteCopyRouteImport } from './routes/desk/site-copy'
 import { Route as DirectoryIndexRouteImport } from './routes/directory/index'
 import { Route as DirectoryDashboardRouteImport } from './routes/directory/dashboard'
 import { Route as EmbedServicesRouteImport } from './routes/embed/services'
@@ -815,6 +816,11 @@ const DeskSeoRevenueRoute = DeskSeoRevenueRouteImport.update({
 const DeskSiteControlsRoute = DeskSiteControlsRouteImport.update({
   id: '/site-controls',
   path: '/site-controls',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskSiteCopyRoute = DeskSiteCopyRouteImport.update({
+  id: '/site-copy',
+  path: '/site-copy',
   getParentRoute: () => DeskRoute,
 } as any)
 const DirectoryIndexRoute = DirectoryIndexRouteImport.update({
@@ -1690,6 +1696,7 @@ export interface FileRoutesByFullPath {
   '/desk/seo': typeof DeskSeoRoute
   '/desk/seo-revenue': typeof DeskSeoRevenueRoute
   '/desk/site-controls': typeof DeskSiteControlsRoute
+  '/desk/site-copy': typeof DeskSiteCopyRoute
   '/directory/dashboard': typeof DirectoryDashboardRoute
   '/embed/services': typeof EmbedServicesRoute
   '/employer/branding': typeof EmployerBrandingRoute
@@ -1953,6 +1960,7 @@ export interface FileRoutesByTo {
   '/desk/seo': typeof DeskSeoRoute
   '/desk/seo-revenue': typeof DeskSeoRevenueRoute
   '/desk/site-controls': typeof DeskSiteControlsRoute
+  '/desk/site-copy': typeof DeskSiteCopyRoute
   '/directory/dashboard': typeof DirectoryDashboardRoute
   '/embed/services': typeof EmbedServicesRoute
   '/employer/branding': typeof EmployerBrandingRoute
@@ -2218,6 +2226,7 @@ export interface FileRoutesById {
   '/desk/seo': typeof DeskSeoRoute
   '/desk/seo-revenue': typeof DeskSeoRevenueRoute
   '/desk/site-controls': typeof DeskSiteControlsRoute
+  '/desk/site-copy': typeof DeskSiteCopyRoute
   '/directory/dashboard': typeof DirectoryDashboardRoute
   '/embed/services': typeof EmbedServicesRoute
   '/employer/branding': typeof EmployerBrandingRoute
@@ -2484,6 +2493,7 @@ export interface FileRouteTypes {
     | '/desk/seo'
     | '/desk/seo-revenue'
     | '/desk/site-controls'
+    | '/desk/site-copy'
     | '/directory/dashboard'
     | '/embed/services'
     | '/employer/branding'
@@ -2747,6 +2757,7 @@ export interface FileRouteTypes {
     | '/desk/seo'
     | '/desk/seo-revenue'
     | '/desk/site-controls'
+    | '/desk/site-copy'
     | '/directory/dashboard'
     | '/embed/services'
     | '/employer/branding'
@@ -3011,6 +3022,7 @@ export interface FileRouteTypes {
     | '/desk/seo'
     | '/desk/seo-revenue'
     | '/desk/site-controls'
+    | '/desk/site-copy'
     | '/directory/dashboard'
     | '/embed/services'
     | '/employer/branding'
@@ -4116,6 +4128,13 @@ declare module '@tanstack/react-router' {
       path: '/site-controls'
       fullPath: '/desk/site-controls'
       preLoaderRoute: typeof DeskSiteControlsRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/desk/site-copy': {
+      id: '/desk/site-copy'
+      path: '/site-copy'
+      fullPath: '/desk/site-copy'
+      preLoaderRoute: typeof DeskSiteCopyRouteImport
       parentRoute: typeof DeskRoute
     }
     '/directory/': {
@@ -5250,6 +5269,7 @@ interface DeskRouteChildren {
   DeskSeoRoute: typeof DeskSeoRoute
   DeskSeoRevenueRoute: typeof DeskSeoRevenueRoute
   DeskSiteControlsRoute: typeof DeskSiteControlsRoute
+  DeskSiteCopyRoute: typeof DeskSiteCopyRoute
 }
 
 const DeskRouteChildren: DeskRouteChildren = {
@@ -5267,6 +5287,7 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskSeoRoute: DeskSeoRoute,
   DeskSeoRevenueRoute: DeskSeoRevenueRoute,
   DeskSiteControlsRoute: DeskSiteControlsRoute,
+  DeskSiteCopyRoute: DeskSiteCopyRoute,
 }
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)

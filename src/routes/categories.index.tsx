@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { listPublicCategoriesPageFn } from "@/lib/news/api-functions";
@@ -28,8 +29,8 @@ function CategoriesIndex() {
   return (
     <SiteFrame chrome={data?.chrome}>
       <div className="mx-auto max-w-4xl px-4 py-10">
-        <h1 className="text-3xl font-bold text-ink">Categories</h1>
-        <p className="mt-2 text-mute">Editorial sections across the platform.</p>
+        <h1 className="text-3xl font-bold text-ink"><T k="categoriesindex_categories" /></h1>
+        <p className="mt-2 text-mute"><T k="categoriesindex_editorial_sections_across_the_platform" /></p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {cats.map((c: any) => (
             <Link
@@ -43,7 +44,7 @@ function CategoriesIndex() {
             </Link>
           ))}
           {!cats.length ? (
-            <p className="col-span-full text-sm text-mute">No categories configured yet.</p>
+            <p className="col-span-full text-sm text-mute"><T k="categoriesindex_no_categories_configured_yet" /></p>
           ) : null}
         </div>
       </div>

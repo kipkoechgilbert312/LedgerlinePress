@@ -91,6 +91,17 @@ export const listPublicNavFn = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const loc = data.location || "top";
     if (loc === "top") {
+      // First run only: seed the core links when no top link exists at all (disabled ones count, so admin choices stick).
+      try {
+        const any: any = await q(`select id from site_nav_links where location in ('top','both') limit 1`);
+        if (Array.isArray(any) && !any.length) {
+          for (const [i, [label, href]] of [["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["More", "/more"]].entries()) {
+            await q(`insert into site_nav_links (id, label, href, location, enabled, sort_order) values ($1,$2,$3,'top',true,$4) on conflict (id) do nothing`, [`top-core-${i}`, label, href, i + 1]);
+          }
+        }
+      } catch {
+        /* the list below still loads */
+      }
       return q(
         `select id, label, href, location, sort_order, open_new_tab, group_key, icon
          from site_nav_links

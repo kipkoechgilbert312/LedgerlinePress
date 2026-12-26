@@ -1,3 +1,4 @@
+import { T } from "@/lib/site-copy";
 import { LiveScoresStrip } from "@/components/football-widgets";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -347,12 +348,9 @@ function Home() {
         <div className="border-b border-neutral-200 bg-[#0b1220] text-white">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="rounded-sm bg-rose-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest">
-                Live
-              </span>
+              <span className="rounded-sm bg-rose-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest"><T k="index_live" />{" "}</span>
               <p className="truncate text-xs font-medium text-white/85 sm:text-sm">
-                {siteName} · Independent reporting · Updated continuously
-              </p>
+                {siteName}{" "}<T k="index_independent_reporting_updated_continuous" />{" "}</p>
             </div>
             <p className="shrink-0 text-[11px] font-medium text-white/70">{today}</p>
           </div>
@@ -367,9 +365,7 @@ function Home() {
             <Link
               to="/"
               className="shrink-0 border-b-[3px] border-rose-700 px-3 py-2.5 text-[12px] font-bold text-[#0a0a0a]"
-            >
-              Home
-            </Link>
+            ><T k="index_home" />{" "}</Link>
             {SECTIONS.map((s) =>
               (s as any).href ? (
                 <Link
@@ -393,27 +389,19 @@ function Home() {
             <Link
               to="/discover"
               className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]"
-            >
-              Discover
-            </Link>
+            ><T k="index_discover" />{" "}</Link>
             <Link
               to="/hope"
               className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-rose-700 hover:text-rose-900"
-            >
-              Hope
-            </Link>
+            ><T k="index_hope" />{" "}</Link>
             <Link
               to="/events"
               className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-indigo-700 hover:text-indigo-900"
-            >
-              Events
-            </Link>
+            ><T k="index_events" />{" "}</Link>
             <Link
               to="/jobs"
               className="ml-auto shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]"
-            >
-              Jobs
-            </Link>
+            ><T k="index_jobs" />{" "}</Link>
           </div>
         </nav>
 
@@ -421,13 +409,13 @@ function Home() {
         <DistributionPlacement
           placement="home_sponsored"
           limit={3}
-          title="Sponsored & promoted"
+          title={(<T k="home_sponsored_promoted" />) as any}
           className="mx-auto max-w-[1400px] px-3 pt-3"
         />
         <DistributionPlacement
           placement="home_featured"
           limit={2}
-          title="Featured placements"
+          title={(<T k="home_featured_placements" />) as any}
           className="mx-auto max-w-[1400px] px-3 pt-2"
         />
 
@@ -512,7 +500,7 @@ function Home() {
                 {hubOn("/jobs") ? (
 <ModulePromo
                   title={DISCOVERY_TITLES.jobs}
-                  body="Open roles, career moves and opportunities near you."
+                  body={(<T k="home_open_roles_career_moves_and_opportunities_near_you" />) as any}
                   href="/jobs"
                   cta="Browse jobs"
                   tone="slate"
@@ -521,7 +509,7 @@ function Home() {
                 {hubOn("/events") ? (
 <ModulePromo
                   title={DISCOVERY_TITLES.opportunities}
-                  body="Events, tenders and community openings."
+                  body={(<T k="home_events_tenders_and_community_openings" />) as any}
                   href="/events"
                   cta="See events"
                   tone="indigo"
@@ -538,12 +526,10 @@ function Home() {
         <Band>
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500">Curated for you</p>
-              <h2 className="font-serif text-2xl font-bold text-[#0a0a0a]">Discover more</h2>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500"><T k="home_curated_for_you" /></p>
+              <h2 className="font-serif text-2xl font-bold text-[#0a0a0a]"><T k="home_discover_more" /></h2>
             </div>
-            <Link to="/discover" className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline">
-              Open Discover →
-            </Link>
+            <Link to="/discover" className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline"><T k="index_open_discover" />{" "}</Link>
           </div>
 
       {/* Professional CV builder */}
@@ -551,23 +537,18 @@ function Home() {
         <div className="overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg">
           <div className="grid gap-6 p-6 sm:grid-cols-[1.2fr_1fr] sm:p-8">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300">Career tools</p>
-              <h2 className="mt-2 font-serif text-3xl tracking-tight">Professional CV builder</h2>
-              <p className="mt-2 text-sm text-white/75">
-                Executive, sales, and HR-style templates. Preview free. Download a clean, print-ready CV after payment — M-Pesa, bank, PayPal or USDT.
-              </p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300"><T k="cv_home_kicker" /></p>
+              <h2 className="mt-2 font-serif text-3xl tracking-tight"><T k="cv_home_title" /></h2>
+              <p className="mt-2 text-sm text-white/75"><T k="cv_home_text" /></p>
               <a
                 href="/services/cv-builder"
                 className="mt-5 inline-flex rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-amber-300"
               >
-                Build your CV
+                <T k="cv_home_button" />
               </a>
             </div>
-            <ul className="grid gap-2 text-sm text-white/80 sm:content-center">
-              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">Executive Navy — leadership layouts</li>
-              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">Sales &amp; Growth — achievement-focused</li>
-              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">HR Classic — compliance &amp; people roles</li>
-              <li className="rounded-lg border border-white/15 bg-white/5 px-3 py-2">Modern Clean — universal professional</li>
+            <ul className="grid gap-2 whitespace-pre-line rounded-xl border border-white/15 bg-white/10 p-4 text-sm leading-7 text-white sm:content-center">
+              <li><T k="cv_home_points" /></li>
             </ul>
           </div>
         </div>
@@ -579,14 +560,14 @@ function Home() {
         {/* Platform modules — always available */}
         <Band soft>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <ModulePromo title={DISCOVERY_TITLES.career} body="Guides and moves for your next role." href="/careers" cta="Careers" tone="emerald" />
+            <ModulePromo title={DISCOVERY_TITLES.career} body={(<T k="home_guides_and_moves_for_your_next_role" />) as any} href="/careers" cta="Careers" tone="emerald" />
             {hubOn("/jobs") ? (
-<ModulePromo title={DISCOVERY_TITLES.jobs} body="Fresh openings on the jobs board." href="/jobs" cta="Jobs board" tone="slate" />
+<ModulePromo title={DISCOVERY_TITLES.jobs} body={(<T k="home_fresh_openings_on_the_jobs_board" />) as any} href="/jobs" cta="Jobs board" tone="slate" />
 ) : null}
             {hubOn("/directory") ? (
-<ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body="Founders and builders to watch." href="/directory" cta="BizConnect" tone="sky" />
+<ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body={(<T k="home_founders_and_builders_to_watch" />) as any} href="/directory" cta="BizConnect" tone="sky" />
 ) : null}
-            <ModulePromo title={DISCOVERY_TITLES.futureTech} body="Technology shaping tomorrow." href="/section/$category" params={{ category: "technology" }} cta="Tech" tone="violet" />
+            <ModulePromo title={DISCOVERY_TITLES.futureTech} body={(<T k="home_technology_shaping_tomorrow" />) as any} href="/section/$category" params={{ category: "technology" }} cta="Tech" tone="violet" />
           </div>
         </Band>
 
@@ -608,47 +589,47 @@ function Home() {
             <Band soft>
               <div className="space-y-8">
                 {live.length >= 4 ? (
-                  <SectionFrame variant="marquee" eyebrow="Live now" title="Breaking across Ledgerline" href="/discover" linkLabel="Open Discover">
+                  <SectionFrame variant="marquee" eyebrow="Live now" title={(<T k="home_breaking_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover">
                     <HeadlineMarquee stories={live} />
                   </SectionFrame>
                 ) : null}
                 {numbers.length >= 4 ? (
-                  <SectionFrame variant="stats" eyebrow="By the numbers" title="Most read right now" href="/discover">
+                  <SectionFrame variant="stats" eyebrow="By the numbers" title={(<T k="home_most_read_right_now" />) as any} href="/discover">
                     <StatTiles stories={numbers} />
                   </SectionFrame>
                 ) : null}
                 {local.length >= 3 ? (
-                  <SectionFrame variant="local" eyebrow="Local" title="Your neighbourhood" href="/section/$category" params={{ category: "local" }}>
+                  <SectionFrame variant="local" eyebrow="Local" title={(<T k="home_your_neighbourhood" />) as any} href="/section/$category" params={{ category: "local" }}>
                     <LocalBoard stories={local} />
                   </SectionFrame>
                 ) : null}
                 {ent.length >= 3 ? (
-                  <SectionFrame variant="reel" eyebrow="Entertainment" title="Watch and read the buzz" href="/entertainment" linkLabel="All entertainment">
+                  <SectionFrame variant="reel" eyebrow="Entertainment" title={(<T k="home_watch_and_read_the_buzz" />) as any} href="/entertainment" linkLabel="All entertainment">
                     <ReelStrip stories={ent} />
                   </SectionFrame>
                 ) : null}
                 {biz.length >= 2 ? (
-                  <SectionFrame variant="stacked" eyebrow="Business" title="Markets and money" href="/section/$category" params={{ category: "business" }}>
+                  <SectionFrame variant="stacked" eyebrow="Business" title={(<T k="home_markets_and_money" />) as any} href="/section/$category" params={{ category: "business" }}>
                     <StackedFeature stories={biz} />
                   </SectionFrame>
                 ) : null}
                 {pol.length >= 2 ? (
-                  <SectionFrame variant="versus" eyebrow="Elections and politics" title="Both sides, side by side" href="/section/$category" params={{ category: "politics" }}>
+                  <SectionFrame variant="versus" eyebrow="Elections and politics" title={(<T k="home_both_sides_side_by_side" />) as any} href="/section/$category" params={{ category: "politics" }}>
                     <VersusBoard stories={pol} />
                   </SectionFrame>
                 ) : null}
                 {unique.length >= 4 ? (
-                  <SectionFrame variant="newspaper" eyebrow="The desk" title="Front page digest" href="/headlines" linkLabel="All headlines">
+                  <SectionFrame variant="newspaper" eyebrow="The desk" title={(<T k="home_front_page_digest" />) as any} href="/headlines" linkLabel="All headlines">
                     <NewspaperColumns stories={take(unique, 6, 2)} />
                   </SectionFrame>
                 ) : null}
                 {opi.length >= 2 ? (
-                  <SectionFrame variant="opinion" eyebrow="Opinion" title="Voices and columns" href="/section/$category" params={{ category: "opinion" }}>
+                  <SectionFrame variant="opinion" eyebrow="Opinion" title={(<T k="home_voices_and_columns" />) as any} href="/section/$category" params={{ category: "opinion" }}>
                     <QuoteOpinion stories={opi} />
                   </SectionFrame>
                 ) : null}
                 {hope.length >= 2 ? (
-                  <SectionFrame variant="hope" eyebrow="Hope Stories" title="Good news that lifts you" href="/hope">
+                  <SectionFrame variant="hope" eyebrow="Hope Stories" title={(<T k="home_good_news_that_lifts_you" />) as any} href="/hope">
                     <HopeWarm stories={hope} />
                   </SectionFrame>
                 ) : null}
@@ -664,7 +645,7 @@ function Home() {
 
         {/* ===== Cross discovery + fair feed ===== */}
         <Band>
-          <SectionHeader title="For you across Ledgerline" href="/discover" linkLabel="Open Discover" />
+          <SectionHeader title={(<T k="home_for_you_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover" />
           <CrossDiscoveryRail />
           <div className="mt-8">
             <FairHomeFeed
@@ -686,7 +667,7 @@ function Home() {
         ) : null}
 
         <div className="border-t border-neutral-200 bg-white py-10 text-center">
-          <p className="text-sm text-neutral-500">Keep exploring</p>
+          <p className="text-sm text-neutral-500"><T k="home_keep_exploring" /></p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {[
               { to: "/discover", label: "Discover" },
@@ -729,7 +710,7 @@ function QuickLinks() {
   ];
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500">Explore the platform</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500"><T k="index_explore_the_platform" /></p>
       <ul className="mt-3 grid grid-cols-2 gap-2">
         {links.map((l) => (
           <li key={l.to}>
@@ -750,9 +731,7 @@ function QuickLinks() {
 function EmptyHome() {
   return (
     <div className="px-6 py-6 text-center">
-      <Link to="/discover" className="text-sm font-semibold text-rose-700 underline">
-        Open Discover
-      </Link>
+      <Link to="/discover" className="text-sm font-semibold text-rose-700 underline"><T k="index_open_discover_2" />{" "}</Link>
     </div>
   );
 }

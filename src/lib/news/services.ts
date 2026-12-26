@@ -228,36 +228,12 @@ export async function getServiceBySlug(slug: string): Promise<PremiumService | n
   let rows = await sql`select * from premium_services where slug = ${slug} limit 1`;
   // Ensure CV builder service exists so admin can set download price from day one
   if (!rows[0] && slug === "cv-builder") {
-    try {
-      await sql`
-        insert into premium_services (
-          id, slug, title, description, service_type, price_cents, currency, active, sort_order, created_at, updated_at
-        ) values (
-          ${"svc-cv-builder"},
-          ${"cv-builder"},
-          ${"Professional CV builder"},
-          ${"Build a premium CV (executive, sales, HR, modern templates). Preview free. Pay to download without watermark."},
-          ${"download"},
-          ${29900},
-          ${"KES"},
-          ${true},
-          ${10},
-          now(), now()
-        )
-        on conflict do nothing
-      `;
-    } catch {
-      try {
-        await sql`
-          insert into premium_services (id, slug, title, description, price_cents, currency, active)
-          values (${"svc-cv-builder"}, ${"cv-builder"}, ${"Professional CV builder"},
-            ${"Premium CV download"}, ${29900}, ${"KES"}, ${true})
-          on conflict do nothing
-        `;
-      } catch {
-        /* schema may differ */
-      }
-    }
+    await sql`
+      insert into premium_services (id, slug, title, summary, category, service_type, price_cents, currency, active, sort_order)
+      values (${"svc-cv-builder"}, ${"cv-builder"}, ${"Professional CV builder"}, ${"Review your CV free, pay to download."},
+        ${"career"}, ${"cv_builder"}, ${50000}, ${"KES"}, ${true}, ${10})
+      on conflict do nothing
+    `;
     rows = await sql`select * from premium_services where slug = ${slug} limit 1`;
   }
   return rows[0] ? mapService(rows[0]) : null;
