@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { DeskApp } from "@/components/desk-app";
 
 export const Route = createFileRoute("/desk")({
@@ -8,5 +8,10 @@ export const Route = createFileRoute("/desk")({
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
-  component: DeskApp,
+  component: DeskRoutePage,
 });
+
+function DeskRoutePage() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return path.replace(/\/$/, "") === "/desk" ? <DeskApp /> : <Outlet />;
+}

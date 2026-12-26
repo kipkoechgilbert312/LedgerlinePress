@@ -436,6 +436,9 @@ export function DeskApp() {
   const tabs = deskTabsForRole(desk.profile.role, { authorsCanPostJobs });
 
   const navGroups = groupsFromTabs(tabs);
+  if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
+    navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
+  }
 
   return (
     <AdminShell
@@ -446,6 +449,10 @@ export function DeskApp() {
       groups={navGroups}
       activeId={tab}
       onNavigate={(id) => {
+        if (id === "site-copy") {
+          window.location.assign("/desk/site-copy");
+          return;
+        }
         setTab(id);
         try { sessionStorage.setItem("ll-desk-tab", id); } catch { /* */ }
         setError("");

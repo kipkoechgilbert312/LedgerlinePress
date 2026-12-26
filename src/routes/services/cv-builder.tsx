@@ -118,6 +118,7 @@ function CvBuilderPage() {
       try {
         const { getTypographyFn } = await import("@/lib/news/typography-function");
         const t = await getTypographyFn();
+        if (!t) return;
         setCv((c) => ({
           ...c,
           themeFont: c.themeFont || t.cvBodyFont,

@@ -43,7 +43,9 @@ export function CrossDiscoveryRail({
   excludeIds,
   limit = 8,
   heading = "Discover more",
+  initialItems,
 }: {
+  initialItems?: any[];
   placement?: string;
   kind?: string;
   category?: string;
@@ -53,8 +55,8 @@ export function CrossDiscoveryRail({
   limit?: number;
   heading?: string;
 }) {
-  const [items, setItems] = useState<any[]>([]);
-  const [ready, setReady] = useState(false);
+  const [items, setItems] = useState<any[]>(initialItems || []);
+  const [ready, setReady] = useState(Boolean(initialItems?.length));
 
   useEffect(() => {
     void getCrossRecommendationsFn({
