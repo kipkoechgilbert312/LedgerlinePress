@@ -13,6 +13,8 @@ import { HomeRecipesStrip } from "@/components/home-recipes-strip";
 import { Band, SectionHeader, SectionBlock, ModulePromo, LeadHero, storyImage, dekOf } from "@/components/home-cards";
 import { SectionFrame, TickerBoard, TimelineFeed, ChipIndex, PodiumLeaderboard, SpotlightMosaic, CardGrid3, MagazineBento, ReelStrip, StackedFeature, VersusBoard, QuoteOpinion, HopeWarm, HeadlineMarquee, LocalBoard, StatTiles, FilmStrip, AgendaList, NewspaperColumns } from "@/components/home-layouts";
 import { HomeJobsBand, HomeEventsBand } from "@/components/home-live-blocks";
+import { HomeBreakingHero } from "@/components/home-breaking-hero";
+import { NewsSlider } from "@/components/home-news-slider";
 import { listEnabledNavHrefsFn } from "@/lib/news/enabled-nav-function";
 import { hubVisible } from "@/lib/news/nav-hubs";
 import { getHome } from "@/lib/news/home-function";
@@ -425,27 +427,41 @@ function Home() {
           <LiveScoresStrip />
         </div>
 
+        {/* ===== Breaking / daily block + sliding news with pictures ===== */}
+        <Band>
+          <HomeBreakingHero />
+          {unique.length >= 2 ? (
+            <div className="mt-6">
+              <NewsSlider stories={unique.slice(0, 8)} />
+            </div>
+          ) : null}
+        </Band>
+
         {/* ===== HERO: 3-column desktop ===== */}
         <div className="mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:py-7">
           {lead ? (
             <div className="grid gap-6 lg:grid-cols-12 lg:gap-6">
               {/* LEFT rail — discovery */}
               <aside className="order-2 space-y-6 lg:order-1 lg:col-span-3">
-                <SectionBlock
+                {hubOn("/discover") ? (
+<SectionBlock
                   title={DISCOVERY_TITLES.trendingNow}
                   href="/discover"
                   linkLabel="Explore"
                 >
                   <TickerBoard stories={pools.trending} />
                 </SectionBlock>
+) : null}
 
-                <SectionBlock
+                {hubOn("/headlines") ? (
+<SectionBlock
                   title={DISCOVERY_TITLES.developing}
                   href="/headlines"
                   linkLabel="View all"
                 >
                   <TimelineFeed stories={pools.developing} />
                 </SectionBlock>
+) : null}
 
                 {hubOn("/hope") ? (
 <SectionBlock
@@ -471,18 +487,21 @@ function Home() {
 
                 <SpotlightMosaic stories={sideStack} />
 
-                <SectionBlock
+                {hubOn("/discover") ? (
+<SectionBlock
                   title={DISCOVERY_TITLES.mustReads}
                   href="/discover"
                   linkLabel="View all"
                 >
                   <CardGrid3 stories={pools.mustReads} />
                 </SectionBlock>
+) : null}
               </div>
 
               {/* RIGHT rail */}
               <aside className="order-3 space-y-6 lg:col-span-3">
-                <SectionBlock
+                {hubOn("/discover") ? (
+<SectionBlock
                   title={DISCOVERY_TITLES.mostRead}
                   href="/discover"
                   linkLabel="View all"
@@ -490,14 +509,17 @@ function Home() {
                 >
                   <PodiumLeaderboard stories={pools.mostRead} />
                 </SectionBlock>
+) : null}
 
-                <SectionBlock
+                {hubOn("/discover") ? (
+<SectionBlock
                   title={DISCOVERY_TITLES.mostShared}
                   href="/discover"
                   linkLabel="Explore"
                 >
                   <TickerBoard stories={pools.mostShared} />
                 </SectionBlock>
+) : null}
 
                 {hubOn("/jobs") ? (
 <ModulePromo
@@ -749,7 +771,7 @@ function CvPoints() {
   const copy = useCopy();
   return (
     <ul className="grid content-center gap-3">
-      {copy.cv_home_points.split("\n").filter(Boolean).map((p) => (
+      {String(copy.cv_home_points ?? "").split("\n").filter(Boolean).map((p) => (
         <li key={p} className="rounded-2xl border-l-4 border-amber-400 bg-white p-4 text-base font-semibold text-slate-900 shadow-lg">{p}</li>
       ))}
     </ul>

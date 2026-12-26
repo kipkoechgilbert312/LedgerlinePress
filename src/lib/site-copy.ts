@@ -243,6 +243,11 @@ export const COPY_DEFAULTS = {
   home_good_news_that_lifts_you: "Good news that lifts you",
   home_for_you_across_ledgerline: "For you across Ledgerline",
   home_keep_exploring: "Keep exploring",
+  // Services listing
+  services_eyebrow: "Career and writing services",
+  services_title: "Get the CV that gets you interviews",
+  services_intro: "Employers decide in seconds. Our career specialists present your experience clearly, confidently and in the language recruiters look for, so every application earns the response it deserves.",
+  services_perks: "Written by career specialists | Every service is reviewed by our desk before it reaches you.\nPay securely with M-Pesa | Pay once from your phone. No hidden fees.\nDelivered to your inbox | Finished files are sent to the email you order with.",
 };
 export type CopyKey = keyof typeof COPY_DEFAULTS;
 
@@ -297,7 +302,8 @@ export const restoreTopNavFn = createServerFn({ method: "POST" })
 export function useCopy() {
   const [copy, setCopy] = useState<Record<CopyKey, string>>(COPY_DEFAULTS);
   useEffect(() => {
-    void getCopyFn().then(setCopy).catch(() => null);
+    // Merge with defaults so keys missing from the saved copy never come back undefined.
+    void getCopyFn().then((c: any) => setCopy({ ...COPY_DEFAULTS, ...(c || {}) })).catch(() => null);
   }, []);
   return copy;
 }
@@ -307,11 +313,14 @@ let cached: Promise<Record<CopyKey, string>> | null = null;
 export function T({ k }: { k: CopyKey }) {
   const [v, setV] = useState<string>(COPY_DEFAULTS[k]);
   useEffect(() => {
-    cached ??= getCopyFn().catch(() => {
-      cached = null;
-      return COPY_DEFAULTS;
-    });
-    void cached.then((c) => setV(c[k]));
+    if (!cached) {
+      cached = getCopyFn().catch(() => {
+        cached = null;
+        return COPY_DEFAULTS as Record<CopyKey, string>;
+      }) as Promise<Record<CopyKey, string>>;
+    }
+    // Keys missing from the saved copy fall back to the built-in default.
+    void cached.then((c) => setV((c as any)?.[k] ?? COPY_DEFAULTS[k]));
   }, [k]);
   return v;
 }

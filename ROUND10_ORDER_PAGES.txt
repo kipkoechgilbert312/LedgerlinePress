@@ -1,0 +1,35 @@
+Round 10 — CV order page, cover letter page, admin-managed copy
+===============================================================
+
+CV order page (/services/<slug>)
+- Redesigned: dark hero with headline, turnaround badge, discount badge and price with
+  the original price struck through when a discount applies.
+- "What you get" points, description, guarantee, and questions and answers, all from admin.
+- Sticky order card: price, payment note, form, and CV attachment in the same form.
+- The CV is attached when the order is placed. It is stored with the order and admins can
+  open it only after payment is confirmed.
+- After ordering: pay with M-Pesa from the page. The page updates automatically once payment
+  is confirmed.
+
+Admin-managed sales copy (Desk -> Career services -> Services, prices and discounts)
+- Headline, "What you get" points, guarantee, payment note, turnaround, questions and
+  answers, order button text, description, price, discount, discount label and end date.
+- Existing CV revamp and CV builder products are seeded with persuasive copy (migration 0229).
+  Only products with no sales copy yet are changed.
+
+Cover letter page (/services/cover-letter)
+- Redesigned with a hero, "what a strong letter does" points, the writer form, and the
+  guarantee note. All copy is editable in Desk -> Site copy (keys coverletter_*).
+- Saving and pricing work as before.
+
+Services listing
+- Hero copy is editable in Desk -> Site copy (keys services_*).
+
+Remaining fixed text
+- Form field labels (Full name, Email, M-Pesa phone number) and the two reassurance lines
+  under the order form are interface text, not marketing copy.
+
+Deploy
+------
+npm run db:migrate     # applies 0229 (idempotent)
+npm run build && restart

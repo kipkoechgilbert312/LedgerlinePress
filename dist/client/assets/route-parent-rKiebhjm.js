@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-B74pBk57.js";import{_n as t,vn as n}from"./index-089UF2Y2.js";var r=e();function i(e){return function(){return t({select:e=>e.length>0})?(0,r.jsx)(n,{}):(0,r.jsx)(e,{})}}export{i as t};

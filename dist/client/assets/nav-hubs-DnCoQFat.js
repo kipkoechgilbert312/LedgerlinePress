@@ -1,1 +1,0 @@
-var e=[`/`,`/reporters`,`/open-feed`,`/jobs`,`/classifieds`,`/directory`,`/courses`,`/events`,`/quiz`,`/services/cv-builder`,`/heartbridge/home`,`/tools`,`/promote`,`/hope`,`/recipes`];function t(t,n){return!e.includes(t)||n==null||n.includes(t)}export{t};

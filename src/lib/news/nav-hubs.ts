@@ -4,20 +4,25 @@
  */
 export const NAV_CONTROLLED_HUBS: readonly string[] = [
   "/",
+  "/discover",
   "/reporters",
   "/open-feed",
-  "/jobs",
-  "/classifieds",
+  "/headlines",
+  "/business",
+  "/quiz",
+  "/events",
   "/directory",
   "/courses",
-  "/events",
-  "/quiz",
-  "/services/cv-builder",
-  "/heartbridge/home",
-  "/tools",
-  "/promote",
+  "/jobs",
+  "/predictions",
+  "/entertainment",
+  "/services",
+  "/career-resources",
+  "/heartbridge",
   "/hope",
   "/recipes",
+  "/tools",
+  "/promote",
 ];
 
 /** true = show. Non-hub links are never hidden by this rule. */

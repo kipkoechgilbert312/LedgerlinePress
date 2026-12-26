@@ -1,0 +1,43 @@
+Round 11 — cover letter ordering page and CV upload security
+============================================================
+
+Cover letter (/services/cover-letter)
+- Now an ordering page, the same design as the CV pages. No writing tool, no saving letters.
+- Copy, description, price, discount and button text come from the admin-managed service
+  "Cover letter" (migration 0230 creates it).
+- No attachment field. The cover letter is ordered on its own and can be ordered together with a CV.
+- The old fixed text ("Draft a cover letter on Ledgerline…") is removed, along with its copy keys.
+- The product is created INACTIVE with no price. The admin sets the price and activates it in
+  Desk -> Career services -> Services, prices and discounts. Until then the page says
+  cover letters are not available.
+
+Attachments per service
+- New setting "Accepts CV attachment" per service. On for the CV products, off for the cover letter.
+- The server enforces it: a file sent for a service that does not accept attachments is refused.
+
+CV upload security (server-side, not trusting the browser)
+- File type is decided from the file's content (signature), not from the browser or file name.
+  PDF, Word (.docx) and legacy Word (.doc) are accepted only when their content matches.
+- Refused: PDFs with JavaScript, launch actions or embedded files; Word files with macros
+  (VBA), embedded objects or ActiveX; disguised files (for example an .exe or HTML renamed .pdf).
+- Strict base64 decoding. Size is checked on the decoded bytes (4 MB maximum).
+- File names are rebuilt from safe characters with the detected extension; paths and control
+  characters are removed.
+- Attachments are stored with the order, and only staff can open them, and only after payment.
+  Downloads are forced as files and never rendered inline in the admin page.
+- Order placement is rate-limited: 5 orders per email address per hour.
+- Input is validated and length-limited on every order and status request. Email and phone
+  formats are checked.
+- SQL: every query uses parameters. The only string-built queries in the project use constants
+  from the code, not user input.
+
+Limits to know about
+- The content checks are strong for common attacks but are not an antivirus scan. For full
+  protection, add a malware scanning service (for example ClamAV or a cloud scanner) before
+  files are stored.
+- Files are stored in the database. For high volume, move them to object storage.
+
+Deploy
+------
+npm run db:migrate     # applies 0230 (idempotent)
+npm run build && restart
