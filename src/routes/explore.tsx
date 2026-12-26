@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { PageAd } from "@/components/page-ad";
 import { FOOTER_PRODUCTS, SECTIONS } from "@/lib/brand-labels";
+import { useEffect, useState } from "react";
+import { listEnabledNavHrefsFn } from "@/lib/news/enabled-nav-function";
+import { hubVisible } from "@/lib/news/nav-hubs";
 
 export const Route = createFileRoute("/explore")({
   head: () => ({
@@ -18,13 +21,19 @@ export const Route = createFileRoute("/explore")({
 });
 
 function ExplorePage() {
-  const all = [
+  // Only hubs the admin has enabled in the navigation are listed (deleted/disabled stay hidden).
+  const [enabled, setEnabled] = useState<string[] | null | undefined>(undefined);
+  useEffect(() => {
+    void listEnabledNavHrefsFn().then((h: any) => setEnabled(Array.isArray(h) ? h : null)).catch(() => setEnabled(null));
+  }, []);
+  const candidates = [
     ...FOOTER_PRODUCTS,
     SECTIONS.digitalStore,
     SECTIONS.hope,
     SECTIONS.readerRewards,
     SECTIONS.community,
   ];
+  const all = enabled === undefined ? [] : candidates.filter((c: any) => hubVisible(c.href, enabled));
   return (
     <SiteFrame>
       <div className="mx-auto max-w-4xl px-4 py-10">

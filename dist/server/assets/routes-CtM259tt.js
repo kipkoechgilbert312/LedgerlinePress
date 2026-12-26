@@ -1,0 +1,2665 @@
+import { a as __toESM } from "./rolldown-runtime-7_rZTKki.js";
+import { t as require_react } from "./react-BDhxiwV5.js";
+import { t as Link } from "./link-BP2juLiG.js";
+import { t as require_jsx_runtime } from "./jsx-runtime-jFalHeq5.js";
+import { bt as getHomepageEditorialSectionsFn, lt as listPublicEventsFn } from "./api-functions-DE0Frazk.js";
+import { t as DistributionPlacement } from "./distribution-placement-Ke5NSWYv.js";
+import { i as relativeTime, t as categoryLabel } from "./format-BqdCuuMu.js";
+import { t as getHome } from "./home-function-DQi2QW-y.js";
+import { t as Route } from "./routes-CSp350ui.js";
+import { n as SiteFrame } from "./site-frame-DTUROOhF.js";
+import { s as listRecipeCategoriesFn } from "./recipe-admin-function-Dl3rK4nz.js";
+import { t as PageAd } from "./page-ad-pyF5nFXv.js";
+import { t as CrossDiscoveryRail } from "./cross-discovery-rail-Ys9R7Vkp.js";
+import { t as hubVisible } from "./nav-hubs-D-XKhr6Z.js";
+import { t as LiveScoresStrip } from "./football-widgets-C38QlGut.js";
+import { t as OptimizedImage } from "./optimized-image-BnzAVL2t.js";
+import { t as FairHomeFeed } from "./fair-home-feed-DluXaazc.js";
+import { t as getHomeRecipesFn } from "./recipes-function-DObzCLu8.js";
+import { t as listPublicJobsBrandedFn } from "./cv-seeker-employer-earn-function-Dpc569Wk.js";
+//#region src/components/home-cards.tsx
+var import_react = /* @__PURE__ */ __toESM(require_react(), 1);
+var import_jsx_runtime = require_jsx_runtime();
+function storyImage(story) {
+	if (!story) return "";
+	const s = story;
+	const photos = Array.isArray(s.photos) ? s.photos : [];
+	const images = Array.isArray(s.images) ? s.images : Array.isArray(s.imageUrls) ? s.imageUrls : [];
+	const firstPhoto = typeof photos[0] === "string" ? photos[0] : photos[0]?.url || photos[0]?.src || "";
+	const firstImage = typeof images[0] === "string" ? images[0] : images[0]?.url || images[0]?.src || "";
+	const direct = s.imageUrl || s.image_url || s.heroUrl || s.hero_url || s.coverImage || s.cover_url || s.featuredImage || s.featured_image || s.thumbnail || s.thumbnail_url || s.mediaUrl || s.ogImage || firstPhoto || firstImage || "";
+	if (direct && typeof direct === "string" && (direct.startsWith("http") || direct.startsWith("/"))) return String(direct);
+	const body = String(s.body || s.content || s.excerpt || s.summary || "");
+	const md = body.match(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/);
+	if (md?.[1]) return md[1];
+	const html = body.match(/<img[^>]+src=["']([^"']+)["']/i);
+	if (html?.[1]) return html[1];
+	return direct ? String(direct) : "";
+}
+function dekOf(story) {
+	if (!story) return "";
+	const raw = story.dek || story.summary || story.excerpt || story.seoDescription || "";
+	return String(raw).replace(/\s+/g, " ").trim();
+}
+/** Author avatar, or initials when no picture is set. Never breaks the layout. */
+function AuthorAvatar({ name, src, size = 28 }) {
+	const initials = (name || "LP").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() || "").join("");
+	const style = {
+		width: size,
+		height: size
+	};
+	if (src) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+		src,
+		alt: "",
+		loading: "lazy",
+		width: size,
+		height: size,
+		style,
+		className: "shrink-0 rounded-full object-cover ring-2 ring-white"
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		style,
+		className: "flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-orange-400 text-[10px] font-bold text-white ring-2 ring-white",
+		"aria-hidden": "true",
+		children: initials
+	});
+}
+function Byline({ story, size = 24 }) {
+	const s = story;
+	const when = s.publishedOn || (s.publishedAt ? relativeTime(s.publishedAt) : "");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex min-w-0 items-center gap-2 text-[11px] text-neutral-500",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AuthorAvatar, {
+				name: s.authorName,
+				src: s.authorAvatar,
+				size
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "truncate font-semibold text-neutral-700",
+				children: s.authorName || "LedgerlinePress"
+			}),
+			when ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "shrink-0 text-neutral-400",
+				children: ["· ", when]
+			}) : null
+		]
+	});
+}
+function CategoryPill({ category, tone = "rose" }) {
+	if (!category) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		className: `inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${tone === "white" ? "bg-white/95 text-neutral-900" : "bg-rose-50 text-rose-700 ring-1 ring-rose-100"}`,
+		children: categoryLabel(category)
+	});
+}
+function Band({ children, soft }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: soft ? "bg-gradient-to-b from-[#f7f4ef] to-[#fbfaf8]" : "bg-white",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "mx-auto max-w-[1400px] px-3 py-8 sm:px-5 lg:py-12",
+			children
+		})
+	});
+}
+function SectionHeader({ title, href, linkLabel = "View all", params, eyebrow }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "mb-5 flex flex-wrap items-end justify-between gap-3",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "min-w-0",
+			children: [eyebrow ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-[10px] font-extrabold uppercase tracking-[0.22em] text-rose-600",
+				children: eyebrow
+			}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
+				className: "mt-0.5 font-serif text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl",
+				children: [title, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-2 block h-1 w-12 rounded-full bg-gradient-to-r from-rose-500 to-orange-400",
+					"aria-hidden": "true"
+				})]
+			})]
+		}), href ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: href,
+			params,
+			className: "inline-flex items-center gap-1 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-bold text-neutral-800 no-underline shadow-sm transition hover:border-rose-300 hover:text-rose-700",
+			children: [
+				linkLabel,
+				" ",
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					"aria-hidden": "true",
+					children: "→"
+				})
+			]
+		}) : null]
+	});
+}
+function SectionBlock({ title, href, linkLabel = "View all", params, children, dark, eyebrow }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		className: "group relative overflow-hidden rounded-3xl border shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_-12px_rgba(0,0,0,0.12)] " + (dark ? "border-neutral-800 bg-[#0b1220] text-white" : "border-neutral-200/80 bg-white"),
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "h-1 w-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300",
+				"aria-hidden": "true"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center justify-between gap-2 px-5 pb-3 pt-4 " + (dark ? "" : "border-b border-neutral-100"),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "min-w-0",
+					children: [eyebrow ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-[10px] font-extrabold uppercase tracking-[0.2em] " + (dark ? "text-amber-300" : "text-rose-600"),
+						children: eyebrow
+					}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "font-serif text-lg font-bold tracking-tight sm:text-xl " + (dark ? "text-white" : "text-neutral-950"),
+						children: title
+					})]
+				}), href ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: href,
+					params,
+					className: "shrink-0 rounded-full px-3 py-1 text-[11px] font-bold no-underline transition " + (dark ? "bg-white/10 text-white hover:bg-white/20" : "bg-rose-50 text-rose-700 hover:bg-rose-100"),
+					children: [linkLabel, " →"]
+				}) : null]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "p-4 sm:p-5",
+				children
+			})
+		]
+	});
+}
+function ModulePromo({ title, body, href, cta, tone, params }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+		to: href,
+		params,
+		className: `group relative block overflow-hidden rounded-3xl bg-gradient-to-br ${{
+			slate: "from-slate-900 via-slate-800 to-slate-700",
+			indigo: "from-indigo-950 via-indigo-800 to-indigo-600",
+			emerald: "from-emerald-950 via-emerald-800 to-emerald-600",
+			sky: "from-sky-950 via-sky-800 to-sky-600",
+			violet: "from-violet-950 via-violet-800 to-violet-600"
+		}[tone]} p-5 text-white no-underline shadow-lg transition duration-300 hover:-translate-y-1 hover:shadow-2xl`,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-xl",
+				"aria-hidden": "true"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "relative text-[10px] font-extrabold uppercase tracking-[0.2em] text-white/70",
+				children: title
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "relative mt-2 font-serif text-lg font-semibold leading-snug",
+				children: body
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-extrabold text-neutral-900 transition group-hover:gap-3",
+				children: [
+					cta,
+					" ",
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						"aria-hidden": "true",
+						children: "→"
+					})
+				]
+			})
+		]
+	});
+}
+function Thumb({ src, alt, className, priority }) {
+	if (!src) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "flex items-center justify-center bg-gradient-to-br from-rose-100 via-orange-50 to-amber-100 font-serif text-4xl font-bold text-rose-300 " + className,
+		children: (alt || "L").slice(0, 1)
+	});
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OptimizedImage, {
+		src,
+		alt,
+		width: 960,
+		height: 600,
+		priority,
+		className: "transition duration-700 ease-out group-hover:scale-[1.04] " + className
+	});
+}
+function LeadHero({ story }) {
+	const img = storyImage(story);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+		to: "/story/$slug",
+		params: { slug: story.slug },
+		className: "group relative block overflow-hidden rounded-3xl bg-neutral-900 text-white no-underline shadow-xl",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-[16/10]",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+					src: img,
+					alt: story.title,
+					priority: true,
+					className: "absolute inset-0 h-full w-full object-cover"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10",
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "absolute inset-x-0 bottom-0 p-5 sm:p-8",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, {
+								category: story.category,
+								tone: "white"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-900",
+								children: "Top story"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "mt-3 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem]",
+							children: story.title
+						}),
+						dekOf(story) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-3 line-clamp-2 max-w-2xl text-sm text-white/85 sm:text-base",
+							children: dekOf(story)
+						}) : null,
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "mt-4",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+								story,
+								size: 30
+							})
+						})
+					]
+				})
+			]
+		})
+	});
+}
+//#endregion
+//#region src/components/home-layouts.tsx
+var FRAMES = {
+	ticker: {
+		wrap: "bg-[#0b1220] text-white border-[#1e293b]",
+		eyebrowTone: "text-amber-300",
+		titleTone: "text-white",
+		linkTone: "bg-white/10 text-white hover:bg-white/20",
+		accent: "from-rose-500 via-orange-400 to-amber-300"
+	},
+	podium: {
+		wrap: "bg-gradient-to-br from-amber-50 via-white to-orange-50 border-amber-100",
+		eyebrowTone: "text-amber-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-amber-100 text-amber-900 hover:bg-amber-200",
+		accent: "from-amber-400 via-yellow-300 to-orange-400"
+	},
+	timeline: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-emerald-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+		accent: "from-emerald-500 via-teal-400 to-cyan-300"
+	},
+	bento: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-rose-600",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-rose-50 text-rose-700 hover:bg-rose-100",
+		accent: "from-rose-500 to-pink-400"
+	},
+	spotlight: {
+		wrap: "bg-neutral-950 text-white border-neutral-900",
+		eyebrowTone: "text-rose-300",
+		titleTone: "text-white",
+		linkTone: "bg-white/10 text-white hover:bg-white/20",
+		accent: "from-rose-500 to-fuchsia-500"
+	},
+	reel: {
+		wrap: "bg-gradient-to-br from-violet-950 via-fuchsia-900 to-rose-900 text-white border-fuchsia-900",
+		eyebrowTone: "text-fuchsia-200",
+		titleTone: "text-white",
+		linkTone: "bg-white/15 text-white hover:bg-white/25",
+		accent: "from-fuchsia-400 to-pink-300"
+	},
+	carousel: {
+		wrap: "bg-gradient-to-b from-sky-50 to-white border-sky-100",
+		eyebrowTone: "text-sky-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-sky-100 text-sky-900 hover:bg-sky-200",
+		accent: "from-sky-500 to-cyan-400"
+	},
+	stacked: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-indigo-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-indigo-50 text-indigo-800 hover:bg-indigo-100",
+		accent: "from-indigo-600 to-blue-400"
+	},
+	opinion: {
+		wrap: "bg-[#f8f4ec] border-[#eadfcb]",
+		eyebrowTone: "text-stone-600",
+		titleTone: "text-stone-900",
+		linkTone: "bg-stone-900 text-white hover:bg-stone-700",
+		accent: "from-stone-700 to-stone-400"
+	},
+	cards: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-rose-600",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-neutral-900 text-white hover:bg-neutral-700",
+		accent: "from-rose-500 via-orange-400 to-amber-300"
+	},
+	chips: {
+		wrap: "bg-gradient-to-br from-slate-50 to-white border-slate-200",
+		eyebrowTone: "text-slate-600",
+		titleTone: "text-slate-900",
+		linkTone: "bg-slate-900 text-white hover:bg-slate-700",
+		accent: "from-slate-700 to-slate-400"
+	},
+	versus: {
+		wrap: "bg-gradient-to-r from-blue-950 via-slate-900 to-red-950 text-white border-slate-800",
+		eyebrowTone: "text-amber-300",
+		titleTone: "text-white",
+		linkTone: "bg-white/10 text-white hover:bg-white/20",
+		accent: "from-blue-400 via-white to-red-400"
+	},
+	hope: {
+		wrap: "bg-gradient-to-br from-rose-50 via-orange-50 to-amber-50 border-orange-100",
+		eyebrowTone: "text-rose-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-rose-600 text-white hover:bg-rose-700",
+		accent: "from-rose-400 to-amber-300"
+	},
+	jobs: {
+		wrap: "bg-gradient-to-br from-teal-950 via-slate-900 to-slate-950 text-white border-teal-900",
+		eyebrowTone: "text-teal-300",
+		titleTone: "text-white",
+		linkTone: "bg-teal-400 text-teal-950 hover:bg-teal-300",
+		accent: "from-teal-400 to-emerald-300"
+	},
+	events: {
+		wrap: "bg-gradient-to-br from-indigo-50 via-white to-violet-50 border-indigo-100",
+		eyebrowTone: "text-indigo-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-indigo-600 text-white hover:bg-indigo-700",
+		accent: "from-indigo-500 to-violet-400"
+	},
+	filmstrip: {
+		wrap: "bg-[#14110f] text-white border-neutral-900",
+		eyebrowTone: "text-amber-400",
+		titleTone: "text-white",
+		linkTone: "bg-amber-400 text-neutral-900 hover:bg-amber-300",
+		accent: "from-amber-500 to-red-500"
+	},
+	newspaper: {
+		wrap: "bg-[#fbf8f1] border-[#e6dccb]",
+		eyebrowTone: "text-stone-700",
+		titleTone: "text-stone-950",
+		linkTone: "bg-stone-900 text-white hover:bg-stone-700",
+		accent: "from-stone-900 to-stone-500"
+	},
+	masonry: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-violet-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-violet-50 text-violet-800 hover:bg-violet-100",
+		accent: "from-violet-500 to-fuchsia-400"
+	},
+	split: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-cyan-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-cyan-50 text-cyan-800 hover:bg-cyan-100",
+		accent: "from-cyan-500 to-blue-500"
+	},
+	agenda: {
+		wrap: "bg-gradient-to-b from-blue-50/60 to-white border-blue-100",
+		eyebrowTone: "text-blue-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-blue-600 text-white hover:bg-blue-700",
+		accent: "from-blue-600 to-sky-400"
+	},
+	ranking: {
+		wrap: "bg-white border-neutral-200",
+		eyebrowTone: "text-rose-600",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-rose-600 text-white hover:bg-rose-700",
+		accent: "from-rose-600 to-red-400"
+	},
+	deck: {
+		wrap: "bg-neutral-100 border-neutral-200",
+		eyebrowTone: "text-neutral-600",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-neutral-900 text-white hover:bg-neutral-700",
+		accent: "from-neutral-800 to-neutral-500"
+	},
+	quotes: {
+		wrap: "bg-gradient-to-br from-fuchsia-50 via-white to-amber-50 border-fuchsia-100",
+		eyebrowTone: "text-fuchsia-700",
+		titleTone: "text-neutral-950",
+		linkTone: "bg-fuchsia-600 text-white hover:bg-fuchsia-700",
+		accent: "from-fuchsia-500 to-amber-400"
+	},
+	local: {
+		wrap: "bg-gradient-to-br from-emerald-50 to-teal-50 border-emerald-100",
+		eyebrowTone: "text-emerald-800",
+		titleTone: "text-emerald-950",
+		linkTone: "bg-emerald-700 text-white hover:bg-emerald-800",
+		accent: "from-emerald-600 to-teal-400"
+	},
+	stats: {
+		wrap: "bg-black text-white border-zinc-900",
+		eyebrowTone: "text-lime-300",
+		titleTone: "text-white",
+		linkTone: "bg-lime-300 text-black hover:bg-lime-200",
+		accent: "from-lime-300 to-emerald-400"
+	},
+	polaroid: {
+		wrap: "bg-[#f6efe4] border-[#e8dcc6]",
+		eyebrowTone: "text-amber-800",
+		titleTone: "text-stone-900",
+		linkTone: "bg-amber-800 text-white hover:bg-amber-900",
+		accent: "from-amber-600 to-orange-300"
+	},
+	marquee: {
+		wrap: "bg-rose-700 text-white border-rose-800",
+		eyebrowTone: "text-rose-100",
+		titleTone: "text-white",
+		linkTone: "bg-white text-rose-800 hover:bg-rose-50",
+		accent: "from-white to-rose-300"
+	}
+};
+function SectionFrame({ variant, eyebrow, title, description, href, linkLabel = "View all", params, children, flush }) {
+	const f = FRAMES[variant];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		className: "relative overflow-hidden rounded-3xl border shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_-16px_rgba(0,0,0,0.18)] " + f.wrap,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "h-1.5 w-full bg-gradient-to-r " + f.accent,
+				"aria-hidden": "true"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+				className: "flex flex-wrap items-end justify-between gap-3 px-5 pb-3 pt-5 sm:px-7",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "min-w-0",
+					children: [
+						eyebrow ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-[10px] font-extrabold uppercase tracking-[0.22em] " + f.eyebrowTone,
+							children: eyebrow
+						}) : null,
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "mt-1 font-serif text-2xl font-bold leading-tight tracking-tight sm:text-3xl " + f.titleTone,
+							children: title
+						}),
+						description ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "mt-1 max-w-2xl text-xs opacity-70 line-clamp-2",
+							children: description
+						}) : null
+					]
+				}), href ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: href,
+					params,
+					className: "inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-xs font-extrabold no-underline transition " + f.linkTone,
+					children: [
+						linkLabel,
+						" ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							"aria-hidden": "true",
+							children: "→"
+						})
+					]
+				}) : null]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: flush ? "" : "px-5 pb-6 sm:px-7 sm:pb-7",
+				children
+			})
+		]
+	});
+}
+/** Ticker board: dark scoreboard rows with big numerals (trending). */
+function TickerBoard({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", {
+		className: "divide-y divide-white/10 font-mono",
+		children: stories.slice(0, 8).map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group flex items-center gap-4 py-3 no-underline",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "w-10 shrink-0 text-center text-3xl font-black tabular-nums text-amber-300/90",
+				children: String(i + 1).padStart(2, "0")
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "min-w-0 flex-1",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "block line-clamp-2 font-sans text-[15px] font-semibold leading-snug text-white group-hover:text-amber-200",
+					children: st.title
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "mt-1 flex items-center gap-2 text-[10px] uppercase tracking-widest text-white/50",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "inline-flex h-1.5 w-1.5 animate-pulse rounded-full bg-rose-500",
+							"aria-hidden": "true"
+						}),
+						categoryLabel(st.category),
+						" · ",
+						Number(st.views || 0).toLocaleString(),
+						" reads"
+					]
+				})]
+			})]
+		}) }, st.id))
+	});
+}
+/** Podium: top three on a stepped podium, the rest as a numbered list (most read). */
+function PodiumLeaderboard({ stories }) {
+	const [first, second, third] = stories;
+	const rest = stories.slice(3, 8);
+	const step = (st, rank) => {
+		const h = rank === 1 ? "h-44 sm:h-52" : rank === 2 ? "h-36 sm:h-40" : "h-32 sm:h-36";
+		const medal = rank === 1 ? "from-amber-300 to-yellow-500" : rank === 2 ? "from-slate-200 to-slate-400" : "from-orange-300 to-amber-700";
+		return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: `group relative flex flex-col justify-end overflow-hidden rounded-2xl bg-white p-3 no-underline shadow-md ring-1 ring-amber-100 transition hover:-translate-y-1 ${h}`,
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+					src: storyImage(st),
+					alt: st.title,
+					className: "absolute inset-0 h-full w-full object-cover opacity-30 transition group-hover:opacity-40"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: `absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br font-black text-neutral-900 shadow ${medal}`,
+					children: rank
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "relative line-clamp-3 font-serif text-[15px] font-bold leading-snug text-neutral-950",
+					children: st.title
+				})
+			]
+		});
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "grid grid-cols-3 items-end gap-3",
+		children: [
+			second ? step(second, 2) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {}),
+			first ? step(first, 1) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {}),
+			third ? step(third, 3) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {})
+		]
+	}), rest.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", {
+		className: "mt-5 grid gap-x-8 sm:grid-cols-2",
+		children: rest.map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+			className: "border-b border-amber-100 py-3",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group flex items-baseline gap-3 no-underline",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-xl font-black text-amber-500",
+					children: i + 4
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "line-clamp-2 text-sm font-semibold text-neutral-900 group-hover:text-amber-700",
+					children: st.title
+				})]
+			})
+		}, st.id))
+	}) : null] });
+}
+/** Timeline: vertical line with dots and times (developing stories, pulse). */
+function TimelineFeed({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ol", {
+		className: "relative ml-3 border-l-2 border-emerald-200",
+		children: stories.slice(0, 7).map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("li", {
+			className: "relative pb-6 pl-7 last:pb-0",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute -left-[9px] top-1.5 h-4 w-4 rounded-full ring-4 ring-white " + (i === 0 ? "bg-emerald-500 animate-pulse" : "bg-emerald-300"),
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-[11px] font-bold uppercase tracking-wider text-emerald-700",
+					children: st.publishedAt || st.publishedOn ? relativeTime(st.publishedAt || st.publishedOn) : categoryLabel(st.category)
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: "/story/$slug",
+					params: { slug: st.slug },
+					className: "group mt-1 block no-underline",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "font-serif text-[17px] font-bold leading-snug text-neutral-950 group-hover:text-emerald-700",
+						children: st.title
+					}), dekOf(st) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-1 block line-clamp-2 text-[13px] text-neutral-600",
+						children: dekOf(st)
+					}) : null]
+				})
+			]
+		}, st.id))
+	});
+}
+/** Bento: asymmetric magazine grid (cycles big, small, wide tiles). */
+function MagazineBento({ stories }) {
+	const cells = [
+		"md:col-span-2 md:row-span-2",
+		"",
+		"",
+		"md:col-span-2",
+		"",
+		""
+	];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid auto-rows-[minmax(140px,auto)] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4",
+		children: stories.slice(0, 6).map((st, i) => {
+			const big = cells[i % cells.length]?.includes("row-span-2");
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: `group relative overflow-hidden rounded-2xl bg-neutral-900 text-white no-underline shadow-md ${cells[i % cells.length]} ${big ? "min-h-[300px]" : "min-h-[160px]"}`,
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover opacity-90"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent",
+						"aria-hidden": "true"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "absolute inset-x-0 bottom-0 p-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, {
+							category: st.category,
+							tone: "white"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: `mt-2 block font-serif font-bold leading-snug ${big ? "text-2xl" : "text-[15px] line-clamp-3"}`,
+							children: st.title
+						})]
+					})
+				]
+			}, st.id);
+		})
+	});
+}
+/** Spotlight: one big feature with two side stories. */
+function SpotlightMosaic({ stories }) {
+	const [lead, ...rest] = stories;
+	if (!lead) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "grid gap-4 lg:grid-cols-5",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+			to: "/story/$slug",
+			params: { slug: lead.slug },
+			className: "group relative overflow-hidden rounded-2xl no-underline lg:col-span-3",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "relative aspect-[16/11]",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(lead),
+						alt: lead.title,
+						priority: true,
+						className: "absolute inset-0 h-full w-full object-cover"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent",
+						"aria-hidden": "true"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "absolute inset-x-0 bottom-0 p-6",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, {
+								category: lead.category,
+								tone: "white"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "mt-3 block font-serif text-2xl font-bold leading-tight text-white sm:text-3xl",
+								children: lead.title
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "mt-3 block",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+									story: lead,
+									size: 26
+								})
+							})
+						]
+					})
+				]
+			})
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "flex flex-col gap-4 lg:col-span-2",
+			children: rest.slice(0, 3).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group flex flex-1 gap-3 overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-3 no-underline transition hover:bg-white/10",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "relative h-24 w-28 shrink-0 overflow-hidden rounded-xl bg-neutral-800",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "min-w-0 flex-1",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, {
+						category: st.category,
+						tone: "white"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-1.5 line-clamp-2 block font-serif text-[15px] font-bold leading-snug text-white group-hover:text-rose-200",
+						children: st.title
+					})]
+				})]
+			}, st.id))
+		})]
+	});
+}
+/** Carousel: swipeable large cards (multimedia, entertainment). */
+function CarouselRail({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "-mx-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 pb-3 scrollbar-none",
+		children: stories.slice(0, 10).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group relative w-[78%] shrink-0 snap-start overflow-hidden rounded-3xl bg-neutral-900 text-white no-underline shadow-lg sm:w-[44%] lg:w-[30%]",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "relative aspect-[4/5]",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent",
+						"aria-hidden": "true"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "absolute inset-x-0 bottom-0 p-5",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, {
+								category: st.category,
+								tone: "white"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "mt-2 line-clamp-3 block font-serif text-xl font-bold leading-snug",
+								children: st.title
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "mt-2 block text-xs text-white/70",
+								children: st.authorName || "LedgerlinePress"
+							})
+						]
+					})
+				]
+			})
+		}, st.id))
+	});
+}
+/** Reel: tall portrait cards with play badge (entertainment, video). */
+function ReelStrip({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5",
+		children: stories.slice(0, 10).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group relative aspect-[9/14] overflow-hidden rounded-2xl bg-black no-underline shadow-xl ring-1 ring-white/10",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+					src: storyImage(st),
+					alt: st.title,
+					className: "absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:opacity-100"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute inset-0 bg-gradient-to-t from-black via-transparent to-black/40",
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-fuchsia-700 opacity-0 shadow-lg transition group-hover:opacity-100",
+					"aria-hidden": "true",
+					children: "▶"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute inset-x-0 bottom-0 p-3",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "line-clamp-3 block text-[13px] font-bold leading-snug text-white",
+						children: st.title
+					})
+				})
+			]
+		}, st.id))
+	});
+}
+/** Stacked: feature row + numbered briefs (business, markets). */
+function StackedFeature({ stories }) {
+	const [lead, ...rest] = stories;
+	if (!lead) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "grid gap-6 lg:grid-cols-5",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: lead.slug },
+			className: "group flex flex-col overflow-hidden rounded-2xl border border-indigo-100 bg-white no-underline shadow-sm transition hover:shadow-lg lg:col-span-3 lg:flex-row",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "relative aspect-[16/10] overflow-hidden bg-indigo-50 lg:aspect-auto lg:w-1/2",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+					src: storyImage(lead),
+					alt: lead.title,
+					className: "absolute inset-0 h-full w-full object-cover"
+				})
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "flex flex-1 flex-col justify-center p-6",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, { category: lead.category }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-3 font-serif text-2xl font-bold leading-tight text-neutral-950 group-hover:text-indigo-700",
+						children: lead.title
+					}),
+					dekOf(lead) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-3 line-clamp-3 text-sm text-neutral-600",
+						children: dekOf(lead)
+					}) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-4",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+							story: lead,
+							size: 24
+						})
+					})
+				]
+			})]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "space-y-3 lg:col-span-2",
+			children: rest.slice(0, 5).map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group flex gap-3 rounded-xl border border-neutral-100 p-3 no-underline transition hover:border-indigo-200 hover:bg-indigo-50/40",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-2xl font-black text-indigo-300",
+					children: i + 2
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "line-clamp-2 text-sm font-semibold leading-snug text-neutral-900 group-hover:text-indigo-700",
+					children: st.title
+				})]
+			}) }, st.id))
+		})]
+	});
+}
+/** Opinion: pull-quote lead plus editorial columns with author photos. */
+function QuoteOpinion({ stories }) {
+	const [lead, ...rest] = stories;
+	if (!lead) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "grid gap-8 lg:grid-cols-5",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: lead.slug },
+			className: "group rounded-2xl bg-white p-7 no-underline shadow-sm ring-1 ring-stone-200 lg:col-span-2",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-6xl leading-none text-stone-300",
+					children: "“"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-1 block font-serif text-2xl font-semibold italic leading-snug text-stone-900 group-hover:text-stone-600",
+					children: lead.title
+				}),
+				dekOf(lead) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-4 block text-sm leading-relaxed text-stone-600 line-clamp-4",
+					children: dekOf(lead)
+				}) : null,
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-6 block",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+						story: lead,
+						size: 32
+					})
+				})
+			]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "grid gap-5 sm:grid-cols-2 lg:col-span-3",
+			children: rest.slice(0, 4).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group border-t-2 border-stone-800 pt-4 no-underline",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-lg font-bold leading-snug text-stone-900 group-hover:text-stone-600 line-clamp-3",
+					children: st.title
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-3 block",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+						story: st,
+						size: 24
+					})
+				})]
+			}, st.id))
+		})]
+	});
+}
+/** Cards: premium uniform cards with gradient top border (community, general). */
+function CardGrid3({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid gap-5 sm:grid-cols-2 lg:grid-cols-3",
+		children: stories.slice(0, 6).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white no-underline shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300",
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "relative block aspect-[16/9] overflow-hidden bg-neutral-100",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "block p-5",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, { category: st.category }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-2 block font-serif text-[17px] font-bold leading-snug text-neutral-950 group-hover:text-rose-700 line-clamp-2",
+							children: st.title
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-3 block",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+								story: st,
+								size: 24
+							})
+						})
+					]
+				})
+			]
+		}, st.id))
+	});
+}
+/** Chips: index of topics with thumbnail rows (community, topics). */
+function ChipIndex({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+		className: "grid gap-3 sm:grid-cols-2",
+		children: stories.slice(0, 6).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group flex items-center gap-3 rounded-2xl bg-white p-2.5 no-underline ring-1 ring-slate-200 transition hover:-translate-y-0.5 hover:ring-slate-400 hover:shadow-md",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-100",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+					src: storyImage(st),
+					alt: st.title,
+					className: "absolute inset-0 h-full w-full object-cover"
+				})
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "min-w-0 flex-1",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "inline-block rounded-full bg-slate-900 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-white",
+					children: categoryLabel(st.category)
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-1 block line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900 group-hover:text-slate-600",
+					children: st.title
+				})]
+			})]
+		}) }, st.id))
+	});
+}
+/** Versus: two stories face to face (elections, debate). */
+function VersusBoard({ stories }) {
+	const pairs = [];
+	for (let i = 0; i < Math.min(stories.length, 4); i += 2) pairs.push([stories[i], stories[i + 1]]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid gap-4 md:grid-cols-2",
+		children: pairs.map(([a, b], idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "relative grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10",
+			children: [[a, b].map((st, j) => st ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group relative block aspect-[4/5] overflow-hidden no-underline",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover opacity-80 transition group-hover:opacity-100"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent",
+						"aria-hidden": "true"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "absolute inset-x-0 bottom-0 p-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[10px] font-black uppercase tracking-widest " + (j === 0 ? "text-blue-300" : "text-red-300"),
+							children: j === 0 ? "Side A" : "Side B"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-1 line-clamp-3 block font-serif text-[15px] font-bold leading-snug text-white",
+							children: st.title
+						})]
+					})
+				]
+			}, st.id) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {}, j)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "pointer-events-none absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-amber-400 text-xs font-black text-neutral-900 shadow-lg",
+				children: "VS"
+			})]
+		}, idx))
+	});
+}
+/** Hope: warm, gentle cards with a heart badge. */
+function HopeWarm({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid gap-5 sm:grid-cols-2 lg:grid-cols-3",
+		children: stories.slice(0, 6).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group relative overflow-hidden rounded-3xl bg-white no-underline shadow-md ring-1 ring-orange-100 transition hover:-translate-y-1 hover:shadow-xl",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "relative block aspect-[4/3] overflow-hidden bg-orange-50",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+					src: storyImage(st),
+					alt: st.title,
+					className: "absolute inset-0 h-full w-full object-cover"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-rose-500 shadow",
+					"aria-hidden": "true",
+					children: "♥"
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+				className: "block p-5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-[17px] font-bold leading-snug text-neutral-950 group-hover:text-rose-700 line-clamp-2",
+					children: st.title
+				}), dekOf(st) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-2 block text-[13px] text-neutral-600 line-clamp-2",
+					children: dekOf(st)
+				}) : null]
+			})]
+		}, st.id))
+	});
+}
+function JobBoard({ jobs }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+		className: "grid gap-3 sm:grid-cols-2 lg:grid-cols-3",
+		children: jobs.slice(0, 6).map((j) => {
+			const company = String(j.company_name || "Employer");
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/jobs/$slug",
+				params: { slug: j.slug },
+				className: "group flex h-full items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 no-underline transition hover:-translate-y-0.5 hover:bg-white/10",
+				children: [j.company_logo ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: String(j.company_logo),
+					alt: "",
+					loading: "lazy",
+					className: "h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1"
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-300 to-emerald-400 font-black text-teal-950",
+					children: company.slice(0, 1)
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "min-w-0 flex-1",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "flex flex-wrap items-center gap-1.5",
+							children: [j.is_premium ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-full bg-amber-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-neutral-900",
+								children: "Featured"
+							}) : null, j.employment_type ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-teal-100",
+								children: String(j.employment_type)
+							}) : null]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-2 line-clamp-2 block font-semibold leading-snug text-white group-hover:text-teal-200",
+							children: j.title
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-1 block truncate text-xs text-teal-100/70",
+							children: company
+						})
+					]
+				})]
+			}) }, j.id);
+		})
+	});
+}
+function EventTiles({ events }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+		className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
+		children: events.slice(0, 6).map((e) => {
+			const d = e.startsAt ? new Date(e.startsAt) : null;
+			const valid = d && !Number.isNaN(d.getTime());
+			const month = valid ? d.toLocaleString("en-GB", { month: "short" }).toUpperCase() : "SOON";
+			const day = valid ? String(d.getDate()) : "•";
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/event/$slug",
+				params: { slug: e.slug },
+				className: "group flex overflow-hidden rounded-2xl bg-white no-underline shadow-sm ring-1 ring-indigo-100 transition hover:-translate-y-1 hover:shadow-xl",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "flex w-20 shrink-0 flex-col items-center justify-center bg-gradient-to-b from-indigo-600 to-violet-600 py-4 text-white",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-[11px] font-black tracking-widest",
+						children: month
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "font-serif text-3xl font-bold leading-none",
+						children: day
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "min-w-0 flex-1 p-4",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "flex flex-wrap gap-1.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase " + (e.isFree ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"),
+								children: e.isFree ? "Free" : "Paid"
+							}), e.category ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700",
+								children: e.category
+							}) : null]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-2 line-clamp-2 block font-serif text-[16px] font-bold leading-snug text-neutral-950 group-hover:text-indigo-700",
+							children: e.title
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-1 block truncate text-xs text-neutral-500",
+							children: e.locationName || e.city || (e.isOnline ? "Online" : "")
+						})
+					]
+				})]
+			}) }, e.id);
+		})
+	});
+}
+/** Filmstrip: horizontal frames with sprocket edges (entertainment, video). */
+function FilmStrip({ stories }) {
+	const sprocket = "h-2 w-2 rounded-[2px] bg-[#14110f] ring-1 ring-white/20";
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "-mx-2 overflow-x-auto px-2 pb-3 scrollbar-none",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "flex gap-3",
+			children: stories.slice(0, 10).map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group w-64 shrink-0 rounded-md bg-[#0c0a09] p-2 no-underline ring-1 ring-amber-500/20 transition hover:ring-amber-400/60",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "flex justify-between px-1 pb-1.5",
+						children: [
+							0,
+							1,
+							2,
+							3
+						].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: sprocket }, k))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "relative block aspect-video overflow-hidden rounded-sm bg-neutral-900",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+							src: storyImage(st),
+							alt: st.title,
+							className: "absolute inset-0 h-full w-full object-cover opacity-90 transition group-hover:opacity-100"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "absolute left-2 top-2 rounded-sm bg-black/70 px-1.5 py-0.5 font-mono text-[10px] text-amber-300",
+							children: ["FR ", String(i + 1).padStart(2, "0")]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "block px-1 pt-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "line-clamp-2 block font-serif text-[15px] font-bold leading-snug text-white group-hover:text-amber-200",
+							children: st.title
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-1 block text-[10px] uppercase tracking-widest text-amber-200/60",
+							children: categoryLabel(st.category)
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "flex justify-between px-1 pt-2",
+						children: [
+							0,
+							1,
+							2,
+							3
+						].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: sprocket }, k))
+					})
+				]
+			}, st.id))
+		})
+	});
+}
+/** Newspaper: two-column broadsheet with a drop-cap lead and column rules. */
+function NewspaperColumns({ stories }) {
+	const [lead, ...rest] = stories;
+	if (!lead) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "grid gap-8 lg:grid-cols-3 lg:divide-x lg:divide-stone-300",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: lead.slug },
+			className: "group lg:col-span-2 lg:pr-8 no-underline",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "block border-y-2 border-stone-900 py-1 text-center text-[10px] font-black uppercase tracking-[0.3em] text-stone-700",
+					children: "Front page"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-4 block font-serif text-3xl font-black leading-tight text-stone-950 group-hover:text-stone-600 sm:text-4xl",
+					children: lead.title
+				}),
+				dekOf(lead) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-3 block font-serif text-lg italic text-stone-600 first-letter:float-left first-letter:mr-2 first-letter:text-6xl first-letter:font-black first-letter:leading-[0.8] first-letter:text-stone-900",
+					children: dekOf(lead)
+				}) : null,
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-4 block",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+						story: lead,
+						size: 26
+					})
+				})
+			]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "space-y-5 lg:pl-8",
+			children: rest.slice(0, 5).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+				className: "border-b border-stone-300 pb-4 last:border-0",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: "/story/$slug",
+					params: { slug: st.slug },
+					className: "group no-underline",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "text-[10px] font-black uppercase tracking-widest text-stone-500",
+						children: categoryLabel(st.category)
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-1 block font-serif text-[17px] font-bold leading-snug text-stone-950 group-hover:text-stone-600",
+						children: st.title
+					})]
+				})
+			}, st.id))
+		})]
+	});
+}
+/** Masonry: Pinterest-style columns with mixed heights. */
+function MasonryWall({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "columns-1 gap-4 sm:columns-2 lg:columns-3",
+		children: stories.slice(0, 9).map((st, i) => {
+			const tall = i % 3 === 0;
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "group mb-4 block break-inside-avoid overflow-hidden rounded-2xl bg-white no-underline shadow-sm ring-1 ring-violet-100 transition hover:shadow-xl",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "relative block overflow-hidden bg-violet-50 " + (tall ? "aspect-[3/4]" : "aspect-[4/3]"),
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "block p-4",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, { category: st.category }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-2 block font-serif text-[16px] font-bold leading-snug text-neutral-950 group-hover:text-violet-700 line-clamp-3",
+						children: st.title
+					})]
+				})]
+			}, st.id);
+		})
+	});
+}
+/** Split: two equal halves with a diagonal divider (feature pairs). */
+function SplitFeature({ stories }) {
+	const pairs = [];
+	for (let i = 0; i < Math.min(stories.length, 4); i += 2) pairs.push([stories[i], stories[i + 1]]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "space-y-5",
+		children: pairs.map(([a, b], idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "grid overflow-hidden rounded-2xl md:grid-cols-2",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: a.slug },
+				className: "group relative min-h-[260px] overflow-hidden no-underline",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(a),
+						alt: a.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "absolute inset-0 bg-gradient-to-t from-cyan-950/90 via-cyan-900/30 to-transparent",
+						"aria-hidden": "true"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "absolute inset-x-0 bottom-0 p-6 text-white",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, {
+							category: a.category,
+							tone: "white"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "mt-2 block font-serif text-2xl font-bold leading-tight",
+							children: a.title
+						})]
+					})
+				]
+			}), b ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: b.slug },
+				className: "group flex min-h-[260px] flex-col justify-center bg-gradient-to-br from-cyan-50 to-blue-50 p-6 no-underline",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, { category: b.category }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-3 font-serif text-2xl font-bold leading-tight text-neutral-950 group-hover:text-cyan-700",
+						children: b.title
+					}),
+					dekOf(b) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-3 line-clamp-3 text-sm text-neutral-600",
+						children: dekOf(b)
+					}) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-5",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Byline, {
+							story: b,
+							size: 26
+						})
+					})
+				]
+			}) : null]
+		}, idx))
+	});
+}
+/** Agenda: stories grouped under their day, like a diary. */
+function AgendaList({ stories }) {
+	const groups = /* @__PURE__ */ new Map();
+	for (const st of stories.slice(0, 10)) {
+		const raw = st.publishedAt || st.publishedOn || "";
+		const d = raw ? new Date(raw) : null;
+		const key = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-GB", {
+			weekday: "long",
+			day: "numeric",
+			month: "long"
+		}) : "Latest";
+		groups.set(key, [...groups.get(key) || [], st]);
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "space-y-6",
+		children: [...groups.entries()].map(([day, list]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "grid gap-3 sm:grid-cols-[180px_1fr]",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "font-serif text-lg font-bold text-blue-800",
+				children: day
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "space-y-2 border-l-2 border-blue-200 pl-4",
+				children: list.map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: "/story/$slug",
+					params: { slug: st.slug },
+					className: "group flex items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 no-underline shadow-sm ring-1 ring-blue-100 transition hover:ring-blue-400",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "min-w-0 truncate font-semibold text-neutral-900 group-hover:text-blue-700",
+						children: st.title
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "shrink-0 rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700",
+						children: categoryLabel(st.category)
+					})]
+				}) }, st.id))
+			})]
+		}, day))
+	});
+}
+/** Ranking table: numbered rows with reads and shares (data-driven leaderboard). */
+function RankingTable({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "overflow-x-auto rounded-2xl border border-rose-100",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+			className: "w-full min-w-[520px] text-left text-sm",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", {
+				className: "bg-rose-50 text-[10px] font-black uppercase tracking-widest text-rose-800",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+						className: "px-4 py-3",
+						children: "#"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+						className: "px-4 py-3",
+						children: "Story"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+						className: "hidden px-4 py-3 sm:table-cell",
+						children: "Section"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+						className: "px-4 py-3 text-right",
+						children: "Reads"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+						className: "px-4 py-3 text-right",
+						children: "Shares"
+					})
+				] })
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
+				className: "divide-y divide-rose-50",
+				children: stories.slice(0, 10).map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+					className: "transition hover:bg-rose-50/50",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+							className: "px-4 py-3 font-serif text-xl font-black text-rose-500",
+							children: i + 1
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+							className: "px-4 py-3",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/story/$slug",
+								params: { slug: st.slug },
+								className: "font-semibold text-neutral-900 no-underline hover:text-rose-700",
+								children: st.title
+							})
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+							className: "hidden px-4 py-3 text-xs text-neutral-500 sm:table-cell",
+							children: categoryLabel(st.category)
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+							className: "px-4 py-3 text-right font-mono tabular-nums text-neutral-800",
+							children: Number(st.views || 0).toLocaleString()
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+							className: "px-4 py-3 text-right font-mono tabular-nums text-neutral-800",
+							children: Number(st.shares || 0).toLocaleString()
+						})
+					]
+				}, st.id))
+			})]
+		})
+	});
+}
+/** Deck: overlapping stacked cards, the top one is the story to read next. */
+function StoryDeck({ stories }) {
+	const deck = stories.slice(0, 4);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "relative mx-auto h-[360px] max-w-xl sm:h-[400px]",
+		children: deck.map((st, i) => {
+			const rot = [
+				0,
+				-3,
+				3,
+				-6
+			][i] || 0;
+			const z = 40 - i;
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				style: {
+					transform: `rotate(${rot}deg) translateY(${i * 12}px)`,
+					zIndex: z
+				},
+				className: "group absolute inset-x-4 top-0 block overflow-hidden rounded-3xl bg-white no-underline shadow-xl ring-1 ring-neutral-200 transition duration-300 hover:-translate-y-2 sm:inset-x-8",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "relative block aspect-[16/9] overflow-hidden bg-neutral-200",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "block p-5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CategoryPill, { category: st.category }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "mt-2 block font-serif text-xl font-bold leading-snug text-neutral-950 group-hover:text-neutral-600 line-clamp-2",
+						children: st.title
+					})]
+				})]
+			}, st.id);
+		})
+	});
+}
+/** Quote wall: colourful quote tiles built from story titles. */
+function QuoteWall({ stories }) {
+	const tones = [
+		"from-fuchsia-500 to-rose-500",
+		"from-amber-400 to-orange-500",
+		"from-violet-500 to-indigo-600",
+		"from-emerald-500 to-teal-600",
+		"from-sky-500 to-blue-600",
+		"from-pink-500 to-fuchsia-600"
+	];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
+		children: stories.slice(0, 6).map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: `group relative flex min-h-[190px] flex-col justify-between overflow-hidden rounded-3xl bg-gradient-to-br ${tones[i % tones.length]} p-6 text-white no-underline shadow-lg transition hover:-translate-y-1 hover:shadow-2xl`,
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-6xl leading-none opacity-40",
+					"aria-hidden": "true",
+					children: "“"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-serif text-lg font-semibold leading-snug line-clamp-4",
+					children: st.title
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-4 text-[11px] font-bold uppercase tracking-widest text-white/80",
+					children: categoryLabel(st.category)
+				})
+			]
+		}, st.id))
+	});
+}
+/** Local map: place chips with the stories under each area. */
+function LocalBoard({ stories }) {
+	const places = /* @__PURE__ */ new Map();
+	for (const st of stories.slice(0, 12)) {
+		const place = categoryLabel(st.category) || "Kenya";
+		places.set(place, [...places.get(place) || [], st]);
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid gap-4 md:grid-cols-2",
+		children: [...places.entries()].slice(0, 4).map(([place, list]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-emerald-100",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+				className: "flex items-center gap-2 text-sm font-black uppercase tracking-wider text-emerald-800",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						"aria-hidden": "true",
+						children: "📍"
+					}),
+					" ",
+					place
+				]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+				className: "mt-3 space-y-2",
+				children: list.slice(0, 3).map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+					to: "/story/$slug",
+					params: { slug: st.slug },
+					className: "block rounded-lg px-2 py-1.5 text-sm font-medium text-neutral-800 no-underline hover:bg-emerald-50 hover:text-emerald-800",
+					children: st.title
+				}) }, st.id))
+			})]
+		}, place))
+	});
+}
+/** Stats: big-number tiles built from reads, shares and stories (infographic feel). */
+function StatTiles({ stories }) {
+	const top = stories.slice(0, 4);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-4",
+		children: top.map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+			to: "/story/$slug",
+			params: { slug: st.slug },
+			className: "group relative overflow-hidden rounded-2xl border border-lime-400/20 bg-zinc-950 p-5 no-underline transition hover:border-lime-300/60",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "absolute -right-6 -top-6 h-24 w-24 rounded-full bg-lime-300/10 blur-xl",
+					"aria-hidden": "true"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "font-mono text-4xl font-black tabular-nums text-lime-300",
+					children: Number(st.views || 0).toLocaleString()
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					className: "mt-1 block text-[10px] font-bold uppercase tracking-widest text-lime-200/60",
+					children: ["reads · #", i + 1]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-4 line-clamp-3 block text-sm font-semibold leading-snug text-white group-hover:text-lime-200",
+					children: st.title
+				})
+			]
+		}, st.id))
+	});
+}
+/** Polaroid: slightly rotated photo prints with handwritten-style captions (lifestyle, culture). */
+function PolaroidWall({ stories }) {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "flex flex-wrap justify-center gap-7 py-2",
+		children: stories.slice(0, 6).map((st, i) => {
+			const rot = [
+				"-rotate-2",
+				"rotate-1",
+				"-rotate-1",
+				"rotate-2",
+				"-rotate-3",
+				"rotate-3"
+			][i % 6];
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: `group block w-56 rounded-sm bg-white p-3 pb-10 shadow-lg ring-1 ring-stone-200 no-underline transition duration-300 hover:rotate-0 hover:shadow-2xl ${rot}`,
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "relative block aspect-square overflow-hidden bg-stone-200",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Thumb, {
+						src: storyImage(st),
+						alt: st.title,
+						className: "absolute inset-0 h-full w-full object-cover"
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "mt-3 block px-1 font-serif text-[15px] italic leading-snug text-stone-800 line-clamp-2 group-hover:text-amber-800",
+					children: st.title
+				})]
+			}, st.id);
+		})
+	});
+}
+/** Marquee: horizontal headline ticker band for breaking and live news. */
+function HeadlineMarquee({ stories }) {
+	const items = [...stories.slice(0, 8), ...stories.slice(0, 8)];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "overflow-hidden rounded-2xl bg-white/10 py-3",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "flex w-max animate-[marquee_45s_linear_infinite] gap-10 whitespace-nowrap pr-10",
+			children: items.map((st, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+				to: "/story/$slug",
+				params: { slug: st.slug },
+				className: "inline-flex items-center gap-3 font-serif text-lg font-bold text-white no-underline hover:text-rose-100",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					className: "inline-block h-2 w-2 rounded-full bg-white",
+					"aria-hidden": "true"
+				}), st.title]
+			}, `${st.id}-${i}`))
+		})
+	});
+}
+//#endregion
+//#region src/components/homepage-editorial-sections.tsx
+/**
+* Admin-configured homepage sections. Each section picks its own premium layout
+* from its topic and the admin layout setting, and never repeats the layout above it.
+*/
+function exploreHref(sec) {
+	const slug = String(sec.slug || "");
+	if (slug.includes("entertainment") || slug.includes("celebrity") || slug.includes("culture")) return { to: "/entertainment" };
+	if (slug.includes("job") || slug.includes("career")) return { to: "/jobs" };
+	if (slug.includes("hope") || slug.includes("human") || slug.includes("inspire") || slug.includes("good-news")) return { to: "/hope" };
+	if (slug.includes("community") || slug.includes("local")) return {
+		to: "/section/$category",
+		params: { category: "local" }
+	};
+	if (slug.includes("business") || slug.includes("money") || slug.includes("market") || slug.includes("entrepren")) return {
+		to: "/section/$category",
+		params: { category: "business" }
+	};
+	if (slug.includes("tech") || slug.includes("innovation")) return {
+		to: "/section/$category",
+		params: { category: "technology" }
+	};
+	const cat = sec.stories?.[0]?.category;
+	if (cat) return {
+		to: "/section/$category",
+		params: { category: String(cat) }
+	};
+	return { to: "/discover" };
+}
+function HomepageEditorialSections({ limitSections = 36, className = "" }) {
+	const [sections, setSections] = (0, import_react.useState)([]);
+	(0, import_react.useEffect)(() => {
+		let cancelled = false;
+		getHomepageEditorialSectionsFn({ data: { limitSections } }).then((rows) => {
+			if (!cancelled && Array.isArray(rows)) setSections(rows);
+		}).catch(() => null);
+		return () => {
+			cancelled = true;
+		};
+	}, [limitSections]);
+	if (!sections.length) return null;
+	const used = [];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "space-y-10 " + className,
+		children: sections.map((sec, idx) => {
+			const stories = sec.stories || [];
+			if (!stories.length) return null;
+			const choice = pickLayout(sec, idx, used, stories);
+			used.push(choice.variant);
+			const href = exploreHref(sec);
+			return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				id: `ed-${sec.slug}`,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+					variant: choice.variant,
+					eyebrow: sec.groupKey || "Discovery",
+					title: sec.title,
+					description: sec.description || void 0,
+					href: href.to,
+					params: href.params,
+					children: renderLayout(choice.variant, stories, sec)
+				})
+			}, sec.id || sec.slug);
+		})
+	});
+}
+var FALLBACK_ORDER = [
+	"cards",
+	"bento",
+	"carousel",
+	"spotlight",
+	"chips",
+	"stacked",
+	"timeline",
+	"opinion",
+	"ticker",
+	"reel",
+	"versus",
+	"hope",
+	"podium",
+	"filmstrip",
+	"newspaper",
+	"masonry",
+	"split",
+	"agenda",
+	"ranking",
+	"deck",
+	"quotes",
+	"local",
+	"stats",
+	"polaroid",
+	"marquee"
+];
+/** Pick a premium layout from the section's topic first, then the admin layout, then rotate. */
+function pickLayout(sec, idx, used, stories = []) {
+	const slug = String(sec.slug || "").toLowerCase();
+	const layout = String(sec.layout || "");
+	let v = null;
+	if (/film|movie|cinema|series|show/.test(slug)) v = "filmstrip";
+	else if (/photo|gallery|lifestyle|fashion|travel/.test(slug)) v = "polaroid";
+	else if (/agenda|calendar|schedule|week/.test(slug)) v = "agenda";
+	else if (/ranking|leaderboard|table|league|standings/.test(slug)) v = "ranking";
+	else if (/newspaper|front-page|headline|broadsheet/.test(slug)) v = "newspaper";
+	else if (/breaking|alert|live-now|just-in/.test(slug)) v = "marquee";
+	else if (/stats|numbers|data|insight/.test(slug)) v = "stats";
+	else if (/quote|say|speech/.test(slug)) v = "quotes";
+	else if (/local|county|neighbour|neighbor|grassroots/.test(slug)) v = "local";
+	else if (/entertain|celebrit|culture|music|movie|video|film/.test(slug)) v = "reel";
+	else if (/elect|politic|debate|vote|campaign/.test(slug)) v = "versus";
+	else if (/opinion|column|editorial|analysis|voices/.test(slug)) v = "opinion";
+	else if (/hope|inspir|good-news|human/.test(slug)) v = "hope";
+	else if (/job|career|employ|vacan/.test(slug)) v = "stacked";
+	else if (/event|tender|meetup/.test(slug)) v = "events";
+	else if (/most-read|most-shared|trending|popular|talking|top/.test(slug)) v = "podium";
+	else if (/develop|pulse|live|breaking|latest|update/.test(slug)) v = "timeline";
+	else if (/business|money|market|econom|entrepren/.test(slug)) v = "stacked";
+	else if (/community|local|county|city/.test(slug)) v = "chips";
+	else if (layout === "lead" || layout === "spotlight") v = "spotlight";
+	else if (layout === "grid") v = "bento";
+	else if (layout === "multimedia") v = "carousel";
+	else if (layout === "compact") v = "ticker";
+	else if (layout === "list") v = "cards";
+	if (!v) v = FALLBACK_ORDER[idx % FALLBACK_ORDER.length];
+	if (v === "reel" && stories.length < 3) v = "carousel";
+	if (used[used.length - 1] === v) v = FALLBACK_ORDER.find((x) => x !== v && x !== used[used.length - 1]) || v;
+	return { variant: v };
+}
+function renderLayout(variant, stories, sec) {
+	switch (variant) {
+		case "spotlight": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpotlightMosaic, { stories });
+		case "bento": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MagazineBento, { stories });
+		case "carousel": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CarouselRail, { stories });
+		case "reel": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReelStrip, { stories });
+		case "ticker": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TickerBoard, { stories });
+		case "podium": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PodiumLeaderboard, { stories });
+		case "timeline": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineFeed, { stories });
+		case "stacked": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StackedFeature, { stories });
+		case "opinion": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QuoteOpinion, { stories });
+		case "chips": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChipIndex, { stories });
+		case "versus": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VersusBoard, { stories });
+		case "hope": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HopeWarm, { stories });
+		case "events": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EventTiles, { events: stories });
+		case "filmstrip": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FilmStrip, { stories });
+		case "newspaper": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NewspaperColumns, { stories });
+		case "masonry": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MasonryWall, { stories });
+		case "split": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SplitFeature, { stories });
+		case "agenda": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AgendaList, { stories });
+		case "ranking": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RankingTable, { stories });
+		case "deck": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StoryDeck, { stories });
+		case "quotes": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QuoteWall, { stories });
+		case "local": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LocalBoard, { stories });
+		case "stats": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatTiles, { stories });
+		case "polaroid": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PolaroidWall, { stories });
+		case "marquee": return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadlineMarquee, { stories });
+		default: return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CardGrid3, { stories });
+	}
+}
+//#endregion
+//#region src/components/home-recipes-strip.tsx
+/**
+* Homepage recipe strip — yummy recipe cards pulled live from the kitchen.
+* Round-robin rotation happens on the server; renders nothing when empty.
+*/
+function HomeRecipesStrip() {
+	const [items, setItems] = (0, import_react.useState)([]);
+	const [cats, setCats] = (0, import_react.useState)([]);
+	(0, import_react.useEffect)(() => {
+		let cancelled = false;
+		getHomeRecipesFn().then((rows) => {
+			if (!cancelled && Array.isArray(rows)) setItems(rows);
+		}).catch(() => null);
+		listRecipeCategoriesFn().then((rows) => {
+			if (!cancelled && Array.isArray(rows)) setCats(rows.filter((c) => c.enabled !== false).map((c) => ({
+				slug: String(c.slug),
+				label: String(c.label)
+			})));
+		}).catch(() => null);
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+	if (!items.length && !cats.length) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+		"aria-labelledby": "home-recipes-title",
+		className: "mb-10",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-4 flex flex-wrap items-end justify-between gap-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-[10px] font-bold uppercase tracking-[0.2em] text-orange-700",
+					children: "Ledgerline kitchen"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+					id: "home-recipes-title",
+					className: "font-serif text-xl font-bold tracking-tight text-[#0a0a0a] sm:text-2xl",
+					children: "Yummy recipes to cook today"
+				})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+					to: "/recipes",
+					className: "text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline",
+					children: "All recipes →"
+				})]
+			}),
+			cats.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none",
+				children: cats.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+					to: "/recipes",
+					className: "shrink-0 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-900 no-underline transition hover:bg-orange-100",
+					children: c.label
+				}, c.slug))
+			}) : null,
+			items.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4",
+				children: items.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Link, {
+					to: "/story/$slug",
+					params: { slug: r.slug },
+					className: "group overflow-hidden rounded-2xl border border-orange-100 bg-white no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "relative aspect-[4/3] overflow-hidden bg-amber-50",
+						children: [r.imageUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OptimizedImage, {
+							src: r.imageUrl,
+							alt: `${r.title} — recipe photo`,
+							width: 480,
+							height: 360,
+							className: "h-full w-full object-cover transition duration-500 group-hover:scale-[1.05]"
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "flex h-full w-full items-center justify-center bg-gradient-to-br from-amber-200 via-orange-100 to-rose-200 font-serif text-4xl font-bold text-orange-500/80",
+							children: (r.title || "·").slice(0, 1)
+						}), r.totalTimeMin ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "absolute bottom-2 left-2 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-orange-900 shadow-sm",
+							children: [
+								"⏱ ",
+								r.totalTimeMin,
+								" min"
+							]
+						}) : null]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "p-3 sm:p-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-[10px] font-semibold uppercase tracking-wide text-orange-800/70",
+								children: [r.difficulty, r.cuisine || r.course].filter(Boolean).join(" · ")
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-1 font-serif text-[15px] font-bold leading-snug text-slate-900 line-clamp-2 group-hover:text-orange-900",
+								children: r.title
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "mt-2 text-[11px] font-medium text-slate-400",
+								children: [r.authorName, r.likes ? ` · ♥ ${r.likes}` : ""]
+							})
+						]
+					})]
+				}, r.id))
+			}) : null
+		]
+	});
+}
+//#endregion
+//#region src/components/home-live-blocks.tsx
+/**
+* Live homepage bands: real jobs and events, each in its own premium layout.
+* Each band loads on its own and renders nothing when there is nothing to show.
+*/
+function HomeJobsBand() {
+	const [jobs, setJobs] = (0, import_react.useState)([]);
+	(0, import_react.useEffect)(() => {
+		let cancelled = false;
+		listPublicJobsBrandedFn({ data: { limit: 6 } }).then((rows) => {
+			if (!cancelled && Array.isArray(rows)) setJobs(rows);
+		}).catch(() => null);
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+	if (!jobs.length) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Band, {
+		soft: true,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+			variant: "jobs",
+			eyebrow: "CareerBridge",
+			title: "Jobs worth applying for",
+			description: "Fresh openings from verified employers.",
+			href: "/jobs",
+			linkLabel: "Browse jobs",
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JobBoard, { jobs })
+		})
+	});
+}
+function HomeEventsBand() {
+	const [events, setEvents] = (0, import_react.useState)([]);
+	(0, import_react.useEffect)(() => {
+		let cancelled = false;
+		listPublicEventsFn({ data: { limit: 6 } }).then((rows) => {
+			if (!cancelled && Array.isArray(rows)) setEvents(rows);
+		}).catch(() => null);
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+	if (!events.length) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Band, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+		variant: "events",
+		eyebrow: "EventsHub",
+		title: "What's on this week",
+		description: "Workshops, meetups, tenders and community events.",
+		href: "/events",
+		linkLabel: "All events",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EventTiles, { events })
+	}) });
+}
+//#endregion
+//#region src/routes/index.tsx?tsr-split=component
+var SECTIONS = [
+	{
+		slug: "politics",
+		label: "Politics"
+	},
+	{
+		slug: "business",
+		label: "Business"
+	},
+	{
+		slug: "sport",
+		label: "Sport"
+	},
+	{
+		slug: "world",
+		label: "World"
+	},
+	{
+		slug: "entertainment",
+		label: "Entertainment",
+		href: "/entertainment"
+	},
+	{
+		slug: "culture",
+		label: "Culture"
+	},
+	{
+		slug: "health",
+		label: "Health"
+	},
+	{
+		slug: "technology",
+		label: "Technology"
+	},
+	{
+		slug: "local",
+		label: "Local"
+	}
+];
+/** 50+ discovery headings used across the homepage */
+var DISCOVERY_TITLES = {
+	mostRead: "Most Read",
+	mostShared: "Most Shared",
+	trendingNow: "Trending Now",
+	breaking: "Breaking Stories",
+	topToday: "Top Stories Today",
+	latest: "Latest Headlines",
+	bigStories: "The Big Stories",
+	talkingAbout: "Stories Everyone Is Talking About",
+	mustReads: "Today's Must-Reads",
+	developing: "Developing Stories",
+	missed: "You May Have Missed",
+	worthTime: "Worth Your Time",
+	beforeYouGo: "Read Before You Go",
+	behind: "The Stories Behind the Headlines",
+	needToKnow: "What You Need to Know",
+	biggerPicture: "The Bigger Picture",
+	beyond: "Beyond the Headlines",
+	icymi: "In Case You Missed It",
+	readersLoving: "Readers Are Loving",
+	dontMiss: "Don't Miss These Stories",
+	exclusive: "Exclusive Reports",
+	investigations: "Special Investigations",
+	untold: "Untold Stories",
+	inside: "Inside the Story",
+	fullPicture: "The Full Picture",
+	hidden: "Hidden Truths",
+	voices: "Voices That Matter",
+	human: "The Human Story",
+	spotlight: "Under the Spotlight",
+	deserve: "Stories That Deserve Attention",
+	discussed: "Most Discussed",
+	commented: "Most Commented",
+	reacted: "Most Reacted To",
+	community: "Community Spotlight",
+	peoplesChoice: "People's Choice",
+	aroundYou: "Around Your Community",
+	localVoices: "Voices From Your Area",
+	conversations: "Conversations That Matter",
+	readersSaying: "What Readers Are Saying",
+	pulse: "The Community Pulse",
+	entertainment: "Entertainment Buzz",
+	hotEnt: "What's Hot in Entertainment",
+	celebrity: "Celebrity Watch",
+	inspiring: "Inspiring Lives",
+	goodNews: "Good News Today",
+	difference: "People Making a Difference",
+	lifeChanging: "Life-Changing Stories",
+	weekend: "Weekend Reads",
+	smile: "Stories to Make You Smile",
+	share: "Something Worth Sharing",
+	discoveries: "Amazing Discoveries",
+	positive: "The Positive Side",
+	culture: "Culture and Lifestyle",
+	food: "Food Worth Exploring",
+	inspire: "Stories That Inspire",
+	business: "Business Spotlight",
+	money: "Money and Markets",
+	opportunities: "Opportunities You Shouldn't Miss",
+	career: "Career Moves",
+	jobs: "Jobs You Should Know About",
+	entrepreneurs: "Entrepreneurs to Watch",
+	innovation: "The Innovation Corner",
+	futureTech: "Future of Technology",
+	oppsAround: "Opportunities Around You",
+	success: "Success Stories"
+};
+function scoreStory(s) {
+	const a = s;
+	return (a.views || 0) + (a.likes || 0) * 3 + (a.shares || 0) * 5 + (a.comments || 0) * 4;
+}
+function take(list, n, offset = 0) {
+	return list.slice(offset, offset + n);
+}
+function filterCat(list, ...slugs) {
+	const set = new Set(slugs.map((s) => s.toLowerCase()));
+	return list.filter((s) => set.has(String(s.category || "").toLowerCase()));
+}
+function Home() {
+	const raw = Route.useLoaderData();
+	const enabledNavHrefs = raw.enabledNavHrefs ?? null;
+	const hubOn = (href) => hubVisible(href, enabledNavHrefs);
+	const fallbackEmpty = {
+		chrome: void 0,
+		today: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+		lead: null,
+		stories: [],
+		highlights: [],
+		trending: [],
+		forYou: [],
+		sponsored: []
+	};
+	const initial = raw && typeof raw === "object" && raw.chrome ? raw : fallbackEmpty;
+	const [data, setData] = (0, import_react.useState)(initial);
+	(0, import_react.useEffect)(() => {
+		if (raw && typeof raw === "object" && raw.chrome) setData(raw);
+	}, [raw]);
+	(0, import_react.useEffect)(() => {
+		if ((data?.stories?.length || 0) + (data?.highlights?.length || 0) + (data?.forYou?.length || 0) + (data?.trending?.length || 0) + (data?.lead ? 1 : 0) > 0) return;
+		let cancelled = false;
+		const t = window.setTimeout(() => {
+			getHome().then((again) => {
+				if (cancelled || !again) return;
+				if ((again.stories?.length || 0) + (again.highlights?.length || 0) + (again.forYou?.length || 0) + (again.trending?.length || 0) + (again.lead ? 1 : 0) > 0) setData(again);
+			}).catch(() => {});
+		}, 150);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(t);
+		};
+	}, [data]);
+	const unique = (0, import_react.useMemo)(() => {
+		const allStories = [
+			...data.highlights ?? [],
+			...data.lead ? [data.lead] : [],
+			...data.trending ?? [],
+			...data.forYou ?? [],
+			...data.stories ?? []
+		];
+		const seen = /* @__PURE__ */ new Set();
+		return allStories.filter((s) => {
+			if (!s?.id || seen.has(s.id)) return false;
+			seen.add(s.id);
+			return true;
+		});
+	}, [data]);
+	const ranked = (0, import_react.useMemo)(() => [...unique].sort((a, b) => scoreStory(b) - scoreStory(a)), [unique]);
+	const shared = (0, import_react.useMemo)(() => [...unique].sort((a, b) => (b.shares || 0) * 10 + (b.likes || 0) - ((a.shares || 0) * 10 + (a.likes || 0))), [unique]);
+	const discussed = (0, import_react.useMemo)(() => [...unique].sort((a, b) => (b.comments || 0) - (a.comments || 0)), [unique]);
+	const lead = unique[0];
+	const sideStack = unique.slice(1, 5);
+	const liveRail = data.trending?.length ? data.trending.slice(0, 6) : ranked.slice(0, 6);
+	const siteName = data?.chrome?.siteName || "LedgerlinePress";
+	const today = data?.today || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+	const pools = {
+		mostRead: take(ranked, 8),
+		mostShared: take(shared, 6),
+		trending: take(liveRail.length ? liveRail : ranked, 6),
+		mustReads: take(unique, 6, 1),
+		talking: take(ranked, 5, 2),
+		missed: take(unique, 6, 8),
+		worth: take(unique, 4, 10),
+		exclusive: take(unique, 4, 3),
+		investigations: take(unique, 4, 12),
+		human: take(unique, 4, 14),
+		discussed: take(discussed, 6),
+		community: take(unique, 5, 6),
+		entertainment: take(filterCat(unique, "entertainment", "culture", "lifestyle"), 6),
+		business: take(filterCat(unique, "business", "technology", "economy"), 6),
+		sport: take(filterCat(unique, "sport", "sports", "football"), 4),
+		goodNews: take(unique, 4, 16),
+		inspire: take(unique, 4, 18),
+		weekend: take(unique, 6, 5),
+		topGrid: take(unique, 8, 4),
+		developing: take(unique, 5, 2),
+		behind: take(unique, 4, 9),
+		culture: take(filterCat(unique, "culture", "food", "health"), 4),
+		innovation: take(filterCat(unique, "technology", "science", "innovation"), 4),
+		rest: take(unique, 12, 20)
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SiteFrame, {
+		chrome: data?.chrome,
+		today,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "ll-home-premium bg-[#f7f5f2] text-[#0a0a0a]",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "border-b border-neutral-200 bg-[#0b1220] text-white",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-3 py-2.5 sm:px-5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex min-w-0 items-center gap-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "rounded-sm bg-rose-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest",
+								children: "Live"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "truncate text-xs font-medium text-white/85 sm:text-sm",
+								children: [siteName, " · Independent reporting · Updated continuously"]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "shrink-0 text-[11px] font-medium text-white/70",
+							children: today
+						})]
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
+					className: "sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur",
+					"aria-label": "Sections",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mx-auto flex max-w-[1400px] items-center gap-0 overflow-x-auto px-2 sm:px-4 [scrollbar-width:none]",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/",
+								className: "shrink-0 border-b-[3px] border-rose-700 px-3 py-2.5 text-[12px] font-bold text-[#0a0a0a]",
+								children: "Home"
+							}),
+							SECTIONS.map((s) => s.href ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: s.href,
+								className: "shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-fuchsia-700 hover:text-fuchsia-900",
+								children: s.label
+							}, s.slug) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/section/$category",
+								params: { category: s.slug },
+								className: "shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]",
+								children: s.label
+							}, s.slug)),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/discover",
+								className: "shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]",
+								children: "Discover"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/hope",
+								className: "shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-rose-700 hover:text-rose-900",
+								children: "Hope"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/events",
+								className: "shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-indigo-700 hover:text-indigo-900",
+								children: "Events"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+								to: "/jobs",
+								className: "ml-auto shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]",
+								children: "Jobs"
+							})
+						]
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PageAd, {
+					pageKey: "home",
+					placement: "home",
+					className: "mx-auto max-w-[1400px] px-3 pt-3"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DistributionPlacement, {
+					placement: "home_sponsored",
+					limit: 3,
+					title: "Sponsored & promoted",
+					className: "mx-auto max-w-[1400px] px-3 pt-3"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DistributionPlacement, {
+					placement: "home_featured",
+					limit: 2,
+					title: "Featured placements",
+					className: "mx-auto max-w-[1400px] px-3 pt-2"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "mx-auto max-w-[1400px] px-3 pt-3 sm:px-5",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LiveScoresStrip, {})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:py-7",
+					children: lead ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid gap-6 lg:grid-cols-12 lg:gap-6",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
+								className: "order-2 space-y-6 lg:order-1 lg:col-span-3",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionBlock, {
+										title: DISCOVERY_TITLES.trendingNow,
+										href: "/discover",
+										linkLabel: "Explore",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TickerBoard, { stories: pools.trending })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionBlock, {
+										title: DISCOVERY_TITLES.developing,
+										href: "/headlines",
+										linkLabel: "View all",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TimelineFeed, { stories: pools.developing })
+									}),
+									hubOn("/hope") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionBlock, {
+										title: DISCOVERY_TITLES.community,
+										href: "/hope",
+										linkLabel: "Hope Stories",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChipIndex, { stories: pools.community })
+									}) : null,
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(QuickLinks, {})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "order-1 space-y-8 lg:order-2 lg:col-span-6",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+										"aria-labelledby": "lead-heading",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-700",
+											children: DISCOVERY_TITLES.bigStories
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LeadHero, { story: lead })]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SpotlightMosaic, { stories: sideStack }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionBlock, {
+										title: DISCOVERY_TITLES.mustReads,
+										href: "/discover",
+										linkLabel: "View all",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CardGrid3, { stories: pools.mustReads })
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
+								className: "order-3 space-y-6 lg:col-span-3",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionBlock, {
+										title: DISCOVERY_TITLES.mostRead,
+										href: "/discover",
+										linkLabel: "View all",
+										dark: true,
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PodiumLeaderboard, { stories: pools.mostRead })
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionBlock, {
+										title: DISCOVERY_TITLES.mostShared,
+										href: "/discover",
+										linkLabel: "Explore",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TickerBoard, { stories: pools.mostShared })
+									}),
+									hubOn("/jobs") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePromo, {
+										title: DISCOVERY_TITLES.jobs,
+										body: "Open roles, career moves and opportunities near you.",
+										href: "/jobs",
+										cta: "Browse jobs",
+										tone: "slate"
+									}) : null,
+									hubOn("/events") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePromo, {
+										title: DISCOVERY_TITLES.opportunities,
+										body: "Events, tenders and community openings.",
+										href: "/events",
+										cta: "See events",
+										tone: "indigo"
+									}) : null
+								]
+							})
+						]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmptyHome, {})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Band, { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-2 flex flex-wrap items-end justify-between gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500",
+							children: "Curated for you"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "font-serif text-2xl font-bold text-[#0a0a0a]",
+							children: "Discover more"
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+							to: "/discover",
+							className: "text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline",
+							children: "Open Discover →"
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("section", {
+						className: "mx-auto max-w-6xl px-4 py-8 sm:px-6",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid gap-6 p-6 sm:grid-cols-[1.2fr_1fr] sm:p-8",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300",
+										children: "Career tools"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+										className: "mt-2 font-serif text-3xl tracking-tight",
+										children: "Professional CV builder"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "mt-2 text-sm text-white/75",
+										children: "Executive, sales, and HR-style templates. Preview free. Download a clean, print-ready CV after payment — M-Pesa, bank, PayPal or USDT."
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+										href: "/services/cv-builder",
+										className: "mt-5 inline-flex rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-amber-300",
+										children: "Build your CV"
+									})
+								] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("ul", {
+									className: "grid gap-2 text-sm text-white/80 sm:content-center",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+											className: "rounded-lg border border-white/15 bg-white/5 px-3 py-2",
+											children: "Executive Navy — leadership layouts"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+											className: "rounded-lg border border-white/15 bg-white/5 px-3 py-2",
+											children: "Sales & Growth — achievement-focused"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+											className: "rounded-lg border border-white/15 bg-white/5 px-3 py-2",
+											children: "HR Classic — compliance & people roles"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", {
+											className: "rounded-lg border border-white/15 bg-white/5 px-3 py-2",
+											children: "Modern Clean — universal professional"
+										})
+									]
+								})]
+							})
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HomepageEditorialSections, { limitSections: 40 })
+				] }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Band, {
+					soft: true,
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid gap-4 sm:grid-cols-2 lg:grid-cols-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePromo, {
+								title: DISCOVERY_TITLES.career,
+								body: "Guides and moves for your next role.",
+								href: "/careers",
+								cta: "Careers",
+								tone: "emerald"
+							}),
+							hubOn("/jobs") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePromo, {
+								title: DISCOVERY_TITLES.jobs,
+								body: "Fresh openings on the jobs board.",
+								href: "/jobs",
+								cta: "Jobs board",
+								tone: "slate"
+							}) : null,
+							hubOn("/directory") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePromo, {
+								title: DISCOVERY_TITLES.entrepreneurs,
+								body: "Founders and builders to watch.",
+								href: "/directory",
+								cta: "BizConnect",
+								tone: "sky"
+							}) : null,
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModulePromo, {
+								title: DISCOVERY_TITLES.futureTech,
+								body: "Technology shaping tomorrow.",
+								href: "/section/$category",
+								params: { category: "technology" },
+								cta: "Tech",
+								tone: "violet"
+							})
+						]
+					})
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HomeJobsBand, {}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(HomeEventsBand, {}),
+				(() => {
+					const ent = take(filterCat(unique, "entertainment", "culture"), 10);
+					const pol = take(filterCat(unique, "politics", "elections", "world"), 4);
+					const opi = take(filterCat(unique, "opinion"), 5);
+					const hope = take(filterCat(unique, "hope"), 6);
+					const biz = take(filterCat(unique, "business", "markets"), 6);
+					const live = unique.slice(0, 10);
+					const local = take(filterCat(unique, "city", "local", "counties"), 8);
+					const numbers = take(pools.mostRead || [], 4);
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Band, {
+						soft: true,
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-8",
+							children: [
+								live.length >= 4 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "marquee",
+									eyebrow: "Live now",
+									title: "Breaking across Ledgerline",
+									href: "/discover",
+									linkLabel: "Open Discover",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HeadlineMarquee, { stories: live })
+								}) : null,
+								numbers.length >= 4 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "stats",
+									eyebrow: "By the numbers",
+									title: "Most read right now",
+									href: "/discover",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StatTiles, { stories: numbers })
+								}) : null,
+								local.length >= 3 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "local",
+									eyebrow: "Local",
+									title: "Your neighbourhood",
+									href: "/section/$category",
+									params: { category: "local" },
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LocalBoard, { stories: local })
+								}) : null,
+								ent.length >= 3 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "reel",
+									eyebrow: "Entertainment",
+									title: "Watch and read the buzz",
+									href: "/entertainment",
+									linkLabel: "All entertainment",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReelStrip, { stories: ent })
+								}) : null,
+								biz.length >= 2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "stacked",
+									eyebrow: "Business",
+									title: "Markets and money",
+									href: "/section/$category",
+									params: { category: "business" },
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StackedFeature, { stories: biz })
+								}) : null,
+								pol.length >= 2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "versus",
+									eyebrow: "Elections and politics",
+									title: "Both sides, side by side",
+									href: "/section/$category",
+									params: { category: "politics" },
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VersusBoard, { stories: pol })
+								}) : null,
+								unique.length >= 4 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "newspaper",
+									eyebrow: "The desk",
+									title: "Front page digest",
+									href: "/headlines",
+									linkLabel: "All headlines",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(NewspaperColumns, { stories: take(unique, 6, 2) })
+								}) : null,
+								opi.length >= 2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "opinion",
+									eyebrow: "Opinion",
+									title: "Voices and columns",
+									href: "/section/$category",
+									params: { category: "opinion" },
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QuoteOpinion, { stories: opi })
+								}) : null,
+								hope.length >= 2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionFrame, {
+									variant: "hope",
+									eyebrow: "Hope Stories",
+									title: "Good news that lifts you",
+									href: "/hope",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HopeWarm, { stories: hope })
+								}) : null
+							]
+						})
+					});
+				})(),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Band, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HomeRecipesStrip, {}) }),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Band, { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionHeader, {
+						title: "For you across Ledgerline",
+						href: "/discover",
+						linkLabel: "Open Discover"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrossDiscoveryRail, {}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "mt-8",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FairHomeFeed, {
+							stories: unique,
+							sponsored: data.sponsored || [],
+							jobsEnabled: true,
+							limit: 48,
+							adsEnabled: true
+						})
+					})
+				] }),
+				pools.rest.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Band, {
+					soft: true,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionHeader, {
+						title: DISCOVERY_TITLES.icymi,
+						href: "/discover"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MagazineBento, { stories: pools.rest })]
+				}) : null,
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "border-t border-neutral-200 bg-white py-10 text-center",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-sm text-neutral-500",
+						children: "Keep exploring"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "mt-3 flex flex-wrap justify-center gap-2",
+						children: [
+							{
+								to: "/discover",
+								label: "Discover"
+							},
+							{
+								to: "/hope",
+								label: "Hope Stories"
+							},
+							{
+								to: "/events",
+								label: "Events"
+							},
+							{
+								to: "/jobs",
+								label: "Jobs"
+							},
+							{
+								to: "/entertainment",
+								label: "Entertainment"
+							},
+							{
+								to: "/directory",
+								label: "BizConnect"
+							}
+						].map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+							to: l.to,
+							className: "rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 no-underline hover:border-rose-400 hover:text-rose-800",
+							children: l.label
+						}, l.to))
+					})]
+				})
+			]
+		})
+	});
+}
+function QuickLinks() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+			className: "text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500",
+			children: "Explore the platform"
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
+			className: "mt-3 grid grid-cols-2 gap-2",
+			children: [
+				{
+					to: "/hope",
+					label: "Hope Stories"
+				},
+				{
+					to: "/events",
+					label: "Events"
+				},
+				{
+					to: "/jobs",
+					label: "Jobs"
+				},
+				{
+					to: "/entertainment",
+					label: "Entertainment"
+				},
+				{
+					to: "/directory",
+					label: "BizConnect"
+				},
+				{
+					to: "/classifieds",
+					label: "SokoHub"
+				},
+				{
+					to: "/heartbridge",
+					label: "HeartBridge"
+				},
+				{
+					to: "/polls",
+					label: "Polls"
+				}
+			].map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+				to: l.to,
+				className: "block rounded-lg border border-neutral-100 bg-neutral-50 px-2.5 py-2 text-center text-[11px] font-semibold text-neutral-800 no-underline hover:border-rose-300 hover:bg-rose-50",
+				children: l.label
+			}) }, l.to))
+		})]
+	});
+}
+function EmptyHome() {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "font-serif text-2xl font-bold text-neutral-800",
+				children: "Stories are loading"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "mt-2 text-sm text-neutral-500",
+				children: "Check back shortly for the latest from the desk."
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Link, {
+				to: "/discover",
+				className: "mt-4 inline-block text-sm font-semibold text-rose-700 underline",
+				children: "Open Discover"
+			})
+		]
+	});
+}
+//#endregion
+export { Home as component };
+
+//# sourceMappingURL=routes-CtM259tt.js.map

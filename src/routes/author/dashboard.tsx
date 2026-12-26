@@ -119,7 +119,8 @@ function AuthorTopicsCard({
   } | null;
   onMsg: (m: string) => void;
 }) {
-  const ALL = ["politics", "business", "sports", "tech", "health", "city", "world", "opinion", "football"];
+  // Topics come from the admin settings (see getTopicEditorSettings); no hardcoded list.
+  const ALL: string[] = [];
   const [topics, setTopics] = useState<string[]>(initial?.topics || []);
   const [allowed, setAllowed] = useState<string[]>(
     initial?.allowedCategories?.length ? initial.allowedCategories : ALL,
@@ -654,9 +655,31 @@ function AuthorDashboard() {
                 <ul className="divide-y divide-line text-sm">
                   {storyList.slice(0, 6).map((s: any) => {
                     const st = String(s.status || s.state || "draft").toLowerCase();
+                    const photoList: any[] = Array.isArray(s.photos)
+                      ? s.photos
+                      : (() => {
+                          try {
+                            const v = JSON.parse(String(s.photos || "[]"));
+                            return Array.isArray(v) ? v : [];
+                          } catch {
+                            return [];
+                          }
+                        })();
+                    const thumb =
+                      s.thumb || s.imageUrl || s.share_image || s.image_url || s.coverUrl || photoList[0] || "";
                     return (
-                      <li key={s.id || s.slug} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                        <span className="font-medium text-ink line-clamp-1">{s.title || "Untitled"}</span>
+                      <li key={s.id || s.slug} className="flex items-center gap-3 py-2.5">
+                        <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-line bg-slate-100">
+                          {thumb ? (
+                            <img src={String(thumb)} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                              No photo
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1 font-medium text-ink line-clamp-2">{s.title || "Untitled"}</span>
                         <span className="text-[11px] font-semibold uppercase tracking-wide text-mute">
                           {st === "approved" || st === "published" || st === "live"
                             ? "Published"
@@ -668,6 +691,7 @@ function AuthorDashboard() {
                                   ? "Rejected"
                                   : "Draft"}
                         </span>
+                        </div>
                       </li>
                     );
                   })}

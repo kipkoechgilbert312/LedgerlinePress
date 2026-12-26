@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getHomeRecipesFn } from "@/lib/news/recipes-function";
+import { listRecipeCategoriesFn } from "@/lib/news/recipe-admin-function";
 import { OptimizedImage } from "@/components/optimized-image";
 
 type HomeRecipe = {
@@ -23,6 +24,7 @@ type HomeRecipe = {
 
 export function HomeRecipesStrip() {
   const [items, setItems] = useState<HomeRecipe[]>([]);
+  const [cats, setCats] = useState<{ slug: string; label: string }[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,12 +33,19 @@ export function HomeRecipesStrip() {
         if (!cancelled && Array.isArray(rows)) setItems(rows);
       })
       .catch(() => null);
+    void listRecipeCategoriesFn()
+      .then((rows: any) => {
+        if (!cancelled && Array.isArray(rows)) {
+          setCats(rows.filter((c: any) => c.enabled !== false).map((c: any) => ({ slug: String(c.slug), label: String(c.label) })));
+        }
+      })
+      .catch(() => null);
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (!items.length) return null;
+  if (!items.length && !cats.length) return null;
 
   return (
     <section aria-labelledby="home-recipes-title" className="mb-10">
@@ -52,6 +61,21 @@ export function HomeRecipesStrip() {
         </Link>
       </div>
 
+      {cats.length ? (
+        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none">
+          {cats.map((c: { slug: string; label: string }) => (
+            <Link
+              key={c.slug}
+              to="/recipes"
+              className="shrink-0 rounded-full border border-orange-200 bg-orange-50 px-3.5 py-1.5 text-xs font-semibold text-orange-900 no-underline transition hover:bg-orange-100"
+            >
+              {c.label}
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      {items.length ? (
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {items.map((r) => (
           <Link
@@ -95,6 +119,7 @@ export function HomeRecipesStrip() {
           </Link>
         ))}
       </div>
+      ) : null}
     </section>
   );
 }

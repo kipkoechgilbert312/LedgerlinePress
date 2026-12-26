@@ -209,6 +209,21 @@ export const auth = betterAuth({
   // (incl. the client's `/get-session`) skip the DB — this shrinks the "loading"
   // window and reduces auth flicker. See the `auth` skill for the full
   // flicker-prevention guidance (gate on `isPending`; SSR the session).
+  // Admin registration switches: a closed account type cannot create new accounts.
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user: { email?: string }) => {
+          const { isRegistrationOpen } = await import("@/lib/news/registration-gates.server");
+          const key = String(user?.email || "").split("--")[0];
+          if (key && !(await isRegistrationOpen(key))) {
+            throw new Error("Registration is closed for this account type right now.");
+          }
+          return { data: user as any };
+        },
+      },
+    },
+  },
   session: { cookieCache: { enabled: true, maxAge: 300 } },
 
   // Allow signed-in users (including admin) to change email via authClient.changeEmail

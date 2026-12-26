@@ -148,11 +148,7 @@ function MePage() {
           href: String(r.href),
           blurb: r.blurb || r.description || undefined,
         }));
-        // Always ensure kitchen shortcuts exist
-        const hasKitchen = mapped.some((m: MeLink) => m.groupKey === "kitchen" || /recipe/i.test(m.href));
-        if (!hasKitchen) {
-          mapped.push(...FALLBACK.filter((f) => f.groupKey === "kitchen"));
-        }
+        // Admin-managed links only: deleted links must not come back from a fallback.
         setLinks(mapped);
       })
       .catch(() => {});

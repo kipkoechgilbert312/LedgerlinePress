@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { authClient, previewAuthFetchOptions } from "@/lib/auth/client"
-import { toServiceAuthEmail, normalizeHumanEmail } from "@/lib/auth/service-identity";
+import { toServiceAuthEmail, normalizeHumanEmail, serviceKeyFor } from "@/lib/auth/service-identity";
 import { areaClass, btnClass, Field, inputClass } from "@/components/ui";
 
 export type ContributorKind =
@@ -230,7 +230,7 @@ function passwordStrength(pw: string): { score: number; label: string; color: st
   return { score, label: "Strong", color: "bg-emerald-500" };
 }
 
-export function RoleRegisterPanel({
+function RoleRegisterPanelInner({
   kind,
   variant = "page",
   onRequestLogin,
@@ -1049,3 +1049,49 @@ export const ROLE_REGISTER_PATHS: Record<ContributorKind, string> = {
   entertainment: "/register/entertainment",
   event_organizer: "/register/events",
 };
+
+/**
+ * Public entry point. Shows a closed notice when the admin has disabled registration
+ * for this account type; otherwise renders the normal registration form.
+ */
+export function RoleRegisterPanel(props: {
+  kind: ContributorKind;
+  variant?: "page" | "modal";
+  onRequestLogin?: () => void;
+}) {
+  const [checked, setChecked] = useState(false);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void import("@/lib/news/registration-gates-function")
+      .then((m) => m.registrationGatesFn())
+      .then((r: any) => {
+        if (cancelled) return;
+        const key = serviceKeyFor(props.kind);
+        setClosed(r?.gates?.[key] === false);
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (!cancelled) setChecked(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [props.kind]);
+
+  if (checked && closed) {
+    return (
+      <div className="mx-auto max-w-md rounded-3xl border border-line bg-card p-8 text-center shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-claret">Registration closed</p>
+        <h1 className="mt-2 font-serif text-2xl text-ink">New sign-ups are paused</h1>
+        <p className="mt-2 text-sm text-mute">
+          Registration for this account type is closed right now. Please check back later.
+        </p>
+        <a href="/" className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white no-underline">
+          Back to homepage
+        </a>
+      </div>
+    );
+  }
+  return <RoleRegisterPanelInner {...props} />;
+}
