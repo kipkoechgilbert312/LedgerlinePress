@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-DfDd0AkH.js";var n=e(),r=function(){return(0,n.jsx)(t,{kind:`soko_seller`})};export{r as component};

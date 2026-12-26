@@ -683,7 +683,7 @@ function BlockEditor({
             </div>
             {isImage && imgMatch ? (
               <div className="space-y-1">
-                <img src={imgMatch[2]} alt={imgMatch[1]} className="max-h-40 max-w-full rounded border border-line object-contain" />
+                <img loading="lazy" decoding="async" src={imgMatch[2]} alt={imgMatch[1]} className="max-h-40 max-w-full rounded border border-line object-contain" />
                 <p className="text-xs text-mute truncate">{imgMatch[2].startsWith("data:") ? "Local / uploaded image" : imgMatch[2]}</p>
               </div>
             ) : (

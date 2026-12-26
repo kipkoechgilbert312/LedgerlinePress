@@ -24,15 +24,30 @@ export function ChromeTopNav() {
 
   useEffect(() => {
     void getChromeSettingsFn().then(setChrome).catch(() => null);
-    void listPublicNavFn({ data: { location: "top" } })
-      .then((r: any) => {
-        const raw = Array.isArray(r) ? r : r?.links || [];
-        setLinks(Array.isArray(raw) ? raw : []);
-      })
-      .catch(() => setLinks([]));
+    try {
+      setLinks(JSON.parse(localStorage.getItem("ll-top-nav") || "[]"));
+    } catch {
+      /* storage blocked */
+    }
+    const load = (retries: number) => {
+      void listPublicNavFn({ data: { location: "top" } })
+        .then((r: any) => {
+          const raw = Array.isArray(r) ? r : r?.links || [];
+          setLinks(raw);
+          try {
+            localStorage.setItem("ll-top-nav", JSON.stringify(raw));
+          } catch {
+            /* storage blocked */
+          }
+        })
+        .catch(() => {
+          if (retries > 0) setTimeout(() => load(retries - 1), 2000);
+        });
+    };
+    load(2);
   }, []);
 
-  if (chrome && chrome.top_nav_enabled === false) return null;
+  if ((chrome && chrome.top_nav_enabled === false) || !links.length) return null;
   const sticky = chrome?.top_nav_sticky !== false;
 
   return (

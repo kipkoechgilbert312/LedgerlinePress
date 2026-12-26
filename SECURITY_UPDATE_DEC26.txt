@@ -1,0 +1,27 @@
+Security and performance update
+
+Deploy: npm install --legacy-peer-deps, npm run db:migrate (0224), npm run build, restart.
+
+- Fixed a build failure (browser code imported api.server).
+- Security headers and cross-site request blocking: server/middleware/security.ts
+- Sign-in/sign-up/reset throttling; rate limiter counts atomically.
+- Desk > Security: sign-in, upload and comment limits; M-Pesa callback secret.
+  After setting the secret, re-register the C2B and B2C URLs in Daraja with
+  ?token=YOUR_SECRET. STK push adds it automatically.
+- Private pages removed from shared caching; database indexes; more lazy images.
+- npm run check:deploy runs secret scan, types, tests, audit and build.
+
+Round 2 (migration 0225)
+- PayPal webhooks are verified with PayPal. Set the webhook ID in Desk > Security,
+  or PayPal deposits will not be credited.
+- Images from the image upload field are resized and converted to WebP
+  (width and quality set in Desk > Security).
+- Dependency updates from npm audit fix.
+
+Round 3
+- Nodemailer upgraded to 10. TinyMCE "media" plugin removed (XSS advisory).
+- Job page type errors fixed.
+
+Still open: Better Auth upgrade (1.7 removes genericOAuthClient, used by
+src/lib/auth/client.ts), stricter CSP, compression in other uploaders,
+pagination review, OWASP ZAP and Lighthouse runs, type errors, failing tests.

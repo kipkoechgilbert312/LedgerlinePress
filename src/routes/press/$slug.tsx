@@ -47,7 +47,7 @@ function PressDetail() {
       {release.media?.length ? (
         <div className="mt-6 grid gap-2">
           {release.media.map((url: string, i: number) => (
-            <img key={i} src={url} alt="" className="rounded-lg" />
+            <img loading="lazy" decoding="async" key={i} src={url} alt="" className="rounded-lg" />
           ))}
         </div>
       ) : null}

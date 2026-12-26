@@ -25,6 +25,9 @@ const PRIVATE_PREFIXES = [
   "/auth",
   "/writer/",
   "/employer/",
+  "/advertiser",
+  "/leads",
+  "/events/dashboard",
 ];
 
 function isPrivate(pathname: string): boolean {
@@ -77,8 +80,6 @@ function isPublicHtml(pathname: string): boolean {
     pathname.startsWith("/partner/") ||
     pathname.startsWith("/embed/") ||
     pathname.startsWith("/compare") ||
-    pathname.startsWith("/advertiser") ||
-    pathname.startsWith("/leads") ||
     pathname === "/atom.xml"
   );
 }

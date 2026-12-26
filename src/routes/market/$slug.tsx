@@ -58,7 +58,7 @@ function ListingDetail() {
 
       <div className="relative bg-card">
         {images[0] ? (
-          <img
+          <img loading="lazy" decoding="async"
             src={images[img] || images[0]}
             alt=""
             className="mx-auto max-h-[420px] w-full max-w-lg object-contain"

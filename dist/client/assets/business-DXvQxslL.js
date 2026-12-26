@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-Bj0_XCSe.js";var n=e(),r=function(){return(0,n.jsx)(t,{kind:`business_connect`})};export{r as component};

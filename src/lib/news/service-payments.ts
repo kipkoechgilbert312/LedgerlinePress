@@ -85,7 +85,7 @@ export async function getServicePaymentConfig(): Promise<ServicePaymentConfig> {
   };
 }
 
-async function paypalAccessToken(clientId: string, secret: string, mode: string): Promise<string> {
+export async function paypalAccessToken(clientId: string, secret: string, mode: string): Promise<string> {
   const base = mode === "production" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
   const auth = Buffer.from(`${clientId}:${secret}`).toString("base64");
   const res = await fetch(`${base}/v1/oauth2/token`, {

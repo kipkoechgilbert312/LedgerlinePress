@@ -2,6 +2,7 @@
  * M-Pesa B2C result callback — only mark payouts complete after ResultCode === 0.
  * Never use empty conversation ids (would become %% and match every row).
  */
+import { rejectForgedCallback } from "@/lib/security/settings.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
 
@@ -17,6 +18,8 @@ export const Route = createFileRoute("/api/mpesa/b2c-callback")({
   server: {
     handlers: {
   POST: async ({ request }) => {
+    const denied = await rejectForgedCallback(request);
+    if (denied) return denied;
     let body: any;
     try {
       body = await request.json();

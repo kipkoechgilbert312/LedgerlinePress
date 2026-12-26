@@ -20,25 +20,12 @@ import { stripMarkdownPlain } from "@/components/markdown-safe";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    // Never keep the first byte waiting on a slow database: after ~1.5s the page is sent
-    // with an empty shell and the client fills it in (the server keeps warming its cache).
-    const work = Promise.all([
+    const [home, enabledNavHrefs] = await Promise.all([
       getHome(),
       listEnabledNavHrefsFn().catch(() => null),
-    ]).catch(() => [null, null] as [null, null]);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const winner = await Promise.race([
-      work,
-      new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), 1500);
-      }),
     ]);
-    if (timer) clearTimeout(timer);
-    if (!winner) return { deferred: true, enabledNavHrefs: null } as any;
-    const [home, enabledNavHrefs] = winner as any;
-    return { ...(home || {}), enabledNavHrefs };
+    return { ...(home || {}), enabledNavHrefs } as any;
   },
-  pendingMs: 0,
   staleTime: 120_000,
   gcTime: 600_000,
   head: ({ loaderData }) => {
@@ -762,10 +749,8 @@ function QuickLinks() {
 
 function EmptyHome() {
   return (
-    <div className="rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-      <p className="font-serif text-2xl font-bold text-neutral-800">Stories are loading</p>
-      <p className="mt-2 text-sm text-neutral-500">Check back shortly for the latest from the desk.</p>
-      <Link to="/discover" className="mt-4 inline-block text-sm font-semibold text-rose-700 underline">
+    <div className="px-6 py-6 text-center">
+      <Link to="/discover" className="text-sm font-semibold text-rose-700 underline">
         Open Discover
       </Link>
     </div>

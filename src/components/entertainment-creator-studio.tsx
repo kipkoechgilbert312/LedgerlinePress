@@ -171,7 +171,7 @@ export function PhoneMediaUpload({
           {mediaType === "video" || /\.(mp4|webm|mov)(\?|$)/i.test(value) ? (
             <video src={value} controls className="max-h-56 w-full object-contain" />
           ) : (
-            <img src={value} alt="" className="max-h-56 w-full object-contain" />
+            <img loading="lazy" decoding="async" src={value} alt="" className="max-h-56 w-full object-contain" />
           )}
         </div>
       ) : null}

@@ -5,6 +5,7 @@
  *
  * Typical payload fields: TransID, TransAmount, BusinessShortCode, BillRefNumber, MSISDN, FirstName, OrgAccountBalance
  */
+import { rejectForgedCallback } from "@/lib/security/settings.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
 
@@ -20,6 +21,8 @@ export const Route = createFileRoute("/api/mpesa/c2b-confirmation")({
   server: {
     handlers: {
   POST: async ({ request }) => {
+    const denied = await rejectForgedCallback(request);
+    if (denied) return denied;
     let body: any;
     try {
       body = await request.json();

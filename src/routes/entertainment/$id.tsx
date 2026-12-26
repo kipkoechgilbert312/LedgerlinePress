@@ -109,7 +109,7 @@ function PostDetail() {
             p.mediaType === "video" ? (
               <video src={p.mediaUrl} controls className="w-full bg-black" />
             ) : (
-              <img src={p.mediaUrl} alt="" className="w-full object-contain bg-muted" />
+              <img loading="lazy" decoding="async" src={p.mediaUrl} alt="" className="w-full object-contain bg-muted" />
             )
           ) : null}
           <div className="p-5">
