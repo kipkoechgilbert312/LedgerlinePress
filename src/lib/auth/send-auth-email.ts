@@ -23,7 +23,7 @@ export async function sendAuthEmail(opts: {
   html?: string;
 }): Promise<boolean> {
   const plainText =
-    plainText ||
+    opts.text ||
     (opts.html ? opts.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "") ||
     opts.subject;
   try {

@@ -263,7 +263,8 @@ export async function adminReviewVerificationFn(opts?: { data?: any; context?: a
 }
 
 
-export async function adminListVerificationFn() {
+export async function adminListVerificationFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     const userId = requireUser(context);
     await requireStaff(userId);

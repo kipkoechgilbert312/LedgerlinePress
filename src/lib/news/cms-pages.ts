@@ -339,6 +339,127 @@ Never click ads to “help the site.” We never ask you to do that.
 Use the Contact page with a clear description of the problem.`,
   },
 
+  recipe_guidelines: {
+    title: "Recipe writer guidelines",
+    summary:
+      "How to write a recipe readers can trust and cook: what to include, how to write ingredients and steps, photo rules, categories and the review flow.",
+    body: `## Who can post recipes
+
+Recipe chefs and authors with an approved author account can submit recipes from the Author studio. Use the **Add recipe** button on your dashboard.
+
+## How to submit a recipe
+
+1. Open the Author studio and choose **Add recipe**.
+2. Give the recipe a clear title that names the dish (at least 8 characters).
+3. Write a short description that tells readers why they will love it.
+4. Choose one category from the list. Categories are set by LedgerlinePress.
+5. Add a photo of the finished dish. The first photo is the cover.
+6. Add ingredients, method steps, times, servings and any tips.
+7. Save as a draft while you work, or submit for review when it is ready.
+
+## What every recipe needs
+
+- A descriptive title and a short description
+- At least one original photo of the finished dish
+- At least two ingredients
+- At least two method steps
+- Servings, and prep and cook times where you can
+- One category
+
+Recipes missing any of these cannot be submitted. Your Author studio will tell you what to add.
+
+## Writing good ingredients
+
+- Put the quantity and unit first: "2 tbsp cooking oil", "500 g beef, cubed".
+- One ingredient per line. Do not combine several items in one line.
+- Say when an ingredient is optional.
+
+## Writing good method steps
+
+- One clear action per step: heat, add, stir, simmer, rest, serve.
+- Give timing and a visual cue, such as "until the onions turn golden".
+- Keep steps in the order you cook them.
+- Mention equipment only when it matters.
+
+## Photos
+
+- Use your own photo of the dish you made.
+- Use good natural light and a clean background.
+- Show the finished dish. Close-ups of texture help.
+- Do not use watermarks, logos, or photos taken from other websites.
+
+## Tips and nutrition
+
+- Use the tips box for substitutions, timing tricks and serving ideas.
+- If you add nutrition information, label it as approximate and per serving.
+- State allergens such as nuts, dairy, gluten or seafood in the tips.
+
+## Originality and credit
+
+- Write the method in your own words.
+- If a recipe is adapted from a family source, a book or another website, say so and credit the source.
+- Do not copy whole recipes from other publications.
+
+## Review and publishing
+
+Every recipe follows the same workflow as articles:
+
+- **Draft**: saved only to you while you work.
+- **Under review**: submitted to the LedgerlinePress desk.
+- **Approved and published**: visible on the Recipes kitchen and the homepage.
+- **Rejected**: the desk leaves a note explaining what to fix. Edit and resubmit.
+
+Approval is never automatic. The desk may edit titles or move a recipe to the right category.
+
+## Keep it honest
+
+Do not make health claims a recipe cannot support. Do not ask readers to click ads or share posts for rewards. Recipes that break these rules may be rejected.
+
+Administrators can update this page at any time from the Desk.`,
+  },
+
+  recipe_earnings: {
+    title: "Earn with your recipes",
+    summary:
+      "How recipe chefs earn on LedgerlinePress from approved, published recipes, and what to do to earn more.",
+    body: `## How recipe earnings work
+
+Recipes use the same publishing and earnings system as articles. Once a recipe is approved and published, it can earn from the engagement it receives: views, likes and shares, as set out in the current earnings rules in your Author studio.
+
+Earnings are not guaranteed. They depend on the audience your recipe reaches and on the published rates in force at the time.
+
+## Steps to start earning
+
+1. Create or sign in to your author account.
+2. Complete your profile and add a payout method in the Author studio.
+3. Submit a recipe with a photo, a category, clear ingredients and steps.
+4. Wait for the desk to review and approve it.
+5. Share your recipe with readers and keep cooking new dishes.
+
+## What helps a recipe do well
+
+- Clear, honest photos of the finished dish
+- Short, specific titles readers can search for
+- Ingredients and steps that work the first time
+- Seasonal and everyday dishes, quick weeknight meals, and family favourites
+- Accurate times and servings
+
+## What does not earn
+
+- Copied recipes or photos you do not own
+- Recipes with no real method
+- Asking readers to click ads or to share for rewards
+- Spam, repeated posts or misleading titles
+
+Recipes that break the guidelines may be rejected, and earnings on rejected work are not paid.
+
+## Where to see your earnings
+
+Open the Author studio and choose the Earnings tab. Your approved recipes appear with their views, likes and shares.
+
+Administrators can update this page at any time from the Desk.`,
+  },
+
   author_guidelines: {
     title: "Author guidelines — high-quality content",
     summary:
@@ -963,6 +1084,7 @@ export async function saveSiteExtras(
     memberGuideLabel?: string;
     joinBenefitsHtml?: string;
     savingsIntroMd?: string;
+    requireEmailVerification?: boolean;
   },
 ) {
   const sql = await getSql();

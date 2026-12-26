@@ -127,7 +127,7 @@ export type MonitorItem = {
   total: number;
 };
 
-export async function myContentMonitorFn(userId: string, data?: { days?: number; contentType?: string }) {
+export async function myContentMonitorFn(userId: string, data: { days?: number; contentType?: string } = {}) {
 
     if (!userId) throw new Error("Sign in required");
     const days = Math.min(90, Math.max(1, num(data.days) || 30));
@@ -296,7 +296,7 @@ export async function myContentMonitorFn(userId: string, data?: { days?: number;
   }
 
 /** Earnings series + calendar events for dashboards */
-export async function myDashboardAnalyticsFn(userId: string, data?: { days?: number }) {
+export async function myDashboardAnalyticsFn(userId: string, data: { days?: number } = {}) {
 
     if (!userId) throw new Error("Sign in required");
     const days = Math.min(90, Math.max(7, num(data.days) || 30));

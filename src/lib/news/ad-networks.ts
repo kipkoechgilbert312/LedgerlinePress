@@ -740,7 +740,8 @@ export const assignAdPlacementPartnerFn = createServerFn({ method: "POST" })
     if (!column) throw new Error("Unknown placement");
     const sql = await getSql();
     // parameterized column via whitelist only
-    await sql.unsafe(
+    // column is whitelisted above; only the value is a parameter
+    await sql.query(
       `update site_settings set ${column} = $1, updated_at = now() where id = 1`,
       [networkId],
     );

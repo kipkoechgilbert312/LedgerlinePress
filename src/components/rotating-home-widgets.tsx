@@ -71,8 +71,10 @@ function renderBlock(id: WidgetBlockId) {
 }
 
 export function RotatingHomeWidgets() {
-  const [seed, setSeed] = useState(() => rotationSeed());
+  // Start from a fixed seed so server HTML matches the first client render; rotate after mount.
+  const [seed, setSeed] = useState(0);
   useEffect(() => {
+    setSeed(rotationSeed());
     const t = window.setInterval(() => setSeed(rotationSeed()), 60_000);
     return () => clearInterval(t);
   }, []);

@@ -117,47 +117,67 @@ export async function monitorComment(opts: {
 }
 
 export async function submitSiteReportFn(opts?: { data?: any; context?: any }) {
-  const data = opts?.data as any;
+  const data = (opts?.data || {}) as any;
   const context = opts?.context as any;
+  const userId = String(context?.userId || context?.user?.id || "").trim();
 
-    const userId = requireUser(context);
-    // Check if reporter is blocked
+  const reason = text(data.reason).slice(0, 40) || "other";
+  const allowed = new Set([
+    "scam",
+    "harassment",
+    "impersonation",
+    "copied_content",
+    "spam",
+    "suspicious",
+    "other",
+  ]);
+  const r = allowed.has(reason) ? reason : "other";
+  const details = text(data.details).trim().slice(0, 2000);
+  if (!details) throw new Error("Please describe what happened.");
+
+  if (userId) {
+    // Signed-in reporters: blocked accounts cannot submit.
     const blocked = await q(
       `select 1 from site_blocks where user_id = $1 and active = true limit 1`,
       [userId],
     );
     if (blocked[0]) throw new Error("Your account cannot submit reports at this time.");
-
-    const reason = text(data.reason).slice(0, 40) || "other";
-    const allowed = new Set([
-      "scam",
-      "harassment",
-      "impersonation",
-      "copied_content",
-      "spam",
-      "suspicious",
-      "other",
-    ]);
-    const r = allowed.has(reason) ? reason : "other";
-
-    await q(
-      `insert into site_reports (id, reporter_id, target_type, target_id, target_url, reason, details, status)
-       values ($1,$2,$3,$4,$5,$6,$7,'open')`,
-      [
-        id(),
-        userId,
-        text(data.targetType).slice(0, 40) || "other",
-        text(data.targetId).slice(0, 80),
-        text(data.targetUrl).slice(0, 500),
-        r,
-        text(data.details).slice(0, 2000),
-      ],
+  } else {
+    // Anonymous reporters: simple flood guard across all anonymous reports.
+    const recent = await q(
+      `select count(*)::int as c from site_reports
+       where reporter_id = '' and created_at > now() - interval '10 minutes'`,
     );
-    return {
-      ok: true,
-      message: "Report received. LedgerlinePress will review and may block the account if confirmed.",
-    };
-  
+    if (Number(recent[0]?.c || 0) >= 30) {
+      throw new Error("Too many reports were sent just now. Please try again in a few minutes.");
+    }
+  }
+
+  // Anonymous reports keep optional contact details so staff can follow up.
+  const contactName = text(data.reporterName).trim().slice(0, 120);
+  const contactEmail = text(data.reporterEmail).trim().slice(0, 160);
+  const contactLine =
+    !userId && (contactName || contactEmail)
+      ? `\n\nReporter contact (not verified): ${contactName || "no name"}${contactEmail ? ` <${contactEmail}>` : ""}`
+      : "";
+
+  await q(
+    `insert into site_reports (id, reporter_id, target_type, target_id, target_url, reason, details, status)
+     values ($1,$2,$3,$4,$5,$6,$7,'open')`,
+    [
+      id(),
+      userId,
+      text(data.targetType).slice(0, 40) || "other",
+      text(data.targetId).slice(0, 80),
+      text(data.targetUrl).slice(0, 500),
+      r,
+      (details + contactLine).slice(0, 2600),
+    ],
+  );
+  return {
+    ok: true,
+    message: "Report received. LedgerlinePress will review it and may block the account if confirmed. Thank you.",
+  };
 }
 
 

@@ -1,16 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { resolveAffiliateRedirect } from "@/lib/news/affiliates";
+import { resolveAffiliateGoFn } from "@/lib/news/affiliate-go-function";
 
 export const Route = createFileRoute("/go/$code")({
   loader: async ({ params }) => {
     try {
-      const dest = await resolveAffiliateRedirect(params.code, {
-        ip: request?.headers?.get?.("cf-connecting-ip")?.trim() || request?.headers?.get?.("x-forwarded-for")?.split(",")[0]?.trim() || "",
-        ua: request?.headers?.get?.("user-agent") || "",
-        referrer: request?.headers?.get?.("referer") || "",
-      });
-      return { dest: dest || "/" };
+      return await resolveAffiliateGoFn({ data: { code: params.code } });
     } catch {
       return { dest: "/" };
     }

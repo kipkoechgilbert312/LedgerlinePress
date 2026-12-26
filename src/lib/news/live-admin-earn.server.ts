@@ -237,7 +237,8 @@ export async function adminBanLiveHostFn(opts?: { data?: any; context?: any }) {
 }
 
 
-export async function adminListLiveBannedFn() {
+export async function adminListLiveBannedFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     await requireStaff(requireUser(context));
     const rows = await q(
@@ -398,7 +399,8 @@ export async function redeemLivePointsFn(opts?: { data?: any; context?: any }) {
 }
 
 
-export async function getLivePointsWalletFn() {
+export async function getLivePointsWalletFn(opts?: { data?: any; context?: any }) {
+  const context: any = opts?.context;
 
     const userId = requireUser(context);
     const rules = await getLiveHostRules();

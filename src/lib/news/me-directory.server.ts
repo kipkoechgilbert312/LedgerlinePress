@@ -205,6 +205,34 @@ const DEFAULT_LINKS: Omit<MeLink, "id">[] = [
     enabled: true,
   },
   {
+    groupKey: "community",
+    label: "Report activity",
+    href: "/report",
+    summary: "Report scams, impersonation, harassment or copied content. No account needed.",
+    pageSlug: "report_activity",
+    sortOrder: 40,
+    enabled: true,
+  },
+  {
+    groupKey: "kitchen",
+    label: "Recipe writer guidelines",
+    href: "/page/recipe_guidelines",
+    summary:
+      "What to write, how to write a clear recipe, photo rules, categories and the review flow. Managed by LedgerlinePress admins.",
+    pageSlug: "recipe_guidelines",
+    sortOrder: 10,
+    enabled: true,
+  },
+  {
+    groupKey: "kitchen",
+    label: "Earn with recipes",
+    href: "/page/recipe_earnings",
+    summary: "How recipe chefs earn from approved recipes: views, likes and shares. Managed by LedgerlinePress admins.",
+    pageSlug: "recipe_earnings",
+    sortOrder: 20,
+    enabled: true,
+  },
+  {
     groupKey: "join",
     label: "Become an author",
     href: "/register/author",
@@ -392,7 +420,8 @@ export async function ensureMeDirectoryTable() {
 export async function seedMeDirectory(force = false) {
   await ensureMeDirectoryTable();
   try {
-    await seedCmsPages(true);
+    // Never force-reset CMS pages here: admin edits must survive every /me load.
+    await seedCmsPages(false);
   } catch {
     try {
       await seedCmsPages(false);

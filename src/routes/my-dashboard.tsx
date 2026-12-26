@@ -82,7 +82,7 @@ function MyDashboardRedirect() {
           fallbackPath:
             preferred === "event_organizer" || preferred === "events" || preferred === "organizer"
               ? "/events/dashboard"
-              : "/desk",
+              : "/my-dashboard",
         });
         if (cancelled) return;
         setRole(path.includes("/desk") ? "admin" : path);

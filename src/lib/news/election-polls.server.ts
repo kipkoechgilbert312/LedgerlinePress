@@ -241,6 +241,7 @@ export async function getElectionPollFn({ data }: any) {
   }
 
 export async function voteElectionPollFn({ data, context }: any) {
+    const sql = await getDb();
     await settleExpiredPolls().catch(() => null);
     const userId = userIdOf(context);
     if (!userId) throw new Error("Register or sign in to vote.");
@@ -280,7 +281,8 @@ export async function voteElectionPollFn({ data, context }: any) {
       `select id from election_poll_votes where poll_id = $1 and voter_phone = $2 and voter_phone <> '' limit 1`,
       [data.pollId, phone],
     );
-    if (phoneRows.length) {
+    const phoneRowList: any[] = Array.isArray(phoneRows) ? phoneRows : ((phoneRows as any)?.rows ?? []);
+    if (phoneRowList.length) {
       throw new Error("This phone number already voted on this poll.");
     }
 

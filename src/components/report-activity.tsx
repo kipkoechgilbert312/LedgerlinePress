@@ -1,11 +1,10 @@
 /**
  * Sitewide “Report suspicious activity” control.
- * Anyone signed in can report scams, harassment, copied content, etc.
+ * Anyone can report scams, harassment, copied content, etc. No account needed.
  * LedgerlinePress reviews and may block the account.
  */
 import { useState } from "react";
 import { submitSiteReportFn } from "@/lib/news/api-functions";
-import { RequireAuthGate } from "@/components/require-auth-action";
 import { btnClass, areaClass, inputClass } from "@/components/ui";
 
 const REASONS = [
@@ -49,11 +48,7 @@ export function ReportActivityButton({
         {label}
       </button>
       {open ? (
-        <RequireAuthGate
-          fallback={
-            <p className="mt-2 text-xs text-mute">Sign in to submit a report to LedgerlinePress.</p>
-          }
-        >
+        <>
           <form
             className="mt-2 space-y-2 rounded-xl border border-line bg-white p-3 text-sm shadow-sm"
             onSubmit={async (e) => {
@@ -110,7 +105,7 @@ export function ReportActivityButton({
             </div>
             {msg ? <p className="text-xs text-teal-800">{msg}</p> : null}
           </form>
-        </RequireAuthGate>
+        </>
       ) : null}
     </div>
   );

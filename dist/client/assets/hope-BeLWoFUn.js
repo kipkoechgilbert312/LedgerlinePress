@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-Ds8oAERx.js";var n=e(),r=function(){return(0,n.jsx)(t,{kind:`hope_contributor`})};export{r as component};

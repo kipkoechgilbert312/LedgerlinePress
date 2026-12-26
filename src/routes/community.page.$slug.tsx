@@ -1,3 +1,4 @@
+import { usePageHref } from "@/lib/use-page-href";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -15,13 +16,13 @@ export const Route = createFileRoute("/community/page/$slug")({
 });
 
 function PageView() {
+  const url = usePageHref("");
   const { chrome, page } = Route.useLoaderData();
   const { user } = useCurrentUserState();
   const [note, setNote] = useState("");
   if (!page) {
     return <SiteFrame chrome={chrome}><p className="py-12 text-center text-mute">Page not found or banned.</p></SiteFrame>;
   }
-  const url = typeof window !== "undefined" ? window.location.href : "";
   return (
     <SiteFrame chrome={chrome}>
       <div className="mx-auto max-w-2xl px-3 py-8">

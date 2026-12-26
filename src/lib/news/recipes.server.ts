@@ -27,7 +27,7 @@ export type RecipeCard = {
 function mapRow(r: any): RecipeCard {
   const recipe = parseRecipe(r.recipe_json);
   const photos = r.photos;
-  let imageUrl = String(r.share_image || r.hero_url || r.image_url || "");
+  let imageUrl = String(r.share_image || r.image_url || "");
   if (!imageUrl && photos) {
     try {
       const p = typeof photos === "string" ? JSON.parse(photos) : photos;
@@ -68,7 +68,6 @@ async function queryRecipes(orderSql: string, limit = 12): Promise<RecipeCard[]>
               coalesce(a.views,0) as views, coalesce(a.likes,0) as likes,
               coalesce(a.shares,0) as shares, coalesce(a.comments,0) as comments,
               coalesce(a.share_image,'') as share_image,
-              coalesce(a.hero_url,'') as hero_url,
               coalesce(a.recipe_json::text, '{}') as recipe_json,
               coalesce(a.photos::text, '[]') as photos,
               coalesce(p.display_name, p.handle, 'Chef') as author_name
@@ -105,7 +104,7 @@ export async function listRecipeSections(): Promise<
     queryRecipes(`order by (coalesce(a.views,0) + coalesce(a.likes,0)*4 + coalesce(a.shares,0)*6) desc, a.published_at desc`, 10),
     queryRecipes(`order by coalesce(a.views,0) desc, a.published_at desc`, 10),
     queryRecipes(`order by coalesce(a.published_at, a.created_at) desc`, 12),
-    queryRecipes(`order by coalesce((a.recipe_json->>'totalTimeMin')::int, 999) asc, a.published_at desc`, 8),
+    queryRecipes(`order by (case when coalesce(a.recipe_json->>'totalTimeMin','') ~ '^[0-9]+$' then (a.recipe_json->>'totalTimeMin')::int else 999 end) asc, a.published_at desc`, 8),
     queryRecipes(`order by coalesce(a.likes,0) desc, a.published_at desc`, 8),
     queryRecipes(`order by coalesce(a.shares,0) desc, a.published_at desc`, 8),
     queryRecipes(`order by a.published_at desc`, 8), // filtered client-side by course when possible
@@ -180,3 +179,17 @@ export async function listRecipeSections(): Promise<
 export async function listAllRecipes(limit = 36): Promise<RecipeCard[]> {
   return queryRecipes(`order by coalesce(a.published_at, a.created_at) desc`, limit);
 }
+
+/**
+ * Homepage recipe strip — round-robin: the newest pool is rotated every 30 minutes
+ * so every recipe gets visible over time (no hardcoded picks).
+ */
+export async function listHomeRecipes(limit = 8): Promise<RecipeCard[]> {
+  const pool = await queryRecipes(`order by coalesce(a.published_at, a.created_at) desc`, 24);
+  if (!pool.length) return [];
+  const bucket = Math.floor(Date.now() / (30 * 60 * 1000));
+  const start = bucket % pool.length;
+  const rotated = [...pool.slice(start), ...pool.slice(0, start)];
+  return rotated.slice(0, Math.max(1, Math.min(12, limit)));
+}
+

@@ -188,7 +188,8 @@ export async function adminListPosts(input: {
     limit ${limitParam}
   `, params);
 
-  return rows.map((r: any) => {
+  const rowList: any[] = Array.isArray(rows) ? rows : ((rows as any)?.rows ?? []);
+  return rowList.map((r: any) => {
     let photos: string[] = [];
     try {
       const raw = r.photos;
