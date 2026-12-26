@@ -55,7 +55,7 @@ function PageView() {
             <li key={p.id} className="rounded-lg border border-line p-3 text-sm">
               <p className="font-semibold">{p.authorName}</p>
               <p>{p.body}</p>
-              {p.imageUrl ? <img src={p.imageUrl} alt="" className="mt-2 max-h-64 object-contain" /> : null}
+              {p.imageUrl ? <img loading="lazy" decoding="async" src={p.imageUrl} alt="" className="mt-2 max-h-64 object-contain" /> : null}
               {p.videoUrl ? <video src={p.videoUrl} controls className="mt-2 max-h-64 w-full" /> : null}
             </li>
           ))}

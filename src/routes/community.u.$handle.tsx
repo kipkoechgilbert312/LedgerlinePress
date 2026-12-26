@@ -77,7 +77,7 @@ function ProfilePage() {
           {profile.posts?.length ? profile.posts.map((p: any) => (
             <li key={p.id} className="rounded-lg border border-line bg-card p-3 text-sm">
               <p>{p.body}</p>
-              {p.imageUrl ? <img src={p.imageUrl} alt="" className="mt-2 max-h-64 rounded object-contain" /> : null}
+              {p.imageUrl ? <img loading="lazy" decoding="async" src={p.imageUrl} alt="" className="mt-2 max-h-64 rounded object-contain" /> : null}
               {p.videoUrl ? <video src={p.videoUrl} controls className="mt-2 max-h-64 w-full" /> : null}
               <p className="mt-1 text-xs text-mute">{p.likes} likes · {p.views} views</p>
             </li>

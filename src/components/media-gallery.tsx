@@ -123,7 +123,7 @@ function Lightbox({
           </button>
         </>
       ) : null}
-      <img
+      <img loading="lazy" decoding="async"
         src={img.url}
         alt={img.alt || ""}
         className="max-h-[90vh] max-w-full object-contain"

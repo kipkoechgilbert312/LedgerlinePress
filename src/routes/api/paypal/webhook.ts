@@ -26,6 +26,12 @@ export const Route = createFileRoute("/api/paypal/webhook")({
     }
 
     try {
+      // Unverified events are refused; PayPal retries non-2xx responses.
+      const { isGenuinePaypalEvent } = await import("@/lib/payments/paypal-verify.server");
+      if (!(await isGenuinePaypalEvent(request.headers, body))) {
+        return new Response("unverified", { status: 403 });
+      }
+
       const eventType = text(body?.event_type);
       const resource = body?.resource || {};
       const id = text(resource.id || body?.id);
@@ -49,7 +55,6 @@ export const Route = createFileRoute("/api/paypal/webhook")({
       const creditEvents = [
         "PAYMENT.CAPTURE.COMPLETED",
         "PAYMENT.SALE.COMPLETED",
-        "CHECKOUT.ORDER.COMPLETED",
       ];
       if (creditEvents.includes(eventType) && id && amountCents > 0) {
         const { creditInboundDeposit } = await import("@/lib/news/float");
@@ -79,7 +84,7 @@ export const Route = createFileRoute("/api/paypal/webhook")({
     } catch (err) {
       console.error("[paypal webhook]", err);
       return new Response(JSON.stringify({ ok: true }), {
-        status: 200,
+        status: 500,
         headers: { "Content-Type": "application/json" },
       });
     }

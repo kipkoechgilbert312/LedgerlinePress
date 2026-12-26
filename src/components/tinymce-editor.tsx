@@ -94,7 +94,6 @@ export function TinyMceEditor({
             "code",
             "fullscreen",
             "insertdatetime",
-            "media",
             "table",
             "help",
             "wordcount",
@@ -102,7 +101,7 @@ export function TinyMceEditor({
           toolbar:
             "undo redo | blocks | bold italic underline strikethrough | " +
             "alignleft aligncenter alignright alignjustify | " +
-            "bullist numlist outdent indent | link image media | " +
+            "bullist numlist outdent indent | link image | " +
             "removeformat code fullscreen | aiwriter",
           content_style:
             "body { font-family: Georgia, 'Times New Roman', serif; font-size: 16px; line-height: 1.6; }",

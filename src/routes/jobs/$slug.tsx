@@ -134,7 +134,7 @@ function JobDetailPage() {
   function dismissPopup() {
     setShowPopup(false);
     if (typeof sessionStorage !== "undefined") {
-      sessionStorage.setItem(`ll-job-popup-${job.id}`, "1");
+      sessionStorage.setItem(`ll-job-popup-${job!.id}`, "1");
     }
   }
 
@@ -147,7 +147,7 @@ function JobDetailPage() {
     setError("");
     setMatch(null);
     try {
-      const res = await matchCvJobFn({ data: { jobId: job.id, token: cvToken.trim() } });
+      const res = await matchCvJobFn({ data: { jobId: job!.id, token: cvToken.trim() } });
       setMatch(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Match failed.");
@@ -163,7 +163,7 @@ function JobDetailPage() {
     try {
       const res = await submitJobApplicationFn({
         data: {
-          jobId: job.id,
+          jobId: job!.id,
           name: name || "Applicant",
           email: email,
           cvToken: cvToken.trim() || undefined,
@@ -187,7 +187,7 @@ function JobDetailPage() {
         ← All jobs
       </Link>
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {job.isUrgent || job.urgent ? (
+        {job.isUrgent ? (
           <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold uppercase text-white">Urgent hire</span>
         ) : (
           <span className="rounded-full bg-teal-700/15 px-2.5 py-0.5 text-[11px] font-bold uppercase text-teal-900">Open role</span>
@@ -243,21 +243,7 @@ function JobDetailPage() {
               </a>
             </p>
           ) : null}
-          {job.applyPhone || job.applicationPhone ? (
-            <p className="text-sm">
-              <span className="text-mute">Call / WhatsApp:</span>{" "}
-              <a className="font-semibold text-teal-800" href={`tel:${job.applyPhone || job.applicationPhone}`}>
-                {job.applyPhone || job.applicationPhone}
-              </a>
-            </p>
-          ) : null}
-          {job.applyInstructions || job.applicationInstructions ? (
-            <div className="rounded-xl border border-teal-100 bg-white/80 p-3 text-sm text-ink">
-              <p className="font-semibold text-teal-900">Instructions from the poster</p>
-              <p className="mt-1 whitespace-pre-wrap text-mute">{job.applyInstructions || job.applicationInstructions}</p>
-            </div>
-          ) : null}
-          {!job.applyUrl && !job.applyEmail && !job.applyPhone && !job.applicationPhone && !job.applyInstructions ? (
+          {!job.applyUrl && !job.applyEmail ? (
             <p className="text-sm text-mute">
               Follow the requirements above and submit using the contact details published by the employer. Application method will appear here when the poster adds one.
             </p>
@@ -364,7 +350,7 @@ function RelatedJobsUnit({ job }: { job: { id: string; title: string; category?:
               </Link>
               <p className="text-xs text-mute">
                 {j.companyName} · {j.category || "—"} · {j.city || "—"}
-                {j.isUrgent || j.urgent ? " · Urgent" : ""}
+                {j.isUrgent ? " · Urgent" : ""}
               </p>
             </div>
             <Link to="/jobs/$slug" params={{ slug: j.slug }} className="text-xs font-semibold text-teal-800">

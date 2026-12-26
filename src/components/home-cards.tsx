@@ -88,14 +88,14 @@ export function AuthorAvatar({ name, src, size = 28 }: { name?: string; src?: st
   );
 }
 
-export function Byline({ story, size = 24 }: { story: StoryCard; size?: number }) {
+export function Byline({ story, size = 24, light }: { story: StoryCard; size?: number; light?: boolean }) {
   const s = story as any;
   const when = s.publishedOn || (s.publishedAt ? relativeTime(s.publishedAt) : "");
   return (
-    <div className="flex min-w-0 items-center gap-2 text-[11px] text-neutral-500">
+    <div className={`flex min-w-0 items-center gap-2 text-[11px] ${light ? "text-white/80" : "text-neutral-500"}`}>
       <AuthorAvatar name={s.authorName} src={s.authorAvatar} size={size} />
-      <span className="truncate font-semibold text-neutral-700">{s.authorName || "LedgerlinePress"}</span>
-      {when ? <span className="shrink-0 text-neutral-400">· {when}</span> : null}
+      <span className={`truncate font-semibold ${light ? "text-white" : "text-neutral-700"}`}>{s.authorName || "LedgerlinePress"}</span>
+      {when ? <span className={`shrink-0 ${light ? "text-white/70" : "text-neutral-400"}`}>· {when}</span> : null}
     </div>
   );
 }
@@ -289,7 +289,7 @@ export function LeadHero({ story }: { story: StoryCard }) {
           <h2 className="mt-3 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem]">{story.title}</h2>
           {dekOf(story) ? <p className="mt-3 line-clamp-2 max-w-2xl text-sm text-white/85 sm:text-base">{dekOf(story)}</p> : null}
           <div className="mt-4">
-            <Byline story={story} size={30} />
+            <Byline story={story} size={30} light />
           </div>
         </div>
       </div>

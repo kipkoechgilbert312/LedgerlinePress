@@ -70,7 +70,7 @@ function CertificatePage() {
 
           <div className="mt-10 flex flex-col items-center justify-center gap-2">
             {branding?.certificate_stamp_url ? (
-              <img src={branding.certificate_stamp_url} alt="" className="h-20 object-contain opacity-90" />
+              <img loading="lazy" decoding="async" src={branding.certificate_stamp_url} alt="" className="h-20 object-contain opacity-90" />
             ) : (
               <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-claret/60 text-center text-[10px] font-bold uppercase leading-tight text-claret">
                 {stamp}

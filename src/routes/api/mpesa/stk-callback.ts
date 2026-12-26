@@ -3,6 +3,7 @@
  * Never mark a payment complete until ResultCode === 0 and amounts match expected order amount.
  * Never match solely by order id (client knows that); require CheckoutRequestID stored as payment_ref.
  */
+import { rejectForgedCallback } from "@/lib/security/settings.server";
 import { createFileRoute } from "@tanstack/react-router";
 import { getSql } from "@/lib/db";
 
@@ -18,6 +19,8 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
   server: {
     handlers: {
   POST: async ({ request }) => {
+    const denied = await rejectForgedCallback(request);
+    if (denied) return denied;
     let body: any;
     try {
       body = await request.json();

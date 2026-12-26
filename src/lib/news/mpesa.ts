@@ -40,7 +40,7 @@ export async function stkPush(cfg: MpesaConfig, phone: string, amountKes: number
     BusinessShortCode: cfg.shortcode, Password: password, Timestamp: stamp,
     TransactionType: "CustomerPayBillOnline", Amount: Math.max(1, Math.round(amountKes)),
     PartyA: clean, PartyB: cfg.shortcode, PhoneNumber: clean,
-    CallBackURL: callbackUrl, AccountReference: accountRef.slice(0, 12), TransactionDesc: description.slice(0, 13),
+    CallBackURL: await withCallbackToken(callbackUrl), AccountReference: accountRef.slice(0, 12), TransactionDesc: description.slice(0, 13),
   };
   const res = await fetch(`${baseUrl(cfg.env)}/mpesa/stkpush/v1/processrequest`, {
     method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -94,4 +94,14 @@ export async function getMpesaConfigFromSettings(): Promise<MpesaConfig> {
     securityCredential: t(r.mpesa_security_credential),
     passkey: t(r.mpesa_passkey),
   };
+}
+
+/** Appends the admin-set secret (Desk → Security) so our handlers can reject forgeries. */
+async function withCallbackToken(url: string) {
+  const { getSecuritySettings } = await import("@/lib/security/settings.server");
+  const { mpesaCallbackToken } = await getSecuritySettings();
+  if (!mpesaCallbackToken) return url;
+  const u = new URL(url);
+  u.searchParams.set("token", mpesaCallbackToken);
+  return u.toString();
 }

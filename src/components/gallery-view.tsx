@@ -15,7 +15,7 @@ export function GalleryView({ gallery }: { gallery: Gallery }) {
       </div>
       {current ? (
         <div className="overflow-hidden rounded-xl border border-line bg-black/5">
-          <img
+          <img loading="lazy" decoding="async"
             src={current.imageUrl}
             alt={current.altText || current.caption || gallery.title}
             className="max-h-[70vh] w-full object-contain"

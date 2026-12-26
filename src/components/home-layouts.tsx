@@ -117,7 +117,7 @@ export function SectionFrame({
 /** Ticker board: dark scoreboard rows with big numerals (trending). */
 export function TickerBoard({ stories }: { stories: S[] }) {
   return (
-    <ol className="divide-y divide-white/10 font-mono">
+    <ol className="divide-y divide-white/10 rounded-2xl bg-[#0b1220] px-3 font-mono">
       {stories.slice(0, 8).map((st, i) => (
         <li key={st.id}>
           <Link to="/story/$slug" params={{ slug: st.slug }} className="group flex items-center gap-4 py-3 no-underline">
@@ -147,7 +147,7 @@ export function PodiumLeaderboard({ stories }: { stories: S[] }) {
       <Link to="/story/$slug" params={{ slug: st.slug }} className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl bg-white p-3 no-underline shadow-md ring-1 ring-amber-100 transition hover:-translate-y-1 ${h}`}>
         <Thumb src={storyImage(st)} alt={st.title} className="absolute inset-0 h-full w-full object-cover opacity-30 transition group-hover:opacity-40" />
         <span className={`absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br font-black text-neutral-900 shadow ${medal}`}>{rank}</span>
-        <span className="relative line-clamp-3 font-serif text-[15px] font-bold leading-snug text-neutral-950">{st.title}</span>
+        <span className="relative line-clamp-3 break-words font-serif text-[13px] sm:text-[15px] font-bold leading-snug text-neutral-950">{st.title}</span>
       </Link>
     );
   };
@@ -159,7 +159,7 @@ export function PodiumLeaderboard({ stories }: { stories: S[] }) {
         {third ? step(third, 3) : <span />}
       </div>
       {rest.length ? (
-        <ol className="mt-5 grid gap-x-8 sm:grid-cols-2">
+        <ol className="mt-5 grid gap-x-8 rounded-2xl bg-white px-3 sm:grid-cols-2">
           {rest.map((st, i) => (
             <li key={st.id} className="border-b border-amber-100 py-3">
               <Link to="/story/$slug" params={{ slug: st.slug }} className="group flex items-baseline gap-3 no-underline">
@@ -228,7 +228,7 @@ export function SpotlightMosaic({ stories }: { stories: S[] }) {
   const [lead, ...rest] = stories;
   if (!lead) return null;
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
+    <div className="grid gap-4 rounded-3xl bg-neutral-950 p-3 lg:grid-cols-5">
       <Link to="/story/$slug" params={{ slug: lead.slug }} className="group relative overflow-hidden rounded-2xl no-underline lg:col-span-3">
         <div className="relative aspect-[16/11]">
           <Thumb src={storyImage(lead)} alt={lead.title} priority className="absolute inset-0 h-full w-full object-cover" />
@@ -236,7 +236,7 @@ export function SpotlightMosaic({ stories }: { stories: S[] }) {
           <span className="absolute inset-x-0 bottom-0 p-6">
             <CategoryPill category={lead.category} tone="white" />
             <span className="mt-3 block font-serif text-2xl font-bold leading-tight text-white sm:text-3xl">{lead.title}</span>
-            <span className="mt-3 block"><Byline story={lead} size={26} /></span>
+            <span className="mt-3 block"><Byline story={lead} size={26} light /></span>
           </span>
         </div>
       </Link>

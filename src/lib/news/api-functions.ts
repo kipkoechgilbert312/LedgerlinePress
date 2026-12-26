@@ -2057,19 +2057,7 @@ export const deleteSampleCvCategoryFn = createServerFn({ method: "POST" })
   });
 
 // Re-exports used by desk and notification UI (server handlers live in their own modules).
-export const analyticsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async () => {
-    const mod = await import("./api.server");
-    return mod.analyticsFn();
-  });
-
-export const securityEventsFn = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .handler(async () => {
-    const mod = await import("./api.server");
-    return mod.securityEventsFn();
-  });
+export { analyticsFn, securityEventsFn } from "./desk-stats-functions";
 export { markNotificationReadFn } from "./course-learning-function";
 export { updateMyProfileFn } from "./profile-name-function";
 

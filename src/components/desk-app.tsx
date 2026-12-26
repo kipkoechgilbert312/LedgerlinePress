@@ -1,5 +1,6 @@
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { ContentIntelligencePanel } from "@/components/content-intelligence-panel"
+import { SecurityLimitsPanel } from "@/components/security-limits-panel";
 import { AdminProfilePanel } from "@/components/admin-profile-panel";
 import { SocialCredentialsAdminPanel } from "@/components/social-credentials-admin-panel";
 import { EditorialSectionsAdminPanel } from "@/components/editorial-sections-admin-panel";
@@ -570,7 +571,7 @@ export function DeskApp() {
         {tab === "Services" ? <ServicesAdminTab /> : null}
         {tab === "Claims" ? <ClaimsTab busy={busy} act={act} /> : null}
         {tab === "Profile" ? <AdminProfilePanel displayName={desk.profile.displayName} handle={desk.profile.handle} /> : null}
-        {tab === "Security" ? <Security data={desk} /> : null}
+        {tab === "Security" ? <><SecurityLimitsPanel /><Security data={desk} /></> : null}
         {tab === "Super admin" && desk.profile.role === "super_admin" ? <SuperAdminPanel /> : null}
         {tab === "Affiliates" ? <AffiliatesTab /> : null}
         {tab === "Social" ? <SocialLinksTab /> : null}
@@ -5659,7 +5660,7 @@ function SiteSettingsTab() {
           <div className="space-y-2">
             {form.faviconUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={String(form.faviconUrl)} alt="" className="h-10 w-10 object-contain" />
+              <img loading="lazy" decoding="async" src={String(form.faviconUrl)} alt="" className="h-10 w-10 object-contain" />
             ) : null}
             <ImageUploadField
               label="Favicon"

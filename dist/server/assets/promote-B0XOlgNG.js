@@ -1,0 +1,24 @@
+import { n as createFileRoute, t as lazyRouteComponent } from "./lazyRouteComponent-Dl9bzqfj.js";
+import { p as getHome } from "./api-functions-woi-5jPn.js";
+import { l as listDailyRevenueSettingsFn } from "./daily-revenue-function-CZxPRh4O.js";
+//#region src/routes/promote.tsx
+var $$splitComponentImporter = () => import("./promote-Dv2SoeYp.js");
+var Route = createFileRoute("/promote")({
+	loader: async () => {
+		const [home, settings] = await Promise.all([getHome(), listDailyRevenueSettingsFn().catch(() => ({ settings: [] }))]);
+		const cfg = (settings.settings || []).find((s) => s.feature_key === "promoted_post");
+		return {
+			chrome: home.chrome,
+			cfg
+		};
+	},
+	head: () => ({ meta: [{ title: "Promotions Desk — Creator & Business Promotions · LedgerlinePress" }, {
+		name: "description",
+		content: "Sponsored posts, featured campaigns, and promotional packages for creators and businesses."
+	}] }),
+	component: lazyRouteComponent($$splitComponentImporter, "component")
+});
+//#endregion
+export { Route as t };
+
+//# sourceMappingURL=promote-B0XOlgNG.js.map

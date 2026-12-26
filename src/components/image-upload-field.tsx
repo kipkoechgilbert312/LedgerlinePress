@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { compressImage } from "@/lib/client/compress-image";
 import { inputClass, btnLine } from "@/components/ui";
 
 /**
@@ -20,12 +21,16 @@ export function ImageUploadField({
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  async function onFile(file: File | null) {
-    if (!file || disabled) return;
+  async function onFile(picked: File | null) {
+    if (!picked || disabled) return;
+    let file: File = picked;
     if (!file.type.startsWith("image/")) {
       setNote("Only image files are allowed (JPG, PNG, WebP, GIF, …).");
       return;
     }
+    setBusy(true);
+    file = await compressImage(file);
+    setBusy(false);
     if (file.size > 8 * 1024 * 1024) {
       setNote("Maximum size is 8 MB.");
       return;
@@ -82,7 +87,7 @@ export function ImageUploadField({
       {value ? (
         <div className="overflow-hidden rounded-lg border border-line bg-paper p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="" className="mx-auto h-16 max-w-full object-contain" />
+          <img loading="lazy" decoding="async" src={value} alt="" className="mx-auto h-16 max-w-full object-contain" />
         </div>
       ) : null}
       <input

@@ -1,0 +1,33 @@
+import { getSql } from "@/lib/db";
+import { paypalAccessToken } from "@/lib/news/service-payments";
+import { getSecuritySettings } from "@/lib/security/settings.server";
+
+/** Asks PayPal whether this webhook is genuine. Anything unconfirmed is false. */
+export async function isGenuinePaypalEvent(headers: Headers, event: unknown): Promise<boolean> {
+  const { paypalWebhookId } = await getSecuritySettings();
+  if (!paypalWebhookId) return false;
+  const sql = await getSql();
+  const c = (await sql`
+    select paypal_client_id, paypal_client_secret, paypal_mode from site_settings where id = 1
+  `)[0];
+  if (!c?.paypal_client_id || !c?.paypal_client_secret) return false;
+  const mode = String(c.paypal_mode || "");
+  const base = mode === "production" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+  const token = await paypalAccessToken(String(c.paypal_client_id), String(c.paypal_client_secret), mode);
+  const h = (name: string) => headers.get(`paypal-${name}`) || "";
+  const res = await fetch(`${base}/v1/notifications/verify-webhook-signature`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      auth_algo: h("auth-algo"),
+      cert_url: h("cert-url"),
+      transmission_id: h("transmission-id"),
+      transmission_sig: h("transmission-sig"),
+      transmission_time: h("transmission-time"),
+      webhook_id: paypalWebhookId,
+      webhook_event: event,
+    }),
+  });
+  if (!res.ok) throw new Error(`PayPal verification failed: ${res.status}`);
+  return ((await res.json()) as { verification_status?: string }).verification_status === "SUCCESS";
+}

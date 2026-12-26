@@ -20,7 +20,10 @@ export const getHome = createServerFn({ method: "GET" }).handler(async () => {
   try {
     const { host, pathname } = await hostFromRequest();
     return await withResolvedTenant({ host, pathname }, async (tenantId) => {
-      const data = await fetchHome();
+      const { getSecuritySettings } = await import("@/lib/security/settings.server");
+      const { cachedHome } = await import("./home-cache.server");
+      const { homeCacheSec } = await getSecuritySettings();
+      const data = await cachedHome(`${tenantId}|${host}`, homeCacheSec, fetchHome);
       if (!data || !data.chrome) return emptyHome();
       return {
         ...data,
