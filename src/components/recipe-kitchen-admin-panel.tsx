@@ -1,3 +1,4 @@
+import { adminRead } from "@/lib/news/admin-read";
 /**
  * Desk panel: recipe categories CRUD + approve/edit recipe posts.
  */
@@ -33,7 +34,7 @@ export function RecipeKitchenAdminPanel() {
       }
     };
     await Promise.all([
-      get(() => listRecipeCategoriesFn({ data: { all: true } }), setCats, "categories"),
+      get(() => adminRead("recipeCategories", () => listRecipeCategoriesFn({ data: { all: true } })), setCats, "categories"),
       get(() => adminListPendingRecipesFn(), setPending, "pending recipes"),
       get(() => adminListPublishedRecipesFn(), setPublished, "published recipes"),
     ]);

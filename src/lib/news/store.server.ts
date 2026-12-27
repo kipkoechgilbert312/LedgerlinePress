@@ -480,6 +480,28 @@ async function award(
   refKey: string,
   note: string,
 ) {
+  // No pay for engaging with your own story, from this account or another on the same browser.
+  if (articleId && ["view", "like", "comment", "share"].includes(kind)) {
+    const reader = refKey.split(":")[2] || "";
+    if (await (await import("./self-earn.server")).isAuthorReading(reader, userId)) return;
+    // Only a reader's first comment on a story is paid.
+    if (kind === "comment") {
+      const made = await sql<{ n: number }>`select count(*)::int as n from comments where article_id = ${articleId} and user_id = ${reader}`;
+      if (num(made[0]?.n) > 1) return;
+    }
+  }
+  // Franchise stories use their own, higher rates.
+  if (articleId && ["post", "view", "like", "comment", "share"].includes(kind)) {
+    try {
+      const found = await sql<Record<string, any>>`select to_jsonb(a)->>'franchise_id' as franchise_id from articles a where a.id = ${articleId}`;
+      if (found[0]?.franchise_id) {
+        const rates = await sql<Record<string, any>>`select * from franchise_rates where id = 1`;
+        amount = Math.max(amount, Number(rates[0]?.[kind] ?? amount * 2));
+      }
+    } catch {
+      /* rates table not created yet: pay the normal rate */
+    }
+  }
   if (amount <= 0 || !userId || userId === DESK_ID) return;
   const who = await sql<{ status: string }>`select status from profiles where user_id = ${userId}`;
   if (!who[0] || who[0].status !== "active") return;
@@ -1453,7 +1475,7 @@ export async function addComment(userId: string, slug: string, bodyRaw: string):
       article.id,
       "comment",
       settings.comment,
-      `comment:${id}`,
+      `comment:${article.id}:${userId}`,
       "Comment",
     );
   }
@@ -4034,4 +4056,15 @@ export async function countryStats(): Promise<{ code: string; name: string; tota
     authors: Number(r.authors) || 0,
     active: Number(r.active) || 0,
   }));
+}
+
+/** Approval reward for an author's franchise story (paid once per story). */
+export async function payFranchisePost(articleId: string) {
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
+  const found = await sql<{ author_id: string }>`select author_id from articles where id = ${articleId} and status = 'approved'`;
+  if (!found[0]) return;
+  const settings: any = await readSettings(sql);
+  if (settings.earnEnabled === false) return;
+  await award(sql, found[0].author_id, articleId, "post", settings.post, `post:${articleId}`, "Approved franchise story");
 }

@@ -31,7 +31,7 @@
     "backup:install-cron": "bash scripts/install-backup-cron.sh",
     "check:localhost": "node scripts/reject-localhost.mjs",
     "seed:editorial": "node scripts/seed-editorial-content.mjs",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run db:migrate && npm run build && wrangler deploy",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {

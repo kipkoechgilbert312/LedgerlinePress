@@ -1,3 +1,4 @@
+import { optionalAuthMiddleware } from "@/lib/auth/middleware";
 import { ensureFoundingAdminProfile } from "./store.server";
 import { emptyHome, emptyStory, emptySection, fallbackPage, mergeChrome } from "./safe-chrome";
 import { createServerFn } from "@tanstack/react-start";
@@ -605,6 +606,7 @@ import { registerPaidView, looksLikeProxy } from "./paid-views";
 import { listWithdrawalMethods, upsertWithdrawalMethod, setPayoutStatus, setUserEarningsDisabled } from "./withdrawals";
 
 export const paidViewFn = createServerFn({ method: "POST" })
+  .middleware([optionalAuthMiddleware])
   .validator((input: {
     articleId: string; visitorKey: string; dwellSeconds: number;
     jsEnabled: boolean; cookiesEnabled: boolean; adblockDetected: boolean;
@@ -629,8 +631,11 @@ export const paidViewFn = createServerFn({ method: "POST" })
       const ip = cfIp || (hops.length ? hops[hops.length - 1] : "0.0.0.0");
       // Cap client-reported dwell to a sane upper bound so forged long dwells do not inflate CPM
       const dwellSeconds = Math.min(Math.max(0, Number(data.dwellSeconds) || 0), 600);
+      if (!context.userId) return { ok: false as const, message: "Sign in for this read to count." };
       return await registerPaidView({
         ...data,
+        readerId: context.userId,
+        visitorKey: context.userId,
         dwellSeconds,
         ip,
         isProxy: looksLikeProxy(headers),
@@ -761,7 +766,7 @@ import {
 
 export const jobsSearchFn = createServerFn({ method: "GET" })
   .validator((input: { q?: string; category?: string; city?: string; type?: string; arrangement?: string; minSalary?: number; experience?: string; tenantId?: string } = {}) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     try {
       const { withResolvedTenant } = await import("@/lib/tenant/bootstrap.server");
       return await withResolvedTenant({ tenantId: data?.tenantId }, async (tenantId) => {

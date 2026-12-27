@@ -30,6 +30,9 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // Live preview (partitioned iframe): the session rides a bearer token, not a
     // cookie, so forward it to the server. Null when deployed (cookie auth), so
     // this is a no-op there.
+    if (typeof document !== "undefined" && !/(^|; )ll_dev=/.test(document.cookie)) {
+      document.cookie = `ll_dev=${crypto.randomUUID()}; path=/; max-age=63072000; SameSite=Lax`;
+    }
     const { getBearerToken } = await import("./client");
     return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
   })
@@ -43,6 +46,7 @@ export const authMiddleware = createMiddleware({ type: "function" })
     // Reject scripted cross-site/sibling requests before touching per-user data.
     assertSameSiteRequest();
     const userId = await requireUserId(context.bearerToken);
+    await (await import("../news/self-earn.server")).recordDevice(userId);
     return next({ context: { userId } });
   });
 
@@ -50,6 +54,9 @@ export const authMiddleware = createMiddleware({ type: "function" })
 /** Optional authentication for public endpoints that personalize signed-in views. */
 export const optionalAuthMiddleware = createMiddleware({ type: "function" })
   .client(async ({ next }) => {
+    if (typeof document !== "undefined" && !/(^|; )ll_dev=/.test(document.cookie)) {
+      document.cookie = `ll_dev=${crypto.randomUUID()}; path=/; max-age=63072000; SameSite=Lax`;
+    }
     const { getBearerToken } = await import("./client");
     return next({ sendContext: { bearerToken: getBearerToken() ?? undefined } });
   })
@@ -57,6 +64,7 @@ export const optionalAuthMiddleware = createMiddleware({ type: "function" })
     const { getSessionUser } = await import("./verify.server");
     try {
       const user = await getSessionUser(context.bearerToken);
+      if (user?.id) await (await import("../news/self-earn.server")).recordDevice(user.id);
       return next({ context: { userId: user?.id || "" } });
     } catch {
       return next({ context: { userId: "" } });

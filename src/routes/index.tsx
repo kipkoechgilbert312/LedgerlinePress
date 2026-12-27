@@ -1,3 +1,5 @@
+import { HomeFranchises } from "@/components/franchise-ui";
+import { FranchiseRail } from "@/components/franchise-rail";
 import { TopicsRibbon } from "@/components/chrome-nav";
 import { getCrossRecommendationsFn } from "@/lib/news/api-functions";
 import { T, useCopy } from "@/lib/site-copy";
@@ -353,6 +355,8 @@ function Home() {
         <BreakingMasthead today={today} />
 
         <TopicsRibbon />
+        <HomeFranchises />
+        <FranchiseRail />
 
         <PageAd pageKey="home" placement="home" className="mx-auto max-w-[1400px] px-3 pt-3" />
         <DistributionPlacement

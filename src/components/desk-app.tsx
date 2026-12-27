@@ -1,3 +1,5 @@
+import { FranchiseRates } from "@/components/franchise-rates";
+import { adminRead } from "@/lib/news/admin-read";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { ContentIntelligencePanel } from "@/components/content-intelligence-panel"
 import { SecurityLimitsPanel } from "@/components/security-limits-panel";
@@ -443,6 +445,11 @@ export function DeskApp() {
   const tabs = deskTabsForRole(desk.profile.role, { authorsCanPostJobs });
 
   const navGroups = groupsFromTabs(tabs);
+  navGroups.unshift({
+    heading: "Editorial Franchises",
+    items: [{ id: "franchise-desk", label: ["admin", "super_admin"].includes(String(desk.profile.role || "")) ? "Editorial Franchises" : "Add Franchise Story", icon: "📚" }],
+  });
+  navGroups.unshift({ heading: "Franchises", items: [{ id: "franchises", label: "Editorial Franchises", icon: "📚" }] });
   if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
     navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
   }
@@ -456,6 +463,14 @@ export function DeskApp() {
       groups={navGroups}
       activeId={tab}
       onNavigate={(id) => {
+        if (id === "franchise-desk") {
+          window.location.assign("/franchise-desk");
+          return;
+        }
+        if (id === "franchises") {
+          window.location.assign("/desk/franchises");
+          return;
+        }
         if (id === "site-copy") {
           window.location.assign("/desk/site-copy");
           return;
@@ -556,7 +571,12 @@ export function DeskApp() {
         {tab === "Performance" ? <PerformanceTab /> : null}
         {tab === "Staff" ? <><StaffAdminTab /><div className="mt-10"><AdminUsersPanel /></div></> : null}
         {tab === "Support" ? <SupportDeskTab role={desk.profile.role} /> : null}
-        {tab === "Rates" ? <Rates data={desk} busy={busy} act={act} /> : null}
+        {tab === "Rates" ? (
+          <>
+            <Rates data={desk} busy={busy} act={act} />
+            <FranchiseRates />
+          </>
+        ) : null}
         {tab === "Pages" ? <Pages data={desk} busy={busy} act={act} /> : null}
         {tab === "Advertising" ? <Advertising data={desk} busy={busy} act={act} /> : null}
         {tab === "Payroll" ? <Payroll data={desk} busy={busy} act={act} /> : null}
@@ -10367,7 +10387,11 @@ function CmsPagesPanel() {
 
   async function loadList() {
     const m = await import("@/lib/news/api-functions");
-    setPages(await m.listCmsPagesFn());
+    try {
+      setPages(await adminRead("cmsPages", () => m.listCmsPagesFn()));
+    } catch (e) {
+      setMsg(`Could not load CMS pages: ${e instanceof Error ? e.message : "unknown error"}`);
+    }
     const ex = await m.siteExtrasFn().catch(() => null);
     setExtras(
       ex && typeof ex === "object"

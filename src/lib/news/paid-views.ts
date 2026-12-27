@@ -9,6 +9,7 @@ function num(v: unknown) { const n = typeof v === "number" ? v : Number(v); retu
 function flag(v: unknown) { return v === true || v === "t" || v === "true" || v === 1; }
 
 export type PaidViewInput = {
+  readerId: string;
   articleId: string;
   visitorKey: string;
   ip: string;
@@ -38,6 +39,9 @@ export async function registerPaidView(input: PaidViewInput): Promise<{ ok: bool
     return { ok: false, message: "Article not payable." };
   }
   const authorId = text(art[0].author_id);
+  if (await (await import("./self-earn.server")).isAuthorReading(input.readerId, authorId)) {
+    return { ok: false, message: "Reads of your own story are not paid." };
+  }
 
   // Author earnings disabled?
   const author = await sql`select earnings_disabled, status from profiles where user_id = ${authorId}`;

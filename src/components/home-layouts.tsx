@@ -187,7 +187,7 @@ export function PodiumLeaderboard({ stories }: { stories: S[] }) {
                 <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-amber-100">
                   <Thumb src={storyImage(st)} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 </span>
-                <span className="line-clamp-2 text-sm font-semibold text-neutral-900 group-hover:text-amber-700">{st.title}</span>
+                <span className="line-clamp-2 text-sm font-semibold group-hover:text-amber-500">{st.title}</span>
               </Link>
             </li>
           ))}

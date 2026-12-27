@@ -20,7 +20,7 @@ function iconGlyph(icon: unknown) {
 // Shown only if the admin list cannot be loaded or comes back empty.
 const FALLBACK = [
   ["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["BizConnect", "/directory"],
-  ["CV Builder", "/services/cv-builder"], ["Career Advice", "/career-resources"], ["Recipes", "/recipes"], ["More", "/more"],
+  ["CV Builder", "/services/cv-builder"], ["Career Advice", "/career-resources"], ["Recipes", "/recipes"],
 ].map(([label, href]) => ({ id: href, label, href, icon: "", open_new_tab: false }));
 
 const EDGES = ["border-amber-400", "border-sky-400", "border-emerald-400", "border-fuchsia-400", "border-orange-400"];
@@ -50,7 +50,7 @@ export function ChromeTopNav() {
   const topics = useTopics();
   const stem = (v: unknown) => String(v || "").trim().toLowerCase().replace(/s$/, "");
   const taken = new Set(topics.flatMap((t) => [stem(t.label), stem(t.slug)]));
-  const visible: any[] = (links?.length ? links : FALLBACK).filter((l: any) => !taken.has(stem(l.label)));
+  const visible: any[] = (links?.length ? links : FALLBACK).filter((l: any) => !taken.has(stem(l.label)) && l.href !== "/more" && stem(l.label) !== "more");
 
   if (chrome && chrome.top_nav_enabled === false) return null;
   const sticky = chrome?.top_nav_sticky !== false;
