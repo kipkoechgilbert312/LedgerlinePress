@@ -2,15 +2,11 @@
  * Reader earning: read / share / like / react once per article,
  * verification deposits, invite + welcome bonuses, simple dashboard.
  */
-import { createServerOnlyFn, createServerFn } from "@tanstack/react-start";
-
-const ensureReaderEarnRuntimeSchema = createServerOnlyFn(async () => {
-  const { ensureRuntimeSchema } = await import("./runtime-schema.server");
-  await ensureRuntimeSchema();
-});
 import { getSql } from "@/lib/db";
-
+import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
+
+const ensureRuntimeSchema = async () => (await import("./runtime-schema.server")).ensureRuntimeSchema();
 
 function text(v: unknown) {
   return v == null ? "" : String(v);
@@ -57,6 +53,17 @@ export type ReaderEarnSettings = {
   poolPaidCents: number;
   /** Maximum reader rewards per calendar month, in cents. 0 means no monthly limit. */
   monthlyBudgetCents: number;
+  /** Reward for an approved comment, in cents. */
+  rateCommentCents: number;
+  /** Share of each pool funding that goes to the reader pool (percent). The rest goes to authors. */
+  readerPoolSharePercent: number;
+  /** Share of net ad revenue allocated to the reward pool (percent). */
+  adRevenuePercent: number;
+  /** Rewards one reader may earn per hour before the account is held for review. 0 disables the check. */
+  maxCreditsPerHour: number;
+  /** Money in the author pool and paid out of it, in cents. */
+  authorPoolFundedCents: number;
+  authorPoolPaidCents: number;
 };
 
 const DEFAULT_VERIFY_INFO =
@@ -66,7 +73,7 @@ const DEFAULT_AUTHOR_INFO =
   "Authors who pay the verification deposit are approved faster because the deposit proves seriousness and reduces spam applications. Your deposit is recorded on your account. Manual review remains available if you choose not to deposit.";
 
 export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
-  await ensureReaderEarnRuntimeSchema();
+  await ensureRuntimeSchema();
   const sql = await getSql();
   try {
     const rows = await sql`
@@ -81,10 +88,20 @@ export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
         invite_earn_enabled, invite_bonus_cents, welcome_bonus_cents, welcome_bonus_requires_activity,
         currency,
         reader_inviter_share_percent, reader_daily_budget_cents, reader_pool_funded_cents, reader_pool_paid_cents,
-        reader_monthly_budget_cents
+        reader_monthly_budget_cents,
+        reader_rate_comment_cents, reader_pool_share_percent, reader_ad_revenue_percent, reader_max_credits_per_hour,
+        author_pool_funded_cents, author_pool_paid_cents
       from site_settings where id = 1
     `;
-    const r = rows[0] || {};
+    const r: Record<string, any> = rows[0] || {};
+    for (const who of ["reader", "author"]) {
+      const l = await sql.query(
+        `select a.balance_cents as bal, coalesce((select sum(l.amount_cents) from ledger_lines l join ledger_journal j on j.id = l.journal_id
+           where l.account_code = a.code and l.side = 'credit' and j.entry_type in ('deposit','opening','allocation')), 0) as funded
+         from ledger_accounts a where a.code = $1`, [`${who}_pool`]);
+      r[`${who}_pool_funded_cents`] = Number(l[0]?.funded) || 0;
+      r[`${who}_pool_paid_cents`] = Math.max(0, (Number(l[0]?.funded) || 0) - (Number(l[0]?.bal) || 0));
+    }
     return {
       enabled: flag(r.reader_earn_enabled),
       inviterSharePercent: r.reader_inviter_share_percent == null ? 10 : Math.min(100, Math.max(0, Math.round(Number(r.reader_inviter_share_percent) || 0))),
@@ -92,6 +109,12 @@ export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
       poolFundedCents: Math.max(0, Number(r.reader_pool_funded_cents) || 0),
       poolPaidCents: Math.max(0, Number(r.reader_pool_paid_cents) || 0),
       monthlyBudgetCents: Math.max(0, Math.round(Number(r.reader_monthly_budget_cents) || 0)),
+      rateCommentCents: Math.max(0, Math.round(Number(r.reader_rate_comment_cents) || 0)),
+      readerPoolSharePercent: Math.min(100, Math.max(0, Math.round(Number(r.reader_pool_share_percent ?? 80) || 0))),
+      adRevenuePercent: Math.min(100, Math.max(0, Math.round(Number(r.reader_ad_revenue_percent ?? 20) || 0))),
+      maxCreditsPerHour: Math.max(0, Math.round(Number(r.reader_max_credits_per_hour ?? 30) || 0)),
+      authorPoolFundedCents: Math.max(0, Number(r.author_pool_funded_cents) || 0),
+      authorPoolPaidCents: Math.max(0, Number(r.author_pool_paid_cents) || 0),
       readEnabled: r.reader_earn_read_enabled == null ? true : flag(r.reader_earn_read_enabled),
       shareEnabled: r.reader_earn_share_enabled == null ? true : flag(r.reader_earn_share_enabled),
       likeEnabled: r.reader_earn_like_enabled == null ? true : flag(r.reader_earn_like_enabled),
@@ -144,6 +167,12 @@ export async function getReaderEarnSettings(): Promise<ReaderEarnSettings> {
       poolFundedCents: 0,
       poolPaidCents: 0,
       monthlyBudgetCents: 0,
+      rateCommentCents: 20,
+      readerPoolSharePercent: 80,
+      adRevenuePercent: 20,
+      maxCreditsPerHour: 30,
+      authorPoolFundedCents: 0,
+      authorPoolPaidCents: 0,
       welcomeBonusCents: 3000,
       welcomeRequiresActivity: true,
       currency: "KES",
@@ -187,6 +216,10 @@ export async function saveReaderEarnSettings(
       reader_inviter_share_percent = ${Math.min(100, Math.max(0, Math.round(Number(input.inviterSharePercent) || 0)))},
       reader_daily_budget_cents = ${Math.max(0, Math.round(Number(input.dailyBudgetCents) || 0))},
       reader_monthly_budget_cents = ${Math.max(0, Math.round(Number(input.monthlyBudgetCents) || 0))},
+      reader_rate_comment_cents = ${Math.max(0, Math.round(Number(input.rateCommentCents) || 0))},
+      reader_pool_share_percent = ${Math.min(100, Math.max(0, Math.round(Number(input.readerPoolSharePercent) || 0)))},
+      reader_ad_revenue_percent = ${Math.min(100, Math.max(0, Math.round(Number(input.adRevenuePercent) || 0)))},
+      reader_max_credits_per_hour = ${Math.max(0, Math.round(Number(input.maxCreditsPerHour) || 0))},
       updated_at = now()
     where id = 1
   `;
@@ -225,20 +258,11 @@ async function awardReader(
   amount: number,
   refKey: string,
   note: string,
-) {
-  if (amount <= 0) return;
-  const delayRows = await sql`select coalesce(earnings_delay_hours, 24) as h from site_settings where id = 1`;
-  const delayH = Number(delayRows[0]?.h ?? 24);
-  const status = delayH > 0 ? "pending" : "available";
-  await sql`
-    insert into earnings (id, user_id, article_id, kind, amount_cents, ref_key, note, status, available_at)
-    values (
-      ${crypto.randomUUID()}, ${userId}, ${articleId}, ${kind}, ${amount}, ${refKey}, ${note},
-      ${status}, now() + (${delayH} || ' hours')::interval
-    )
-    on conflict (ref_key) do nothing
-  `;
+): Promise<string> {
+  if (amount <= 0) return "Rate is zero.";
+  const res = await sql.query(`select fin_reward_accrue($1,$2,$3,$4,$5,$6) as msg`, [userId, articleId, kind, amount, refKey, note]);
   await sql`update earnings set status = 'available' where status = 'pending' and available_at is not null and available_at <= now()`;
+  return text(res[0]?.msg);
 }
 
 /** Mark first activity and grant welcome + invite bonuses when eligible. */
@@ -261,7 +285,7 @@ export async function touchActivity(userId: string): Promise<void> {
     const needsActivity = settings.welcomeRequiresActivity;
     const hasActivity = Boolean(profile.first_activity_at) || true; // just set above
     if (!needsActivity || hasActivity) {
-      await awardReader(
+      const welcome = await awardReader(
         sql,
         userId,
         null,
@@ -270,6 +294,7 @@ export async function touchActivity(userId: string): Promise<void> {
         `welcome:${userId}`,
         "Welcome bonus",
       );
+      if (welcome) return;
       await sql`update profiles set welcome_bonus_paid = true where user_id = ${userId}`;
 
       // Reward inviter
@@ -295,7 +320,7 @@ export async function touchActivity(userId: string): Promise<void> {
   }
 }
 
-type EarnKind = "read" | "share" | "like" | "react";
+type EarnKind = "read" | "share" | "like" | "react" | "comment";
 
 export async function claimReaderEarn(input: {
   userId: string;
@@ -311,8 +336,16 @@ export async function claimReaderEarn(input: {
     (input.kind === "read" && settings.readEnabled) ||
     (input.kind === "share" && settings.shareEnabled) ||
     (input.kind === "like" && settings.likeEnabled) ||
-    (input.kind === "react" && settings.reactEnabled);
+    (input.kind === "react" && settings.reactEnabled) ||
+    (input.kind === "comment" && settings.rateCommentCents > 0);
   if (!kindOn) return { ok: false, message: `Earning by ${input.kind} is disabled.` };
+
+  if (input.kind === "share") {
+    return { ok: false, message: "Share rewards are paid when a new, verified reader arrives through your link." };
+  }
+  if (input.kind === "read" && num(input.dwellSeconds) >= settings.minReadSeconds) {
+    await sql.query(`select fin_share_qualify($1,$2)`, [input.userId, input.articleId]);
+  }
 
   const profile = await getProfileEarn(sql, input.userId);
   const gate = canEarn(profile);
@@ -354,12 +387,14 @@ export async function claimReaderEarn(input: {
     share: settings.rateShareCents,
     like: settings.rateLikeCents,
     react: settings.rateReactCents,
+    comment: settings.rateCommentCents,
   };
   const amount = rateMap[input.kind] || 0;
   if (amount <= 0) return { ok: false, message: "Rate is zero." };
 
-  const blocked = await rewardBudgetBlock(sql, settings, amount);
-  if (blocked) return { ok: false, message: blocked };
+  const { fraudHold } = await import("./reward-policy.server");
+  const held = await fraudHold(sql, input.userId, settings);
+  if (held) return { ok: false, message: held };
 
   const eventId = crypto.randomUUID();
   try {
@@ -371,16 +406,19 @@ export async function claimReaderEarn(input: {
     return { ok: false, message: "You already earned on this article for this action." };
   }
 
-  const earnKind =
+  const earnKind = (
     input.kind === "read"
       ? "reader_read"
-      : input.kind === "share"
+      : (input.kind as EarnKind) === "share"
         ? "reader_share"
         : input.kind === "like"
           ? "reader_like"
-          : "reader_react";
+          : input.kind === "comment"
+            ? "comment"
+            : "reader_react"
+  ) as any;
 
-  await awardReader(
+  const refused = await awardReader(
     sql,
     input.userId,
     input.articleId,
@@ -389,6 +427,10 @@ export async function claimReaderEarn(input: {
     `re:${input.kind}:${input.articleId}:${input.userId}`,
     `Earn by ${input.kind}`,
   );
+  if (refused) {
+    await sql`delete from reader_earn_events where id = ${eventId}`;
+    return { ok: false, message: refused };
+  }
 
   await awardReaderShare(sql, settings, input.userId, input.articleId, amount, eventId);
 
@@ -403,17 +445,8 @@ export async function getReaderDashboard(userId: string) {
   const profile = await getProfileEarn(sql, userId);
   if (!profile) throw new Error("Profile not found. Open the desk once after signing in.");
 
-  const money = await sql`
-    select
-      coalesce((select sum(amount_cents)::int from earnings where user_id = ${userId}
-        and kind in ('reader_read','reader_share','reader_like','reader_react','welcome_bonus','invite_bonus')
-        and coalesce(status, 'available') = 'available' and coalesce(reverse_reason, '') = ''), 0) as available,
-      coalesce((select sum(amount_cents)::int from earnings where user_id = ${userId}
-        and kind in ('reader_read','reader_share','reader_like','reader_react','welcome_bonus','invite_bonus')
-        and coalesce(status, 'pending') = 'pending'), 0) as pending,
-      coalesce((select sum(amount_cents)::int from payouts where user_id = ${userId}
-        and status in ('pending','approved','processing','paid','complete','scheduled')), 0) as paid_out
-  `;
+  const { myWallet } = await import("./finance-ops.server");
+  const wallet = (await myWallet(userId)).totals;
 
   const counts = await sql`
     select
@@ -445,10 +478,10 @@ export async function getReaderDashboard(userId: string) {
     }
   }
 
-  const available = num(money[0]?.available);
-  const pending = num(money[0]?.pending);
-  const paidOut = num(money[0]?.paid_out);
-  const balance = Math.max(0, available - paidOut);
+  const available = num(wallet?.available);
+  const pending = num(wallet?.pending);
+  const paidOut = num(wallet?.paid);
+  const balance = available;
 
   return {
     settings: {
@@ -517,26 +550,12 @@ export async function requestReaderPayout(
   const phone = mpesaPhone.replace(/\s+/g, "").slice(0, 20);
   if (phone.length < 9) return { ok: false, message: "Enter a valid M-Pesa phone number." };
 
-  const amount = dash.balanceCents;
-  const id = crypto.randomUUID();
-  const period = `reader-${new Date().toISOString().slice(0, 10)}-${id.slice(0, 8)}`;
-  await sql`
-    insert into payouts (id, user_id, amount_cents, method, status, period, detail)
-    values (
-      ${id}, ${userId}, ${amount}, 'mpesa', 'pending', ${period}, ${phone}
-    )
-    on conflict (user_id, period) do nothing
-  `;
   try {
-    await sql`update payouts set method_code = 'mpesa', admin_note = ${'Reader withdraw request'} where id = ${id}`;
-  } catch {
-    /* optional columns */
+    await sql.query(`select fin_request_reward_payout($1,$2,$3)`, [userId, phone, dash.settings.minPayoutCents]);
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : "Withdrawal failed." };
   }
-
-  return {
-    ok: true,
-    message: `Withdrawal of ${amount} cents requested to ${phone}. Admin will process it.`,
-  };
+  return { ok: true, message: `Withdrawal requested to ${phone}. An admin will review and send it.` };
 }
 
 /** Admin: list users pending earn approval */
@@ -823,28 +842,7 @@ export const adminConfirmEarnDepositFn = createServerFn({ method: "POST" })
     return adminConfirmDeposit(context.userId, data.depositId);
   });
 
-/** Refuses a reward when the pool has no money for it, or today's budget is used up. */
-async function rewardBudgetBlock(sql: any, s: ReaderEarnSettings, amount: number): Promise<string | null> {
-  const available = (s.poolFundedCents || 0) - (s.poolPaidCents || 0);
-  if ((s.poolFundedCents || 0) <= 0 || available < amount) {
-    return "Reader rewards are paused until the reward pool is funded.";
-  }
-  if (s.dailyBudgetCents > 0) {
-    const r = await sql`select coalesce(sum(amount_cents), 0)::int as total from reader_earn_events where created_at >= date_trunc('day', now())`;
-    if (Number(r[0]?.total || 0) + amount > s.dailyBudgetCents) {
-      return "Today's reader reward budget has been used. It resets tomorrow.";
-    }
-  }
-  if (s.monthlyBudgetCents > 0) {
-    const m = await sql`select coalesce(sum(amount_cents), 0)::int as total from reader_earn_events where created_at >= date_trunc('month', now())`;
-    if (Number(m[0]?.total || 0) + amount > s.monthlyBudgetCents) {
-      return "This month's reader reward budget has been used. It resets next month.";
-    }
-  }
-  return null;
-}
-
-/** Records the payout from the pool, and pays the inviter their share of this earning. */
+/** Pays the inviter their share of this earning. */
 async function awardReaderShare(
   sql: any,
   s: ReaderEarnSettings,
@@ -853,35 +851,22 @@ async function awardReaderShare(
   amount: number,
   eventId: string,
 ) {
-  await sql`update site_settings set reader_pool_paid_cents = reader_pool_paid_cents + ${amount} where id = 1`;
   const prof = await sql`select referred_by from profiles where user_id = ${userId} limit 1`;
   const inviter = text(prof[0]?.referred_by);
-  const pct = s.inviterSharePercent || 0;
-  if (!inviter || inviter === userId || pct <= 0) return;
-  const share = Math.floor((amount * pct) / 100);
-  if (share <= 0) return;
-  const left = (s.poolFundedCents || 0) - (s.poolPaidCents || 0) - amount;
-  if (left < share) return;
-  await sql`update site_settings set reader_pool_paid_cents = reader_pool_paid_cents + ${share} where id = 1`;
-  await awardReader(sql, inviter, articleId, "referral" as any, share, `invshare:${eventId}`, "Share of an invited reader's earnings");
+  const share = Math.floor((amount * (s.inviterSharePercent || 0)) / 100);
+  if (!inviter || inviter === userId || share <= 0) return;
+  await awardReader(sql, inviter, articleId, "referral", share, `invshare:${eventId}`, "Share of an invited reader's earnings");
 }
 
 /** Admin: add money to the reward pool. Rewards are only paid from funded money. */
 export async function addRewardPoolFunding(adminId: string, cents: number, note: string) {
-  await ensureReaderEarnRuntimeSchema();
-  const sql = await getSql();
-  const me = await sql`select role from profiles where user_id = ${adminId}`;
-  if (!me[0] || !["admin", "super_admin"].includes(text(me[0].role))) throw new Error("Admins only.");
-  const amt = Math.round(Number(cents) || 0);
-  if (amt <= 0) throw new Error("Enter an amount above zero.");
-  await sql`update site_settings set reader_pool_funded_cents = reader_pool_funded_cents + ${amt} where id = 1`;
-  await sql`insert into reward_pool_ledger (id, kind, amount_cents, note) values (${crypto.randomUUID()}, 'funding', ${amt}, ${String(note || "").slice(0, 200)})`;
-  return { ok: true };
+  const mod = await import("./reward-policy.server");
+  return mod.fundPools(adminId, cents, note, "funding");
 }
 
 /** Admin: the reward pool ledger (funding entries) and current balances. */
 export async function listRewardPoolLedger() {
-  await ensureReaderEarnRuntimeSchema();
+  await ensureRuntimeSchema();
   const sql = await getSql();
   const rows = await sql`select id, kind, amount_cents, note, created_at from reward_pool_ledger order by created_at desc limit 50`;
   const s = await getReaderEarnSettings();

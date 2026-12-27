@@ -1,0 +1,24 @@
+Round 17 — reward policy (part 2)
+=================================
+
+Done
+- Reader rates set to the approved policy: qualified article read KES 0.10, verified share KES 0.50
+  (migration 0233). You can still change them in Desk -> Reader earn.
+- Monthly reward budget added next to the daily budget (0 = no monthly limit).
+- Desk -> Reader earn shows the reward pool ledger: every funding entry, with the note and date.
+
+Still NOT built (from the policy)
+- Separate author and reader budgets and ledgers. Authors currently share the reader pool.
+- Comment reward (KES 0.20 for an approved comment). Needs a trigger from the comment flow and
+  moderation.
+- Verified-visitor condition on share rewards.
+- Reader wallet statuses: pending, approved, paid, rejected.
+- Advertiser-funded campaigns.
+- Automatic 20% allocation from net advertising revenue. Funding is entered by hand.
+- Fraud flags and a full financial report (rewards issued vs. advertiser funding vs. liabilities).
+- Save and follow points (badges and levels). The policy sets them to zero cash.
+
+Deploy
+------
+npm run build && restart
+(npm run db:migrate also works: migration 0233 sets the rates.)

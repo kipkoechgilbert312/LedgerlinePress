@@ -5,6 +5,8 @@
  * No claret/red form chrome. Pathway only changes kicker + post-login dest.
  */
 import { useEffect, useMemo, useState } from "react";
+import { usePathway, pathwayText } from "@/lib/account-pathways-client";
+import { AuthShell } from "@/components/auth-shell";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AUTH_PROVIDERS, authClient, signIn as oauthSignIn } from "@/lib/auth/client"
 import { toServiceAuthEmail, normalizeHumanEmail } from "@/lib/auth/service-identity";
@@ -15,76 +17,48 @@ import { navigateToResolvedDashboard } from "@/lib/auth/resolve-dashboard";
 
 const LOGIN_COPY: Record<
   ContributorKind,
-  { kicker: string; subtitle: string; afterLogin: string }
+  { afterLogin: string }
 > = {
   author: {
-    kicker: "Author · newsroom desk",
-    subtitle: "Sign in to your author account and writing tools.",
     afterLogin: "/author/dashboard",
   },
   community_reporter: {
-    kicker: "Community reporter",
-    subtitle: "Sign in to submit tips and manage reporter work.",
     afterLogin: "/reporters/dashboard",
   },
   hope_contributor: {
-    kicker: "Hope stories",
-    subtitle: "Sign in to manage Hope submissions.",
     afterLogin: "/hope/dashboard",
   },
   heartbridge: {
-    kicker: "Heartbridge",
-    subtitle: "Sign in to your Heartbridge workspace.",
     afterLogin: "/heartbridge/dashboard",
   },
   soko_seller: {
-    kicker: "SokoHub marketplace",
-    subtitle: "Sign in to manage listings, orders, and seller tools.",
     afterLogin: "/classifieds/dashboard",
   },
   employer: {
-    kicker: "CareerBridge · employers only",
-    subtitle: "Sign in with your company employer account. Not the author or subscriber login.",
     afterLogin: "/employer/dashboard",
   },
   open_feed: {
-    kicker: "Open Feed",
-    subtitle: "Sign in to your creator dashboard, posts, and earnings tools.",
     afterLogin: "/open-feed/creator",
   },
   savings: {
-    kicker: "Money Lockers",
-    subtitle: "Sign in to your savings workspace.",
     afterLogin: "/savings",
   },
   career_seeker: {
-    kicker: "Career seeker",
-    subtitle: "Sign in to manage applications and CV tools.",
     afterLogin: "/seeker/dashboard",
   },
   business_connect: {
-    kicker: "BizConnect",
-    subtitle: "Sign in to manage your business listing.",
     afterLogin: "/directory/dashboard",
   },
   subscriber: {
-    kicker: "LedgerlinePress",
-    subtitle: "Access your personalised LedgerlinePress experience.",
     afterLogin: "/my-dashboard",
   },
   entertainment: {
-    kicker: "Ledgerline Entertainment",
-    subtitle: "Sign in to upload memes, videos and manage your creator dashboard.",
     afterLogin: "/entertainment/dashboard",
   },
   admin: {
-    kicker: "Staff · newsroom desk",
-    subtitle: "Sign in to the LedgerlinePress control desk. Staff and administrators only.",
     afterLogin: "/desk",
   },
   event_organizer: {
-    kicker: "EventsHub · organizers",
-    subtitle: "Sign in to manage events, tickets, attendees and payouts.",
     afterLogin: "/events/dashboard",
   },
 };
@@ -140,7 +114,7 @@ function destFor(kind: ContributorKind, postLogin: string) {
   return "/my-dashboard";
 }
 
-export function RoleAuthPanel({
+function RoleAuthPanelInner({
   kind,
   variant = "page",
   onRequestRegister,
@@ -149,7 +123,8 @@ export function RoleAuthPanel({
   variant?: "page" | "modal";
   onRequestRegister?: () => void;
 }) {
-  const copy = LOGIN_COPY[kind];
+  const pathway = usePathway(kind);
+  const copy = { ...LOGIN_COPY[kind], ...pathwayText(pathway) };
   const { user, isPending } = useCurrentUserState();
   const loc = useRouterState({ select: (s) => s.location });
   const social = useEnabledSocialProviders();
@@ -265,34 +240,19 @@ export function RoleAuthPanel({
         setBusy(false);
         return;
       }
-      // Generic /login (reader pathway): a staff account with the same email must win
-      // over a reader account, otherwise staff are routed through subscriber/author pages.
-      let r: any = null;
-      if (kind === "subscriber") {
-        const staffTry: any = await authClient.signIn
-          .email({ email: toServiceAuthEmail("admin", humanEmail), password, fetchOptions } as any)
-          .catch(() => null);
-        if (staffTry && !staffTry.error) r = staffTry;
+      // One request, to the account the server picks (staff first on the generic page).
+      let loginEmail = authEmail;
+      try {
+        const pick: any = await (await import("@/lib/auth/login-resolve-function")).resolveLoginEmailFn({
+          data: { email: humanEmail, kind: String(kind) },
+        });
+        if (pick?.email) loginEmail = pick.email;
+      } catch {
+        /* keep the page's own account */
       }
-      // Primary: service-scoped account for this pathway.
-      if (!r) {
-        r = await authClient.signIn.email({ email: authEmail, password, fetchOptions } as any);
-      }
+      const r: any = await authClient.signIn.email({ email: loginEmail, password, fetchOptions } as any);
       if (r?.error) {
-        const legacy = await authClient.signIn
-          .email({ email: humanEmail, password, fetchOptions } as any)
-          .catch(() => null);
-        if (legacy && !(legacy as any).error) {
-          r = legacy;
-          try {
-            sessionStorage.setItem("ll-legacy-auth-email", "1");
-          } catch {
-            /* */
-          }
-        }
-      }
-      if (r?.error) {
-        setError(r.error.message || "Sign in failed.");
+        setError(r.error.message || "Email or password is incorrect.");
         setBusy(false);
         return;
       }
@@ -342,7 +302,7 @@ export function RoleAuthPanel({
             <p className="mt-2 text-sm text-slate-500">
               {mode === "forgot"
                 ? "Enter your account email to receive a reset link."
-                : copy.subtitle}
+                : copy.loginSubtitle}
             </p>
           </div>
 
@@ -595,5 +555,15 @@ export function RoleAuthPanel({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Login for one pathway, in the shared split layout. Copy comes from the admin-managed pathway. */
+export function RoleAuthPanel(props: Parameters<typeof RoleAuthPanelInner>[0]) {
+  const pathway = usePathway(props.kind);
+  return (
+    <AuthShell pathway={pathway}>
+      <RoleAuthPanelInner {...props} />
+    </AuthShell>
   );
 }

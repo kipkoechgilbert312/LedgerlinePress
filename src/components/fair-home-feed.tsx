@@ -4,6 +4,7 @@
  * classifieds, courses, polls, open feed, savings… so every lane gets visibility
  * over time. Weights/settings managed by LedgerlinePress admin.
  */
+import { StoryFeedCard } from "@/components/story-feed-card";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { StoryCard } from "@/lib/news/types";
@@ -393,89 +394,7 @@ export function FairHomeFeed({
           );
         }
         if (p.kind === "story") {
-          const story = p.story as StoryCard;
-          const photos = Array.isArray((story as any).photos) ? (story as any).photos : [];
-          const img =
-            (story as any).imageUrl ||
-            (story as any).heroUrl ||
-            (story as any).coverImage ||
-            (story as any).cover_url ||
-            (story as any).featuredImage ||
-            (story as any).featured_image ||
-            (story as any).thumbnail ||
-            (story as any).thumb ||
-            (story as any).mediaUrl ||
-            (typeof photos[0] === "string" ? photos[0] : photos[0]?.url || photos[0]?.src || "") ||
-            "";
-          const authorAvatar =
-            (story as any).authorAvatar ||
-            (story as any).author_avatar ||
-            (story as any).avatarUrl ||
-            (story as any).authorImage ||
-            (story as any).profileImage ||
-            (story as any).profile_image ||
-            "";
-          const authorName = story.authorName || (story as any).author_name || (story as any).authorHandle || "";
-          const isPremium = Boolean(story.isPremium || (story as any).premium);
-          return (
-            <Link
-              key={it.id}
-              to="/story/$slug"
-              params={{ slug: story.slug }}
-              className="group flex gap-3 px-3 py-3.5 transition hover:bg-paper"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-mute">
-                  <span className="font-semibold text-claret">{categoryLabel(story.category)}</span>
-                  {(story as any).revivalLabel ? (
-                    <span className="rounded-full border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
-                      {(story as any).revivalLabel}
-                    </span>
-                  ) : null}
-                  {isPremium ? (
-                    <span className="rounded bg-brass/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brass">
-                      Premium
-                    </span>
-                  ) : null}
-                  {authorName ? (
-                    <span className="inline-flex items-center gap-1">
-                      ·{" "}
-                      {authorAvatar ? (
-                        <img
-                          src={authorAvatar}
-                          alt=""
-                          className="h-4 w-4 rounded-full object-cover"
-                          width={16}
-                          height={16}
-                          loading="lazy"
-                        />
-                      ) : null}
-                      {authorName}
-                    </span>
-                  ) : null}
-                  <span>· {relativeTime(story.publishedOn)}</span>
-                </div>
-                <h3 className="mt-1 text-[15px] font-semibold leading-snug text-ink group-hover:text-claret">
-                  {stripMarkdownPlain(story.title) || "Untitled"}
-                </h3>
-                {story.dek ? (
-                  <p className="mt-1 line-clamp-2 text-sm text-mute">{stripMarkdownPlain(story.dek)}</p>
-                ) : null}
-              </div>
-              {img ? (
-                <img
-                  src={img}
-                  alt=""
-                  className="h-[80px] w-[110px] shrink-0 rounded-lg object-cover"
-                  width={110}
-                  height={80}
-                  loading="lazy"
-                />
-              ) : (
-                <div className="h-[80px] w-[110px] shrink-0 rounded-lg bg-gradient-to-br from-line to-mute/25" />
-              )}
-            </Link>
-          );
+          return <StoryFeedCard key={it.id} story={p.story as StoryCard} />;
         }
         if (p.kind === "entertainment") {
           const ep = p.post || {};

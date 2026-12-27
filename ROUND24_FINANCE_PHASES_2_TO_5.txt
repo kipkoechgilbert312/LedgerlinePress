@@ -1,0 +1,30 @@
+Round 24 - Finance Phases 2 to 5
+================================
+Deploy
+  1. Back up the database.
+  2. npm ci --legacy-peer-deps
+  3. npm run db:migrate   (0235 and 0237; use this command, not the desk "run migrations" button)
+  4. npm run build, then deploy.
+  5. Desk -> Finance: compare "Bank and M-Pesa cash" with your real bank/M-Pesa balance.
+     Carried-over balances assume that money exists.
+
+How it works
+  Rewards: held for the holding period, then approved. Rejecting returns the amount to its pool.
+    Site fee and tax are still deducted; the deducted part goes to Operating costs.
+    Pending rewards are released when a wallet or the finance queue is opened.
+  Shares: paid only when a new reader (account under 30 days old), with a verified email, reads
+    through a ?s=CODE link. Same-network and disposable-email sign-ups are refused and flagged.
+  Campaigns: prepaid. Live when the full budget is received. Delivery is recorded by an admin and
+    split by the revenue shares. Unspent money can be moved or refunded once the campaign ends;
+    it is marked "refund due" after the refund period.
+  Payments: request, approve, send the money yourself, then enter the transaction code.
+    Above the threshold two different admins must approve. Nobody approves their own payee payment.
+    Payments need all three compliance confirmations.
+
+Not included
+  - No money is sent automatically (M-Pesa B2C is not connected).
+  - Withdrawal requests made before this update stay in the old payouts screen.
+
+Also fixed: the build failure in reader-earn.ts; Finance screens crashing (self-calling helper);
+ledger table names clashing with the older publisher-finance tables; finance figures readable
+by non-admins.

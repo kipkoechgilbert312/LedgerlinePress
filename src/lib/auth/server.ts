@@ -214,10 +214,16 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user: { email?: string }) => {
-          const { isRegistrationOpen } = await import("@/lib/news/registration-gates.server");
-          const key = String(user?.email || "").split("--")[0];
-          if (key && !(await isRegistrationOpen(key))) {
-            throw new Error("Registration is closed for this account type right now.");
+          try {
+            const { isRegistrationOpen } = await import("@/lib/news/registration-gates.server");
+            const key = String(user?.email || "").split("--")[0];
+            if (key && !(await isRegistrationOpen(key))) {
+              throw new Error("Registration is closed for this account type right now.");
+            }
+          } catch (err) {
+            // Only an explicit "closed" setting blocks sign-up. Any internal error is logged and allowed.
+            if (err instanceof Error && /Registration is closed/.test(err.message)) throw err;
+            console.error("[auth] registration gate check failed; allowing sign-up", err);
           }
           return { data: user as any };
         },

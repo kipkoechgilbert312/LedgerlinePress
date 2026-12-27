@@ -7,6 +7,8 @@
  * (Join our newsroom hero + clean field card) matching the product mockups.
  */
 import { useEffect, useMemo, useState } from "react";
+import { usePathway, pathwayText } from "@/lib/account-pathways-client";
+import { AuthShell } from "@/components/auth-shell";
 import { Link } from "@tanstack/react-router";
 import { authClient, previewAuthFetchOptions } from "@/lib/auth/client"
 import { toServiceAuthEmail, normalizeHumanEmail, serviceKeyFor } from "@/lib/auth/service-identity";
@@ -31,153 +33,65 @@ export type ContributorKind =
 const COPY: Record<
   ContributorKind,
   {
-    title: string;
-    kicker: string;
-    blurb: string;
-    dashboard: string;
     dashboardHref: string;
     loginHref: string;
-    earnNote: string;
   }
 > = {
   author: {
-    title: "Author account",
-    kicker: "Newsroom desk",
-    blurb:
-      "Create an author account to file stories, manage drafts, and use the writing desk. Approval may still be required before public bylines.",
-    dashboard: "Author dashboard",
     dashboardHref: "/author/dashboard",
     loginHref: "/login/author",
-    earnNote: "Earnings depend on published work and house rates enabled by LedgerlinePress admin.",
   },
   community_reporter: {
-    title: "Community reporter",
-    kicker: "Local coverage",
-    blurb:
-      "Register as a community reporter to submit local tips, county stories, and field reports through your reporter dashboard.",
-    dashboard: "Reporter dashboard",
     dashboardHref: "/reporters/dashboard",
     loginHref: "/login/reporter",
-    earnNote: "Rewards follow community reporter rules when the desk enables payouts.",
   },
   hope_contributor: {
-    title: "Hope stories contributor",
-    kicker: "Hope channel",
-    blurb:
-      "Register to share verified hope and recovery stories. Your Hope dashboard tracks submissions and guidelines.",
-    dashboard: "Hope dashboard",
     dashboardHref: "/hope/dashboard",
     loginHref: "/login/hope",
-    earnNote: "Hope monetization is optional and controlled in Hope settings.",
   },
   heartbridge: {
-    title: "Heartbridge account",
-    kicker: "Care & support",
-    blurb:
-      "Create a Heartbridge account for care stories, partner tools, and the Heartbridge dashboard.",
-    dashboard: "Heartbridge dashboard",
     dashboardHref: "/heartbridge/dashboard",
     loginHref: "/login/heartbridge",
-    earnNote: "Partner and campaign earnings follow Heartbridge programme rules.",
   },
   soko_seller: {
-    title: "SokoHub seller account",
-    kicker: "SokoHub marketplace",
-    blurb:
-      "Register as a SokoHub seller to list goods, manage orders, boost visibility, and track sales from your seller dashboard.",
-    dashboard: "SokoHub dashboard",
     dashboardHref: "/classifieds/dashboard",
     loginHref: "/login/soko",
-    earnNote: "Listing fees, boosts, and renewals use the payment methods enabled by admin.",
   },
   employer: {
-    title: "Employer account",
-    kicker: "CareerBridge hiring",
-    blurb:
-      "Register as an employer to post jobs, manage applicants, use branding packs, and access the employer dashboard.",
-    dashboard: "Employer dashboard",
     dashboardHref: "/employer/dashboard",
     loginHref: "/login/employer",
-    earnNote: "Premium job slots and branding packs are billed via enabled gateways (including STK Push).",
   },
   open_feed: {
-    title: "Open Feed account",
-    kicker: "Open Feed social",
-    blurb:
-      "Create an Open Feed account to post updates, manage your creator profile, and use community feed tools.",
-    dashboard: "Open Feed creator dashboard",
     dashboardHref: "/open-feed/creator",
     loginHref: "/login/open-feed",
-    earnNote: "Creator earnings follow eligible engagement and admin-configured programmes — never for visiting alone.",
   },
   savings: {
-    title: "Money Lockers / Savings account",
-    kicker: "Savings",
-    blurb:
-      "Register for Money Lockers to set savings goals, lock funds, and manage your savings workspace securely.",
-    dashboard: "Savings dashboard",
     dashboardHref: "/savings",
     loginHref: "/login/savings",
-    earnNote: "Deposits and related fees use the payment methods configured by admin.",
   },
   career_seeker: {
-    title: "Career seeker account",
-    kicker: "CareerBridge",
-    blurb:
-      "Register as a job seeker to build your CV, apply for roles, track applications, and use seeker tools.",
-    dashboard: "Seeker dashboard",
     dashboardHref: "/seeker/dashboard",
     loginHref: "/login/seeker",
-    earnNote: "Optional premium CV tools and boosts use admin-enabled payment methods.",
   },
   business_connect: {
-    title: "BizConnect account",
-    kicker: "Business directory",
-    blurb:
-      "Register to list your business, manage directory presence, and access BizConnect tools.",
-    dashboard: "BizConnect workspace",
     dashboardHref: "/directory/dashboard",
     loginHref: "/login/business",
-    earnNote: "Featured listings and directory boosts follow admin pricing.",
   },
   subscriber: {
-    title: "Reader account",
-    kicker: "Readers",
-    blurb:
-      "Create a free reader account to comment, save stories, follow topics, invite friends to read, and earn rewards when admin enables reader programmes.",
-    dashboard: "Reader dashboard",
     dashboardHref: "/earn",
     loginHref: "/login",
-    earnNote: "Invite and activity rewards follow rates set by LedgerlinePress admin under Reader earn.",
   },
   entertainment: {
-    title: "Entertainment creator",
-    kicker: "Memes & comedy",
-    blurb:
-      "Create a Ledgerline Entertainment account to upload memes, comedy videos and compete in challenges. Separate from author and other services.",
-    dashboard: "Entertainment dashboard",
     dashboardHref: "/entertainment/dashboard",
     loginHref: "/login/entertainment",
-    earnNote: "Creator earnings follow Entertainment monetisation rules set by admin.",
   },
   admin: {
-    title: "Staff access",
-    kicker: "Desk",
-    blurb: "Staff and admin accounts are invited by an existing administrator.",
-    dashboard: "Desk",
     dashboardHref: "/desk",
     loginHref: "/login/admin",
-    earnNote: "",
   },
   event_organizer: {
-    title: "EventsHub organizer",
-    kicker: "Events & tickets",
-    blurb:
-      "Create and manage events, sell tickets, check in attendees, and receive payouts through the EventsHub organizer studio.",
-    dashboard: "EventsHub studio",
     dashboardHref: "/events/dashboard",
     loginHref: "/login/events",
-    earnNote: "Ticket revenue and withdrawals follow EventsHub payout settings.",
   }
 };
 
@@ -239,7 +153,8 @@ function RoleRegisterPanelInner({
   variant?: "page" | "modal";
   onRequestLogin?: () => void;
 }) {
-  const copy = COPY[kind];
+  const pathway = usePathway(kind);
+  const copy = { ...COPY[kind], ...pathwayText(pathway) };
   const isAuthor = kind === "author";
 
   const [legalName, setLegalName] = useState("");
@@ -455,9 +370,7 @@ function RoleRegisterPanelInner({
         <p className="text-xs font-semibold uppercase tracking-wider text-claret">{copy.kicker}</p>
         <h1 className="mt-2 font-serif text-2xl text-ink">Account created successfully</h1>
         <p className="mt-2 text-sm text-mute">
-          {isEmployer
-            ? "Your employer account is ready. Sign in on the employer login form to open your hiring dashboard."
-            : `Your ${copy.title.toLowerCase()} is ready. Next: verify your email if required, then sign in to open your ${copy.dashboard}.`}
+          {copy.readyMessage}
         </p>
         <p className="mt-4 text-xs font-medium text-ink/70">Redirecting you to sign-in…</p>
         {isEmployer ? (
@@ -517,25 +430,9 @@ function RoleRegisterPanelInner({
         <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           {/* Left: benefits */}
           <div className="space-y-5">
-            <h2 className="font-serif text-2xl font-semibold text-ink">Create your author account</h2>
-            <p className="text-sm leading-relaxed text-mute">
-              Complete your details to register as an author. Approval may still be required before
-              public bylines appear.
-            </p>
-            <ul className="space-y-3 text-sm text-ink/90">
-              <li className="flex gap-2.5">
-                <span className="mt-0.5 text-claret">✓</span>
-                <span>Dedicated dashboard after sign-in for drafts, stories and earnings</span>
-              </li>
-              <li className="flex gap-2.5">
-                <span className="mt-0.5 text-claret">✓</span>
-                <span>{copy.earnNote}</span>
-              </li>
-              <li className="flex gap-2.5">
-                <span className="mt-0.5 text-claret">✓</span>
-                <span>Separate register &amp; login forms per product pathway</span>
-              </li>
-            </ul>
+            <h2 className="font-serif text-2xl font-semibold text-ink">{copy.heading}</h2>
+            <p className="text-sm leading-relaxed text-mute">{copy.blurb}</p>
+            <ul className="space-y-3 text-sm text-ink/90">{[...copy.benefits, copy.earnNote].filter(Boolean).map((b) => (<li key={b} className="flex gap-2.5"><span className="mt-0.5 text-claret">✓</span><span>{b}</span></li>))}</ul>
             <p className="text-sm text-mute">
               Already registered for this pathway?{" "}
               {onRequestLogin ? (
@@ -825,20 +722,7 @@ function RoleRegisterPanelInner({
           {copy.title}
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-mute">{copy.blurb}</p>
-        <ul className="space-y-2 text-sm text-ink/90">
-          <li className="flex gap-2">
-            <span className="text-claret">✓</span>
-            Dedicated dashboard after sign-in
-          </li>
-          <li className="flex gap-2">
-            <span className="text-claret">✓</span>
-            {copy.earnNote}
-          </li>
-          <li className="flex gap-2">
-            <span className="text-claret">✓</span>
-            Separate register &amp; login forms per product pathway
-          </li>
-        </ul>
+        <ul className="space-y-2 text-sm text-ink/90">{[...copy.benefits, copy.earnNote].filter(Boolean).map((b) => (<li key={b} className="flex gap-2.5"><span className="mt-0.5 text-claret">✓</span><span>{b}</span></li>))}</ul>
         <p className="text-sm text-mute">
           Already registered for this pathway?{" "}
           <Link to={copy.loginHref as any} className="font-semibold text-claret hover:underline">
@@ -1059,6 +943,7 @@ export function RoleRegisterPanel(props: {
   variant?: "page" | "modal";
   onRequestLogin?: () => void;
 }) {
+  const pathway = usePathway(props.kind);
   const [checked, setChecked] = useState(false);
   const [closed, setClosed] = useState(false);
   useEffect(() => {
@@ -1093,5 +978,9 @@ export function RoleRegisterPanel(props: {
       </div>
     );
   }
-  return <RoleRegisterPanelInner {...props} />;
+  return (
+    <AuthShell pathway={pathway}>
+      <RoleRegisterPanelInner {...props} />
+    </AuthShell>
+  );
 }

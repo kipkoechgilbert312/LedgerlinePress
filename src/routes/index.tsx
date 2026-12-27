@@ -14,6 +14,7 @@ import { Band, SectionHeader, SectionBlock, ModulePromo, LeadHero, storyImage, d
 import { SectionFrame, TickerBoard, TimelineFeed, ChipIndex, PodiumLeaderboard, SpotlightMosaic, CardGrid3, MagazineBento, ReelStrip, StackedFeature, VersusBoard, QuoteOpinion, HopeWarm, HeadlineMarquee, LocalBoard, StatTiles, FilmStrip, AgendaList, NewspaperColumns } from "@/components/home-layouts";
 import { HomeJobsBand, HomeEventsBand } from "@/components/home-live-blocks";
 import { HomeBreakingHero } from "@/components/home-breaking-hero";
+import { BreakingMasthead } from "@/components/breaking-masthead";
 import { NewsSlider } from "@/components/home-news-slider";
 import { listEnabledNavHrefsFn } from "@/lib/news/enabled-nav-function";
 import { hubVisible } from "@/lib/news/nav-hubs";
@@ -314,7 +315,6 @@ function Home() {
     ? ((data as any).trending as StoryCard[]).slice(0, 6)
     : ranked.slice(0, 6);
 
-  const siteName = (data as any)?.chrome?.siteName || "LedgerlinePress";
   const today = (data as any)?.today || new Date().toISOString().slice(0, 10);
 
   // Partition pools for 50+ titled sections (skip when empty)
@@ -348,17 +348,8 @@ function Home() {
   return (
     <SiteFrame chrome={(data as any)?.chrome} today={today}>
       <div className="ll-home-premium bg-[#f7f5f2] text-[#0a0a0a]">
-        {/* Masthead strip */}
-        <div className="border-b border-neutral-200 bg-[#0b1220] text-white">
-          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-3 px-3 py-2.5 sm:px-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="rounded-sm bg-rose-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest"><T k="index_live" />{" "}</span>
-              <p className="truncate text-xs font-medium text-white/85 sm:text-sm">
-                {siteName}{" "}<T k="index_independent_reporting_updated_continuous" />{" "}</p>
-            </div>
-            <p className="shrink-0 text-[11px] font-medium text-white/70">{today}</p>
-          </div>
-        </div>
+        {/* Masthead strip: breaking news only, or the date when there is none */}
+        <BreakingMasthead today={today} />
 
         {/* Section ribbon */}
         <nav

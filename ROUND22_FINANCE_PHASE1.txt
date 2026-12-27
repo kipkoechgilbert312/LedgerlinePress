@@ -1,0 +1,28 @@
+Round 22 — Finance Phase 1: ledger foundation
+=============================================
+
+Built
+- Append-only double-entry ledger with separate accounts for the reader rewards pool, the
+  author rewards pool, operating costs, operating float, collected revenue and bank cash.
+- Every posting balances, is written in one statement, is refused if it would overdraw an account,
+  and must carry a unique reference.
+- Revenue split 20% reader / 50% author / 30% operating (editable; must total 100; rounding to operating).
+- Deposits of real money to any pool, to operating or to the operating float (with reference).
+- Recording of collected revenue and its allocation to the three pools.
+- Transfers between operating costs and the operating float only.
+- Settings: revenue shares, holding period (72 hours, used in Phase 2), two-admin threshold
+  (KES 50,000, used by payouts), unspent campaign refund period (30 days, used in Phase 4).
+- Opening balances carried once from the existing reward pool figures.
+- Desk -> Finance: balances, deposits, revenue, allocations, transfers, settings and the journal.
+
+Not built here (see docs/FINANCE_DESIGN.md)
+- Reader reward credits still use the legacy pool counters (Phase 2).
+- Reserved and pending figures show zero until Phase 2 and Phase 5.
+- Payments, payouts and the two-admin approval flow (Phase 5). Needs the payment channel setup and
+  confirmation from an accountant or lawyer.
+- Campaigns and refunds (Phase 4).
+
+Deploy
+------
+npm run build && restart
+(npm run db:migrate also works: migration 0235.)

@@ -2060,4 +2060,8 @@ export const deleteSampleCvCategoryFn = createServerFn({ method: "POST" })
 export { analyticsFn, securityEventsFn } from "./desk-stats-functions";
 export { markNotificationReadFn } from "./course-learning-function";
 export { updateMyProfileFn } from "./profile-name-function";
-
+export { addRewardPoolFundingFn } from "./reward-pool-function";
+export { rewardPoolLedgerFn } from "./reward-pool-function";
+export { rewardPolicyReportFn, allocateAdRevenueFn, clearRewardFlagFn } from "./reward-policy-function";
+export { finPositionFn, finDepositFn, finRevenueFn, finAllocateFn, finTransferFn, finSaveSettingsFn } from "./fin-ledger-function";
+export { finComplianceFn, finConfirmComplianceFn, finRevokeComplianceFn } from "./fin-ledger-function";

@@ -156,6 +156,16 @@ Where the publisher enables activity-based credits:
 
 Ads, when shown, are labelled. You must not ask users to click ads. Placement is intended to comply with partner policies including Google AdSense programme policies where those products are used.
 
+## Advertiser campaign refunds
+
+This section covers advertising campaigns only. Refunds for courses, events, tips and classifieds are not covered by this section.
+
+- Unspent campaign money may be refunded once the campaign has ended. Unspent money is the part of the paid budget that has not been used to deliver the campaign.
+- Refunds are paid only to the number or account that paid for the campaign.
+- We will refund within 30 days of receiving the request.
+- A second Ledgerline administrator must approve every refund before it is paid.
+- Instead of a refund, the advertiser may ask us to move the unspent amount to another open campaign of theirs.
+
 ## Third-party dealings
 
 Users may discuss services or opinions (for example in sports rooms). **Ledgerline is not a party to private transactions between users** and is **not liable for scams, failed deals, or losses** arising from user-to-user contact.

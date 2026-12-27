@@ -9,6 +9,7 @@ import { GlobalSeoBootstrap } from "@/components/global-seo";
 import { SitewidePollCelebration } from "@/components/sitewide-poll-celebration";
 import { SystemErrorCapture } from "@/components/system-error-capture";
 import { TypographyProvider } from "@/components/typography-provider";
+import { ShareReferralTracker } from "@/components/share-referral";
 import appCss from "../styles.css?url";
 
 const FONTS =
@@ -86,6 +87,7 @@ function RootComponent() {
             <MaintenanceGate>
               <GlobalSiteAds position="top" />
               <SitewidePollCelebration />
+              <ShareReferralTracker />
               <Outlet />
               <GlobalSiteAds position="bottom" />
             </MaintenanceGate>

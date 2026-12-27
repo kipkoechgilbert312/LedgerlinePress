@@ -1,0 +1,31 @@
+Round 14 — reader reward and admin audit
+========================================
+
+Reader reward (fixed)
+- The article page used to credit a read only after a fixed 45-second timer, and it never
+  checked how far the reader had read. Quick readers and readers who left early got nothing.
+- Now a read is credited once per article per page view when the reader has scrolled through
+  at least 80% of the article and has been on it for at least 20 seconds. A 90-second fallback
+  covers pages where scrolling does not apply.
+- The server still enforces the daily cap and rejects duplicates.
+- Rewards require the reader to be signed in (the rule "requires sign-in" is unchanged).
+  The amount, daily cap and on/off switch come from Desk -> Reader earn -> activity rules
+  (rule key article_read).
+
+Admin dashboard audit (what was checked, what was not)
+- Checked: every admin navigation label has a matching view in the desk. Labels that have no
+  view are role names, not pages.
+- Not done in this round: a visual redesign of the admin pages and a click-through test of every
+  admin page with live data. These need screenshots of the pages you want improved, and a
+  browser test with your data. Send the page names, or screenshots of the ones that look poor,
+  and they will be redesigned one by one.
+
+Everything done on the homepage being monetised
+- Not done in this round. It needs decisions first: which actions should earn money (for example
+  reading, saving, following, sharing, commenting), the amount for each, and whether the reward
+  is paid from the admin's budget or charged to advertisers. Once decided, each action will be
+  wired to the Reader earn rules, with the amounts managed in the admin.
+
+Deploy
+------
+npm run build && restart

@@ -1,0 +1,40 @@
+Round 16 — reader rewards: pool, budget, invites, admin controls
+================================================================
+
+Fixed: article reads were not being rewarded
+- The article page credited reads through an older system that wrote an earnings kind the
+  database does not accept. The failure was silent, so no earning appeared.
+- Reads now go through the reader earn system: the reader must scroll through at least 80% of
+  the article and stay at least 20 seconds (the minimum reading time set in admin).
+
+Reward pool (per the attached policy)
+- Rewards are paid only from money added to the reward pool. With an empty pool, rewards pause
+  and readers see "Reader rewards are paused until the reward pool is funded." No unfunded rewards.
+- Admin adds funding in Desk -> Reader earn -> "Reward pool" (funded, paid and available are shown).
+- Funding is recorded in reward_pool_ledger.
+- Daily reward budget: set in Desk -> Reader earn (0 = no daily limit).
+
+Invites
+- Invitee welcome bonus: default KES 100 (10000 cents). Set in Desk -> Reader earn.
+- Inviter earns a share of every reward the invitee earns: default 10%. Set in Desk -> Reader earn.
+  The share is paid from the pool and counts against the daily budget.
+
+Authors
+- Authors use the same earning rules, rates, pool and invite share as readers. Authors cannot
+  earn on their own articles (unchanged).
+
+Wording
+- Removed "How you earn" and "Live rates configured by LedgerlinePress admin..." from the author
+  dashboard. The heading now reads "Earnings rates".
+
+Not done in this round
+- Separate author budgets and a separate author ledger. Authors currently share the reader pool.
+- Automatic 20% allocation from collected ad revenue. Funding is entered manually by the admin.
+- Advertiser-funded campaigns, and fraud detection beyond the existing checks.
+- Monetising other homepage actions (saves, follows, shares, comments). Only article reads and the
+  existing reader reactions are rewarded.
+
+Deploy
+------
+npm run build && restart
+(npm run db:migrate also works: migration 0232. The columns are also added automatically.)

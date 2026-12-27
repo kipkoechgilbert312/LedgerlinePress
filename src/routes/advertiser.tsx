@@ -1,3 +1,4 @@
+import { AdvertiserCampaigns } from "@/components/finance-operations";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -125,6 +126,8 @@ function AdvertiserPortal() {
               </button>
               {msg && <p className="text-sm text-slate-700">{msg}</p>}
             </form>
+
+            <AdvertiserCampaigns />
 
             <div className="mt-8">
               <button type="button" className={btnClass} onClick={() => void loadCampaigns()}>

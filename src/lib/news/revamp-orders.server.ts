@@ -12,6 +12,7 @@
 import { getSql } from "@/lib/db";
 import { createServiceOrder } from "./services";
 import { decodeUpload, inspectCvBytes, safeFilename } from "./upload-guard.server";
+import { ensureRuntimeSchema } from "./runtime-schema.server";
 
 const PAID = ["paid", "in_progress", "delivered"];
 const ORDERS_PER_EMAIL_PER_HOUR = 5;
@@ -39,13 +40,14 @@ function cleanPhone(v: unknown) {
 }
 
 async function serviceForOrder(serviceId: string) {
+  await ensureRuntimeSchema();
   const sql = await getSql();
   const rows = await sql`
-    select id, service_type, allow_attachments from premium_services
-    where id = ${cleanText(serviceId, 80)} and active = true limit 1
+    select * from premium_services where id = ${cleanText(serviceId, 80)} and active = true limit 1
   `;
-  if (!rows[0]) throw new Error("This service is not available.");
-  return { id: String(rows[0].id), serviceType: String(rows[0].service_type), allowAttachments: rows[0].allow_attachments !== false };
+  const r: any = rows[0];
+  if (!r) throw new Error("This service is not available.");
+  return { id: String(r.id), serviceType: String(r.service_type), allowAttachments: r.allow_attachments !== false };
 }
 
 /** Places the order and, where the service accepts one, stores the checked CV with it. */
@@ -62,6 +64,7 @@ export async function placeOrderWithCv(input: {
   const email = cleanEmail(input.customerEmail);
   const phone = cleanPhone(input.customerPhone);
   const brief = cleanText(input.brief, 1500);
+  await ensureRuntimeSchema();
   const svc = await serviceForOrder(input.serviceId);
 
   const hasFile = Boolean(input.cvFile && input.cvFile.dataBase64);
@@ -143,6 +146,7 @@ export async function revampOrderStatus(orderId: string, email: string) {
 
 /** Upload a CV after payment, for customers who did not attach one with the order. */
 export async function submitRevampCv(input: { orderId: string; email: string; filename: string; mime: string; dataBase64: string }) {
+  await ensureRuntimeSchema();
   const sql = await getSql();
   const id = cleanText(input.orderId, 80);
   const rows = await sql`

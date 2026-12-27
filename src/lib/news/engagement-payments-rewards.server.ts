@@ -264,11 +264,21 @@ export const creditActivityFn = createServerFn({ method: "POST" })
          values ($1,$2,$3,$4,$5)`,
         [crypto.randomUUID(), userId, data.activityKey, amount, ref],
       );
-      await q(
-        `insert into earnings (id, user_id, amount_cents, kind, ref_key, status, note)
-         values ($1,$2,$3,'activity',$4,'available',$5) on conflict do nothing`,
-        [crypto.randomUUID(), userId, amount, ref, (rule as any).label || data.activityKey],
-      ).catch(() => null);
+      // Only kinds the earnings table accepts are written; others are logged above.
+      const earnKind: Record<string, string> = {
+        article_read: "reader_read",
+        like: "reader_like",
+        share: "reader_share",
+        comment: "comment",
+      };
+      const kind = earnKind[data.activityKey];
+      if (kind) {
+        await q(
+          `insert into earnings (id, user_id, amount_cents, kind, ref_key, status, note)
+           values ($1,$2,$3,$4,$5,'available',$6) on conflict do nothing`,
+          [crypto.randomUUID(), userId, amount, kind, ref, (rule as any).label || data.activityKey],
+        ).catch(() => null);
+      }
       return { ok: true, credited: true, amountCents: amount };
     } catch {
       return { ok: true, credited: false, message: "Duplicate" };

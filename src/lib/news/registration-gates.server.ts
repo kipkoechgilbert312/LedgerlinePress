@@ -3,6 +3,7 @@
  * Keys are the service keys used for each pathway (see service-identity.ts).
  */
 import { getDb } from "@/lib/db";
+import { ensureRuntimeSchema } from "./runtime-schema.server";
 
 export const REGISTRATION_GATES: { key: string; label: string }[] = [
   { key: "reader", label: "Readers / subscribers" },
@@ -37,6 +38,7 @@ export async function getRegistrationGates(): Promise<Record<string, boolean>> {
   const out: Record<string, boolean> = {};
   for (const g of REGISTRATION_GATES) out[g.key] = true;
   try {
+    await ensureRuntimeSchema();
     const r = await rows(`select key, enabled from registration_gates`);
     for (const x of r) out[String(x.key)] = x.enabled !== false;
   } catch {
@@ -53,6 +55,7 @@ export async function isRegistrationOpen(key: string): Promise<boolean> {
 
 export async function setRegistrationGate(key: string, enabled: boolean) {
   if (!isKnownGateKey(key)) throw new Error("Unknown registration type.");
+  await ensureRuntimeSchema();
   await rows(
     `insert into registration_gates (key, enabled, updated_at) values ($1, $2, now())
      on conflict (key) do update set enabled = excluded.enabled, updated_at = now()`,

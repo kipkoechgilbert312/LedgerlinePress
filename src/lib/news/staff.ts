@@ -77,7 +77,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
         ...writer,
         "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
-        "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
+        "Finance", "Activity", "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
         "Super admin",
       ];
     case "admin":
@@ -85,7 +85,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
         ...writer,
         "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
-        "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
+        "Finance", "Activity", "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
       ];
     case "editor":
       return [...writer, "Entertainment", "Discovery", "Graphics", "Queue", "People", "Magazine", "Competitions", "Sample CVs", "Recipes kitchen", "Support"];

@@ -1,0 +1,22 @@
+Round 23 — compliance confirmations
+===================================
+
+- Desk -> Finance now has a Compliance checklist for three obligations: Kenyan tax, payouts
+  (reader and author payments) and advertising (advertiser payments and refunds).
+- Each can be confirmed by an accountant or lawyer (advisor reference required), or by an admin
+  self-review when no advisor is available (written notes of at least 40 characters required).
+- The record shows who confirmed, when and on what basis. Confirmations can be withdrawn with a reason.
+- A self-review is the admin's own judgment and is not legal or tax advice. Please still take
+  advice before launching payments.
+- Payments will be refused until all three are confirmed (the check is in place now, for Phase 5).
+
+Still NOT built
+- Phase 2: reader reward credits on the ledger, pending holds and rejection release.
+- Phase 3: verified-visitor shares and referral codes.
+- Phase 4: advertiser campaigns and refunds.
+- Phase 5: payments, payouts and the two-admin approval flow.
+
+Deploy
+------
+npm run build && restart
+(npm run db:migrate also works: migration 0236.)

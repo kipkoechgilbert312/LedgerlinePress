@@ -1,0 +1,16 @@
+Round 18 — admin dashboard icons
+================================
+
+- Every admin page has its own line icon (one consistent set, from lucide-react).
+- Sidebar items and the overview stat cards use the same icons.
+- Pages not in the icon list keep their previous symbol, so nothing breaks.
+- Icons: src/components/admin-icons.tsx. To give a new page an icon, add one line there.
+
+Not done in this round
+- The full redesign of each admin page (layouts, tables, forms). Send screenshots of the pages
+  you want redesigned first.
+- The reward policy items listed in ROUND17_REWARD_POLICY.txt.
+
+Deploy
+------
+npm run build && restart

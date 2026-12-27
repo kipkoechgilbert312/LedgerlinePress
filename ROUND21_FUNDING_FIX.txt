@@ -1,0 +1,27 @@
+Round 21 — add funding fix
+==========================
+
+Fixed: "add funding" did not seem to work
+- The old funding box was on the reader earn page. When a funding attempt failed, its error
+  message was stored but never shown, so nothing appeared on screen.
+- It also showed only the reader pool, so a successful funding looked partial.
+- The old box is removed. Funding is now in Reward policy report (Desk -> Reader earn):
+  * Enter an amount and press Add funding.
+  * The message shows the split: how much went to the reader pool and how much to the author pool.
+  * If something goes wrong, the reason is shown on the page.
+- The server now also keeps working if the database schema check reports a problem, and reports
+  a clear message if the amount is zero or the user is not an admin.
+
+Still NOT built
+- Verified-visitor rule for shares. Needs share links that carry the sharer's code, and a
+  definition of "verified" (for example, email verified). Decision needed.
+- Reader wallet statuses (pending, approved, paid, rejected). The earnings table already supports a
+  pending period before rewards become available. Connecting that to admin approval and rejection
+  needs one pass over the earnings, payouts and the reader dashboard. Decision needed: who
+  approves, and whether rejected rewards go back to the pool.
+- Advertiser campaigns. Needs decisions on billing, budgets per campaign, and how campaign money
+  reaches the pools.
+
+Deploy
+------
+npm run build && restart

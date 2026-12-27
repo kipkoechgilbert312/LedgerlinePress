@@ -1,0 +1,32 @@
+Round 20 — reward policy: comments, pools, ad revenue, fraud holds, report
+==========================================================================
+
+Built (all values editable in Desk -> Reader earn)
+- Comment reward: KES 0.20 (20 cents) to the reader who comments. One per article per reader,
+  through the existing duplicate check. Paid when the comment is saved.
+- Author and reader pools: each funding is split by a percentage (default 80% readers, 20% authors).
+  People with the author role draw only from the author pool; everyone else from the reader pool.
+  Each pool has its own funded and paid totals.
+- Ad revenue: enter the net advertising revenue for a period; the configured share (default 20%)
+  is added to the pools, and the split is recorded in the ledger.
+- Fraud holds: a reader who earns more than the limit within one hour (default 30) is held and
+  flagged for review. Clear a flag after review.
+- Financial report: pool balances, rewards credited in the last 30 days by action, funding by
+  source, and open flags.
+
+Notes
+- The comment reward is paid when the comment is saved. If a moderator later hides a comment,
+  the reward is not reversed (automatic reversal is not built yet).
+- Authors who also read: a person with the author role draws from the author pool for every reward.
+
+Still NOT built
+- Verified-visitor rule for shares (a share pays only when a new, verified visitor arrives).
+  This needs share links that carry the sharer's code, and a check that the new account is verified.
+- Reader wallet statuses (pending, approved, paid, rejected). Rewards are still credited directly.
+- Advertiser-funded campaigns.
+- Automatic ad revenue import. Revenue is entered by the admin.
+
+Deploy
+------
+npm run build && restart
+(npm run db:migrate also works: migration 0234. The columns and table are also created automatically.)

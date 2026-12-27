@@ -1,0 +1,1 @@
+import{n as e,t}from"./createServerFn-DpwSOGtl.js";var n=t({method:`POST`}).handler(e(`7256ee6408dfddc6f7c1a3facad0e7b06b43e816766619eb9ebb61622eb405b3`));export{n as resolveLoginEmailFn};

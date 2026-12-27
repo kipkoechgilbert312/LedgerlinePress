@@ -3,6 +3,7 @@
  * Always surfaces related reads / jobs / CTAs so visitors rarely hit a dead end.
  */
 import { useEffect, useRef, useState } from "react";
+import { claimReaderEarnFn } from "@/lib/news/api-functions";
 import { Link } from "@tanstack/react-router";
 import {
   heartbeatPresenceFn,
@@ -203,14 +204,34 @@ export function ArticleEngagementShell({
   articleId?: string;
 }) {
   const { user } = useCurrentUserState();
+  // Reader reward: credited once per article per page view, after the reader has
+  // scrolled through most of the article and spent a reasonable time on it.
+  // The server still applies the daily cap and rejects duplicates.
+  const creditedRef = useRef(false);
   useEffect(() => {
     if (!user || !articleId) return;
-    const t = setTimeout(() => {
-      void creditActivityFn({
-        data: { activityKey: "article_read", refKey: `read:${articleId}` },
+    creditedRef.current = false;
+    const started = Date.now();
+    const credit = () => {
+      if (creditedRef.current) return;
+      creditedRef.current = true;
+      const dwellSeconds = Math.round((Date.now() - started) / 1000);
+      void claimReaderEarnFn({
+        data: { articleId, kind: "read", dwellSeconds },
       }).catch(() => null);
-    }, 45000);
-    return () => clearTimeout(t);
+    };
+    const onScroll = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = scrollable <= 0 ? 1 : window.scrollY / scrollable;
+      if (progress >= 0.8 && Date.now() - started >= 20000) credit();
+    };
+    const fallback = window.setTimeout(credit, 90000);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.clearTimeout(fallback);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [user?.id, articleId]);
 
   return (

@@ -1,3 +1,4 @@
+import { usePathways } from "@/lib/account-pathways-client";
 /**
  * Primary public registration — matches LedgerlinePress create-account mockup.
  * Role selector for Reader, Author, Community Reporter, Hope, Heartbridge.
@@ -21,26 +22,13 @@ type AccountType =
   | "savings"
   | "business_connect"
 
-const ACCOUNT_TYPES: {
-  id: AccountType;
-  title: string;
-  blurb: string;
-  icon: string;
-  default?: boolean;
-}[] = [
-  { id: "subscriber", title: "Reader / Subscriber", blurb: "Read, comment, save stories and earn when programmes allow.", icon: "📖", default: true },
-  { id: "author", title: "Author / Writer", blurb: "File stories and use the writing desk.", icon: "✍️" },
-  { id: "community_reporter", title: "Community Reporter", blurb: "Local tips and field reports.", icon: "📡" },
-  { id: "hope_contributor", title: "Hope Contributor", blurb: "Hope and recovery stories.", icon: "💜" },
-  { id: "heartbridge", title: "HeartBridge", blurb: "Advice Corner and member introductions.", icon: "❤️" },
-  { id: "employer", title: "Employer", blurb: "CareerBridge hiring and applicant tools.", icon: "🏢" },
-  { id: "career_seeker", title: "Job seeker", blurb: "Apply for jobs and manage your CV.", icon: "💼" },
-  { id: "soko_seller", title: "SokoHub seller", blurb: "List goods and manage marketplace orders.", icon: "🛒" },
-  { id: "savings", title: "Wealth Builder", blurb: "Fixed-term wealth products and deposits.", icon: "💰" },
-  { id: "business_connect", title: "Business Connect", blurb: "Business listings and connections.", icon: "🤝" },
-];
 
 export function CreateAccountPanel() {
+  const { list: pathways } = usePathways();
+  // Only pathways with registration open are offered. Staff are never listed.
+  const ACCOUNT_TYPES = pathways
+    .filter((p) => p.registrationOpen)
+    .map((p) => ({ id: p.key, title: p.title, blurb: p.blurb, icon: p.icon, default: p.key === "subscriber" }));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

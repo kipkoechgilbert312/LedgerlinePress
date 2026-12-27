@@ -20,15 +20,36 @@ export const REACTION_TYPES = ["like", "love", "wow", "sad", "angry", "fire"] as
 
 // ── Breaking news ──────────────────────────────────────────────────
 
+/**
+ * First photo of a linked story. Accepts a web address (http or https, or a
+ * protocol-relative one) and an uploaded file (a /uploads/... or /api/media/...
+ * path, from a phone or computer upload, or from S3).
+ */
+function storyThumb(raw: unknown): string {
+  let v: unknown = raw;
+  if (typeof v === "string") {
+    try { v = JSON.parse(v); } catch { return ""; }
+  }
+  let first = Array.isArray(v) && typeof v[0] === "string" ? v[0].trim() : "";
+  if (!first || first.length > 4000) return "";
+  if (first.startsWith("//")) first = `https:${first}`;
+  else if (/^(uploads|api)\//i.test(first)) first = `/${first}`;
+  if (/^https?:\/\//i.test(first)) return first;
+  if (first.startsWith("/") && !first.startsWith("//")) return first;
+  return "";
+}
+
 export async function listBreakingNews(activeOnly = true) {
   const sql = await getSql();
+  // Thumbnail comes from the story the item links to (the first photo), when there is one.
   const rows = activeOnly
-    ? await sql`select * from breaking_news where active = true order by sort_order asc, created_at desc limit 20`
-    : await sql`select * from breaking_news order by sort_order asc, created_at desc limit 50`;
+    ? await sql`select b.*, a.photos as story_photos from breaking_news b left join articles a on b.href = '/story/' || a.slug where b.active = true order by b.sort_order asc, b.created_at desc limit 20`
+    : await sql`select b.*, a.photos as story_photos from breaking_news b left join articles a on b.href = '/story/' || a.slug order by b.sort_order asc, b.created_at desc limit 50`;
   return rows.map((r: Record<string, any>) => ({
     id: text(r.id),
     title: text(r.title),
     href: text(r.href),
+    image: storyThumb(r.story_photos),
     sortOrder: num(r.sort_order),
     active: flag(r.active),
   }));

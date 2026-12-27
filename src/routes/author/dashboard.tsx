@@ -563,10 +563,7 @@ function AuthorDashboard() {
           {data && data.showAuthorRatesTable !== false ? (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white px-5 py-4">
-                <h3 className="text-base font-bold text-slate-900">How you earn</h3>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  Live rates configured by LedgerlinePress admin. Amounts update when admin saves new rates.
-                </p>
+                <h3 className="text-base font-bold text-slate-900">Earnings rates</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[28rem] text-left text-sm">

@@ -4,6 +4,8 @@
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { Menu, Search } from "lucide-react";
+import { AdminIcon } from "@/components/admin-icons";
 import { DashboardSignOutButton } from "@/lib/auth/gates";
 
 export type AdminNavItem = {
@@ -69,6 +71,9 @@ export function AdminShell({
 
   const widthClass = minimized ? "w-[78px]" : "w-[260px]";
 
+  const currentGroup = groups.find((g) => g.items.some((it) => it.id === activeId));
+  const currentItem = currentGroup?.items.find((it) => it.id === activeId);
+
   return (
     <div className="ll-admin min-h-screen bg-[#f5f8fa] text-[#181c32]">
       {/* Mobile overlay */}
@@ -117,8 +122,8 @@ export function AdminShell({
                   const active = activeId === item.id;
                   const inner = (
                     <>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center text-base opacity-90">
-                        {item.icon || "•"}
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-slate-300 transition group-hover:bg-white/10 group-hover:text-white">
+                        <AdminIcon name={item.label} fallback={item.icon} className="h-[17px] w-[17px]" />
                       </span>
                       {!minimized ? (
                         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
@@ -189,21 +194,22 @@ export function AdminShell({
           <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
             <button
               type="button"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f8fa] text-[#7e8299] lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f5f8fa] text-[#7e8299] transition hover:bg-[#eef2f6] lg:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label="Open menu"
             >
-              ☰
+              <Menu className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#f5f8fa] text-[#7e8299] lg:flex"
+              className="hidden h-9 w-9 items-center justify-center rounded-lg bg-[#f5f8fa] text-[#7e8299] transition hover:bg-[#eef2f6] lg:flex"
               onClick={toggleMin}
               aria-label="Toggle sidebar"
             >
-              ☰
+              <Menu className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
             </button>
             <div className="relative hidden max-w-md flex-1 sm:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#a1a5b7]" aria-hidden="true" />
               <input
                 className="h-9 w-full rounded-lg border-0 bg-[#f5f8fa] px-3 text-sm text-[#181c32] outline-none ring-1 ring-transparent placeholder:text-[#a1a5b7] focus:bg-white focus:ring-[#7f1733]/30"
                 placeholder={searchPlaceholder}
@@ -232,7 +238,26 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1400px]">
+            {currentItem ? (
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b border-[#eff2f5] pb-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#a1a5b7]">
+                    {currentGroup?.heading || "Dashboard"}
+                  </p>
+                  <h1 className="mt-1 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-[#181c32]">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#7f1733]/10 text-[#7f1733]">
+                      <AdminIcon name={currentItem.label} fallback={currentItem.icon} className="h-[18px] w-[18px]" />
+                    </span>
+                    {currentItem.label}
+                  </h1>
+                </div>
+              </div>
+            ) : null}
+            {children}
+          </div>
+        </main>
       </div>
     </div>
   );
@@ -282,7 +307,7 @@ export function AdminStatCards({
                 (toneBg[it.tone || "primary"] || toneBg.primary)
               }
             >
-              {it.icon || "◈"}
+              <AdminIcon name={it.label || ""} fallback={it.icon || "◈"} className="h-5 w-5" />
             </span>
           </div>
         </div>

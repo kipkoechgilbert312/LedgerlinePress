@@ -119,7 +119,7 @@ export function CategoryPill({ category, tone = "rose" }: { category?: string; t
 export function Band({ children, soft }: { children: ReactNode; soft?: boolean }) {
   return (
     <div className={soft ? "bg-gradient-to-b from-[#f7f4ef] to-[#fbfaf8]" : "bg-white"}>
-      <div className="mx-auto max-w-[1400px] px-3 py-8 sm:px-5 lg:py-12">{children}</div>
+      <div className="mx-auto max-w-[1400px] px-3 py-8 sm:px-5 lg:px-8 lg:py-14 xl:py-20">{children}</div>
     </div>
   );
 }
@@ -143,7 +143,7 @@ export function SectionHeader({
         {eyebrow ? (
           <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-rose-600">{eyebrow}</p>
         ) : null}
-        <h2 className="mt-0.5 font-serif text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl">
+        <h2 className="mt-0.5 font-serif text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl lg:text-4xl">
           {title}
           <span className="mt-2 block h-1 w-12 rounded-full bg-gradient-to-r from-rose-500 to-orange-400" aria-hidden="true" />
         </h2>
@@ -193,7 +193,7 @@ export function SectionBlock({
               {eyebrow}
             </p>
           ) : null}
-          <h2 className={"font-serif text-lg font-bold tracking-tight sm:text-xl " + (dark ? "text-white" : "text-neutral-950")}>
+          <h2 className={"font-serif text-lg font-bold tracking-tight sm:text-xl lg:text-2xl " + (dark ? "text-white" : "text-neutral-950")}>
             {title}
           </h2>
         </div>
@@ -279,7 +279,7 @@ export function LeadHero({ story }: { story: StoryCard }) {
   const img = storyImage(story);
   return (
     <Link to="/story/$slug" params={{ slug: story.slug }} className="group relative block overflow-hidden rounded-3xl bg-neutral-900 text-white no-underline shadow-xl">
-      <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-[16/10]">
+      <div className="relative aspect-[4/3] sm:aspect-[16/9] lg:aspect-[16/10] xl:aspect-[21/10]">
         <Thumb src={img} alt={story.title} priority className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" aria-hidden="true" />
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
@@ -287,7 +287,7 @@ export function LeadHero({ story }: { story: StoryCard }) {
             <CategoryPill category={story.category} tone="white" />
             <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-neutral-900"><T k="homecards_top_story" /></span>
           </div>
-          <h2 className="mt-3 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem]">{story.title}</h2>
+          <h2 className="mt-3 font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem] xl:text-6xl">{story.title}</h2>
           {dekOf(story) ? <p className="mt-3 line-clamp-2 max-w-2xl text-sm text-white/85 sm:text-base">{dekOf(story)}</p> : null}
           <div className="mt-4">
             <Byline story={story} size={30} light />

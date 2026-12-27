@@ -1,0 +1,21 @@
+Round 15 — live activity for admins
+===================================
+
+Done
+- New admin tab "Activity" (Desk). It lists what people do on the site, newest first:
+  visits, likes, reactions, comments, saves, follows (authors and topics), shares,
+  reward credits and new sign-ups.
+- Filter by type with counts. Refreshes every 30 seconds.
+- Each source is read separately, so one missing table removes only that source.
+- Staff only (admin, super admin, editor).
+
+Not done
+- The whole admin dashboard has NOT been redesigned, and not every admin page has been tested
+  with live data. That needs screenshots of the pages you want improved, page by page.
+- The Activity feed shows what is stored in the database. Some interactions on the site may not
+  be recorded yet (for example some taps or clicks that are never saved). Those will not appear
+  until they are recorded. Send the list of actions you want tracked and they will be added.
+
+Deploy
+------
+npm run build && restart

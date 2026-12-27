@@ -8,8 +8,12 @@ import { RecipeKitchenAdminPanel } from "@/components/recipe-kitchen-admin-panel
 import { RankingEngineAdminPanel } from "@/components/ranking-engine-admin-panel";
 import { AuthorCompetitionsAdminPanel } from "@/components/author-competitions-admin-panel";
 import { SampleCvsAdminPanel } from "@/components/sample-cvs-admin-panel";
+import { AdminActivityPanel } from "@/components/admin-activity-panel";
+import { FinancePanel } from "@/components/finance-admin";
+import { RewardPolicyPanel } from "@/components/reward-policy-admin";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminNavLayoutPanel } from "@/components/admin-nav-layout-panel";
+import { AdminAccountPathwaysPanel } from "@/components/admin-account-pathways-panel";
 import { AdminServiceEditor, AdminRevampSubmissions } from "@/components/admin-services-editor";
 import { readDashCache, writeDashCache, dashCacheKey } from "@/lib/client/dashboard-cache";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -577,6 +581,8 @@ export function DeskApp() {
         {tab === "Analytics" ? <AnalyticsTab /> : null}
         {tab === "Float" ? <FloatTab /> : null}
         {tab === "Sample CVs" ? <SampleCvsAdminPanel /> : null}
+        {tab === "Activity" ? <AdminActivityPanel /> : null}
+        {tab === "Finance" ? <FinancePanel /> : null}
         {tab === "Services" ? <ServicesAdminTab /> : null}
         {tab === "Claims" ? <ClaimsTab busy={busy} act={act} /> : null}
         {tab === "Profile" ? <AdminProfilePanel displayName={desk.profile.displayName} handle={desk.profile.handle} /> : null}
@@ -5883,6 +5889,9 @@ function SiteSettingsTab() {
           <p className="text-xs text-mute">Add, rename, reorder, enable, disable or delete the links in the top navbar.</p>
           <AdminNavLayoutPanel />
         </div>
+        <div className="rounded border border-line p-4">
+          <AdminAccountPathwaysPanel />
+        </div>
         <div className="rounded border border-line bg-card/50 p-3 space-y-2">
           <p className="font-semibold">Article editors (Variant-style)</p>
           <p className="text-xs text-mute">Turn editors on or off for the whole newsroom. Writers only see enabled types.</p>
@@ -7695,7 +7704,7 @@ function BreakingAdmin() {
           <button
             type="button"
             className={btnLine + " h-11 rounded-lg px-5"}
-            disabled={busy || title.trim().length < 3}
+            disabled={busy || title.trim().length < 3 || photos.length > 0}
             onClick={() => {
               setBusy(true);
               setMsg("");
@@ -7714,6 +7723,8 @@ function BreakingAdmin() {
         </div>
         <p className="text-xs text-mute">
           Prefer <strong>Publish headline + story</strong> so the front-page ticker opens a real article instead of “not found”.
+          Write headlines that make readers want to open them now: specific, active, and under about 90 characters.
+          Photos and the Read link come only from “Publish headline + story”. Ticker-only items have no photo, so the button is disabled when photos are attached.
         </p>
       </form>
       <ul className="space-y-2">
@@ -8431,8 +8442,34 @@ function EmployersAdmin({
 }
 
 
+function ReaderPoolLedger() {
+  const [data, setData] = useState<any>(null);
+  useEffect(() => {
+    void import("@/lib/news/api-functions")
+      .then((m) => m.rewardPoolLedgerFn())
+      .then(setData)
+      .catch(() => setData(null));
+  }, []);
+  if (!data) return null;
+  return (
+    <div className="space-y-3 rounded-xl border border-line p-4">
+      <p className="text-sm font-semibold text-ink">Pool ledger</p>
+      <ul className="max-h-64 divide-y divide-line overflow-y-auto text-xs">
+        {data.entries.map((e: any) => (
+          <li key={e.id} className="flex justify-between gap-3 py-2">
+            <span className="text-ink">{e.kind} · {e.note || "—"}</span>
+            <span className="shrink-0 text-mute">KES {(e.amountCents / 100).toFixed(2)} · {e.createdAt ? new Date(e.createdAt).toLocaleDateString() : ""}</span>
+          </li>
+        ))}
+        {!data.entries.length ? <li className="py-2 text-mute">No funding entries yet.</li> : null}
+      </ul>
+    </div>
+  );
+}
+
 function ReaderEarnAdminTab() {
   const [form, setForm] = useState<any>(null);
+  const [fundKes, setFundKes] = useState("");
   const [pending, setPending] = useState<any[]>([]);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -8565,9 +8602,31 @@ function ReaderEarnAdminTab() {
         <Field label="Inviter bonus (cents)">
           <input className={inputClass} inputMode="numeric" value={form.inviteBonusCents} onChange={(e) => set("inviteBonusCents", Number(e.target.value))} />
         </Field>
-        <Field label="Welcome bonus for invitee (cents)">
+        <Field label="Welcome bonus for invitee (cents, 10000 = KES 100)">
           <input className={inputClass} inputMode="numeric" value={form.welcomeBonusCents} onChange={(e) => set("welcomeBonusCents", Number(e.target.value))} />
         </Field>
+        <Field label="Inviter's share of invitee earnings (%)">
+          <input className={inputClass} inputMode="numeric" value={form.inviterSharePercent} onChange={(e) => set("inviterSharePercent", Number(e.target.value))} />
+        </Field>
+        <Field label="Daily reward budget (cents, 0 = no daily limit)">
+          <input className={inputClass} inputMode="numeric" value={form.dailyBudgetCents} onChange={(e) => set("dailyBudgetCents", Number(e.target.value))} />
+        </Field>
+        <Field label="Monthly reward budget (cents, 0 = no monthly limit)">
+          <input className={inputClass} inputMode="numeric" value={form.monthlyBudgetCents} onChange={(e) => set("monthlyBudgetCents", Number(e.target.value))} />
+        </Field>
+        <Field label="Reward for an approved comment (cents, 20 = KES 0.20)">
+          <input className={inputClass} inputMode="numeric" value={form.rateCommentCents} onChange={(e) => set("rateCommentCents", Number(e.target.value))} />
+        </Field>
+        <Field label="Share of pool funding for readers (%, the rest goes to authors)">
+          <input className={inputClass} inputMode="numeric" value={form.readerPoolSharePercent} onChange={(e) => set("readerPoolSharePercent", Number(e.target.value))} />
+        </Field>
+        <Field label="Share of net ad revenue to the reward pool (%)">
+          <input className={inputClass} inputMode="numeric" value={form.adRevenuePercent} onChange={(e) => set("adRevenuePercent", Number(e.target.value))} />
+        </Field>
+        <Field label="Rewards per reader per hour before review (0 = no limit)">
+          <input className={inputClass} inputMode="numeric" value={form.maxCreditsPerHour} onChange={(e) => set("maxCreditsPerHour", Number(e.target.value))} />
+        </Field>
+        <RewardPolicyPanel />
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={!!form.welcomeRequiresActivity} onChange={(e) => set("welcomeRequiresActivity", e.target.checked)} />
           Welcome bonus only after first activity
@@ -8734,7 +8793,7 @@ function CommunityReportersCopyPanel() {
       <Field label="What you report">
         <textarea className={areaClass} rows={4} value={form.whatYouReport} onChange={(e) => set("whatYouReport", e.target.value)} />
       </Field>
-      <Field label="How you earn">
+      <Field label="Earnings note (optional, shown only when filled)">
         <textarea className={areaClass} rows={4} value={form.howYouEarn} onChange={(e) => set("howYouEarn", e.target.value)} />
       </Field>
       <Field label="Guidelines">

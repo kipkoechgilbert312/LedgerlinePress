@@ -1,3 +1,4 @@
+import { usePathways } from "@/lib/account-pathways-client";
 import { T } from "@/lib/site-copy";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
@@ -31,6 +32,7 @@ function toCard(j: any): JobCardModel {
 }
 
 export function HomepageEmployerStrip() {
+  const employerOpen = usePathways().list.find((p) => p.key === "employer")?.registrationOpen !== false;
   const [data, setData] = useState<any>(null);
   const [jobs, setJobs] = useState<any[]>([]);
   useEffect(() => {
@@ -89,7 +91,7 @@ export function HomepageEmployerStrip() {
         <Link to="/cv/builder" className="underline hover:text-white"><T k="homepageemployerstrip_build_your_cv" />{" "}</Link>
         <Link to="/seeker/dashboard" className="underline hover:text-white"><T k="homepageemployerstrip_seeker_dashboard" />{" "}</Link>
         <Link to="/employer/dashboard" className="underline hover:text-white"><T k="homepageemployerstrip_employer_dashboard" />{" "}</Link>
-        <Link to="/register/employer" className="underline hover:text-white"><T k="homepageemployerstrip_register_as_employer" />{" "}</Link>
+        {employerOpen ? <Link to="/register/employer" className="underline hover:text-white"><T k="homepageemployerstrip_register_as_employer" />{" "}</Link> : null}
       </div>
     </section>
   );

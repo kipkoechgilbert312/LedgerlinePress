@@ -1,3 +1,4 @@
+import { ReaderWallet } from "@/components/finance-operations";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -237,6 +238,8 @@ function EarnDashboardPage() {
             <p className="text-mute">Reacted</p>
           </div>
         </div>
+
+        <div className="mt-6"><ReaderWallet /></div>
 
         {/* Withdraw */}
         <div className="mt-6 rounded-lg border border-line p-4">

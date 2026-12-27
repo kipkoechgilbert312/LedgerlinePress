@@ -1,0 +1,37 @@
+Round 13 — account screens, admin-managed pathway copy, staff removed
+=====================================================================
+
+Account pathways (new)
+- Every sign-up and sign-in pathway is stored in the database (table account_pathways).
+  Each one has: name, small label, heading, description, benefits (one per line),
+  earnings or fees note, sign-in subtitle, dashboard name, message after the account is
+  created, and an icon.
+- The starting copy is seeded once. After that, the admin owns the text; the app never
+  overwrites saved rows.
+- Pathways: Reader, Author, Community reporter, Hope contributor, HeartBridge member,
+  Employer, Open Feed creator, Wealth Builder, Job seeker, SokoHub seller, BizConnect business,
+  Entertainment creator, Event organiser.
+- Staff (admin, super admin, editor) are not pathways. They are created by the admin and sign
+  in through the normal login, which routes them by role.
+
+Admin dashboard
+- Desk -> Settings -> "Account pathways and registration":
+  * Turn registration open or closed for each pathway.
+  * Edit the words on the sign-up, sign-in and chooser screens.
+- Closed pathways are hidden from the account chooser and from the homepage employer link.
+
+Screens
+- Every sign-up and sign-in screen now uses one split layout: the pathway's story on the left,
+  the form on the right. On phones it shows the form only, so mobile stays simple.
+- The old hardcoded descriptions are removed from the register, login and chooser screens.
+
+Known remaining fixed text
+- Form labels and placeholders (Full name, Email, Password…).
+- Some helper hints inside the author and reporter forms (for example invite-link hints).
+  Tell me which of these you want managed in the admin and I will move them too.
+
+Deploy
+------
+npm run build && restart
+(Tables and starting copy are created automatically on first use.
+ npm run db:migrate also works: migration 0231 creates the table.)

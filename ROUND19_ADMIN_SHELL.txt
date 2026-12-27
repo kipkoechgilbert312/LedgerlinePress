@@ -1,0 +1,21 @@
+Round 19 — admin dashboard shell
+================================
+
+Done
+- Each admin page now opens with a header: the section name above and the page name with its icon.
+- Header controls use consistent icons (menu and search), instead of text symbols.
+- Pages sit in a centred column with a maximum width, so wide screens stay organised.
+- The sidebar keeps its grouped sections and icons from round 18.
+
+Not done yet (honest list)
+- Redesign of the content inside each admin page (tables, forms and cards). That is the bulk of the
+  work, and it is per page.
+- Comment reward (KES 0.20 for an approved comment). It needs the reward duplicate check reviewed
+  first, so a comment cannot be paid twice.
+- Separate author and reader ledgers, the verified-visitor rule for shares, reader wallet statuses,
+  advertiser campaigns, automatic 20% from ad revenue, fraud flags, and financial reports.
+  These need product decisions (see ROUND17_REWARD_POLICY.txt).
+
+Deploy
+------
+npm run build && restart

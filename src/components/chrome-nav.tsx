@@ -17,43 +17,38 @@ function iconGlyph(icon: unknown) {
   return s ? <span className="mr-1.5 text-[13px] leading-none opacity-90">{s}</span> : null;
 }
 
+// Links that are never shown in the top navbar. "More" lives in the footer, after "Me".
+const HIDDEN_TOP_HREFS = new Set(["/more", "/account"]);
+
 export function ChromeTopNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
-  const [links, setLinks] = useState<any[]>([
-    { id: "d1", label: "For you", href: "/" },
-    { id: "d2", label: "Discover", href: "/discover" },
-    { id: "d3", label: "Community Reporters", href: "/reporters" },
-    { id: "d4", label: "More", href: "/more" },
-  ]);
+  // Starts empty and fills only from the admin nav list, so no stale or hardcoded link can appear.
+  const [links, setLinks] = useState<any[] | null>(null);
 
   useEffect(() => {
     void getChromeSettingsFn().then(setChrome).catch(() => null);
-    try {
-      const saved = JSON.parse(localStorage.getItem("ll-top-nav") || "[]");
-      if (saved.length) setLinks(saved);
-    } catch {
-      /* storage blocked */
-    }
     const load = (retries: number) => {
       void listPublicNavFn({ data: { location: "top" } })
         .then((r: any) => {
           const raw = Array.isArray(r) ? r : r?.links || [];
           setLinks(raw);
-          try {
-            localStorage.setItem("ll-top-nav", JSON.stringify(raw));
-          } catch {
-            /* storage blocked */
-          }
         })
         .catch(() => {
           if (retries > 0) setTimeout(() => load(retries - 1), 2000);
+          else setLinks([]);
         });
     };
     load(2);
   }, []);
 
-  if ((chrome && chrome.top_nav_enabled === false) || !links.length) return null;
+  const visible = (links || []).filter((l) => {
+    const href = String(l.href || "/");
+    const label = String(l.label || "").trim().toLowerCase();
+    return !HIDDEN_TOP_HREFS.has(href) && label !== "more";
+  });
+
+  if ((chrome && chrome.top_nav_enabled === false) || links === null || !visible.length) return null;
   const sticky = chrome?.top_nav_sticky !== false;
 
   return (
@@ -64,8 +59,8 @@ export function ChromeTopNav() {
       }
       aria-label="Product navigation"
     >
-      <div className="mx-auto flex max-w-[1400px] items-center gap-1.5 overflow-x-auto px-3 py-2.5 scrollbar-none sm:px-5">
-        {links.map((l) => {
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-1.5 px-3 py-2.5 sm:px-5">
+        {visible.map((l) => {
           const href = String(l.href || "/");
           const active = isActive(path, href);
           return (

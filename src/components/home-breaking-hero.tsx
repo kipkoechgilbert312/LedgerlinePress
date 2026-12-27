@@ -31,12 +31,8 @@ export function HomeBreakingHero() {
   const [items, setItems] = useState<Item[]>([]);
   const [enabled, setEnabled] = useState(false);
   const [i, setI] = useState(0);
-  const [today, setToday] = useState("");
 
   useEffect(() => {
-    setToday(
-      new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-    );
     let cancelled = false;
     void publicBreakingFn()
       .then((r: any) => {
@@ -71,7 +67,7 @@ export function HomeBreakingHero() {
             </span>
             Live · Breaking
           </span>
-          <span className="text-xs font-semibold text-white/80">{today}</span>
+          <span className="text-xs font-semibold text-white/80"></span>
         </div>
         <div key={cur.id} className="relative mt-5 min-h-[5.5rem] animate-[fadeUp_0.6s_ease-out]">
           <Headline item={cur} className="block font-serif text-2xl font-bold leading-tight sm:text-4xl lg:text-5xl" />
@@ -93,30 +89,5 @@ export function HomeBreakingHero() {
     );
   }
 
-  return (
-    <section aria-label="Daily briefing" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1020] via-[#1d2a5a] to-[#3b0d2e] p-6 text-white shadow-2xl sm:p-9">
-      <span className="pointer-events-none absolute -left-16 -bottom-16 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl" aria-hidden="true" />
-      <span className="pointer-events-none absolute right-6 top-6 hidden h-24 w-24 rounded-full border border-white/10 sm:block" aria-hidden="true" />
-      <div className="relative flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center rounded-full bg-amber-400 px-3 py-1 text-[11px] font-black uppercase tracking-[0.2em] text-neutral-900">
-          Today
-        </span>
-        <span className="text-xs font-semibold text-white/70">{today}</span>
-      </div>
-      <h2 className="relative mt-5 font-serif text-3xl font-bold leading-tight sm:text-5xl">
-        Your daily Ledgerline briefing
-      </h2>
-      <p className="relative mt-3 max-w-2xl text-sm text-white/75 sm:text-base">
-        Kenya and the world, the stories everyone is talking about, and the opportunities worth your time.
-      </p>
-      <div className="relative mt-6 flex flex-wrap gap-3">
-        <Link to="/headlines" className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-extrabold text-neutral-900 no-underline shadow-lg transition hover:-translate-y-0.5">
-          Read the headlines →
-        </Link>
-        <Link to="/discover" className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-sm font-bold text-white no-underline transition hover:bg-white/10">
-          Discover more
-        </Link>
-      </div>
-    </section>
-  );
+  return null;
 }

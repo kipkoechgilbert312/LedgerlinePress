@@ -1,0 +1,36 @@
+Round 12 — login, sign-up, navbar, order error, homepage
+=========================================================
+
+Login ("password or email is wrong" even with the right details)
+- A sign-in used to send up to three requests in a row. The server's sign-in limiter rejected the
+  later ones, so the page reported a wrong password even when it was right.
+- Now the server picks the account first (resolveLoginEmailFn), then the browser sends ONE sign-in.
+- The generic /login page still prefers a staff account with that email, so admins land on the desk.
+  If an admin still lands on the reader pages, sign in at /login/admin.
+
+Create account ("Could not create account")
+- The sign-up hook blocked sign-up on any internal error. Now only a type the admin has CLOSED
+  blocks sign-up. An internal error is logged and sign-up continues.
+
+Navbar ("More" kept coming back; pages not restored)
+- The navbar code re-inserted a "More" link on every page load and re-added the core links, so
+  anything deleted returned. That code is removed.
+- The navbar pages are seeded ONCE (flag nav_v2). After that, the admin's changes stay.
+- Pages: For you, Discover, Community Reporters, Open Feed, News, Business, Pulse, Events,
+  BizConnect, Hope Stories, CV & Services, Career Advice, Jobs, Predictions, Courses, Recipes,
+  Entertainment, HeartBridge. "More" is removed from the top navbar.
+
+CV / cover letter order error ("column allow_attachments does not exist")
+- The schema is now applied automatically (runtime-schema.server.ts) before orders use it.
+  Every statement is idempotent, so it is safe whether or not migrations have been run.
+
+Homepage
+- The "Your daily Ledgerline briefing" block is removed. The breaking block appears only when
+  breaking news is live.
+- Desktop only: larger hero, headlines, section titles, spacing and slider at lg and xl.
+  Mobile classes are unchanged.
+
+Deploy
+------
+npm run build && restart
+(npm run db:migrate is still recommended. The new schema also applies on the first request.)

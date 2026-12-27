@@ -1438,6 +1438,13 @@ export async function addComment(userId: string, slug: string, bodyRaw: string):
   await sql`
     insert into comments (id, article_id, user_id, body) values (${id}, ${article.id}, ${userId}, ${body})
   `;
+  // Reader reward for commenting: one per article per reader, through the same duplicate check.
+  try {
+    const { claimReaderEarn } = await import("./reader-earn");
+    await claimReaderEarn({ userId, articleId: article.id, kind: "comment", dwellSeconds: 0 });
+  } catch (err) {
+    console.error("[comment reward] skipped", err);
+  }
   if (userId !== article.author_id) {
     const settings = await readSettings(sql);
     await award(

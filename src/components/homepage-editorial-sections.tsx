@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getHomepageEditorialSectionsFn } from "@/lib/news/api-functions";
-import { SectionFrame, TickerBoard, PodiumLeaderboard, TimelineFeed, MagazineBento, SpotlightMosaic, CarouselRail, ReelStrip, StackedFeature, QuoteOpinion, CardGrid3, ChipIndex, VersusBoard, HopeWarm, EventTiles, FilmStrip, NewspaperColumns, MasonryWall, SplitFeature, AgendaList, RankingTable, StoryDeck, QuoteWall, LocalBoard, StatTiles, PolaroidWall, HeadlineMarquee, type FrameVariant } from "@/components/home-layouts";
+import { SectionFrame, TickerBoard, PodiumLeaderboard, TimelineFeed, MagazineBento, SpotlightMosaic, CarouselRail, ReelStrip, StackedFeature, QuoteOpinion, CardGrid3, ChipIndex, VersusBoard, HopeWarm, EventTiles, FilmStrip, NewspaperColumns, MasonryWall, SplitFeature, AgendaList, RankingTable, StoryDeck, QuoteWall, LocalBoard, StatTiles, PolaroidWall, HeadlineMarquee, FeedRows, GalleryMosaic, type FrameVariant } from "@/components/home-layouts";
 
 function storyImg(story: any): string {
   if (!story) return "";
@@ -99,6 +99,7 @@ export function HomepageEditorialSections({
 const FALLBACK_ORDER: FrameVariant[] = [
   "cards", "bento", "carousel", "spotlight", "chips", "stacked", "timeline", "opinion", "ticker", "reel", "versus", "hope", "podium",
   "filmstrip", "newspaper", "masonry", "split", "agenda", "ranking", "deck", "quotes", "local", "stats", "polaroid", "marquee",
+  "feed", "gallery",
 ];
 
 /** Pick a premium layout from the section's topic first, then the admin layout, then rotate. */
@@ -191,6 +192,10 @@ function renderLayout(variant: FrameVariant, stories: any[], sec: any) {
       return <PolaroidWall stories={stories} />;
     case "marquee":
       return <HeadlineMarquee stories={stories} />;
+    case "feed":
+      return <FeedRows stories={stories} />;
+    case "gallery":
+      return <GalleryMosaic stories={stories} />;
     default:
       return <CardGrid3 stories={stories} />;
   }

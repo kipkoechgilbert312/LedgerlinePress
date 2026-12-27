@@ -5,6 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
+import { ensureRuntimeSchema } from "./runtime-schema.server";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const db = await getDb();
@@ -91,15 +92,9 @@ export const listPublicNavFn = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const loc = data.location || "top";
     if (loc === "top") {
-      // Make sure the columns and the core links exist. A link the admin switched off stays off.
+      // Columns and the one-time navbar seed. Links an admin deletes are never re-added.
       try {
-        for (const c of ["group_key", "icon"]) await q(`alter table site_nav_links add column if not exists ${c} text not null default ''`);
-        for (const [i, [label, href]] of [["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["More", "/more"]].entries()) {
-          const found: any = await q(`select id from site_nav_links where href = $1 and location in ('top','both') limit 1`, [href]);
-          if (Array.isArray(found) && !found.length) {
-            await q(`insert into site_nav_links (id, label, href, location, enabled, sort_order) values ($1,$2,$3,'top',true,$4) on conflict (id) do nothing`, [`top-core-${i}`, label, href, i + 1]);
-          }
-        }
+        await ensureRuntimeSchema();
       } catch {
         /* the list below still loads */
       }

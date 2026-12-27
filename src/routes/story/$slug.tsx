@@ -1,3 +1,4 @@
+import { useShareUrl } from "@/components/share-referral";
 import { SocialShareBar } from "@/components/social-share-bar";
 import { recordContentEngagementFn } from "@/lib/news/content-monitor-function";
 import { SelfServeRail } from "@/components/self-serve-rail";
@@ -229,6 +230,7 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
       .catch(() => null);
   }, [story?.id]);
   const [shareCount, setShareCount] = useState(story.shares);
+  const referralUrl = useShareUrl(story.canonical || (typeof window !== "undefined" ? window.location.origin : "") + `/story/${story.slug}`);
   const [comments, setComments] = useState(story.commentList);
   const [body, setBody] = useState("");
   const [note, setNote] = useState("");
@@ -258,7 +260,7 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
   const url = story.canonical || `/story/${story.slug}`;
 
   async function onShare(channel: string) {
-    const shareUrl = (url && url.startsWith("http")) ? url : (typeof window !== "undefined" ? window.location.href : `/story/${story.slug}`);
+    const shareUrl = referralUrl;
     setShareCount((n) => n + 1);
     if (user) {
       try {
@@ -514,7 +516,7 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
             <p className="mb-2 text-xs font-semibold tracking-widest text-mute uppercase">Share</p>
             <ReportInaccuracy articleId={story.id} title={story.title} />
           <ShareButtons
-            url={story.canonical || (typeof window !== "undefined" ? window.location.href : `/story/${story.slug}`)}
+            url={referralUrl}
             title={story.title}
             description={(story as any).shareDescription || (story as any).seoDescription || story.dek || ""}
             image={(story as any).shareImage || (story as any).heroUrl || ((story as any).photos && (story as any).photos[0]) || ""}
