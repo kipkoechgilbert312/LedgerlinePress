@@ -12,7 +12,11 @@ function useFinance<T>(loader: () => Promise<T>) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    try { setData(await loader()); } catch (e) { setMsg(e instanceof Error ? e.message : "Could not load"); }
+    try {
+      const r: any = await loader();
+      if (!r) throw new Error("The server sent no finance data.");
+      setData(r);
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Could not load"); }
   }, [loader]);
   useEffect(() => { void load(); }, [load]);
   const run = async (d: Parameters<typeof finActFn>[0]["data"]) => {
@@ -82,10 +86,10 @@ export function AdvertiserCampaigns() {
           <p>Budget {kes(c.budget_cents)} · paid {kes(c.funded_cents)} · spent {kes(c.spent_cents)} · remaining {kes(c.funded_cents - c.spent_cents - c.refunded_cents - c.held_cents)}</p>
           <p>Delivered {Number(c.delivered)} · reach {Number(c.reach)} · refunded {kes(c.refunded_cents)}</p>
           {c.status === "ended" && Number(c.funded_cents) > Number(c.spent_cents) + Number(c.refunded_cents) + Number(c.held_cents) ? (
-              <div>
+            <>
             <p className="text-sm text-mute">Refunds go only to {c.payer_account || "the account that paid (not yet on record; ask the desk)"} and need two admin approvals. Due within 30 days of the request.</p>
             <button className={btn} disabled={busy || !c.payer_account} onClick={() => void run({ action: "refund_request", id: c.id })}>Request refund</button>
-              </div>
+            </>
           ) : null}
         </div>
       ))}

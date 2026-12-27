@@ -3,7 +3,7 @@ import { EventShowcase } from "@/components/event-showcase";
  * Public Events discovery — Upcoming Events style (filters + grid).
  * Organizer tools live under Me → EventsHub.
  */
-import { T } from "@/lib/site-copy";
+import { T, useCopy } from "@/lib/site-copy";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, Outlet, useChildMatches } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -40,19 +40,12 @@ function EventsLayout() {
   return <PublicEventsPage />;
 }
 
-const CATEGORIES = [
-  "Music",
-  "Technology",
-  "Business",
-  "Food & Drink",
-  "Health",
-  "Art & Design",
-  "Sports",
-  "Community",
-];
 
 function PublicEventsPage() {
   const initial = (Route.useLoaderData() as any)?.events;
+  const copy = useCopy();
+  // admin's list, plus any new category already used by a published event
+  const CATEGORIES = [...new Set([...copy.events_categories.split("\n"), ...((Route.useLoaderData() as any)?.events || []).map((e: any) => e.category)].map((c) => String(c || "").trim()).filter(Boolean))];
   const [items, setItems] = useState<any[]>(Array.isArray(initial) ? initial : []);
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [q, setQ] = useState("");

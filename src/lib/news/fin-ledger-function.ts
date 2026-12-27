@@ -4,7 +4,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 const ctxUser = (context: unknown) => String((context as any)?.userId || "");
 
 /** Admin: the full financial position, the journal and the settings. */
-export const finPositionFn = createServerFn({ method: "GET" })
+export const finPositionFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const mod = await import("./fin-ledger.server");
@@ -76,7 +76,7 @@ export const finSaveSettingsFn = createServerFn({ method: "POST" })
     return mod.saveFinSettings(ctxUser(context), data);
   });
 
-export const finComplianceFn = createServerFn({ method: "GET" })
+export const finComplianceFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const { getSql } = await import("@/lib/db");

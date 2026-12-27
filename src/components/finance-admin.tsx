@@ -146,6 +146,7 @@ export function FinancePanel() {
   async function load() {
     try {
       const r: any = await finPositionFn();
+      if (!r?.settings) throw new Error("The server sent no finance data. Sign out, sign in and try again.");
       setData(r);
       setSet(r.settings);
       setErr("");

@@ -70,25 +70,47 @@ export function CrossDiscoveryRail({
   if (!ready || !items.length) return null;
 
   return (
-    <section className="mt-10 border-t border-line pt-8" aria-label={heading}>
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <h2 className="font-serif text-xl text-ink sm:text-2xl">{heading}</h2>
-        <Link to="/discover" className="text-xs font-semibold text-claret no-underline hover:underline">
-          Open Discover →
-        </Link>
-      </div>
-      <div className="-mx-2 flex snap-x snap-mandatory gap-4 overflow-x-auto px-2 pb-2 scrollbar-none">
-        {items.map((item) => (
-          <div key={item.id} className="w-[80%] shrink-0 snap-start sm:w-[46%] lg:w-[28%]">
-            <DiscoveryCard item={item} placement={placement} />
+    <section className={heading ? "mt-10 border-t border-line pt-8" : "mt-4"} aria-label={heading || "For you"}>
+      {heading ? (
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <h2 className="font-serif text-2xl font-bold text-ink">{heading}</h2>
+          <Link to="/discover" className="text-xs font-semibold text-claret no-underline hover:underline">
+            Open Discover →
+          </Link>
+        </div>
+      ) : null}
+      {/* one big lead, two tiles, a dark numbered list, then wide cards */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        {items.slice(0, 3).map((item, i) => (
+          <div key={item.id} className={i === 0 ? "col-span-2" : ""}>
+            <DiscoveryCard item={item} placement={placement} variant={i === 0 ? "hero" : "tile"} />
           </div>
         ))}
       </div>
+      {items.length > 3 ? (
+        <div className="mt-4 rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-3 text-white shadow-xl sm:p-5">
+          {items.slice(3, 6).map((item, i) => (
+            <div key={item.id} className="flex items-center gap-3 border-b border-white/10 py-3 last:border-0">
+              <span className="w-7 shrink-0 text-center font-serif text-3xl font-black text-amber-300">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <DiscoveryCard item={item} placement={placement} variant="row" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {items.length > 6 ? (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {items.slice(6).map((item) => (
+            <DiscoveryCard key={item.id} item={item} placement={placement} variant="wide" />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }
 
-function DiscoveryCard({ item, placement }: { item: any; placement: string }) {
+function DiscoveryCard({ item, placement, variant }: { item: any; placement: string; variant: "hero" | "tile" | "row" | "wide" }) {
   const ref = useRef<HTMLElement | null>(null);
   const seen = useRef(false);
   const style = KIND_STYLE[item.kind] || KIND_STYLE.article;
@@ -119,31 +141,50 @@ function DiscoveryCard({ item, placement }: { item: any; placement: string }) {
   }, [item.id, placement]);
 
   const isExternal = String(item.href || "").startsWith("http");
-  const body = (
-    <>
-      <div className="aspect-[16/10] w-full overflow-hidden bg-neutral-100">
-        {item.imageUrl ? (
-          <img src={item.imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-neutral-100 to-neutral-200 px-3 text-center text-xs font-semibold text-neutral-500">
-            {style.label}
-          </div>
-        )}
-      </div>
-      <div className="p-3">
-        <span className={"inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase " + style.className}>
-          {item.sponsored ? "Sponsored" : style.label}
-        </span>
-        <p className="mt-1.5 text-sm font-semibold leading-snug text-ink line-clamp-2">{item.title}</p>
-        {item.excerpt ? <p className="mt-1 text-xs text-mute line-clamp-2">{item.excerpt}</p> : null}
-      </div>
-    </>
+  const badge = (
+    <span className={"inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide " + style.className}>
+      {item.sponsored ? "Sponsored" : style.label}
+    </span>
   );
+  const picture = (cls: string) =>
+    item.imageUrl ? (
+      <img src={item.imageUrl} alt="" className={"object-cover " + cls} loading={variant === "hero" ? "eager" : "lazy"} />
+    ) : (
+      <span className={"block bg-gradient-to-br from-rose-500 via-orange-400 to-amber-300 " + cls} />
+    );
+  const body =
+    variant === "hero" ? (
+      <span className="relative block min-h-[280px] sm:min-h-[380px]">
+        {picture("absolute inset-0 h-full w-full")}
+        <span className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
+        <span className="absolute inset-x-0 bottom-0 block p-5 text-white">
+          {badge}
+          <span className="mt-2 block font-serif text-2xl font-bold leading-tight sm:text-4xl">{item.title}</span>
+          {item.excerpt ? <span className="mt-2 line-clamp-2 text-sm text-white/85">{item.excerpt}</span> : null}
+        </span>
+      </span>
+    ) : variant === "row" ? (
+      <span className="flex items-center gap-3 text-white">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] font-bold uppercase tracking-widest text-amber-300">{item.sponsored ? "Sponsored" : style.label}</span>
+          <span className="line-clamp-2 font-semibold leading-snug">{item.title}</span>
+        </span>
+        {picture("h-16 w-16 shrink-0 rounded-2xl")}
+      </span>
+    ) : (
+      <span className={variant === "wide" ? "flex gap-3 p-3" : "block"}>
+        {picture(variant === "wide" ? "h-24 w-24 shrink-0 rounded-2xl" : "aspect-square w-full")}
+        <span className={"block min-w-0 " + (variant === "wide" ? "" : "p-3")}>
+          {badge}
+          <span className="mt-1.5 line-clamp-3 font-serif text-[15px] font-bold leading-snug text-neutral-950">{item.title}</span>
+        </span>
+      </span>
+    );
 
   return (
     <article
       ref={ref as any}
-      className="overflow-hidden rounded-xl border border-line bg-card shadow-sm transition hover:shadow-md"
+      className={variant === "row" ? "" : "h-full overflow-hidden rounded-3xl shadow-lg transition hover:-translate-y-0.5 " + (variant === "hero" ? "bg-slate-900" : "border border-neutral-200 bg-white")}
     >
       {isExternal ? (
         <a

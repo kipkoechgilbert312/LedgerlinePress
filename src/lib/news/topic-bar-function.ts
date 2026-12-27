@@ -5,7 +5,7 @@ import { createServerFn } from "@tanstack/react-start";
  * The same list drives author topic choices and the desk category editor,
  * so a category the admin adds appears in the strip and on author dashboards.
  */
-export const listTopicBarFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listTopicBarFn = createServerFn({ method: "POST" }).handler(async () => {
   try {
     const mod = await import("./categories");
     const cats = await mod.getSiteCategories();

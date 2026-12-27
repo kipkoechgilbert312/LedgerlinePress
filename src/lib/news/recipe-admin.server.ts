@@ -14,7 +14,13 @@ export type RecipeCategory = {
   seo_description: string;
 };
 
+async function ensureCategories() {
+  const sql = await getSql();
+  await sql.query(`create table if not exists recipe_categories (id text primary key, slug text not null unique, label text not null, description text not null default '', sort_order int not null default 100, enabled boolean not null default true, seo_title text not null default '', seo_description text not null default '', created_at timestamptz not null default now(), updated_at timestamptz not null default now())`);
+}
+
 export async function listRecipeCategories(all = false): Promise<RecipeCategory[]> {
+  await ensureCategories();
   const sql = await getSql();
   try {
     const rows = all
@@ -30,7 +36,8 @@ export async function listRecipeCategories(all = false): Promise<RecipeCategory[
       seo_title: String(r.seo_title || ""),
       seo_description: String(r.seo_description || ""),
     }));
-  } catch {
+  } catch (e) {
+    if (all) throw e;
     return [];
   }
 }
@@ -45,6 +52,7 @@ export async function saveRecipeCategory(input: {
   seoTitle?: string;
   seoDescription?: string;
 }): Promise<{ ok: boolean; id: string }> {
+  await ensureCategories();
   const sql = await getSql();
   const id = String(input.id || `rc_${Date.now().toString(36)}`);
   const slug = String(input.slug || "")

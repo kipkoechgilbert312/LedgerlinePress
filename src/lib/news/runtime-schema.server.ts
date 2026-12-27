@@ -48,6 +48,29 @@ async function run() {
   await sql.query(`create table if not exists app_flags (key text primary key, applied_at timestamptz not null default now())`);
   await sql.query(`alter table site_nav_links add column if not exists group_key text not null default ''`);
   await sql.query(`alter table site_nav_links add column if not exists icon text not null default ''`);
+  // nav_v3, once: show these links first. Runs before the other changes so their failure cannot block it.
+  if (!(await sql.query(`select key from app_flags where key = $1`, ["nav_v3"])).length) {
+    const main: [string, string][] = [
+      ["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["BizConnect", "/directory"],
+      ["CV Builder", "/services/cv-builder"], ["Career Advice", "/career-resources"], ["Recipes", "/recipes"], ["More", "/more"],
+    ];
+    for (const [i, [label, href]] of main.entries()) {
+      await sql.query(
+        `insert into site_nav_links (id, label, href, location, enabled, sort_order, group_key)
+         select $1, $2, $3, 'top', true, $4, 'product'
+         where not exists (select 1 from site_nav_links s where s.href = $3 and s.location in ('top','both'))
+         on conflict (id) do nothing`,
+        [`top3-${i}`, label, href, i + 1],
+      );
+      await sql.query(`update site_nav_links set enabled = true, sort_order = $2 where href = $1 and location in ('top','both')`, [href, i + 1]);
+    }
+    try {
+      await sql.query(`update site_chrome_settings set top_nav_enabled = true where id = 1`);
+    } catch {
+      /* no settings row yet: the bar is on by default */
+    }
+    await sql.query(`insert into app_flags (key) values ($1) on conflict (key) do nothing`, ["nav_v3"]);
+  }
   await sql.query(`alter table site_settings add column if not exists reader_inviter_share_percent int not null default 10`);
   await sql.query(`alter table site_settings add column if not exists reader_daily_budget_cents int not null default 0`);
   await sql.query(`alter table site_settings add column if not exists reader_pool_funded_cents bigint not null default 0`);

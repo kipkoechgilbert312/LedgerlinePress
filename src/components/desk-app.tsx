@@ -369,6 +369,7 @@ export function DeskApp() {
     setNote("");
     try {
       const result = await promise;
+      if (!result) throw new Error("The server did not answer. Sign out, sign in and try again.");
       if (!result.ok) {
         setError(result.error);
         return;
@@ -505,7 +506,11 @@ export function DeskApp() {
           </div>
         ) : null}
         <p className="sr-only">{search}</p>
-        <Notice error={error} note={note} />
+        {error || note ? (
+          <div className="fixed inset-x-3 bottom-24 z-[60] mx-auto max-w-xl rounded-xl bg-white p-2 text-neutral-900 shadow-2xl" role="alert">
+            <Notice error={error} note={note} />
+          </div>
+        ) : null}
         <UpdateAvailableBanner />
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-mute">

@@ -24,7 +24,7 @@ function Page() {
       {Object.keys(COPY_DEFAULTS).filter((k) => (k + " " + copy[k]).toLowerCase().includes(find.toLowerCase())).map((k) => (
         <label key={k} className="block text-sm font-bold">
           {k.replaceAll("_", " ")}
-          <textarea rows={k.endsWith("sections") || k.endsWith("styles") ? 14 : k.endsWith("points") ? 5 : 2} className="mt-1 w-full rounded border border-line bg-card p-2 font-normal" value={copy[k]} onChange={(e) => { setCopy({ ...copy, [k]: e.target.value }); setChanged((c) => ({ ...c, [k]: e.target.value })); }} />
+          <textarea rows={k.endsWith("categories") || k.endsWith("sections") || k.endsWith("styles") ? 14 : k.endsWith("points") ? 5 : 2} className="mt-1 w-full rounded border border-line bg-card p-2 font-normal" value={copy[k]} onChange={(e) => { setCopy({ ...copy, [k]: e.target.value }); setChanged((c) => ({ ...c, [k]: e.target.value })); }} />
         </label>
       ))}
       <label className="block text-sm font-bold">

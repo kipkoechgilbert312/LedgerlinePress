@@ -23,9 +23,20 @@ export function RecipeKitchenAdminPanel() {
   const [desc, setDesc] = useState("");
 
   async function load() {
-    setCats(await listRecipeCategoriesFn({ data: { all: true } }));
-    setPending(await adminListPendingRecipesFn());
-    setPublished(await adminListPublishedRecipesFn());
+    const get = async (run: () => Promise<any>, set: (rows: any[]) => void, name: string) => {
+      try {
+        const rows = await run();
+        if (!Array.isArray(rows)) throw new Error("the server sent no data");
+        set(rows);
+      } catch (e) {
+        setMsg(`Could not load ${name}: ${e instanceof Error ? e.message : "unknown error"}`);
+      }
+    };
+    await Promise.all([
+      get(() => listRecipeCategoriesFn({ data: { all: true } }), setCats, "categories"),
+      get(() => adminListPendingRecipesFn(), setPending, "pending recipes"),
+      get(() => adminListPublishedRecipesFn(), setPublished, "published recipes"),
+    ]);
   }
   useEffect(() => {
     void load();

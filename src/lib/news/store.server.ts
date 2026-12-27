@@ -3515,7 +3515,8 @@ export async function reviewStory(
           imageUrl: row.cover_url,
         });
         await persistSeoGate("article", input.id, gate).catch(() => undefined);
-        if (!gate.passed) {
+        // Editors must fix these first; an admin has the final say and can publish anyway.
+        if (!gate.passed && actor.role !== "admin" && actor.role !== "super_admin") {
           throw new DeskError(
             "SEO quality gate blocked publish. Fix: " +
               (gate.blockers || []).join("; ") +

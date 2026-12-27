@@ -11,6 +11,9 @@ export type SiteCategory = { slug: string; label: string };
 export const DEFAULT_CATEGORIES: SiteCategory[] = [
   { slug: "news", label: "News" },
   { slug: "business", label: "Business" },
+  { slug: "politics", label: "Politics" },
+  { slug: "world", label: "World" },
+  { slug: "local", label: "Local" },
   { slug: "sports", label: "Sports" },
   { slug: "technology", label: "Technology" },
   { slug: "entertainment", label: "Entertainment" },

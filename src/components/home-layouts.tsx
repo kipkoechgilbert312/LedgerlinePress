@@ -47,11 +47,11 @@ export type FrameVariant =
   | "gallery";
 
 const FRAMES: Record<FrameVariant, { wrap: string; eyebrowTone: string; titleTone: string; linkTone: string; accent: string }> = {
-  ticker: { wrap: "bg-[#0b1220] text-white border-[#1e293b]", eyebrowTone: "text-amber-300", titleTone: "text-white", linkTone: "bg-white/10 text-white hover:bg-white/20", accent: "from-rose-500 via-orange-400 to-amber-300" },
+  ticker: { wrap: "ll-dark bg-[#0b1220] text-white border-[#1e293b]", eyebrowTone: "text-amber-300", titleTone: "text-white", linkTone: "bg-white/10 text-white hover:bg-white/20", accent: "from-rose-500 via-orange-400 to-amber-300" },
   podium: { wrap: "bg-gradient-to-br from-amber-50 via-white to-orange-50 border-amber-100", eyebrowTone: "text-amber-700", titleTone: "text-neutral-950", linkTone: "bg-amber-100 text-amber-900 hover:bg-amber-200", accent: "from-amber-400 via-yellow-300 to-orange-400" },
   timeline: { wrap: "bg-white border-neutral-200", eyebrowTone: "text-emerald-700", titleTone: "text-neutral-950", linkTone: "bg-emerald-50 text-emerald-800 hover:bg-emerald-100", accent: "from-emerald-500 via-teal-400 to-cyan-300" },
   bento: { wrap: "bg-white border-neutral-200", eyebrowTone: "text-rose-600", titleTone: "text-neutral-950", linkTone: "bg-rose-50 text-rose-700 hover:bg-rose-100", accent: "from-rose-500 to-pink-400" },
-  spotlight: { wrap: "bg-neutral-950 text-white border-neutral-900", eyebrowTone: "text-rose-300", titleTone: "text-white", linkTone: "bg-white/10 text-white hover:bg-white/20", accent: "from-rose-500 to-fuchsia-500" },
+  spotlight: { wrap: "ll-dark bg-neutral-950 text-white border-neutral-900", eyebrowTone: "text-rose-300", titleTone: "text-white", linkTone: "bg-white/10 text-white hover:bg-white/20", accent: "from-rose-500 to-fuchsia-500" },
   reel: { wrap: "bg-gradient-to-br from-violet-950 via-fuchsia-900 to-rose-900 text-white border-fuchsia-900", eyebrowTone: "text-fuchsia-200", titleTone: "text-white", linkTone: "bg-white/15 text-white hover:bg-white/25", accent: "from-fuchsia-400 to-pink-300" },
   carousel: { wrap: "bg-gradient-to-b from-sky-50 to-white border-sky-100", eyebrowTone: "text-sky-700", titleTone: "text-neutral-950", linkTone: "bg-sky-100 text-sky-900 hover:bg-sky-200", accent: "from-sky-500 to-cyan-400" },
   stacked: { wrap: "bg-white border-neutral-200", eyebrowTone: "text-indigo-700", titleTone: "text-neutral-950", linkTone: "bg-indigo-50 text-indigo-800 hover:bg-indigo-100", accent: "from-indigo-600 to-blue-400" },
@@ -75,7 +75,7 @@ const FRAMES: Record<FrameVariant, { wrap: string; eyebrowTone: string; titleTon
   polaroid: { wrap: "bg-[#f6efe4] border-[#e8dcc6]", eyebrowTone: "text-amber-800", titleTone: "text-stone-900", linkTone: "bg-amber-800 text-white hover:bg-amber-900", accent: "from-amber-600 to-orange-300" },
   marquee: { wrap: "bg-rose-700 text-white border-rose-800", eyebrowTone: "text-rose-100", titleTone: "text-white", linkTone: "bg-white text-rose-800 hover:bg-rose-50", accent: "from-white to-rose-300" },
   feed: { wrap: "bg-white border-neutral-200", eyebrowTone: "text-rose-600", titleTone: "text-neutral-950", linkTone: "bg-rose-600 text-white hover:bg-rose-700", accent: "from-rose-500 to-orange-400" },
-  gallery: { wrap: "bg-neutral-950 text-white border-neutral-900", eyebrowTone: "text-cyan-300", titleTone: "text-white", linkTone: "bg-white/10 text-white hover:bg-white/20", accent: "from-cyan-400 to-blue-500" },
+  gallery: { wrap: "ll-dark bg-neutral-950 text-white border-neutral-900", eyebrowTone: "text-cyan-300", titleTone: "text-white", linkTone: "bg-white/10 text-white hover:bg-white/20", accent: "from-cyan-400 to-blue-500" },
 };
 
 export function SectionFrame({
@@ -163,11 +163,11 @@ export function PodiumLeaderboard({ stories }: { stories: S[] }) {
     const h = rank === 1 ? "h-52 sm:h-64" : rank === 2 ? "h-44 sm:h-52" : "h-40 sm:h-44";
     const medal = rank === 1 ? "from-amber-300 to-yellow-500" : rank === 2 ? "from-slate-200 to-slate-400" : "from-orange-300 to-amber-700";
     return (
-      <Link to="/story/$slug" params={{ slug: st.slug }} className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-3 text-white no-underline shadow-lg transition hover:-translate-y-1 ${h}`}>
+      <Link to="/story/$slug" params={{ slug: st.slug }} className={`group relative flex flex-col justify-end overflow-hidden rounded-2xl bg-neutral-900 p-2 text-white no-underline shadow-lg transition hover:-translate-y-1 ${h}`}>
         <Thumb src={storyImage(st)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70 transition group-hover:opacity-90" />
         <span className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" aria-hidden="true" />
         <span className={`absolute left-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br font-black text-neutral-900 shadow-lg ${medal}`}>{rank}</span>
-        <span className="relative line-clamp-3 break-words font-serif text-[14px] font-bold leading-snug sm:text-[16px]">{st.title}</span>
+        <span className="relative line-clamp-4 font-serif text-[12px] font-bold leading-snug sm:text-[16px]">{st.title}</span>
       </Link>
     );
   };

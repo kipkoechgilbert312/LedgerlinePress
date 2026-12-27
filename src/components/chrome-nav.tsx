@@ -17,8 +17,13 @@ function iconGlyph(icon: unknown) {
   return s ? <span className="mr-1.5 text-[13px] leading-none opacity-90">{s}</span> : null;
 }
 
-// Links that are never shown in the top navbar. "More" lives in the footer, after "Me".
-const HIDDEN_TOP_HREFS = new Set(["/more", "/account"]);
+// Shown only if the admin list cannot be loaded or comes back empty.
+const FALLBACK = [
+  ["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["BizConnect", "/directory"],
+  ["CV Builder", "/services/cv-builder"], ["Career Advice", "/career-resources"], ["Recipes", "/recipes"], ["More", "/more"],
+].map(([label, href]) => ({ id: href, label, href, icon: "", open_new_tab: false }));
+
+const EDGES = ["border-amber-400", "border-sky-400", "border-emerald-400", "border-fuchsia-400", "border-orange-400"];
 
 export function ChromeTopNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
@@ -42,25 +47,24 @@ export function ChromeTopNav() {
     load(2);
   }, []);
 
-  const visible = (links || []).filter((l) => {
-    const href = String(l.href || "/");
-    const label = String(l.label || "").trim().toLowerCase();
-    return !HIDDEN_TOP_HREFS.has(href) && label !== "more";
-  });
+  const topics = useTopics();
+  const stem = (v: unknown) => String(v || "").trim().toLowerCase().replace(/s$/, "");
+  const taken = new Set(topics.flatMap((t) => [stem(t.label), stem(t.slug)]));
+  const visible: any[] = (links?.length ? links : FALLBACK).filter((l: any) => !taken.has(stem(l.label)));
 
-  if ((chrome && chrome.top_nav_enabled === false) || links === null || !visible.length) return null;
+  if (chrome && chrome.top_nav_enabled === false) return null;
   const sticky = chrome?.top_nav_sticky !== false;
 
   return (
     <nav
       className={
-        (sticky ? "sticky top-0 z-[45] " : "") +
+        (sticky ? "sm:sticky sm:top-0 sm:z-[45] " : "") +
         "relative border-b border-white/5 bg-[#0b1020] bg-gradient-to-r from-[#0b1020] via-[#111a33] to-[#0b1020] text-white shadow-[0_8px_24px_-12px_rgba(2,6,23,0.6)]"
       }
       aria-label="Product navigation"
     >
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-1.5 px-3 py-2.5 sm:px-5">
-        {visible.map((l) => {
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-3 py-3 sm:px-5">
+        {visible.map((l, i) => {
           const href = String(l.href || "/");
           const active = isActive(path, href);
           return (
@@ -69,10 +73,8 @@ export function ChromeTopNav() {
               to={href}
               target={l.open_new_tab ? "_blank" : undefined}
               className={
-                "group shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-bold tracking-wide no-underline transition-all duration-200 " +
-                (active
-                  ? "bg-gradient-to-r from-rose-500 to-orange-400 text-white shadow-lg shadow-rose-900/40"
-                  : "text-slate-200 ring-1 ring-white/10 hover:bg-white/10 hover:text-white hover:ring-white/20")
+                "shrink-0 whitespace-nowrap rounded-xl border-b-4 px-3.5 py-1.5 text-[12px] font-extrabold no-underline transition hover:-translate-y-0.5 " +
+                (active ? "border-rose-500 bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20 " + EDGES[i % EDGES.length])
               }
             >
               {iconGlyph(l.icon)}
@@ -90,50 +92,91 @@ const TOPIC_TONES = [
   "bg-orange-500", "bg-teal-500", "bg-fuchsia-500", "bg-indigo-500", "bg-lime-600",
 ];
 
+// Keeps the last good list across page changes, so the strip never blanks out.
+let topicCache: { slug: string; label: string }[] = ["News", "Business", "Sports", "Politics", "World", "Entertainment", "Health", "Technology"].map(
+  (label) => ({ slug: label.toLowerCase(), label }),
+);
+
+function useTopics() {
+  const [cats, setCats] = useState(topicCache);
+  useEffect(() => {
+    const keep = (rows: any) => {
+      if (!Array.isArray(rows) || !rows.length) return; // a failed reply never empties the bar
+      topicCache = rows;
+      setCats(rows);
+      try {
+        localStorage.setItem("ll-topics", JSON.stringify(rows));
+      } catch {
+        /* storage blocked */
+      }
+    };
+    try {
+      keep(JSON.parse(localStorage.getItem("ll-topics") || "[]"));
+    } catch {
+      /* nothing saved yet */
+    }
+    void import("@/lib/news/topic-bar-function")
+      .then((m) => m.listTopicBarFn())
+      .then(keep)
+      .catch(() => null);
+  }, []);
+  return cats;
+}
+
+// The header strip takes the first six categories; the homepage ribbon takes the rest.
+const HEADER_TOPICS = 6;
+
 export function ChromeTopicsNav({ className = "" }: { className?: string }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
-  const [cats, setCats] = useState<{ slug: string; label: string }[] | null>(null);
-
+  const cats = useTopics();
   useEffect(() => {
     void getChromeSettingsFn().then(setChrome).catch(() => null);
-    void import("@/lib/news/topic-bar-function")
-      .then((m) => m.listTopicBarFn())
-      .then((rows: any) => setCats(Array.isArray(rows) ? rows : []))
-      .catch(() => setCats([]));
   }, []);
-
   if (chrome && chrome.show_categories_in_top === false) return null;
-  // Reserve the strip's height while loading so the page does not jump.
-  if (cats === null) return <div className={"h-[52px] border-b border-neutral-200/80 bg-white " + className} aria-hidden="true" />;
-
-  const items = [{ slug: "home", label: "Home", href: "/" }, ...cats.map((c) => ({ slug: c.slug, label: c.label, href: `/section/${c.slug}` }))];
-
+  const shown = path === "/" ? cats.slice(0, HEADER_TOPICS) : cats;
+  const items = [{ slug: "home", label: "Home", href: "/" }, ...shown.map((c) => ({ ...c, href: `/section/${c.slug}` }))];
   return (
-    <nav
-      className={"relative border-b border-neutral-200/80 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 " + className}
-      aria-label="Topics"
-    >
-      <div className="mx-auto flex max-w-[1400px] items-center gap-2 overflow-x-auto px-3 py-3 scrollbar-none sm:px-5">
-        {items.map((l, idx) => {
-          const active = l.href === "/" ? path === "/" : path === l.href || path.startsWith(l.href + "/");
-          const dot = idx === 0 ? "bg-neutral-900" : TOPIC_TONES[(idx - 1) % TOPIC_TONES.length];
+    <nav className={"bg-gradient-to-r from-rose-700 via-red-600 to-orange-600 " + className} aria-label="Topics">
+      <div className="mx-auto flex max-w-[1400px] items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-none sm:px-5">
+        {items.map((l) => {
+          const active = l.href === "/" ? path === "/" : path === l.href;
           return (
             <Link
               key={l.slug}
               to={l.href as any}
               className={
-                "group flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-1.5 text-[12.5px] font-bold no-underline transition-all duration-200 " +
-                (active
-                  ? "bg-gradient-to-r from-rose-600 to-orange-500 text-white shadow-md shadow-rose-200"
-                  : "bg-neutral-100 text-neutral-800 ring-1 ring-transparent hover:bg-white hover:text-rose-700 hover:shadow-sm hover:ring-rose-200")
+                "shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-extrabold no-underline " +
+                (active ? "bg-white text-rose-700 shadow-lg" : "border border-white/40 bg-black/15 text-white hover:bg-black/30")
               }
             >
-              <span className={"h-2 w-2 rounded-full " + (active ? "bg-white" : dot)} aria-hidden="true" />
               {l.label}
             </Link>
           );
         })}
+      </div>
+    </nav>
+  );
+}
+
+/** Homepage ribbon: only the categories that the header strip does not show. */
+export function TopicsRibbon() {
+  const rest = useTopics().slice(HEADER_TOPICS);
+  if (!rest.length) return null;
+  return (
+    <nav className="bg-gradient-to-r from-emerald-950 via-teal-900 to-cyan-950" aria-label="More sections">
+      <div className="mx-auto flex max-w-[1400px] items-stretch gap-1 overflow-x-auto px-3 py-2 scrollbar-none sm:px-5">
+        {rest.map((c) => (
+          <Link
+            key={c.slug}
+            to="/section/$category"
+            params={{ category: c.slug }}
+            className="shrink-0 whitespace-nowrap border-r border-white/15 px-4 py-2 font-serif text-[15px] font-bold text-white no-underline last:border-r-0 hover:text-amber-300"
+          >
+            <span className="mr-1.5 text-amber-300" aria-hidden="true">◆</span>
+            {c.label}
+          </Link>
+        ))}
       </div>
     </nav>
   );

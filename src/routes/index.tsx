@@ -1,3 +1,4 @@
+import { TopicsRibbon } from "@/components/chrome-nav";
 import { getCrossRecommendationsFn } from "@/lib/news/api-functions";
 import { T, useCopy } from "@/lib/site-copy";
 import { LiveScoresStrip } from "@/components/football-widgets";
@@ -351,54 +352,7 @@ function Home() {
         {/* Masthead strip: breaking news only, or the date when there is none */}
         <BreakingMasthead today={today} />
 
-        {/* Section ribbon */}
-        <nav
-          className="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur"
-          aria-label="Sections"
-        >
-          <div className="mx-auto flex max-w-[1400px] items-center gap-0 overflow-x-auto px-2 sm:px-4 [scrollbar-width:none]">
-            <Link
-              to="/"
-              className="shrink-0 border-b-[3px] border-rose-700 px-3 py-2.5 text-[12px] font-bold text-[#0a0a0a]"
-            ><T k="index_home" />{" "}</Link>
-            {SECTIONS.map((s) =>
-              (s as any).href ? (
-                <Link
-                  key={s.slug}
-                  to={(s as any).href}
-                  className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-fuchsia-700 hover:text-fuchsia-900"
-                >
-                  {s.label}
-                </Link>
-              ) : (
-                <Link
-                  key={s.slug}
-                  to="/section/$category"
-                  params={{ category: s.slug }}
-                  className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]"
-                >
-                  {s.label}
-                </Link>
-              ),
-            )}
-            <Link
-              to="/discover"
-              className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]"
-            ><T k="index_discover" />{" "}</Link>
-            <Link
-              to="/hope"
-              className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-rose-700 hover:text-rose-900"
-            ><T k="index_hope" />{" "}</Link>
-            <Link
-              to="/events"
-              className="shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-indigo-700 hover:text-indigo-900"
-            ><T k="index_events" />{" "}</Link>
-            <Link
-              to="/jobs"
-              className="ml-auto shrink-0 border-b-[3px] border-transparent px-3 py-2.5 text-[12px] font-semibold text-neutral-600 hover:text-[#0a0a0a]"
-            ><T k="index_jobs" />{" "}</Link>
-          </div>
-        </nav>
+        <TopicsRibbon />
 
         <PageAd pageKey="home" placement="home" className="mx-auto max-w-[1400px] px-3 pt-3" />
         <DistributionPlacement
@@ -659,7 +613,7 @@ function Home() {
         {/* ===== Cross discovery + fair feed ===== */}
         <Band>
           <SectionHeader title={(<T k="home_for_you_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover" />
-          <CrossDiscoveryRail initialItems={(data as any)?.crossItems} />
+          <CrossDiscoveryRail heading="" initialItems={(data as any)?.crossItems} />
           <div className="mt-8">
             <FairHomeFeed
               stories={unique}
