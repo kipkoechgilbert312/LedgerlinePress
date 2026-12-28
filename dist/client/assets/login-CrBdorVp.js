@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-B74pBk57.js";import{t}from"./role-auth-panel-DLURBztO.js";import{Dn as n,En as r}from"./index-CeHc_F8-.js";var i=e(),a=function(){return r().length>0?(0,i.jsx)(n,{}):(0,i.jsx)(t,{kind:`subscriber`})};export{a as component};

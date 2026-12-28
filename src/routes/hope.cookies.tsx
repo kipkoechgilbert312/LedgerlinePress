@@ -1,9 +1,11 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopePolicyFn } from "@/lib/news/api-functions";
 import { SiteFrame } from "@/components/site-frame";
 
 export const Route = createFileRoute("/hope/cookies")({
+  head: ({ matches }) => pageHead("/hope/cookies", "Hope Cookies", "How Hope Stories uses cookies and similar technology.", matches),
   component: Page,
 });
 

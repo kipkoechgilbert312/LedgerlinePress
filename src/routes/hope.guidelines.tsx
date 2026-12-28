@@ -1,9 +1,11 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { hopePolicyFn } from "@/lib/news/api-functions";
 import { SiteFrame } from "@/components/site-frame";
 
 export const Route = createFileRoute("/hope/guidelines")({
+  head: ({ matches }) => pageHead("/hope/guidelines", "Hope Guidelines", "Community rules for posting and responding on Hope Stories.", matches),
   component: Page,
 });
 

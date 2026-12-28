@@ -1,9 +1,11 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { listGalleriesFn } from "@/lib/news/varient-parity";
 import { getHome } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/galleries")({
+  head: ({ matches }) => pageHead("/galleries", "Galleries", "Browse photo galleries from LedgerlinePress stories and events.", matches),
   loader: async () => {
     const [galleries, home] = await Promise.all([listGalleriesFn({ data: false }), getHome()]);
     return { galleries, chrome: home.chrome };

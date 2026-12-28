@@ -178,6 +178,15 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
 
 
 
+      // EventsHub paid bookings: matched by the stored CheckoutRequestID; success issues tickets once.
+      if (checkoutId) {
+        try {
+          const { handleEventStkResult } = await import("@/lib/news/eventshub-completion.server");
+          await handleEventStkResult({ checkoutId, resultCode, receipt: mpesaReceipt, amountKes: amount });
+        } catch (ee) {
+          console.error("[stk-callback] eventshub", ee);
+        }
+      }
       // Premium subscriptions: auto-activate when STK succeeds for a premium_orders row
       if (resultCode === 0 && checkoutId) {
         try {

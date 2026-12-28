@@ -1,0 +1,7 @@
+SEO UPDATE (roadmap section 2.3)
+1. Deploy, then run migration 0246_seo_redirects_referrals.sql (Desk > System > Database migrations).
+2. Desk > SEO, bottom of page (admin / super_admin): edit SEO title, description and slug,
+   view redirects, scan internal story links, see referral sources (30 days).
+3. Changed slugs 301-redirect. ShareButtons links carry utm_source; TikTok copy link added.
+4. External link check (10 per click): "broken" = 404/410; "unverified" needs a manual look.
+   Both share bars now add utm_source.

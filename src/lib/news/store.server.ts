@@ -1146,6 +1146,7 @@ export async function sitemapXml(origin: string): Promise<string> {
   const now = new Date().toISOString().slice(0, 10);
   const parts = [
     "/sitemap/core.xml",
+    "/sitemap/jobs.xml",
     "/sitemap/stories.xml",
     "/sitemap/writers.xml",
     "/sitemap/services.xml",
@@ -1299,16 +1300,6 @@ Disallow: /complete-profile
 Disallow: /advertise/dashboard
 Disallow: /wallet
 Disallow: /author/
-
-# Search engines
-User-agent: Googlebot
-Allow: /
-
-User-agent: Googlebot-News
-Allow: /
-
-User-agent: Bingbot
-Allow: /
 
 Sitemap: ${o}/sitemap.xml
 Sitemap: ${o}/sitemap/core.xml

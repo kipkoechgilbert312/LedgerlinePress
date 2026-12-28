@@ -1,3 +1,4 @@
+import { seoRulesFn } from "@/lib/news/seo-manager";
 import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
@@ -34,6 +35,8 @@ function RootError({ error }: { error: Error }) {
 
 export const Route = createRootRoute({
   errorComponent: ({ error }) => <RootError error={error as Error} />,
+  loader: async () => ({ seoRules: await seoRulesFn().catch(() => []) }),
+  staleTime: 60_000,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

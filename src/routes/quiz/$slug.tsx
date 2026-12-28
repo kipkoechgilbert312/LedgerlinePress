@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { QuizPlayer } from "@/components/quiz-player";
@@ -5,6 +6,10 @@ import { getQuizFn } from "@/lib/news/varient-parity";
 import { getHome } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/quiz/$slug")({
+  head: ({ params, matches }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return pageHead(`/quiz/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+  },
   loader: async ({ params }) => {
     const [quiz, home] = await Promise.all([getQuizFn({ data: params.slug }), getHome()]);
     return { quiz, chrome: home.chrome };

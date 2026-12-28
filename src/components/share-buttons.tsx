@@ -21,7 +21,14 @@ export function ShareButtons({
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const links = buildShareUrls(url, title);
+  const tagged = (source: string) => `${url}${url.includes("?") ? "&" : "?"}utm_source=${source}&utm_medium=share`;
+  const share = (source: string) => buildShareUrls(tagged(source), title);
+  const links = {
+    whatsapp: share("whatsapp").whatsapp,
+    facebook: share("facebook").facebook,
+    x: share("x").x,
+    telegram: share("telegram").telegram,
+  };
 
   async function track(channel: string) {
     try {
@@ -69,7 +76,10 @@ export function ShareButtons({
       <button type="button" className={btn} onClick={() => void copy()}>
         {copied ? "Copied" : "Copy link"}
       </button>
-      <span className="self-center text-[10px] text-mute">TikTok / Instagram: copy link</span>
+      <button type="button" className="self-center text-[10px] text-mute underline"
+        onClick={() => { void navigator.clipboard?.writeText(tagged("tiktok")); void track("tiktok"); }}>
+        Copy link for TikTok
+      </button>
     </div>
   );
 }

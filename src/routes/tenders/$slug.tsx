@@ -1,8 +1,13 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getTenderFn, submitTenderBidFn, myTenderAccountFn } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/tenders/$slug")({
+  head: ({ params, matches }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return pageHead(`/tenders/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+  },
   component: TenderDetail,
 });
 

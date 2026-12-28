@@ -45,6 +45,13 @@ const MIME_EXT: Record<string, string> = {
   "video/x-m4v": "m4v",
 };
 
+
+/** Readable, safe prefix for article image addresses. */
+function nameSlug(fileName: string, keep?: boolean): string {
+  const s = String(fileName || "").toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+  return keep && s && !/^(img|image|dsc|screenshot|whatsapp|photo)\b|^[0-9-]+$/.test(s) ? `${s}-` : "";
+}
+
 function safeExt(fileName: string, mime: string): string {
   const fromMime = MIME_EXT[mime.toLowerCase()];
   if (fromMime) return fromMime;
@@ -260,6 +267,7 @@ async function saveDbUpload(opts: {
 }
 
 export async function uploadImageFile(input: {
+  keepName?: boolean;
   userId: string;
   fileName: string;
   contentType: string;
@@ -358,7 +366,7 @@ export async function uploadImageFile(input: {
       const ext = safeExt(input.fileName, mime);
       const day = new Date().toISOString().slice(0, 10).replace(/-/g, "/");
       const rand = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-      const key = `uploads/${day}/${input.userId.slice(0, 12)}/${rand}.${ext}`;
+      const key = `uploads/${day}/${input.userId.slice(0, 12)}/${nameSlug(input.fileName, input.keepName)}${rand}.${ext}`;
       const s3cfg: S3SiteConfig = {
         endpoint,
         bucket,
@@ -429,7 +437,7 @@ export const imageUploadSettingsFn = createServerFn({ method: "GET" }).handler(a
 
 export const uploadImageFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((input: { fileName: string; contentType: string; base64Data: string }) => input)
+  .validator((input: { fileName: string; contentType: string; base64Data: string; keepName?: boolean }) => input)
   .handler(async ({ data, context }) => {
     const userId = ((context as any)?.userId || (context as any)?.user?.id) as string | undefined;
     if (!userId) throw new Error("Sign in required to upload images.");
@@ -441,6 +449,7 @@ export const uploadImageFn = createServerFn({ method: "POST" })
         fileName: data.fileName || "image.jpg",
         contentType: data.contentType || "image/jpeg",
         base64Data: data.base64Data,
+        keepName: data.keepName === true,
       });
     } catch (e) {
       // Surface real reason to the client (not a generic "Sign in" message).

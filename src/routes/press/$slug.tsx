@@ -1,8 +1,13 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getPressReleaseFn } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/press/$slug")({
+  head: ({ params, matches }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return pageHead(`/press/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+  },
   component: PressDetail,
 });
 

@@ -1,3 +1,4 @@
+import { seoChecks } from "@/lib/news/seo-checks";
 /**
  * Author create form — Opera Mini Hub style:
  * title, content toolbar, thumbs single/triple, topic.
@@ -169,6 +170,9 @@ export function AuthorSimpleCompose({
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-0 min-h-[70vh] bg-white">
+      {(title || body) && (
+        <details className="text-xs"><summary>Search tips</summary>{seoChecks({ title, body }).map((c) => <p key={c}>• {c}</p>)}</details>
+      )}
       <div className="border-b border-line px-4 py-3">
         <p className="text-[11px] text-mute mb-1">Autosaves on this device every few seconds if the network drops.</p>
         <p className="text-sm font-semibold text-[#1a73e8]">

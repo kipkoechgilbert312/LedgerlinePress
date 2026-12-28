@@ -1,8 +1,10 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SiteFrame } from "@/components/site-frame";
 
 export const Route = createFileRoute("/competitions/")({
+  head: ({ matches }) => pageHead("/competitions", "Competitions", "See writing and community competitions on LedgerlinePress and how to enter.", matches),
   component: CompetitionsPage,
 });
 

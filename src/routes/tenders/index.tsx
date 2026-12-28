@@ -1,8 +1,10 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { listTendersFn, tenderSettingsFn } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/tenders/")({
+  head: ({ matches }) => pageHead("/tenders", "Tenders", "Find tender notices and procurement opportunities listed on LedgerlinePress.", matches),
   component: TendersPage,
 });
 

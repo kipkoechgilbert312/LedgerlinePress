@@ -1,3 +1,4 @@
+import { withRule } from "@/lib/news/seo-page";
 import { EventShowcase } from "@/components/event-showcase";
 /**
  * Public Events discovery — Upcoming Events style (filters + grid).
@@ -13,7 +14,7 @@ import { PageAd } from "@/components/page-ad";
 import { inputClass } from "@/components/ui";
 
 export const Route = createFileRoute("/events")({
-  head: () => ({
+  head: ({ matches }) => withRule("/events", matches, {
     meta: [
       { title: "Upcoming Events · LedgerlinePress" },
       {

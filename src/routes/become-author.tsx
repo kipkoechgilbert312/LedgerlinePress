@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
@@ -5,6 +6,7 @@ import { getHome } from "@/lib/news/home-function";
 import { submitAuthorAppFn } from "@/lib/news/varient-parity";
 
 export const Route = createFileRoute("/become-author")({
+  head: ({ matches }) => pageHead("/become-author", "Become Author", "Apply to write for LedgerlinePress and share your reporting, guides and stories with readers.", matches),
   loader: async () => {
     const home = await getHome();
     return { chrome: home.chrome };

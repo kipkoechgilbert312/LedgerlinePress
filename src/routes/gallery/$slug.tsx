@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { GalleryView } from "@/components/gallery-view";
@@ -5,6 +6,10 @@ import { getGalleryFn } from "@/lib/news/varient-parity";
 import { getHome } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/gallery/$slug")({
+  head: ({ params, matches }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return pageHead(`/gallery/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+  },
   loader: async ({ params }) => {
     const [gallery, home] = await Promise.all([getGalleryFn({ data: params.slug }), getHome()]);
     return { gallery, chrome: home.chrome };

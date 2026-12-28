@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { createFileRoute } from "@tanstack/react-router";
 import { getProgrammaticPageFn } from "@/lib/news/seo-revenue-suite-function";
 import { SiteFrame } from "@/components/site-frame";
@@ -5,6 +6,10 @@ import { EmailCaptureBox } from "@/components/email-capture-box";
 import { TrendingQueriesWidget } from "@/components/trending-queries-widget";
 
 export const Route = createFileRoute("/local/$slug")({
+  head: ({ params, matches }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return pageHead(`/local/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+  },
   loader: ({ params }) => getProgrammaticPageFn({ data: { slug: params.slug } }),
   component: LocalLanding,
 });

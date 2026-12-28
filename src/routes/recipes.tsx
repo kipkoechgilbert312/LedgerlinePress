@@ -1,3 +1,4 @@
+import { withRule } from "@/lib/news/seo-page";
 /**
  * Recipes kitchen — recipe cards only. No call-to-action blocks on this page:
  * sections (most read, most viewed, quick wins, …) are all admin/engagement driven.
@@ -11,7 +12,7 @@ import { OptimizedImage } from "@/components/optimized-image";
 import { buildRecipeHubJsonLd } from "@/lib/news/recipes";
 
 export const Route = createFileRoute("/recipes")({
-  head: () => ({
+  head: ({ matches }) => withRule("/recipes", matches, {
     meta: [
       { title: "Recipes kitchen · Cook, learn & share · LedgerlinePress" },
       {

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { getPublicEventFn, registerForEventFn } from "@/lib/news/api-functions";
+import { startPaidBookingFn } from "@/lib/news/eventshub-completion-function";
 import { btnClass, inputClass } from "@/components/ui";
 
 export const Route = createFileRoute("/event/$slug")({
@@ -213,16 +214,24 @@ function EventDetailPage() {
             className="mt-4 space-y-2"
             onSubmit={(e) => {
               e.preventDefault();
+              const paid = event.isFree === false && Number(event.priceCents) > 0;
+              if (paid) {
+                // Paid events start an M-Pesa payment. The ticket is issued only after the payment is confirmed.
+                void startPaidBookingFn({ data: { eventId: event.id, name, email, phone } })
+                  .then((r: any) => setMsg(r?.message || "Check your phone to confirm the payment."))
+                  .catch((ex: any) => setMsg(ex?.message || "Booking failed"));
+                return;
+              }
               void registerForEventFn({
                 data: { eventId: event.id, name, email, phone },
               })
-                .then(() => setMsg("Registration received."))
+                .then((r: any) => setMsg(r?.message || "Registration received."))
                 .catch((ex: any) => setMsg(ex?.message || "Registration failed"));
             }}
           >
             <input className={inputClass + " w-full"} required placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
             <input className={inputClass + " w-full"} required type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className={inputClass + " w-full"} placeholder="Phone (optional)" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input className={inputClass + " w-full"} placeholder={event.isFree === false && Number(event.priceCents) > 0 ? "M-Pesa number, for example 0712 345 678" : "Phone (optional)"} required={event.isFree === false && Number(event.priceCents) > 0} value={phone} onChange={(e) => setPhone(e.target.value)} />
             <button type="submit" className={btnClass + " bg-indigo-700 text-white"}>
               {event.registrationLabel || "Register"}
             </button>

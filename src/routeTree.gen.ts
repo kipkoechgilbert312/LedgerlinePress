@@ -111,6 +111,9 @@ import { Route as DashboardProductsRouteImport } from './routes/dashboard/produc
 import { Route as DeskComposeRouteImport } from './routes/desk/compose'
 import { Route as DeskControlPlaneRouteImport } from './routes/desk.control-plane'
 import { Route as DeskDailyRevenueRouteImport } from './routes/desk/daily-revenue'
+import { Route as DeskEventshubAuditRouteImport } from './routes/desk.eventshub-audit'
+import { Route as DeskEventshubFinanceRouteImport } from './routes/desk.eventshub-finance'
+import { Route as DeskEventshubReconciliationRouteImport } from './routes/desk.eventshub-reconciliation'
 import { Route as DeskExecutiveRouteImport } from './routes/desk.executive'
 import { Route as DeskFeaturesRouteImport } from './routes/desk/features'
 import { Route as DeskFranchisesRouteImport } from './routes/desk/franchises'
@@ -138,6 +141,7 @@ import { Route as EntertainmentCreateRouteImport } from './routes/entertainment/
 import { Route as EntertainmentDashboardRouteImport } from './routes/entertainment/dashboard'
 import { Route as EventSlugRouteImport } from './routes/event/$slug'
 import { Route as EventsDashboardRouteImport } from './routes/events.dashboard'
+import { Route as EventsTicketsRouteImport } from './routes/events.tickets'
 import { Route as FootballIndexRouteImport } from './routes/football/index'
 import { Route as FranchisesIndexRouteImport } from './routes/franchises.index'
 import { Route as FranchisesSlugRouteImport } from './routes/franchises.$slug'
@@ -792,6 +796,22 @@ const DeskDailyRevenueRoute = DeskDailyRevenueRouteImport.update({
   path: '/daily-revenue',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskEventshubAuditRoute = DeskEventshubAuditRouteImport.update({
+  id: '/eventshub-audit',
+  path: '/eventshub-audit',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskEventshubFinanceRoute = DeskEventshubFinanceRouteImport.update({
+  id: '/eventshub-finance',
+  path: '/eventshub-finance',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskEventshubReconciliationRoute =
+  DeskEventshubReconciliationRouteImport.update({
+    id: '/eventshub-reconciliation',
+    path: '/eventshub-reconciliation',
+    getParentRoute: () => DeskRoute,
+  } as any)
 const DeskExecutiveRoute = DeskExecutiveRouteImport.update({
   id: '/executive',
   path: '/executive',
@@ -926,6 +946,11 @@ const EventSlugRoute = EventSlugRouteImport.update({
 const EventsDashboardRoute = EventsDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => EventsRoute,
+} as any)
+const EventsTicketsRoute = EventsTicketsRouteImport.update({
+  id: '/tickets',
+  path: '/tickets',
   getParentRoute: () => EventsRoute,
 } as any)
 const FootballIndexRoute = FootballIndexRouteImport.update({
@@ -1743,6 +1768,9 @@ export interface FileRoutesByFullPath {
   '/desk/compose': typeof DeskComposeRoute
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
+  '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
+  '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
+  '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
   '/desk/franchises': typeof DeskFranchisesRoute
@@ -1768,6 +1796,7 @@ export interface FileRoutesByFullPath {
   '/entertainment/dashboard': typeof EntertainmentDashboardRoute
   '/event/$slug': typeof EventSlugRoute
   '/events/dashboard': typeof EventsDashboardRoute
+  '/events/tickets': typeof EventsTicketsRoute
   '/franchises/$slug': typeof FranchisesSlugRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/go/$code': typeof GoCodeRoute
@@ -2016,6 +2045,9 @@ export interface FileRoutesByTo {
   '/desk/compose': typeof DeskComposeRoute
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
+  '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
+  '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
+  '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
   '/desk/franchises': typeof DeskFranchisesRoute
@@ -2041,6 +2073,7 @@ export interface FileRoutesByTo {
   '/entertainment/dashboard': typeof EntertainmentDashboardRoute
   '/event/$slug': typeof EventSlugRoute
   '/events/dashboard': typeof EventsDashboardRoute
+  '/events/tickets': typeof EventsTicketsRoute
   '/franchises/$slug': typeof FranchisesSlugRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/go/$code': typeof GoCodeRoute
@@ -2291,6 +2324,9 @@ export interface FileRoutesById {
   '/desk/compose': typeof DeskComposeRoute
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
+  '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
+  '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
+  '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
   '/desk/franchises': typeof DeskFranchisesRoute
@@ -2316,6 +2352,7 @@ export interface FileRoutesById {
   '/entertainment/dashboard': typeof EntertainmentDashboardRoute
   '/event/$slug': typeof EventSlugRoute
   '/events/dashboard': typeof EventsDashboardRoute
+  '/events/tickets': typeof EventsTicketsRoute
   '/franchises/$slug': typeof FranchisesSlugRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/go/$code': typeof GoCodeRoute
@@ -2567,6 +2604,9 @@ export interface FileRouteTypes {
     | '/desk/compose'
     | '/desk/control-plane'
     | '/desk/daily-revenue'
+    | '/desk/eventshub-audit'
+    | '/desk/eventshub-finance'
+    | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
     | '/desk/franchises'
@@ -2592,6 +2632,7 @@ export interface FileRouteTypes {
     | '/entertainment/dashboard'
     | '/event/$slug'
     | '/events/dashboard'
+    | '/events/tickets'
     | '/franchises/$slug'
     | '/gallery/$slug'
     | '/go/$code'
@@ -2840,6 +2881,9 @@ export interface FileRouteTypes {
     | '/desk/compose'
     | '/desk/control-plane'
     | '/desk/daily-revenue'
+    | '/desk/eventshub-audit'
+    | '/desk/eventshub-finance'
+    | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
     | '/desk/franchises'
@@ -2865,6 +2909,7 @@ export interface FileRouteTypes {
     | '/entertainment/dashboard'
     | '/event/$slug'
     | '/events/dashboard'
+    | '/events/tickets'
     | '/franchises/$slug'
     | '/gallery/$slug'
     | '/go/$code'
@@ -3114,6 +3159,9 @@ export interface FileRouteTypes {
     | '/desk/compose'
     | '/desk/control-plane'
     | '/desk/daily-revenue'
+    | '/desk/eventshub-audit'
+    | '/desk/eventshub-finance'
+    | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
     | '/desk/franchises'
@@ -3139,6 +3187,7 @@ export interface FileRouteTypes {
     | '/entertainment/dashboard'
     | '/event/$slug'
     | '/events/dashboard'
+    | '/events/tickets'
     | '/franchises/$slug'
     | '/gallery/$slug'
     | '/go/$code'
@@ -4195,6 +4244,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskDailyRevenueRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/desk/eventshub-audit': {
+      id: '/desk/eventshub-audit'
+      path: '/eventshub-audit'
+      fullPath: '/desk/eventshub-audit'
+      preLoaderRoute: typeof DeskEventshubAuditRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/desk/eventshub-finance': {
+      id: '/desk/eventshub-finance'
+      path: '/eventshub-finance'
+      fullPath: '/desk/eventshub-finance'
+      preLoaderRoute: typeof DeskEventshubFinanceRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/desk/eventshub-reconciliation': {
+      id: '/desk/eventshub-reconciliation'
+      path: '/eventshub-reconciliation'
+      fullPath: '/desk/eventshub-reconciliation'
+      preLoaderRoute: typeof DeskEventshubReconciliationRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/desk/executive': {
       id: '/desk/executive'
       path: '/executive'
@@ -4382,6 +4452,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/events/dashboard'
       preLoaderRoute: typeof EventsDashboardRouteImport
+      parentRoute: typeof EventsRoute
+    }
+    '/events/tickets': {
+      id: '/events/tickets'
+      path: '/tickets'
+      fullPath: '/events/tickets'
+      preLoaderRoute: typeof EventsTicketsRouteImport
       parentRoute: typeof EventsRoute
     }
     '/football/': {
@@ -5435,6 +5512,9 @@ interface DeskRouteChildren {
   DeskComposeRoute: typeof DeskComposeRoute
   DeskControlPlaneRoute: typeof DeskControlPlaneRoute
   DeskDailyRevenueRoute: typeof DeskDailyRevenueRoute
+  DeskEventshubAuditRoute: typeof DeskEventshubAuditRoute
+  DeskEventshubFinanceRoute: typeof DeskEventshubFinanceRoute
+  DeskEventshubReconciliationRoute: typeof DeskEventshubReconciliationRoute
   DeskExecutiveRoute: typeof DeskExecutiveRoute
   DeskFeaturesRoute: typeof DeskFeaturesRoute
   DeskFranchisesRoute: typeof DeskFranchisesRoute
@@ -5456,6 +5536,9 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskComposeRoute: DeskComposeRoute,
   DeskControlPlaneRoute: DeskControlPlaneRoute,
   DeskDailyRevenueRoute: DeskDailyRevenueRoute,
+  DeskEventshubAuditRoute: DeskEventshubAuditRoute,
+  DeskEventshubFinanceRoute: DeskEventshubFinanceRoute,
+  DeskEventshubReconciliationRoute: DeskEventshubReconciliationRoute,
   DeskExecutiveRoute: DeskExecutiveRoute,
   DeskFeaturesRoute: DeskFeaturesRoute,
   DeskFranchisesRoute: DeskFranchisesRoute,
@@ -5477,10 +5560,12 @@ const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
 
 interface EventsRouteChildren {
   EventsDashboardRoute: typeof EventsDashboardRoute
+  EventsTicketsRoute: typeof EventsTicketsRoute
 }
 
 const EventsRouteChildren: EventsRouteChildren = {
   EventsDashboardRoute: EventsDashboardRoute,
+  EventsTicketsRoute: EventsTicketsRoute,
 }
 
 const EventsRouteWithChildren =

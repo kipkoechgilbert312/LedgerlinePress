@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -8,6 +9,7 @@ import {
 import { PageAd } from "@/components/page-ad";
 
 export const Route = createFileRoute("/market/")({
+  head: ({ matches }) => pageHead("/market", "Market", "Browse marketplace listings on LedgerlinePress.", matches),
   component: MarketPage,
 });
 

@@ -1,0 +1,1 @@
+create table if not exists seo_audience_daily (day date not null default current_date, device text not null, country text not null, visits integer not null default 0, primary key (day, device, country));

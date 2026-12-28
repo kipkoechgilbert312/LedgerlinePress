@@ -1,0 +1,23 @@
+EventsHub organiser fixes (version 20)
+======================================
+
+1. Sign-in shown on the organiser dashboard while signed in
+   Cause: the page decided "signed out" from the browser session alone. When that read was empty or
+   still loading, it showed the sign-in card, even though the server accepted the same session.
+   Fix: the server is the source of truth. The page is ready when the server confirms the session
+   (the organiser's studio data loads). Only a clear "not signed in" from the server shows the sign-in card.
+   A network problem shows a message and a "Try again" button.
+   File: src/routes/events.dashboard.tsx
+
+2. Adding a cover photo opened the camera
+   Cause: the cover and guest-photo inputs had capture="environment", which opens the camera on a phone.
+   Fix: every event image upload (cover, gallery, guest photos) now offers two choices:
+   "Choose image from device" (gallery, files, downloads) and "Take a photo" (camera).
+   The camera is used only when the organiser chooses it.
+   Files: src/components/image-source-input.tsx (new), src/routes/events.dashboard.tsx
+
+Tests: src/lib/news/eventshub-dashboard-fixes.test.ts (8 checks, pass).
+No database migration is needed for these fixes.
+
+Please test on a phone: open /events/dashboard while signed in as an organiser, add an event, and choose
+a cover image from the device. Also test "Take a photo" if the phone has a camera.

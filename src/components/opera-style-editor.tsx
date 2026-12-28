@@ -85,7 +85,7 @@ export function OperaStyleEditor({
         // FileReader avoids "Maximum call stack size exceeded" on large phone photos
         const b64 = await fileToBase64(file);
         const res = await uploadImageFn({
-          data: {
+          data: { keepName: true,
             fileName: file.name,
             contentType: file.type || "image/jpeg",
             base64Data: b64,
@@ -220,7 +220,7 @@ export function OperaThumbPicker({
         try {
           const b64 = await fileToBase64(file);
           const res = await uploadImageFn({
-            data: { fileName: file.name, contentType: file.type || "image/jpeg", base64Data: b64 },
+            data: { keepName: true, fileName: file.name, contentType: file.type || "image/jpeg", base64Data: b64 },
           } as any);
           const url = (res as any)?.url || (res as any)?.publicUrl;
           if (url) {

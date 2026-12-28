@@ -1,3 +1,5 @@
+import { OrganizerBookingsPanel } from "@/components/organizer-bookings-panel";
+import { EventsHubOps } from "@/components/eventshub-ops";
 /**
  * EventsHub organizer studio — activation, events, tickets, earnings, withdrawals.
  */
@@ -15,6 +17,7 @@ import {
 } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { ImageSourceInput } from "@/components/image-source-input";
 import { serviceKeyFromAuthEmail, isServiceAuthEmail } from "@/lib/auth/service-identity";
 import { EventHubStudioShell, type EventTab } from "@/components/eventhub-studio-shell";
 import { SiteFrame } from "@/components/site-frame";
@@ -62,6 +65,9 @@ function Page() {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [uploading, setUploading] = useState(false);
+  // The server is the source of truth for the session. The browser session can lag behind it.
+  const [serverSession, setServerSession] = useState<boolean | null>(null);
+  const viewerReady = !!user || serverSession === true;
   const [ticketDraft, setTicketDraft] = useState([
     { name: "Early Bird", priceCents: 50000, capacity: 100 },
     { name: "Regular", priceCents: 100000, capacity: 200 },
@@ -105,6 +111,7 @@ function Page() {
         myEventsHubFn(),
         getOrganizerProfileFn().catch(() => null),
       ]);
+      setServerSession(true);
       setData(stats);
       setProfile(prof);
       if (prof) {
@@ -119,7 +126,10 @@ function Page() {
         }));
       }
     } catch (e: any) {
-      setErr(e?.message || "Could not load studio");
+      const m = String(e?.message || "");
+      // Only a clear "not signed in" from the server means the organiser is signed out.
+      if (/sign in|not signed|unauthori[sz]ed/i.test(m)) setServerSession(false);
+      setErr(m || "Could not load studio");
     }
   }
 
@@ -129,7 +139,7 @@ function Page() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!viewerReady) return;
     if (tab === "overview" || tab === "attendees" || tab === "tickets") {
       void listOrganizerTicketsFn()
         .then((r: any) => setTickets(Array.isArray(r) ? r : []))
@@ -145,7 +155,7 @@ function Page() {
         .then((r: any) => setWithdrawals(Array.isArray(r) ? r : []))
         .catch(() => setWithdrawals([]));
     }
-  }, [tab, user]);
+  }, [tab, user, serverSession]);
 
   async function onPickImage(file: File, target: "cover" | "gallery" | number) {
     setUploading(true);
@@ -182,15 +192,25 @@ function Page() {
     }
   }
 
-  if (isPending) {
+  if (isPending || (!viewerReady && serverSession !== false)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f4f6f9] text-sm text-slate-500">
-        Checking your EventsHub session…
+        <div className="text-center">
+          <p>Checking your EventsHub session…</p>
+          {err ? (
+            <>
+              <p className="mt-2 text-red-600">{err}</p>
+              <button type="button" className="mt-2 rounded-lg border px-3 py-1 text-xs font-semibold text-slate-700" onClick={() => { setErr(""); void refresh(); }}>
+                Try again
+              </button>
+            </>
+          ) : null}
+        </div>
       </div>
     );
   }
 
-  if (!user) {
+  if (!viewerReady) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#f4f6f9] px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm">
@@ -308,7 +328,7 @@ const activationBanner = needActivation ? (
           onClick={() =>
             void confirmOrganizerActivationFn({ data: { ref: activationRef || `ref-${Date.now()}` } })
               .then(() => {
-                setMsg("Activation recorded. Staff may still verify the payment.");
+                setMsg("Payment reference sent. An admin will verify it and activate your account.");
                 return refresh();
               })
               .catch((e: any) => setErr(e?.message || "Activation failed"))
@@ -583,37 +603,27 @@ const activationBanner = needActivation ? (
             </div>
             <div>
               <p className="text-[11px] font-semibold text-slate-600">Main poster / cover</p>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="mt-1 block w-full text-sm"
-                disabled={uploading}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void onPickImage(f, "cover");
-                }}
-              />
+              <div className="mt-1">
+                <ImageSourceInput label="Main poster" disabled={uploading} onFile={(files) => void onPickImage(files[0], "cover")} />
+              </div>
               {form.coverImage ? (
                 <img src={form.coverImage} alt="Event poster" className="mt-2 h-28 rounded-lg object-cover" />
               ) : null}
             </div>
             <div>
               <p className="text-[11px] font-semibold text-slate-600">More event photos (gallery)</p>
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                className="mt-1 block w-full text-sm"
-                disabled={uploading}
-                onChange={(e) => {
-                  const files = e.target.files;
-                  if (!files) return;
-                  void (async () => {
-                    for (const f of Array.from(files).slice(0, 8)) await onPickImage(f, "gallery");
-                  })();
-                }}
-              />
+              <div className="mt-1">
+                <ImageSourceInput
+                  label="Gallery photo"
+                  disabled={uploading}
+                  allowMultiple
+                  onFile={(files) => {
+                    void (async () => {
+                      for (const f of files.slice(0, 8)) await onPickImage(f, "gallery");
+                    })();
+                  }}
+                />
+              </div>
               {form.gallery.length ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                   {form.gallery.map((u) => (
@@ -670,17 +680,7 @@ const activationBanner = needActivation ? (
                       setForm({ ...form, chiefGuests: next });
                     }}
                   />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    className="block w-full text-xs"
-                    disabled={uploading}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void onPickImage(f, i);
-                    }}
-                  />
+                  <ImageSourceInput label="Guest photo" disabled={uploading} onFile={(files) => void onPickImage(files[0], i)} />
                 </div>
                 <button
                   type="button"
@@ -804,6 +804,8 @@ const activationBanner = needActivation ? (
       ) : null}
 
       {tab === "attendees" ? (
+        <>
+        <OrganizerBookingsPanel />
         <div className="overflow-x-auto rounded-2xl border border-indigo-100 bg-white">
           <table className="min-w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-mute">
@@ -836,6 +838,7 @@ const activationBanner = needActivation ? (
             </tbody>
           </table>
         </div>
+        </>
       ) : null}
 
       {tab === "payments" || tab === "earnings" ? (
@@ -958,6 +961,7 @@ const activationBanner = needActivation ? (
           </button>
         </div>
       ) : null}
+      <EventsHubOps />
     </EventHubStudioShell>
   );
 }

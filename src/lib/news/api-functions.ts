@@ -1956,7 +1956,7 @@ export {
   listOrganizerLedgerFn,
   requestEventWithdrawalFn,
   listOrganizerWithdrawalsFn,
-  issueFreeTicketFn,
+  
 } from "./eventshub-function";
 export { myDirectoryListingsFn } from "./directory-owner-function";
 

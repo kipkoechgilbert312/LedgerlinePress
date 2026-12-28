@@ -1,8 +1,10 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { listPressPackagesFn, listPressReleasesFn } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/press/")({
+  head: ({ matches }) => pageHead("/press", "Press", "Press releases and announcements published on LedgerlinePress.", matches),
   component: PressWirePage,
 });
 

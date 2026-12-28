@@ -95,7 +95,7 @@ export function QuillPlainEditor({
         const { uploadImageFn } = await import("@/lib/news/api-functions");
         const base64Data = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
         const result = await uploadImageFn({
-          data: {
+          data: { keepName: true,
             fileName: file.name || "photo.jpg",
             contentType: file.type || "image/jpeg",
             base64Data,

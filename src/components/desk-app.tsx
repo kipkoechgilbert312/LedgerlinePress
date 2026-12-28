@@ -453,6 +453,7 @@ export function DeskApp() {
   if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
     navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
     navGroups.unshift({ heading: "Homepage", items: [{ id: "homepage-rules", label: "Section rules", icon: "🧭" }, { id: "homepage-preview", label: "Homepage persona preview", icon: "🏠" }] });
+    navGroups.unshift({ heading: "EventsHub finance", items: [{ id: "eventshub-finance", label: "Payouts and refunds", icon: "💸" }, { id: "eventshub-reconciliation", label: "Reconciliation", icon: "🧾" }, { id: "eventshub-audit", label: "Audit and notes", icon: "🗒️" }] });
   }
 
   return (
@@ -482,6 +483,18 @@ export function DeskApp() {
         }
         if (id === "homepage-rules") {
           window.location.assign("/desk/homepage-rules");
+          return;
+        }
+        if (id === "eventshub-finance") {
+          window.location.assign("/desk/eventshub-finance");
+          return;
+        }
+        if (id === "eventshub-reconciliation") {
+          window.location.assign("/desk/eventshub-reconciliation");
+          return;
+        }
+        if (id === "eventshub-audit") {
+          window.location.assign("/desk/eventshub-audit");
           return;
         }
         setTab(id);
@@ -9612,6 +9625,7 @@ function PaymentGatewaysPanel() {
           >
             PayPal
           </button>
+          <a href="/desk/seo" className="mr-4 text-sm font-semibold text-claret hover:underline">SEO, partnerships and research</a>
           <a href="/desk/site-copy" className="mr-4 text-sm font-semibold text-claret hover:underline">Website text, CV price and top bar</a>
           <a href="/desk/payments-config" className="text-sm font-semibold text-claret hover:underline">
             Full payments desk →

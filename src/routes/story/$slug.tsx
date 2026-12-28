@@ -4,7 +4,7 @@ import { recordContentEngagementFn } from "@/lib/news/content-monitor-function";
 import { SelfServeRail } from "@/components/self-serve-rail";
 import { ArticleEngagementShell } from "@/components/keep-reading-engine";
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Heart, Link2, MessageCircle, Share2 } from "lucide-react";
 import { AdSlot, NetworkAd, AutoRotatingAd, useAdsense } from "@/components/ad-slot";
 import { Byline, SiteFrame } from "@/components/site-frame";
@@ -38,10 +38,18 @@ import { RecipeBlock } from "@/components/recipe-block";
 import { AdblockGuard } from "@/components/adblock-guard";
 import { SponsoredDisclosure } from "@/components/ad-disclosure";
 import { buildToc, buildFaqSchema } from "@/lib/news/settings-extra";
+import { recordReferralFn, resolveSlugRedirectFn } from "@/lib/news/seo-manager";
 import type { CommentItem, StoryDetail, StoryResponse } from "@/lib/news/types";
 
 export const Route = createFileRoute("/story/$slug")({
-  loader: ({ params }) => getStory({ data: params.slug }),
+  loader: async ({ params }) => {
+    const data: any = await getStory({ data: params.slug });
+    if (!data?.story) {
+      const slug = await resolveSlugRedirectFn({ data: params.slug });
+      if (slug && slug !== params.slug) throw redirect({ to: "/story/$slug", params: { slug }, statusCode: 301 });
+    }
+    return data;
+  },
   head: ({ loaderData }) => {
     const story = (loaderData as any)?.story;
     const chrome = (loaderData as any)?.chrome as any;
@@ -192,9 +200,14 @@ export const Route = createFileRoute("/story/$slug")({
         { name: "twitter:image:alt", content: title },
       ],
       links: url ? [{ rel: "canonical", href: url }] : [],
-      scripts: jsonLd
-        ? [{ type: "application/ld+json", children: JSON.stringify(jsonLd) }]
-        : [],
+      scripts: [
+        ...(jsonLd ? [jsonLd] : []),
+        ...(story && !isRecipe ? [{
+          "@context": "https://schema.org", "@type": "BreadcrumbList",
+          itemListElement: [["Home", abs("/")], [categoryLabel(story.category), abs(`/category/${story.category}`)], [story.title, url]]
+            .map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
+        }] : []),
+      ].map((d) => ({ type: "application/ld+json", children: JSON.stringify(d) })),
     };
   },
   component: StoryRoute,
@@ -202,6 +215,17 @@ export const Route = createFileRoute("/story/$slug")({
 
 function StoryRoute() {
   const data = Route.useLoaderData() || ({ chrome: null, story: null } as any);
+  const trackedSlug = data?.story?.slug;
+  useEffect(() => {
+    if (!trackedSlug) return;
+    let host = "";
+    try { host = new URL(document.referrer).hostname; } catch { /* no referrer */ }
+    const source = new URLSearchParams(window.location.search).get("utm_source")
+      || (host === window.location.hostname ? "internal" : host.replace(/^www\./, "")) || "direct";
+    void recordReferralFn({ data: { slug: trackedSlug, source } });
+    const t = setTimeout(() => void recordReferralFn({ data: { slug: trackedSlug, source, engaged: true } }), 30000);
+    return () => clearTimeout(t);
+  }, [trackedSlug]);
   if (!data?.story) {
     return (
       <SiteFrame chrome={data?.chrome}>

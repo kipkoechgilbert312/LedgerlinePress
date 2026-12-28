@@ -153,7 +153,7 @@ export function MarkdownEditor({
           const base64 = dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl;
           const { uploadImageFn } = await import("@/lib/news/api-functions");
           const result = await uploadImageFn({
-            data: {
+            data: { keepName: true,
               fileName: file.name,
               contentType: file.type,
               base64Data: base64,

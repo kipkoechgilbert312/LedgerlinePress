@@ -1,3 +1,4 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -12,6 +13,7 @@ import { SiteFrame } from "@/components/site-frame";
 import { btnClass, inputClass, areaClass } from "@/components/ui";
 
 export const Route = createFileRoute("/seo-services")({
+  head: ({ matches }) => pageHead("/seo-services", "Seo Services", "Search visibility services from LedgerlinePress for businesses and publishers.", matches),
   component: SeoServicesPage,
 });
 

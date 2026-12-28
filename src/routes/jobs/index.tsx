@@ -1,3 +1,4 @@
+import { withRule } from "@/lib/news/seo-page";
 import { JobShowcase } from "@/components/job-showcase";
 /**
  * CareerBridge — premium job discovery homepage.
@@ -16,7 +17,7 @@ import { DistributionPlacement } from "@/components/distribution-placement";
 import { btnClass, inputClass } from "@/components/ui";
 
 export const Route = createFileRoute("/jobs/")({
-  head: () => ({
+  head: ({ matches }) => withRule("/jobs", matches, {
     meta: [
       { title: "Jobs & Careers in Kenya & Beyond · CareerBridge · LedgerlinePress" },
       {

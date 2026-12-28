@@ -1,9 +1,14 @@
+import { pageHead } from "@/lib/news/seo-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { getMarketListingFn, buyMarketListingFn } from "@/lib/news/api-functions";
 import { PageAd } from "@/components/page-ad";
 
 export const Route = createFileRoute("/market/$slug")({
+  head: ({ params, matches }) => {
+    const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+    return pageHead(`/market/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+  },
   component: ListingDetail,
 });
 

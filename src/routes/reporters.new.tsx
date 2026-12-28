@@ -92,7 +92,7 @@ function SubmitForm() {
           try {
             const { uploadImageFn } = await import("@/lib/news/api-functions");
             const result = await uploadImageFn({
-              data: {
+              data: { keepName: true,
                 fileName: file.name,
                 contentType: file.type,
                 base64Data: dataUrl.includes(",") ? dataUrl.split(",")[1] : dataUrl,

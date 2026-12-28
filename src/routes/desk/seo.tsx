@@ -1,3 +1,6 @@
+import { SeoPartnersPanel } from "@/components/seo-partners-panel";
+import { SeoControlPanel } from "@/components/seo-control-panel";
+import { SeoManagerPanel } from "@/components/seo-manager-panel";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -212,6 +215,9 @@ function DeskSeoPage() {
           </section>
         </div>
       ) : null}
+      <SeoManagerPanel />
+      <SeoControlPanel />
+      <SeoPartnersPanel />
     </div>
   );
 }

@@ -563,8 +563,22 @@ export async function organizerSaveEvent(
   return { id, slug, status };
 }
 
+/** Audit trail for money and moderation actions. Written by the server only. */
+export async function logEventAudit(input: { actorId: string; action: string; entity: string; entityId: string; eventId?: string; detail?: Record<string, unknown> }) {
+  const sql = await getSql();
+  try {
+    await sql`
+      insert into event_audit_log (id, actor_id, action, entity, entity_id, event_id, detail)
+      values (${crypto.randomUUID()}, ${input.actorId.slice(0, 120)}, ${input.action.slice(0, 60)}, ${input.entity.slice(0, 60)},
+        ${input.entityId.slice(0, 120)}, ${(input.eventId || "").slice(0, 120)}, ${JSON.stringify(input.detail || {}).slice(0, 4000)}::jsonb)`;
+  } catch (e) {
+    // The audit table is created by migration 0251. A failed audit write must not hide the action itself.
+    console.error("[eventshub] audit write failed", e);
+  }
+}
+
 export async function adminModerateEvent(
-  input: { id: string; action: "approve" | "reject" | "feature" | "unfeature"; note?: string },
+  input: { id: string; action: "approve" | "reject" | "feature" | "unfeature"; note?: string; actorId?: string },
 ) {
   await ensureEventHubColumns();
   const sql = await getSql();
@@ -581,6 +595,8 @@ export async function adminModerateEvent(
   } else if (input.action === "unfeature") {
     await sql`update events set is_featured = false where id = ${input.id}`;
   }
+  // Recorded after the change, so the log only ever shows actions that happened.
+  await logEventAudit({ actorId: input.actorId || "", action: `moderate_${input.action}`, entity: "event", entityId: input.id, eventId: input.id, detail: { note: (input.note || "").slice(0, 500) } });
   return { ok: true };
 }
 
@@ -605,36 +621,71 @@ export async function registerForEvent(input: {
   const sql = await getSql();
   const ev = await sql`select * from events where id = ${input.eventId} and status = 'published' limit 1`;
   if (!ev[0]) throw new Error("Event not available.");
-  const id = crypto.randomUUID();
-  const tickets = Math.max(1, Math.min(20, num(input.tickets) || 1));
+  const email = input.email.trim().toLowerCase().slice(0, 200);
+  const { createHash } = await import("node:crypto");
+  const id = createHash("sha256").update(`${input.eventId}|${email}`).digest("hex").slice(0, 32);
+  const tickets = Math.max(1, Math.min(20, Math.floor(num(input.tickets)) || 1));
   const price = flag(ev[0].is_free) ? 0 : num(ev[0].price_cents) * tickets;
-  await sql`
-    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents)
+  const added = await sql`
+    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, status)
     values (${id}, ${input.eventId}, ${input.userId || null}, ${input.name.slice(0, 120)},
-      ${input.email.slice(0, 200)}, ${(input.phone || "").slice(0, 40)}, ${tickets}, ${price})
-  `;
+      ${email}, ${(input.phone || "").slice(0, 40)}, ${tickets}, ${price}, ${price ? "pending_payment" : "registered"})
+    on conflict (id) do nothing returning id`;
+  // Never return ticket codes for an existing booking: knowing an email must not reveal them.
+  if (!added[0]) return { id, amountCents: price, ticketCode: "", message: "This email already has a booking for this event." };
+  if (price) return { id, amountCents: price, ticketCode: "", message: "Booking is pending. No ticket is issued until payment is verified; contact the organiser." };
+  const room = await sql`
+    update events set registration_count = coalesce(registration_count, 0) + ${tickets}
+    where id = ${input.eventId} and (coalesce(capacity, 0) <= 0 or coalesce(registration_count, 0) + ${tickets} <= capacity)
+    returning id`;
+  if (!room[0]) {
+    await sql`delete from event_registrations where id = ${id}`;
+    throw new Error("Not enough places left.");
+  }
+  const codes: string[] = [];
   try {
-    await sql`update events set registration_count = coalesce(registration_count, 0) + ${tickets} where id = ${input.eventId}`;
-  } catch {
-    /* */
+  for (let i = 0; i < tickets; i++) {
+    codes.push((await issueTicket({ eventId: input.eventId, name: input.name, email, phone: input.phone, amountCents: 0, registrationId: id })).code);
   }
-  let ticketCodeOut = "";
-  if (price === 0) {
-    try {
-      const issued = await issueTicket({
-        eventId: input.eventId,
-        name: input.name,
-        email: input.email,
-        phone: input.phone,
-        amountCents: 0,
-        registrationId: id,
-      });
-      ticketCodeOut = issued.code;
-    } catch {
-      /* issueTicket may not be ready if ensure failed */
-    }
+  } catch (e) {
+    // Undo the booking so the attendee can try again.
+    await sql`delete from event_issued_tickets where registration_id = ${id}`;
+    await sql`delete from event_registrations where id = ${id}`;
+    await sql`update events set registration_count = registration_count - ${tickets} where id = ${input.eventId}`;
+    throw e;
   }
-  return { id, amountCents: price, ticketCode: ticketCodeOut };
+  return { id, amountCents: 0, ticketCode: codes.join(", "), message: `Booked. Save your ticket code: ${codes.join(", ")}` };
+}
+
+export async function assertAdmin(userId: string) {
+  const sql = await getSql();
+  const r = await sql`select role from profiles where user_id = ${userId} limit 1`;
+  if (!["admin", "super_admin"].includes(text(r[0]?.role))) throw new Error("Admins only.");
+}
+
+export async function checkInTicket(userId: string, code: string) {
+  await ensureEventHubFinance();
+  const sql = await getSql();
+  const c = code.trim().toUpperCase().slice(0, 40);
+  const ok = await sql`
+    update event_issued_tickets t set status = 'used', checked_in_at = now() from events e
+    where e.id = t.event_id and e.author_id = ${userId} and t.code = ${c} and t.status = 'valid'
+    returning t.attendee_name, e.title`;
+  if (ok[0]) return { ok: true, message: `Checked in: ${ok[0].attendee_name}, ${ok[0].title}` };
+  const t = await sql`select t.id, t.event_id, t.status from event_issued_tickets t join events e on e.id = t.event_id
+    where t.code = ${c} and e.author_id = ${userId}`;
+  if (!t[0]) return { ok: false, message: "Rejected: not a ticket for your events." };
+  try {
+    await sql`insert into event_ledger (id, organizer_id, event_id, ticket_id, kind) values (${crypto.randomUUID()}, ${userId}, ${t[0].event_id}, ${t[0].id}, 'scan_rejected')`;
+  } catch { /* log only */ }
+  return { ok: false, message: t[0].status === "used" ? "Rejected: already checked in." : "Rejected: ticket is not valid." };
+}
+
+export async function activationQueue(approve?: string) {
+  await ensureEventHubFinance();
+  const sql = await getSql();
+  if (approve) await sql`update event_organizers set activated = true, activation_paid_at = now() where user_id = ${approve}`;
+  return sql`select user_id, activation_ref from event_organizers where activated = false and coalesce(activation_ref, '') <> ''`;
 }
 
 export async function organizerStats(userId: string) {
@@ -696,7 +747,7 @@ export async function ensureEventHubFinance() {
       max_per_buyer int not null default 10, sort_order int not null default 0,
       enabled boolean not null default true
     )`;
-    await sql`create table if not exists event_tickets (
+    await sql`create table if not exists event_issued_tickets (
       id text primary key, event_id text not null, ticket_type_id text,
       registration_id text, code text not null unique,
       attendee_name text not null default '', attendee_email text not null default '',
@@ -704,6 +755,10 @@ export async function ensureEventHubFinance() {
       status text not null default 'valid', checked_in_at timestamptz,
       payment_ref text default '', created_at timestamptz not null default now()
     )`;
+    try {
+      await sql`insert into event_issued_tickets (id, event_id, ticket_type_id, registration_id, code, attendee_name, attendee_email, attendee_phone, amount_cents, status, checked_in_at, payment_ref, created_at)
+        select id, event_id, ticket_type_id, registration_id, code, attendee_name, attendee_email, attendee_phone, amount_cents, status, checked_in_at, payment_ref, created_at from event_tickets on conflict do nothing`;
+    } catch { /* old table holds ticket types, nothing to copy */ }
     await sql`create table if not exists event_ledger (
       id text primary key, organizer_id text not null, event_id text, ticket_id text,
       kind text not null, gross_cents int not null default 0, commission_cents int not null default 0,
@@ -813,8 +868,7 @@ export async function confirmOrganizerActivation(userId: string, ref: string) {
   const sql = await getSql();
   await ensureOrganizer(userId);
   await sql`
-    update event_organizers set activated = true, activation_paid_at = now(),
-      activation_ref = ${ref.slice(0, 120)}, updated_at = now()
+    update event_organizers set activation_ref = ${ref.slice(0, 120)}, updated_at = now()
     where user_id = ${userId}`;
   return { ok: true };
 }
@@ -855,7 +909,8 @@ export async function saveTicketTypes(eventId: string, userId: string, types: {
       values (${id}, ${eventId}, ${t.name.slice(0, 80)}, ${num(t.priceCents)}, ${t.capacity ?? null},
         ${t.maxPerBuyer ?? 10}, ${i})
       on conflict (id) do update set name = excluded.name, price_cents = excluded.price_cents,
-        capacity = excluded.capacity, max_per_buyer = excluded.max_per_buyer, sort_order = excluded.sort_order`;
+        capacity = excluded.capacity, max_per_buyer = excluded.max_per_buyer, sort_order = excluded.sort_order
+      where event_ticket_types.event_id = excluded.event_id`;
   }
   const rows = await sql`select * from event_ticket_types where event_id = ${eventId} order by sort_order`;
   return rows;
@@ -868,8 +923,9 @@ export async function listTicketTypes(eventId: string) {
 }
 
 function ticketCode() {
-  const a = Math.random().toString(36).slice(2, 6).toUpperCase();
-  const b = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const hex = crypto.randomUUID().replace(/-/g, '').toUpperCase();
+  const a = hex.slice(0, 5);
+  const b = hex.slice(-5);
   return `LL-${a}${b}`;
 }
 
@@ -889,12 +945,12 @@ export async function issueTicket(input: {
   const id = crypto.randomUUID();
   let code = ticketCode();
   for (let i = 0; i < 5; i++) {
-    const clash = await sql`select id from event_tickets where code = ${code} limit 1`;
+    const clash = await sql`select id from event_issued_tickets where code = ${code} limit 1`;
     if (!clash[0]) break;
     code = ticketCode();
   }
   await sql`
-    insert into event_tickets (id, event_id, ticket_type_id, registration_id, code, attendee_name, attendee_email, attendee_phone, amount_cents, payment_ref)
+    insert into event_issued_tickets (id, event_id, ticket_type_id, registration_id, code, attendee_name, attendee_email, attendee_phone, amount_cents, payment_ref)
     values (${id}, ${input.eventId}, ${input.ticketTypeId || null}, ${input.registrationId || null},
       ${code}, ${input.name.slice(0, 120)}, ${input.email.slice(0, 200)}, ${(input.phone || '').slice(0, 40)},
       ${num(input.amountCents)}, ${(input.paymentRef || '').slice(0, 120)})`;
@@ -958,7 +1014,7 @@ export async function listOrganizerTickets(userId: string) {
   const sql = await getSql();
   return sql`
     select t.*, e.title as event_title, e.slug as event_slug
-    from event_tickets t
+    from event_issued_tickets t
     join events e on e.id = t.event_id
     where e.author_id = ${userId}
     order by t.created_at desc limit 200`;
@@ -985,12 +1041,14 @@ export async function requestEventWithdrawal(userId: string, amountCents: number
   const fee = settings.withdrawalFeeCents;
   const sql = await getSql();
   const id = crypto.randomUUID();
-  await sql`
-    update event_organizers set balance_cents = balance_cents - ${amountCents}, pending_cents = pending_cents + ${amountCents}, updated_at = now()
-    where user_id = ${userId} and balance_cents >= ${amountCents}`;
-  await sql`
+  if (!Number.isInteger(amountCents)) throw new Error('Invalid amount.');
+  const done = await sql`
+    with taken as (
+      update event_organizers set balance_cents = balance_cents - ${amountCents}, pending_cents = pending_cents + ${amountCents}, updated_at = now()
+      where user_id = ${userId} and balance_cents >= ${amountCents} returning user_id)
     insert into event_withdrawals (id, organizer_id, amount_cents, fee_cents, method, destination, status)
-    values (${id}, ${userId}, ${amountCents}, ${fee}, ${method.slice(0, 20)}, ${dest.slice(0, 200)}, 'pending')`;
+    select ${id}, user_id, ${amountCents}, ${fee}, ${method.slice(0, 20)}, ${dest.slice(0, 200)}, 'pending' from taken returning id`;
+  if (!done[0]) throw new Error('Insufficient available balance.');
   return { id, status: 'pending' };
 }
 
