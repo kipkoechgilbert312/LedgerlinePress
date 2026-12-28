@@ -1,0 +1,43 @@
+Personalised Homepage: version 4 (all 18 sections of the strategy document)
+===========================================================================
+
+Read these with HOMEPAGE_ACCEPTANCE.md (what is checked, and how) and HOMEPAGE_INVENTORY.md (what the page contains).
+
+WHAT CHANGED IN VERSION 4
+- Recipes strip follows the reader's recipe interests (cuisine, course, quick meals, vegetarian).
+- Platform cards: the reader's role changes the order only; every card stays.
+- Admin rules: section rules table (migration 0244), Desk page "Section rules", public read, owner-of-admin write.
+- Reader controls: reorder lower-page blocks, show hidden blocks again, mute topics, interests (teams, sectors,
+  career fields, recipe types, Hope themes), counties, followed authors with unfollow, admin sections hidden where
+  the rule allows, notification settings link, focus trap in the dialog.
+- More like this / Less like this on story cards; "Why am I seeing this?" panel.
+- Anonymous visitors can personalise. Choices stay on the device: 90 days with full cookie consent, otherwise this visit.
+  Merged into the account once at sign-in.
+- Ranking: more/less like this, muted topics, read-story penalty, popularity tie-break, author cap, editor's selection.
+- Timeouts: personal reads give up after 4 seconds and the shared page is shown.
+- Personal reads are POST requests, so shared caches do not store them.
+- Pinned services first in quick links; "All services" always present.
+- Followed topics first in the ribbon; followed teams first in live scores.
+- CV banner shows the owner's next step only, to the owner only.
+- Local board uses the reader's county, or national highlights with an invitation to choose.
+- Most read and most shared are labelled with their scope.
+- Lower-page blocks skip off-screen work and reserve their height; reduced motion respected.
+- Dead-code modules: each has a recorded recommendation (home-module-status.ts). None is rendered.
+
+TESTS (all runnable without node_modules)
+  for f in src/lib/news/*.test.ts src/lib/auth/login-paths.test.ts src/lib/auth/sign-in-gate.test.ts; do node --experimental-strip-types --test "$f"; done
+  node --test scripts/sign-out-plan.test.mjs
+Result here: 172 tests pass in the TypeScript suites, 18 in the sign-out suite, 0 fail.
+
+NOT DONE, AND WHY
+- Jobs and events bands are not yet ranked by career or location interest (section 5.5).
+- Admin diagnostics per section in the preview (section 12).
+- Career summary module (section 6): needs a decision on what it shows.
+- Mobile role-based slot in the bottom bar (section 5.1 says "may vary"): not built.
+- Browser, performance, accessibility, mobile and response-header checks: need a real environment.
+- Sign-in default in production (.app/app-env.json): needs your decision (see the notes in V2 and V3).
+- Activating any unrendered module: needs a product decision per module.
+
+BEFORE RELEASE
+  npm install; npm run typecheck; npm run build
+  Then the Browser items in HOMEPAGE_ACCEPTANCE.md.

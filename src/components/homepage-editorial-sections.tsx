@@ -2,7 +2,9 @@
  * Admin-configured homepage sections. Each section picks its own premium layout
  * from its topic and the admin layout setting, and never repeats the layout above it.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { applyPositions, dedupeSections, orderSections, type SectionRule } from "@/lib/news/section-families";
+import { getHomepageRulesFn } from "@/lib/news/homepage-rules-function";
 import { Link } from "@tanstack/react-router";
 import { getHomepageEditorialSectionsFn } from "@/lib/news/api-functions";
 import { SectionFrame, TickerBoard, PodiumLeaderboard, TimelineFeed, MagazineBento, SpotlightMosaic, CarouselRail, ReelStrip, StackedFeature, QuoteOpinion, CardGrid3, ChipIndex, VersusBoard, HopeWarm, EventTiles, FilmStrip, NewspaperColumns, MasonryWall, SplitFeature, AgendaList, RankingTable, StoryDeck, QuoteWall, LocalBoard, StatTiles, PolaroidWall, HeadlineMarquee, FeedRows, GalleryMosaic, type FrameVariant } from "@/components/home-layouts";
@@ -47,11 +49,37 @@ function exploreHref(sec: any): { to: string; params?: Record<string, string> } 
 export function HomepageEditorialSections({
   limitSections = 36,
   className = "",
+  excludeIds = [],
+  topics = [],
+  onShownIds,
+  hiddenKeys = [],
 }: {
   limitSections?: number;
   className?: string;
+  /** Stories already shown above this block (lead, mosaic, must-reads). Never repeated here. */
+  excludeIds?: string[];
+  /** The reader's followed topics. Empty for anonymous visitors, so the admin order is kept. */
+  topics?: string[];
+  /** Reports the story ids this block actually shows, so blocks below can avoid them. */
+  onShownIds?: (ids: string[]) => void;
+  /** Keys the reader hid ("ed:<slug>"). Honoured only where the admin allows reader hiding. */
+  hiddenKeys?: string[];
 }) {
   const [sections, setSections] = useState<any[]>([]);
+  const [rules, setRules] = useState<Record<string, SectionRule>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    // Admin rules are public. If they cannot be read, the defaults apply and the page still renders.
+    void getHomepageRulesFn()
+      .then((r: any) => {
+        if (!cancelled && r && typeof r === "object") setRules(r as Record<string, SectionRule>);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,13 +93,32 @@ export function HomepageEditorialSections({
     };
   }, [limitSections]);
 
-  if (!sections.length) return null;
+  // Strategy 5.4: no story repeats across the page, and only personalisable families move.
+  const excludeKey = excludeIds.join("|");
+  const topicKey = topics.join("|");
+  const hiddenKey = hiddenKeys.join("|");
+  const shown = useMemo(() => {
+    const hidden = new Set(hiddenKey ? hiddenKey.split("|") : []);
+    const visible = sections.filter((sec) => !(hidden.has(`ed:${sec.slug}`) && rules[sec.slug || ""]?.hideable !== false));
+    const deduped = dedupeSections(visible, new Set(excludeKey ? excludeKey.split("|") : []), rules);
+    const ordered = orderSections(deduped, topicKey ? topicKey.split("|") : [], rules);
+    return applyPositions(ordered, rules);
+  }, [sections, excludeKey, topicKey, hiddenKey, rules]);
+
+  const shownKey = shown.map((sec) => (sec.stories || []).map((s: any) => s.id).join(",")).join("|");
+  useEffect(() => {
+    if (!onShownIds) return;
+    onShownIds(shown.flatMap((sec) => (sec.stories || []).map((s: any) => String(s.id))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKey]);
+
+  if (!shown.length) return null;
 
   // Each section gets a layout that differs from the one before it.
   const used: string[] = [];
   return (
     <div className={"space-y-10 " + className}>
-      {sections.map((sec, idx) => {
+      {shown.map((sec, idx) => {
         const stories: any[] = sec.stories || [];
         if (!stories.length) return null;
         const choice = pickLayout(sec, idx, used, stories);

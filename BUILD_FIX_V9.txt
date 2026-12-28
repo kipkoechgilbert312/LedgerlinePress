@@ -1,0 +1,21 @@
+Build fix (version 9)
+=====================
+Error: [import-protection] Import denied in client environment.
+  Importer: src/components/contributions-module.tsx
+  Import:   @/lib/news/my-contributions.server (denied: .server modules are not bundled for the browser)
+
+Cause: the component called hasContributions() directly. That helper lived in the server file.
+
+Fix:
+- New pure module src/lib/news/my-contributions.ts holds the MyContributions type,
+  EMPTY_CONTRIBUTIONS and hasContributions(). Safe for client code.
+- my-contributions.server.ts keeps only the database query and imports the pure helpers.
+- contributions-module.tsx imports from the pure module.
+
+Guard against this class of error:
+- src/lib/news/client-server-boundary.test.ts fails if a component or page gains a new direct import
+  of a *.server module. Existing imports used only inside server handlers are on an allowlist.
+  Server API routes (src/routes/api, src/routes/go) are excluded: they run on the server only.
+
+Result here: 255 TypeScript tests pass, 18 sign-out checks pass, 0 fail.
+Please run: npm run build

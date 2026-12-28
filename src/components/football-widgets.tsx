@@ -40,7 +40,18 @@ export function useFavoriteTeams() {
   return { favs, toggle };
 }
 
-export function LiveScoresStrip() {
+/** Matches involving the reader's followed teams or leagues, or the full list when none match. */
+export function pickFollowedMatches(matches: LiveMatch[], teams: string[]): LiveMatch[] {
+  if (!teams.length) return matches;
+  const wanted = teams.map((t) => t.toLowerCase());
+  const hit = matches.filter((m) => {
+    const hay = `${m.home} ${m.away} ${m.league ?? ""}`.toLowerCase();
+    return wanted.some((w) => hay.includes(w));
+  });
+  return hit.length ? hit : matches;
+}
+
+export function LiveScoresStrip({ teams = [] }: { teams?: string[] } = {}) {
   const [matches, setMatches] = useState<LiveMatch[]>([]);
   const [error, setError] = useState("");
   const [configured, setConfigured] = useState(true);
@@ -104,7 +115,7 @@ export function LiveScoresStrip() {
         </Link>
       </div>
       <div className="flex gap-2 overflow-x-auto px-3 py-2">
-        {matches.map((m) => (
+        {pickFollowedMatches(matches, teams).map((m) => (
           <div
             key={m.id}
             className="min-w-[148px] shrink-0 rounded-xl border border-line bg-paper px-3 py-2 text-xs"

@@ -612,7 +612,7 @@ export const paidViewFn = createServerFn({ method: "POST" })
     jsEnabled: boolean; cookiesEnabled: boolean; adblockDetected: boolean;
     country?: string; recaptchaToken?: string;
   }) => input)
-  .handler(async ({ data, request }) => {
+  .handler(async ({ data, request, context }) => {
     try {
       const headers: Record<string, string | undefined> = {};
       try {

@@ -665,9 +665,8 @@ export function renderCvHtml(cv: CvPayload, opts?: { locked?: boolean; sectionOr
   const langs = (cv.languages || []).filter(Boolean).map(esc).join(" · ");
   const certs = (cv.certifications || []).filter(Boolean).map(esc).join(" · ");
 
-  const sectionOrder = (opts?.sectionOrder && opts.sectionOrder.length)
-    ? opts.sectionOrder
-    : [...DEFAULT_CV_SECTIONS];
+  const customOrder: string[] = opts?.sectionOrder ?? [];
+  const sectionOrder: string[] = customOrder.length ? [...customOrder] : [...DEFAULT_CV_SECTIONS];
   const show = (key: string) => sectionOrder.includes(key);
 
   const lockBanner = opts?.locked

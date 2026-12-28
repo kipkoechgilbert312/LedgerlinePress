@@ -37,6 +37,7 @@ import { Route as EthicsRouteImport } from './routes/ethics'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as EventshubRouteImport } from './routes/eventshub'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as ExploreServicesRouteImport } from './routes/explore-services'
 import { Route as FranchiseDeskRouteImport } from './routes/franchise-desk'
 import { Route as GalleriesRouteImport } from './routes/galleries'
 import { Route as GoogleNewsDotxmlRouteImport } from './routes/google-news[.]xml'
@@ -53,6 +54,7 @@ import { Route as MediaKitRouteImport } from './routes/media-kit'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as MyDashboardRouteImport } from './routes/my-dashboard'
+import { Route as MySpaceRouteImport } from './routes/my-space'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -113,6 +115,8 @@ import { Route as DeskExecutiveRouteImport } from './routes/desk.executive'
 import { Route as DeskFeaturesRouteImport } from './routes/desk/features'
 import { Route as DeskFranchisesRouteImport } from './routes/desk/franchises'
 import { Route as DeskFrontpageMonetizeRouteImport } from './routes/desk/frontpage-monetize'
+import { Route as DeskHomepagePreviewRouteImport } from './routes/desk.homepage-preview'
+import { Route as DeskHomepageRulesRouteImport } from './routes/desk.homepage-rules'
 import { Route as DeskOffersRouteImport } from './routes/desk/offers'
 import { Route as DeskPaymentsConfigRouteImport } from './routes/desk/payments-config'
 import { Route as DeskPlatformCoreRouteImport } from './routes/desk/platform-core'
@@ -135,6 +139,7 @@ import { Route as EntertainmentDashboardRouteImport } from './routes/entertainme
 import { Route as EventSlugRouteImport } from './routes/event/$slug'
 import { Route as EventsDashboardRouteImport } from './routes/events.dashboard'
 import { Route as FootballIndexRouteImport } from './routes/football/index'
+import { Route as FranchisesIndexRouteImport } from './routes/franchises.index'
 import { Route as FranchisesSlugRouteImport } from './routes/franchises.$slug'
 import { Route as GallerySlugRouteImport } from './routes/gallery/$slug'
 import { Route as GoCodeRouteImport } from './routes/go/$code'
@@ -417,6 +422,11 @@ const ExploreRoute = ExploreRouteImport.update({
   path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ExploreServicesRoute = ExploreServicesRouteImport.update({
+  id: '/explore-services',
+  path: '/explore-services',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FranchiseDeskRoute = FranchiseDeskRouteImport.update({
   id: '/franchise-desk',
   path: '/franchise-desk',
@@ -495,6 +505,11 @@ const MoreRoute = MoreRouteImport.update({
 const MyDashboardRoute = MyDashboardRouteImport.update({
   id: '/my-dashboard',
   path: '/my-dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MySpaceRoute = MySpaceRouteImport.update({
+  id: '/my-space',
+  path: '/my-space',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsletterRoute = NewsletterRouteImport.update({
@@ -797,6 +812,16 @@ const DeskFrontpageMonetizeRoute = DeskFrontpageMonetizeRouteImport.update({
   path: '/frontpage-monetize',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskHomepagePreviewRoute = DeskHomepagePreviewRouteImport.update({
+  id: '/homepage-preview',
+  path: '/homepage-preview',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskHomepageRulesRoute = DeskHomepageRulesRouteImport.update({
+  id: '/homepage-rules',
+  path: '/homepage-rules',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskOffersRoute = DeskOffersRouteImport.update({
   id: '/offers',
   path: '/offers',
@@ -906,6 +931,11 @@ const EventsDashboardRoute = EventsDashboardRouteImport.update({
 const FootballIndexRoute = FootballIndexRouteImport.update({
   id: '/football/',
   path: '/football/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FranchisesIndexRoute = FranchisesIndexRouteImport.update({
+  id: '/franchises/',
+  path: '/franchises/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FranchisesSlugRoute = FranchisesSlugRouteImport.update({
@@ -1646,6 +1676,7 @@ export interface FileRoutesByFullPath {
   '/events': typeof EventsRouteWithChildren
   '/eventshub': typeof EventshubRoute
   '/explore': typeof ExploreRoute
+  '/explore-services': typeof ExploreServicesRoute
   '/franchise-desk': typeof FranchiseDeskRoute
   '/galleries': typeof GalleriesRoute
   '/google-news.xml': typeof GoogleNewsDotxmlRoute
@@ -1662,6 +1693,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof MessagesRoute
   '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
+  '/my-space': typeof MySpaceRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -1715,6 +1747,8 @@ export interface FileRoutesByFullPath {
   '/desk/features': typeof DeskFeaturesRoute
   '/desk/franchises': typeof DeskFranchisesRoute
   '/desk/frontpage-monetize': typeof DeskFrontpageMonetizeRoute
+  '/desk/homepage-preview': typeof DeskHomepagePreviewRoute
+  '/desk/homepage-rules': typeof DeskHomepageRulesRoute
   '/desk/offers': typeof DeskOffersRoute
   '/desk/payments-config': typeof DeskPaymentsConfigRoute
   '/desk/platform-core': typeof DeskPlatformCoreRoute
@@ -1845,6 +1879,7 @@ export interface FileRoutesByFullPath {
   '/directory/': typeof DirectoryIndexRoute
   '/entertainment/': typeof EntertainmentIndexRoute
   '/football/': typeof FootballIndexRoute
+  '/franchises/': typeof FranchisesIndexRoute
   '/how-it-works/': typeof HowItWorksIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -1915,6 +1950,7 @@ export interface FileRoutesByTo {
   '/events': typeof EventsRouteWithChildren
   '/eventshub': typeof EventshubRoute
   '/explore': typeof ExploreRoute
+  '/explore-services': typeof ExploreServicesRoute
   '/franchise-desk': typeof FranchiseDeskRoute
   '/galleries': typeof GalleriesRoute
   '/google-news.xml': typeof GoogleNewsDotxmlRoute
@@ -1931,6 +1967,7 @@ export interface FileRoutesByTo {
   '/messages': typeof MessagesRoute
   '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
+  '/my-space': typeof MySpaceRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -1983,6 +2020,8 @@ export interface FileRoutesByTo {
   '/desk/features': typeof DeskFeaturesRoute
   '/desk/franchises': typeof DeskFranchisesRoute
   '/desk/frontpage-monetize': typeof DeskFrontpageMonetizeRoute
+  '/desk/homepage-preview': typeof DeskHomepagePreviewRoute
+  '/desk/homepage-rules': typeof DeskHomepageRulesRoute
   '/desk/offers': typeof DeskOffersRoute
   '/desk/payments-config': typeof DeskPaymentsConfigRoute
   '/desk/platform-core': typeof DeskPlatformCoreRoute
@@ -2113,6 +2152,7 @@ export interface FileRoutesByTo {
   '/directory': typeof DirectoryIndexRoute
   '/entertainment': typeof EntertainmentIndexRoute
   '/football': typeof FootballIndexRoute
+  '/franchises': typeof FranchisesIndexRoute
   '/how-it-works': typeof HowItWorksIndexRoute
   '/invoices': typeof InvoicesIndexRoute
   '/jobs': typeof JobsIndexRoute
@@ -2184,6 +2224,7 @@ export interface FileRoutesById {
   '/events': typeof EventsRouteWithChildren
   '/eventshub': typeof EventshubRoute
   '/explore': typeof ExploreRoute
+  '/explore-services': typeof ExploreServicesRoute
   '/franchise-desk': typeof FranchiseDeskRoute
   '/galleries': typeof GalleriesRoute
   '/google-news.xml': typeof GoogleNewsDotxmlRoute
@@ -2200,6 +2241,7 @@ export interface FileRoutesById {
   '/messages': typeof MessagesRoute
   '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
+  '/my-space': typeof MySpaceRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -2253,6 +2295,8 @@ export interface FileRoutesById {
   '/desk/features': typeof DeskFeaturesRoute
   '/desk/franchises': typeof DeskFranchisesRoute
   '/desk/frontpage-monetize': typeof DeskFrontpageMonetizeRoute
+  '/desk/homepage-preview': typeof DeskHomepagePreviewRoute
+  '/desk/homepage-rules': typeof DeskHomepageRulesRoute
   '/desk/offers': typeof DeskOffersRoute
   '/desk/payments-config': typeof DeskPaymentsConfigRoute
   '/desk/platform-core': typeof DeskPlatformCoreRoute
@@ -2383,6 +2427,7 @@ export interface FileRoutesById {
   '/directory/': typeof DirectoryIndexRoute
   '/entertainment/': typeof EntertainmentIndexRoute
   '/football/': typeof FootballIndexRoute
+  '/franchises/': typeof FranchisesIndexRoute
   '/how-it-works/': typeof HowItWorksIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -2455,6 +2500,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/eventshub'
     | '/explore'
+    | '/explore-services'
     | '/franchise-desk'
     | '/galleries'
     | '/google-news.xml'
@@ -2471,6 +2517,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/more'
     | '/my-dashboard'
+    | '/my-space'
     | '/newsletter'
     | '/notifications'
     | '/onboarding'
@@ -2524,6 +2571,8 @@ export interface FileRouteTypes {
     | '/desk/features'
     | '/desk/franchises'
     | '/desk/frontpage-monetize'
+    | '/desk/homepage-preview'
+    | '/desk/homepage-rules'
     | '/desk/offers'
     | '/desk/payments-config'
     | '/desk/platform-core'
@@ -2654,6 +2703,7 @@ export interface FileRouteTypes {
     | '/directory/'
     | '/entertainment/'
     | '/football/'
+    | '/franchises/'
     | '/how-it-works/'
     | '/invoices/'
     | '/jobs/'
@@ -2724,6 +2774,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/eventshub'
     | '/explore'
+    | '/explore-services'
     | '/franchise-desk'
     | '/galleries'
     | '/google-news.xml'
@@ -2740,6 +2791,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/more'
     | '/my-dashboard'
+    | '/my-space'
     | '/newsletter'
     | '/notifications'
     | '/onboarding'
@@ -2792,6 +2844,8 @@ export interface FileRouteTypes {
     | '/desk/features'
     | '/desk/franchises'
     | '/desk/frontpage-monetize'
+    | '/desk/homepage-preview'
+    | '/desk/homepage-rules'
     | '/desk/offers'
     | '/desk/payments-config'
     | '/desk/platform-core'
@@ -2922,6 +2976,7 @@ export interface FileRouteTypes {
     | '/directory'
     | '/entertainment'
     | '/football'
+    | '/franchises'
     | '/how-it-works'
     | '/invoices'
     | '/jobs'
@@ -2992,6 +3047,7 @@ export interface FileRouteTypes {
     | '/events'
     | '/eventshub'
     | '/explore'
+    | '/explore-services'
     | '/franchise-desk'
     | '/galleries'
     | '/google-news.xml'
@@ -3008,6 +3064,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/more'
     | '/my-dashboard'
+    | '/my-space'
     | '/newsletter'
     | '/notifications'
     | '/onboarding'
@@ -3061,6 +3118,8 @@ export interface FileRouteTypes {
     | '/desk/features'
     | '/desk/franchises'
     | '/desk/frontpage-monetize'
+    | '/desk/homepage-preview'
+    | '/desk/homepage-rules'
     | '/desk/offers'
     | '/desk/payments-config'
     | '/desk/platform-core'
@@ -3191,6 +3250,7 @@ export interface FileRouteTypes {
     | '/directory/'
     | '/entertainment/'
     | '/football/'
+    | '/franchises/'
     | '/how-it-works/'
     | '/invoices/'
     | '/jobs/'
@@ -3262,6 +3322,7 @@ export interface RootRouteChildren {
   EventsRoute: typeof EventsRouteWithChildren
   EventshubRoute: typeof EventshubRoute
   ExploreRoute: typeof ExploreRoute
+  ExploreServicesRoute: typeof ExploreServicesRoute
   FranchiseDeskRoute: typeof FranchiseDeskRoute
   GalleriesRoute: typeof GalleriesRoute
   GoogleNewsDotxmlRoute: typeof GoogleNewsDotxmlRoute
@@ -3278,6 +3339,7 @@ export interface RootRouteChildren {
   MessagesRoute: typeof MessagesRoute
   MoreRoute: typeof MoreRoute
   MyDashboardRoute: typeof MyDashboardRoute
+  MySpaceRoute: typeof MySpaceRoute
   NewsletterRoute: typeof NewsletterRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -3385,6 +3447,7 @@ export interface RootRouteChildren {
   DirectoryIndexRoute: typeof DirectoryIndexRoute
   EntertainmentIndexRoute: typeof EntertainmentIndexRoute
   FootballIndexRoute: typeof FootballIndexRoute
+  FranchisesIndexRoute: typeof FranchisesIndexRoute
   HowItWorksIndexRoute: typeof HowItWorksIndexRoute
   InvoicesIndexRoute: typeof InvoicesIndexRoute
   JobsIndexRoute: typeof JobsIndexRoute
@@ -3614,6 +3677,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/explore-services': {
+      id: '/explore-services'
+      path: '/explore-services'
+      fullPath: '/explore-services'
+      preLoaderRoute: typeof ExploreServicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/franchise-desk': {
       id: '/franchise-desk'
       path: '/franchise-desk'
@@ -3724,6 +3794,13 @@ declare module '@tanstack/react-router' {
       path: '/my-dashboard'
       fullPath: '/my-dashboard'
       preLoaderRoute: typeof MyDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-space': {
+      id: '/my-space'
+      path: '/my-space'
+      fullPath: '/my-space'
+      preLoaderRoute: typeof MySpaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/newsletter': {
@@ -4146,6 +4223,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskFrontpageMonetizeRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/desk/homepage-preview': {
+      id: '/desk/homepage-preview'
+      path: '/homepage-preview'
+      fullPath: '/desk/homepage-preview'
+      preLoaderRoute: typeof DeskHomepagePreviewRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/desk/homepage-rules': {
+      id: '/desk/homepage-rules'
+      path: '/homepage-rules'
+      fullPath: '/desk/homepage-rules'
+      preLoaderRoute: typeof DeskHomepageRulesRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/desk/offers': {
       id: '/desk/offers'
       path: '/offers'
@@ -4298,6 +4389,13 @@ declare module '@tanstack/react-router' {
       path: '/football'
       fullPath: '/football/'
       preLoaderRoute: typeof FootballIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/franchises/': {
+      id: '/franchises/'
+      path: '/franchises'
+      fullPath: '/franchises/'
+      preLoaderRoute: typeof FranchisesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/franchises/$slug': {
@@ -5341,6 +5439,8 @@ interface DeskRouteChildren {
   DeskFeaturesRoute: typeof DeskFeaturesRoute
   DeskFranchisesRoute: typeof DeskFranchisesRoute
   DeskFrontpageMonetizeRoute: typeof DeskFrontpageMonetizeRoute
+  DeskHomepagePreviewRoute: typeof DeskHomepagePreviewRoute
+  DeskHomepageRulesRoute: typeof DeskHomepageRulesRoute
   DeskOffersRoute: typeof DeskOffersRoute
   DeskPaymentsConfigRoute: typeof DeskPaymentsConfigRoute
   DeskPlatformCoreRoute: typeof DeskPlatformCoreRoute
@@ -5360,6 +5460,8 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskFeaturesRoute: DeskFeaturesRoute,
   DeskFranchisesRoute: DeskFranchisesRoute,
   DeskFrontpageMonetizeRoute: DeskFrontpageMonetizeRoute,
+  DeskHomepagePreviewRoute: DeskHomepagePreviewRoute,
+  DeskHomepageRulesRoute: DeskHomepageRulesRoute,
   DeskOffersRoute: DeskOffersRoute,
   DeskPaymentsConfigRoute: DeskPaymentsConfigRoute,
   DeskPlatformCoreRoute: DeskPlatformCoreRoute,
@@ -5650,6 +5752,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventsRoute: EventsRouteWithChildren,
   EventshubRoute: EventshubRoute,
   ExploreRoute: ExploreRoute,
+  ExploreServicesRoute: ExploreServicesRoute,
   FranchiseDeskRoute: FranchiseDeskRoute,
   GalleriesRoute: GalleriesRoute,
   GoogleNewsDotxmlRoute: GoogleNewsDotxmlRoute,
@@ -5666,6 +5769,7 @@ const rootRouteChildren: RootRouteChildren = {
   MessagesRoute: MessagesRoute,
   MoreRoute: MoreRoute,
   MyDashboardRoute: MyDashboardRoute,
+  MySpaceRoute: MySpaceRoute,
   NewsletterRoute: NewsletterRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
@@ -5773,6 +5877,7 @@ const rootRouteChildren: RootRouteChildren = {
   DirectoryIndexRoute: DirectoryIndexRoute,
   EntertainmentIndexRoute: EntertainmentIndexRoute,
   FootballIndexRoute: FootballIndexRoute,
+  FranchisesIndexRoute: FranchisesIndexRoute,
   HowItWorksIndexRoute: HowItWorksIndexRoute,
   InvoicesIndexRoute: InvoicesIndexRoute,
   JobsIndexRoute: JobsIndexRoute,

@@ -1,0 +1,21 @@
+Personalised Homepage: version 7 (remaining items closed, except two needing decisions)
+=======================================================================================
+Read with HOMEPAGE_ACCEPTANCE.md.
+
+NEW IN VERSION 7
+- Themed bands have one definition (src/lib/news/themed-bands.ts), used by the homepage and by the admin
+  diagnostics. Categories, minimums and counts are no longer repeated in two places.
+- Admin diagnostics include all nine themed bands, with eligible and displayed counts. A band below its
+  minimum is reported as unavailable, with the reason "insufficient content".
+- The "By the numbers" band is measured approximately; the preview says so.
+- The Next Step card links to the career guide.
+
+NOT DONE, AND WHY
+- Saved jobs on the Next Step card: optional in the brief, and the app has no saved-jobs table.
+- Sign-in default in production (.app/app-env.json): needs your decision.
+- Browser, phone, response-header, and build checks: need npm install and a real environment.
+
+TESTS (runnable without node_modules)
+  for f in src/lib/news/*.test.ts src/lib/auth/login-paths.test.ts src/lib/auth/sign-in-gate.test.ts; do node --experimental-strip-types --test "$f"; done
+  node --test scripts/sign-out-plan.test.mjs
+Result here: 238 TypeScript tests pass, 18 sign-out checks pass, 0 fail.

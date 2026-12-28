@@ -1,5 +1,20 @@
-import { HomeFranchises } from "@/components/franchise-ui";
 import { FranchiseRail } from "@/components/franchise-rail";
+import { PersonalHomeBar } from "@/components/personal-home-bar";
+import { ContributionsModule } from "@/components/contributions-module";
+import { CareerNextStep } from "@/components/career-next-step";
+import { getMyContextFn } from "@/lib/news/home-prefs-function";
+import { getMyJobSignalsFn } from "@/lib/news/listing-ranked-function";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { platformOrder, type PlatformCard } from "@/lib/news/platform-order";
+import { OPEN_PERSONALIZE_EVENT } from "@/components/personal-home-bar";
+import { interestLabel } from "@/lib/news/interests";
+import { excludeHidden, reasonFor } from "@/lib/news/home-rank";
+import { detectLocation } from "@/lib/news/locations";
+import { THEMED_BANDS, bandStories } from "@/lib/news/themed-bands";
+import { scoreStory } from "@/lib/news/page-selection";
+import { freshFirst } from "@/lib/news/home-pools";
+import { useHomePrefs } from "@/lib/news/use-home-prefs";
+import { pickForBlock, rankItems, type RankItem, type RankPrefs } from "@/lib/news/home-rank";
 import { TopicsRibbon } from "@/components/chrome-nav";
 import { getCrossRecommendationsFn } from "@/lib/news/api-functions";
 import { T, useCopy } from "@/lib/site-copy";
@@ -216,10 +231,6 @@ const DISCOVERY_TITLES = {
 
 
 
-function scoreStory(s: StoryCard) {
-  const a = s as any;
-  return (a.views || 0) + (a.likes || 0) * 3 + (a.shares || 0) * 5 + (a.comments || 0) * 4;
-}
 
 function take(list: StoryCard[], n: number, offset = 0) {
   return list.slice(offset, offset + n);
@@ -234,6 +245,9 @@ function Home() {
   const raw = Route.useLoaderData();
   const enabledNavHrefs: string[] | null = (raw as any).enabledNavHrefs ?? null;
   const hubOn = (href: string) => hubVisible(href, enabledNavHrefs);
+  const home = useHomePrefs();
+  const prefs = home.prefs;
+  const visible = (key: string) => !prefs.hidden.includes(key);
   const fallbackEmpty = {
     chrome: undefined as any,
     today: new Date().toISOString().slice(0, 10),
@@ -320,33 +334,320 @@ function Home() {
 
   const today = (data as any)?.today || new Date().toISOString().slice(0, 10);
 
+  // Personal ranking (strategy sections 4 and 8). Editorial breaking news ranks first.
+  const rankPrefs: RankPrefs = useMemo(
+    () => ({
+      topics: prefs.topics,
+      franchises: prefs.franchises,
+      activity: home.recentCategories,
+      locations: prefs.locations,
+      feedBalance: prefs.feedBalance,
+      hiddenItems: prefs.hiddenStories,
+      moreLike: prefs.moreLike,
+      lessLike: prefs.lessLike,
+      mutedTopics: prefs.mutedTopics,
+    }),
+    [prefs, home.recentCategories],
+  );
+  const [editorialIds, setEditorialIds] = useState<string[]>([]);
+  const { user: viewer, isPending: viewerPending } = useCurrentUserState();
+  const [myRole, setMyRole] = useState("");
+  const [jobSignals, setJobSignals] = useState<{ skills: string[] }>({ skills: [] });
+  useEffect(() => {
+    // Private: the signed-in owner's own CV skills, used only to order the jobs band for them.
+    if (viewerPending || !viewer) {
+      setJobSignals({ skills: [] });
+      return;
+    }
+    let cancelled = false;
+    getMyJobSignalsFn()
+      .then((x: any) => {
+        if (!cancelled && x) setJobSignals({ skills: Array.isArray(x.skills) ? x.skills.slice(0, 30) : [] });
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [viewer?.id, viewerPending]);
+  useEffect(() => {
+    // Private: the signed-in owner's own role only, used to order the platform cards.
+    if (viewerPending || !viewer) {
+      setMyRole("");
+      return;
+    }
+    let cancelled = false;
+    getMyContextFn()
+      .then((c: any) => {
+        if (!cancelled) setMyRole(String(c?.role || ""));
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [viewer?.id, viewerPending]);
+  const readIds = useMemo(() => new Set(home.readStoryIds), [home.readStoryIds]);
+  // The reader's own choices, used only to order listings (never stored with listings).
+  const careerChoices = prefs.interests.filter((i) => i.startsWith("career:")).map((i) => i.slice(7));
+  const listingWords = [
+    ...prefs.topics,
+    ...prefs.interests.filter((i) => !i.startsWith("career:") && !i.startsWith("recipe:")).map((i) => interestLabel(i) || "").filter(Boolean),
+  ];
+  const rankedUnique = useMemo(
+    () =>
+      rankItems(
+        unique.map((s) => ({
+          id: s.id,
+          category: s.category,
+          publishedAt: s.publishedOn,
+          quality: null,
+          location: detectLocation(s.title, s.dek, s.category),
+          featured: !!s.featured,
+          authorId: s.authorId ?? null,
+          read: readIds.has(s.id),
+          engagement: (s.views || 0) + (s.likes || 0) + (s.shares || 0) + (s.comments || 0),
+        }) as RankItem),
+        rankPrefs,
+      ),
+    [unique, rankPrefs, readIds],
+  );
+  const rankedVisible = useMemo(() => excludeHidden(rankedUnique, prefs.hiddenStories), [rankedUnique, prefs.hiddenStories]);
+  const storyById = useMemo(() => new Map(unique.map((s) => [s.id, s] as const)), [unique]);
+  const storiesFromRanked = (ranked: typeof rankedUnique) =>
+    ranked.map((r) => storyById.get(r.item.id)).filter((s): s is StoryCard => !!s);
+  const storiesFromItems = (items: RankItem[]) =>
+    items.map((i) => storyById.get(i.id)).filter((s): s is StoryCard => !!s);
+
+  // The lead and mosaic are already on the page; nothing below repeats them.
+  const pageUsed = new Set<string>(unique.slice(0, 5).map((s) => s.id));
+  const mustReadsPick = storiesFromItems(pickForBlock(rankedVisible, { count: 6, used: pageUsed }));
+  const restPick = storiesFromItems(pickForBlock(rankedVisible, { count: 12, used: new Set<string>([...pageUsed, ...editorialIds]) }));
+
+  // Left rail: trending inside followed topics when there are enough, otherwise sitewide.
+  const followedTrend = storiesFromRanked(rankedVisible).filter((s) => prefs.topics.includes(s.category));
+  const trendingPick = followedTrend.length >= 3 ? followedTrend : liveRail.length ? liveRail : ranked;
+
   // Partition pools for 50+ titled sections (skip when empty)
+  // Followed Hope themes (or any preferred categories) move to the front; the order of the rest is kept.
+  const prefer = (list: StoryCard[], cats: string[]) => (cats.length ? [...list.filter((s) => cats.includes(s.category)), ...list.filter((s) => !cats.includes(s.category))] : list);
+  // Stories already shown in the lead, mosaic and must-reads never repeat in a band below (strategy 4).
+  const centreAvoid = new Set<string>([lead?.id, ...sideStack.map((x) => x.id), ...mustReadsPick.map((x) => x.id)].filter((x): x is string => !!x));
+  const pick = (list: StoryCard[], n: number, offset = 0) => freshFirst(list, n, offset, centreAvoid);
+
   const pools = {
-    mostRead: take(ranked, 8),
-    mostShared: take(shared, 6),
-    trending: take(liveRail.length ? liveRail : ranked, 6),
-    mustReads: take(unique, 6, 1),
-    talking: take(ranked, 5, 2),
-    missed: take(unique, 6, 8),
-    worth: take(unique, 4, 10),
-    exclusive: take(unique, 4, 3),
-    investigations: take(unique, 4, 12),
-    human: take(unique, 4, 14),
-    discussed: take(discussed, 6),
-    community: take(unique, 5, 6),
-    entertainment: take(filterCat(unique, "entertainment", "culture", "lifestyle"), 6),
-    business: take(filterCat(unique, "business", "technology", "economy"), 6),
-    sport: take(filterCat(unique, "sport", "sports", "football"), 4),
-    goodNews: take(unique, 4, 16),
-    inspire: take(unique, 4, 18),
-    weekend: take(unique, 6, 5),
-    topGrid: take(unique, 8, 4),
-    developing: take(unique, 5, 2),
-    behind: take(unique, 4, 9),
-    culture: take(filterCat(unique, "culture", "food", "health"), 4),
-    innovation: take(filterCat(unique, "technology", "science", "innovation"), 4),
-    rest: take(unique, 12, 20),
+    mostRead: pick(ranked, 8),
+    mostShared: pick(shared, 6),
+    trending: pick(trendingPick, 6),
+    mustReads: mustReadsPick,
+    talking: pick(ranked, 5, 2),
+    missed: pick(unique, 6, 8),
+    worth: pick(unique, 4, 10),
+    exclusive: pick(unique, 4, 3),
+    investigations: pick(unique, 4, 12),
+    human: pick(unique, 4, 14),
+    discussed: pick(discussed, 6),
+    community: pick(prefer(unique, prefs.interests.some((i) => i.startsWith("hope:")) ? ["hope", "community"] : []), 5, 6),
+    entertainment: pick(filterCat(unique, "entertainment", "culture", "lifestyle"), 6),
+    business: pick(filterCat(unique, "business", "technology", "economy"), 6),
+    sport: pick(filterCat(unique, "sport", "sports", "football"), 4),
+    goodNews: pick(unique, 4, 16),
+    inspire: pick(unique, 4, 18),
+    weekend: pick(unique, 6, 5),
+    topGrid: pick(unique, 8, 4),
+    developing: pick(unique, 5, 2),
+    behind: pick(unique, 4, 9),
+    culture: pick(filterCat(unique, "culture", "food", "health"), 4),
+    innovation: pick(filterCat(unique, "technology", "science", "innovation"), 4),
+    rest: restPick,
   };
+
+  // The four platform cards. Role changes only their order; each card is always present.
+  const platformCard = (card: PlatformCard) => {
+    if (card === "career") {
+      return <ModulePromo title={DISCOVERY_TITLES.career} body={(<T k="home_guides_and_moves_for_your_next_role" />) as any} href="/careers" cta="Careers" tone="emerald" />;
+    }
+    if (card === "biz") {
+      return hubOn("/directory") ? <ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body={(<T k="home_founders_and_builders_to_watch" />) as any} href="/directory" cta="BizConnect" tone="sky" /> : null;
+    }
+    return <ModulePromo title={DISCOVERY_TITLES.futureTech} body={(<T k="home_technology_shaping_tomorrow" />) as any} href="/section/$category" params={{ category: "technology" }} cta="Tech" tone="violet" />;
+  };
+
+  // Lower-page blocks, rendered in the reader's saved order (strategy section 6: move up/down).
+  const lowerBlocks: Record<string, ReactNode> = {
+    "editorial-sections": (
+      <>
+      <Band>
+                <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500"><T k="home_curated_for_you" /></p>
+                    <h2 className="font-serif text-2xl font-bold text-[#0a0a0a]"><T k="home_discover_more" /></h2>
+                  </div>
+                  <Link to="/discover" className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline"><T k="index_open_discover" />{" "}</Link>
+                </div>
+
+            <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+              <div className="overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg">
+                <div className="grid gap-6 p-6 sm:grid-cols-[1.2fr_1fr] sm:p-8">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300"><T k="cv_home_kicker" /></p>
+                    <h2 className="mt-2 font-serif text-3xl tracking-tight"><T k="cv_home_title" /></h2>
+                    <p className="mt-2 text-sm text-white/75"><T k="cv_home_text" /></p>
+                    <a
+                      href="/services/cv-builder"
+                      className="mt-5 inline-flex rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-amber-300"
+                    >
+                      <T k="cv_home_button" />
+                    </a>
+                  </div>
+                  <CvPoints />
+                </div>
+              </div>
+            </section>
+
+      {visible("editorial-sections") ? (
+                <HomepageEditorialSections
+                  limitSections={40}
+                  excludeIds={[lead?.id, ...sideStack.map((x) => x.id), ...mustReadsPick.map((x) => x.id)].filter((x): x is string => !!x)}
+                  topics={prefs.topics}
+                  onShownIds={setEditorialIds}
+            hiddenKeys={prefs.hidden}
+                />
+              ) : null}
+              </Band>
+      </>
+    ),
+    "platform-modules": (
+      visible("platform-modules") ? (
+              <Band soft>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="contents">
+                    {platformOrder(myRole).map((card) => (
+                      <div key={card} className="contents">{platformCard(card)}</div>
+                    ))}
+                  </div>
+                </div>
+              </Band>
+              ) : null
+    ),
+    "live-jobs": (
+      visible("live-jobs") ? <HomeJobsBand careerInterests={careerChoices} counties={prefs.locations} skills={jobSignals.skills} employment={prefs.jobPrefs.filter((j) => j.startsWith("employment:")).map((j) => j.slice(11))} experience={prefs.jobPrefs.filter((j) => j.startsWith("experience:")).map((j) => j.slice(11))} /> : null
+    ),
+    "live-events": (
+      visible("live-events") ? <HomeEventsBand counties={prefs.locations} interestWords={listingWords} /> : null
+    ),
+    "themed-bands": (
+      (() => {
+                const ent = take(bandStories(unique, THEMED_BANDS.entertainment), THEMED_BANDS.entertainment.take);
+                const pol = take(bandStories(unique, THEMED_BANDS.politics), THEMED_BANDS.politics.take);
+                const opi = take(bandStories(unique, THEMED_BANDS.opinion), THEMED_BANDS.opinion.take);
+                const hope = take(bandStories(unique, THEMED_BANDS.hope), THEMED_BANDS.hope.take);
+                const biz = take(bandStories(unique, THEMED_BANDS.business), THEMED_BANDS.business.take);
+                const live = unique.slice(0, THEMED_BANDS.live.take);
+                const local = take(bandStories(unique, THEMED_BANDS.local), THEMED_BANDS.local.take);
+                const numbers = take(pools.mostRead || [], THEMED_BANDS.numbers.take);
+                if (!visible("themed-bands")) return null;
+          const localPicks = prefs.locations.length ? unique.filter((st) => prefs.locations.includes(detectLocation(st.title, st.dek, st.category) ?? "")) : [];
+                return (
+                  <Band soft>
+                    <div className="space-y-8">
+                      {live.length >= THEMED_BANDS.live.minItems ? (
+                        <SectionFrame variant="marquee" eyebrow="Live now" title={(<T k="home_breaking_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover">
+                          <HeadlineMarquee stories={live} />
+                        </SectionFrame>
+                      ) : null}
+                      {numbers.length >= THEMED_BANDS.numbers.minItems ? (
+                        <SectionFrame variant="stats" eyebrow="By the numbers" title={(<T k="home_most_read_right_now" />) as any} href="/discover">
+                          <StatTiles stories={numbers} />
+                        </SectionFrame>
+                      ) : null}
+                      {(prefs.locations.length ? localPicks : local).length >= THEMED_BANDS.local.minItems ? (
+                        <SectionFrame variant="local" eyebrow="Local" title={(<T k="home_your_neighbourhood" />) as any} href="/section/$category" params={{ category: "local" }}>
+                          <LocalBoard stories={prefs.locations.length ? localPicks : local} />
+                          {!prefs.locations.length ? (
+                            <p className="mt-3 text-sm text-neutral-700">
+                              Showing national highlights.{" "}
+                              <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_PERSONALIZE_EVENT))} className="font-bold text-rose-700 underline">Choose your county</button> to see local news here.
+                            </p>
+                          ) : null}
+                        </SectionFrame>
+                      ) : null}
+                      {ent.length >= THEMED_BANDS.entertainment.minItems ? (
+                        <SectionFrame variant="reel" eyebrow="Entertainment" title={(<T k="home_watch_and_read_the_buzz" />) as any} href="/entertainment" linkLabel="All entertainment">
+                          <ReelStrip stories={ent} />
+                        </SectionFrame>
+                      ) : null}
+                      {biz.length >= THEMED_BANDS.business.minItems ? (
+                        <SectionFrame variant="stacked" eyebrow="Business" title={(<T k="home_markets_and_money" />) as any} href="/section/$category" params={{ category: "business" }}>
+                          <StackedFeature stories={biz} />
+                        </SectionFrame>
+                      ) : null}
+                      {pol.length >= THEMED_BANDS.politics.minItems ? (
+                        <SectionFrame variant="versus" eyebrow="Elections and politics" title={(<T k="home_both_sides_side_by_side" />) as any} href="/section/$category" params={{ category: "politics" }}>
+                          <VersusBoard stories={pol} />
+                        </SectionFrame>
+                      ) : null}
+                      {unique.length >= THEMED_BANDS.digest.minItems ? (
+                        <SectionFrame variant="newspaper" eyebrow="The desk" title={(<T k="home_front_page_digest" />) as any} href="/headlines" linkLabel="All headlines">
+                          <NewspaperColumns stories={take(unique, 6, 2)} />
+                        </SectionFrame>
+                      ) : null}
+                      {opi.length >= THEMED_BANDS.opinion.minItems ? (
+                        <SectionFrame variant="opinion" eyebrow="Opinion" title={(<T k="home_voices_and_columns" />) as any} href="/section/$category" params={{ category: "opinion" }}>
+                          <QuoteOpinion stories={opi} />
+                        </SectionFrame>
+                      ) : null}
+                      {hope.length >= THEMED_BANDS.hope.minItems ? (
+                        <SectionFrame variant="hope" eyebrow="Hope Stories" title={(<T k="home_good_news_that_lifts_you" />) as any} href="/hope">
+                          <HopeWarm stories={hope} />
+                        </SectionFrame>
+                      ) : null}
+                    </div>
+                  </Band>
+                );
+              })()
+    ),
+    "recipes": (
+      visible("recipes") ? (
+              <Band>
+                <HomeRecipesStrip preferred={prefs.interests.filter((i) => i.startsWith("recipe:")).map((i) => i.slice(7))} />
+              </Band>
+              ) : null
+    ),
+    "for-you": (
+      visible("for-you") ? (
+              <Band>
+                <SectionHeader title={(<T k="home_for_you_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover" />
+                <CrossDiscoveryRail
+                  heading=""
+                  initialItems={((data as any)?.crossItems || []).filter((i: any) => !centreAvoid.has(i.id))}
+                  excludeIds={Array.from(centreAvoid)}
+                  renderAction={(item) => <ReasonChip item={item} prefs={rankPrefs} />}
+                />
+                <div className="mt-8">
+                  <FairHomeFeed
+                    stories={unique}
+                    sponsored={((data as any).sponsored || []) as any}
+                    jobsEnabled
+                    limit={48}
+                    adsEnabled
+                  />
+                </div>
+              </Band>
+              ) : null
+    ),
+    "icymi": (
+      visible("icymi") && pools.rest.length ? (
+                <Band soft>
+                  <SectionHeader title={DISCOVERY_TITLES.icymi} href="/discover" />
+                  <MagazineBento
+                    stories={pools.rest}
+                    actions={(st) => <StoryActions story={st} prefs={rankPrefs} canHide={home.status === "ready" && !home.isAnonymous} onHide={(id) => void home.setStoryHidden(id, true)} onTune={(t, m) => void home.setTopicFeedback(t, m)} />}
+                  />
+                </Band>
+              ) : null
+    ),
+  };
+  const lowerDefault = ["editorial-sections", "platform-modules", "live-jobs", "live-events", "themed-bands", "recipes", "for-you", "icymi"];
+  const lowerOrder = [...prefs.sectionOrder.filter((k) => lowerDefault.includes(k)), ...lowerDefault.filter((k) => !prefs.sectionOrder.includes(k))];
 
   return (
     <SiteFrame chrome={(data as any)?.chrome} today={today}>
@@ -354,9 +655,11 @@ function Home() {
         {/* Masthead strip: breaking news only, or the date when there is none */}
         <BreakingMasthead today={today} />
 
-        <TopicsRibbon />
-        <HomeFranchises />
-        <FranchiseRail />
+        <TopicsRibbon followed={prefs.topics} />
+        <PersonalHomeBar />
+        {visible("contributions") ? <ContributionsModule /> : null}
+        {visible("career-next-step") ? <CareerNextStep /> : null}
+        {visible("franchises") ? <FranchiseRail followed={prefs.franchises} /> : null}
 
         <PageAd pageKey="home" placement="home" className="mx-auto max-w-[1400px] px-3 pt-3" />
         <DistributionPlacement
@@ -373,7 +676,7 @@ function Home() {
         />
 
         <div className="mx-auto max-w-[1400px] px-3 pt-3 sm:px-5">
-          <LiveScoresStrip />
+          <LiveScoresStrip teams={prefs.interests.filter((i) => i.startsWith("team:")).map((i) => interestLabel(i) || "").filter(Boolean)} />
         </div>
 
         {/* ===== Breaking / daily block + sliding news with pictures ===== */}
@@ -387,7 +690,7 @@ function Home() {
         </Band>
 
         {/* ===== HERO: 3-column desktop ===== */}
-        <div className="mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:py-7">
+        <div className="mx-auto max-w-[1400px] px-3 py-5 sm:px-5 lg:py-4">
           {lead ? (
             <div className="grid gap-6 lg:grid-cols-12 lg:gap-6">
               {/* LEFT rail — discovery */}
@@ -422,11 +725,11 @@ function Home() {
                 </SectionBlock>
 ) : null}
 
-                <QuickLinks />
+                <QuickLinks pins={prefs.pins} />
               </aside>
 
               {/* CENTRE — lead + secondary */}
-              <div className="order-1 space-y-8 lg:order-2 lg:col-span-6">
+              <div className="order-1 space-y-6 lg:order-2 lg:col-span-6">
                 <section aria-labelledby="lead-heading">
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-rose-700">
                     {DISCOVERY_TITLES.bigStories}
@@ -442,7 +745,10 @@ function Home() {
                   href="/discover"
                   linkLabel="View all"
                 >
-                  <CardGrid3 stories={pools.mustReads} />
+                  <CardGrid3
+                    stories={pools.mustReads}
+                    actions={(st) => <StoryActions story={st} prefs={rankPrefs} canHide={home.status === "ready" && !home.isAnonymous} onHide={(id) => void home.setStoryHidden(id, true)} onTune={(t, m) => void home.setTopicFeedback(t, m)} />}
+                  />
                 </SectionBlock>
 ) : null}
               </div>
@@ -452,6 +758,7 @@ function Home() {
                 {hubOn("/discover") ? (
 <SectionBlock
                   title={DISCOVERY_TITLES.mostRead}
+                  eyebrow="Sitewide · most read recently"
                   href="/discover"
                   linkLabel="View all"
                   dark
@@ -463,6 +770,7 @@ function Home() {
                 {hubOn("/discover") ? (
 <SectionBlock
                   title={DISCOVERY_TITLES.mostShared}
+                  eyebrow="Sitewide · most shared recently"
                   href="/discover"
                   linkLabel="Explore"
                 >
@@ -495,147 +803,21 @@ function Home() {
           )}
         </div>
 
-        {/* ===== Admin-managed discovery sections (Desk → Editorial sections) ===== */}
-        <Band>
-          <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500"><T k="home_curated_for_you" /></p>
-              <h2 className="font-serif text-2xl font-bold text-[#0a0a0a]"><T k="home_discover_more" /></h2>
-            </div>
-            <Link to="/discover" className="text-xs font-bold uppercase tracking-wide text-rose-700 no-underline hover:underline"><T k="index_open_discover" />{" "}</Link>
-          </div>
-
-      {/* Professional CV builder */}
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="overflow-hidden rounded-2xl border border-line bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg">
-          <div className="grid gap-6 p-6 sm:grid-cols-[1.2fr_1fr] sm:p-8">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300"><T k="cv_home_kicker" /></p>
-              <h2 className="mt-2 font-serif text-3xl tracking-tight"><T k="cv_home_title" /></h2>
-              <p className="mt-2 text-sm text-white/75"><T k="cv_home_text" /></p>
-              <a
-                href="/services/cv-builder"
-                className="mt-5 inline-flex rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-900 hover:bg-amber-300"
-              >
-                <T k="cv_home_button" />
-              </a>
-            </div>
-            <CvPoints />
-          </div>
-        </div>
-      </section>
-
-<HomepageEditorialSections limitSections={40} />
-        </Band>
+        {lowerOrder.map((k) => (
+          <div key={k} className="ll-lower-band">{lowerBlocks[k]}</div>
+        ))}
 
         {/* Platform modules — always available */}
-        <Band soft>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <ModulePromo title={DISCOVERY_TITLES.career} body={(<T k="home_guides_and_moves_for_your_next_role" />) as any} href="/careers" cta="Careers" tone="emerald" />
-            {hubOn("/jobs") ? (
-<ModulePromo title={DISCOVERY_TITLES.jobs} body={(<T k="home_fresh_openings_on_the_jobs_board" />) as any} href="/jobs" cta="Jobs board" tone="slate" />
-) : null}
-            {hubOn("/directory") ? (
-<ModulePromo title={DISCOVERY_TITLES.entrepreneurs} body={(<T k="home_founders_and_builders_to_watch" />) as any} href="/directory" cta="BizConnect" tone="sky" />
-) : null}
-            <ModulePromo title={DISCOVERY_TITLES.futureTech} body={(<T k="home_technology_shaping_tomorrow" />) as any} href="/section/$category" params={{ category: "technology" }} cta="Tech" tone="violet" />
-          </div>
-        </Band>
 
         {/* ===== Live jobs and events (each its own layout) ===== */}
-        <HomeJobsBand />
-        <HomeEventsBand />
 
         {/* ===== Themed bands: every theme has its own layout ===== */}
-        {(() => {
-          const ent = take(filterCat(unique, "entertainment", "culture"), 10);
-          const pol = take(filterCat(unique, "politics", "elections", "world"), 4);
-          const opi = take(filterCat(unique, "opinion"), 5);
-          const hope = take(filterCat(unique, "hope"), 6);
-          const biz = take(filterCat(unique, "business", "markets"), 6);
-          const live = unique.slice(0, 10);
-          const local = take(filterCat(unique, "city", "local", "counties"), 8);
-          const numbers = take(pools.mostRead || [], 4);
-          return (
-            <Band soft>
-              <div className="space-y-8">
-                {live.length >= 4 ? (
-                  <SectionFrame variant="marquee" eyebrow="Live now" title={(<T k="home_breaking_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover">
-                    <HeadlineMarquee stories={live} />
-                  </SectionFrame>
-                ) : null}
-                {numbers.length >= 4 ? (
-                  <SectionFrame variant="stats" eyebrow="By the numbers" title={(<T k="home_most_read_right_now" />) as any} href="/discover">
-                    <StatTiles stories={numbers} />
-                  </SectionFrame>
-                ) : null}
-                {local.length >= 3 ? (
-                  <SectionFrame variant="local" eyebrow="Local" title={(<T k="home_your_neighbourhood" />) as any} href="/section/$category" params={{ category: "local" }}>
-                    <LocalBoard stories={local} />
-                  </SectionFrame>
-                ) : null}
-                {ent.length >= 3 ? (
-                  <SectionFrame variant="reel" eyebrow="Entertainment" title={(<T k="home_watch_and_read_the_buzz" />) as any} href="/entertainment" linkLabel="All entertainment">
-                    <ReelStrip stories={ent} />
-                  </SectionFrame>
-                ) : null}
-                {biz.length >= 2 ? (
-                  <SectionFrame variant="stacked" eyebrow="Business" title={(<T k="home_markets_and_money" />) as any} href="/section/$category" params={{ category: "business" }}>
-                    <StackedFeature stories={biz} />
-                  </SectionFrame>
-                ) : null}
-                {pol.length >= 2 ? (
-                  <SectionFrame variant="versus" eyebrow="Elections and politics" title={(<T k="home_both_sides_side_by_side" />) as any} href="/section/$category" params={{ category: "politics" }}>
-                    <VersusBoard stories={pol} />
-                  </SectionFrame>
-                ) : null}
-                {unique.length >= 4 ? (
-                  <SectionFrame variant="newspaper" eyebrow="The desk" title={(<T k="home_front_page_digest" />) as any} href="/headlines" linkLabel="All headlines">
-                    <NewspaperColumns stories={take(unique, 6, 2)} />
-                  </SectionFrame>
-                ) : null}
-                {opi.length >= 2 ? (
-                  <SectionFrame variant="opinion" eyebrow="Opinion" title={(<T k="home_voices_and_columns" />) as any} href="/section/$category" params={{ category: "opinion" }}>
-                    <QuoteOpinion stories={opi} />
-                  </SectionFrame>
-                ) : null}
-                {hope.length >= 2 ? (
-                  <SectionFrame variant="hope" eyebrow="Hope Stories" title={(<T k="home_good_news_that_lifts_you" />) as any} href="/hope">
-                    <HopeWarm stories={hope} />
-                  </SectionFrame>
-                ) : null}
-              </div>
-            </Band>
-          );
-        })()}
 
         {/* ===== Recipes kitchen (round-robin cards) ===== */}
-        <Band>
-          <HomeRecipesStrip />
-        </Band>
 
         {/* ===== Cross discovery + fair feed ===== */}
-        <Band>
-          <SectionHeader title={(<T k="home_for_you_across_ledgerline" />) as any} href="/discover" linkLabel="Open Discover" />
-          <CrossDiscoveryRail heading="" initialItems={(data as any)?.crossItems} />
-          <div className="mt-8">
-            <FairHomeFeed
-              stories={unique}
-              sponsored={((data as any).sponsored || []) as any}
-              jobsEnabled
-              limit={48}
-              adsEnabled
-            />
-          </div>
-        </Band>
 
         {/* ===== Rest grid ===== */}
-        {pools.rest.length ? (
-          <Band soft>
-            <SectionHeader title={DISCOVERY_TITLES.icymi} href="/discover" />
-            <MagazineBento stories={pools.rest} />
-          </Band>
-        ) : null}
 
         <div className="border-t border-neutral-200 bg-white py-10 text-center">
           <p className="text-sm text-neutral-500"><T k="home_keep_exploring" /></p>
@@ -668,8 +850,8 @@ function Home() {
 
 
 
-function QuickLinks() {
-  const links = [
+function QuickLinks({ pins = [] }: { pins?: string[] } = {}) {
+  const base = [
     { to: "/hope", label: "Hope Stories" },
     { to: "/events", label: "Events" },
     { to: "/jobs", label: "Jobs" },
@@ -679,6 +861,10 @@ function QuickLinks() {
     { to: "/heartbridge", label: "HeartBridge" },
     { to: "/polls", label: "Polls" },
   ];
+  // Pinned services first (strategy 5.3). "All services" is always present.
+  const pinnedLinks = pins.map((href) => ({ to: href, label: base.find((b) => b.to === href)?.label ?? href.replace(/^\//, "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) }));
+  const others = base.filter((b) => !pins.includes(b.to));
+  const links = [...pinnedLinks, ...others, { to: "/explore-services", label: "All services" }];
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
       <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500"><T k="index_explore_the_platform" /></p>
@@ -718,11 +904,87 @@ function EmptyHome() {
 
 function CvPoints() {
   const copy = useCopy();
+  const { user, isPending } = useCurrentUserState();
+  const [state, setState] = useState<{ inProgress: number; delivered: number } | null>(null);
+  useEffect(() => {
+    // Private: only the signed-in owner's own CV orders are read, and only for that owner.
+    if (isPending || !user) {
+      setState(null);
+      return;
+    }
+    let cancelled = false;
+    getMyContextFn()
+      .then((c: any) => {
+        if (!cancelled && c) setState({ inProgress: Number(c.cvOrdersInProgress) || 0, delivered: Number(c.cvOrdersDelivered) || 0 });
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, isPending]);
+  const nextStep = state && state.delivered > 0
+    ? "Your CV is ready. Open your dashboard to download it."
+    : state && state.inProgress > 0
+      ? "Your CV order is in progress. Track it on your dashboard."
+      : null;
   return (
+    <>
+    {nextStep ? <p className="mb-3 rounded-2xl bg-amber-400/20 p-3 text-sm font-semibold text-white">{nextStep}</p> : null}
     <ul className="grid content-center gap-3">
       {String(copy.cv_home_points ?? "").split("\n").filter(Boolean).map((p) => (
         <li key={p} className="rounded-2xl border-l-4 border-amber-400 bg-white p-4 text-base font-semibold text-slate-900 shadow-lg">{p}</li>
       ))}
     </ul>
+    </>
   );
+}
+
+/** "Why this is here" plus a "Not interested" control. Never shown to anonymous visitors. */
+function StoryActions({
+  story,
+  prefs,
+  canHide,
+  onHide,
+  onTune,
+}: {
+  story: StoryCard;
+  prefs: RankPrefs;
+  canHide: boolean;
+  onHide: (id: string) => void;
+  onTune?: (topic: string, mode: "more" | "less") => void;
+}) {
+  const reason = reasonFor({ id: story.id, category: story.category, publishedAt: story.publishedOn, featured: story.featured }, prefs);
+  if (!reason && !canHide) return null;
+  return (
+    <span className="flex max-w-[calc(100%)] flex-wrap items-center gap-1.5">
+      {reason ? <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-neutral-800 shadow-sm">{reason}</span> : null}
+      {canHide && onTune && story.category ? (
+        <>
+          <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onTune(story.category, "more"); }} className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-neutral-900 hover:bg-emerald-600 hover:text-white">More like this</button>
+          <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onTune(story.category, "less"); }} className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-neutral-900 hover:bg-amber-600 hover:text-white">Less like this</button>
+        </>
+      ) : null}
+      {canHide ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onHide(story.id);
+          }}
+          className="rounded-full bg-neutral-900/85 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-rose-700"
+          aria-label={`Not interested in ${story.title}`}
+        >
+          Not interested
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
+/** "Why this is here" for mixed cross-recommendation cards. Shown only when the reader's data explains it. */
+function ReasonChip({ item, prefs }: { item: any; prefs: RankPrefs }) {
+  const reason = item?.category ? reasonFor({ id: String(item.id), category: String(item.category) }, prefs) : null;
+  if (!reason) return null;
+  return <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-neutral-800 shadow-sm">{reason}</span>;
 }

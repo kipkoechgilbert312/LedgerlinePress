@@ -3,6 +3,7 @@
  * Round-robin rotation happens on the server; renders nothing when empty.
  */
 import { T } from "@/lib/site-copy";
+import { preferRecipes } from "@/lib/news/recipe-order";
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { getHomeRecipesFn } from "@/lib/news/recipes-function";
@@ -23,7 +24,7 @@ type HomeRecipe = {
   likes: number;
 };
 
-export function HomeRecipesStrip() {
+export function HomeRecipesStrip({ preferred = [] }: { preferred?: string[] } = {}) {
   const [items, setItems] = useState<HomeRecipe[]>([]);
   const [cats, setCats] = useState<{ slug: string; label: string }[]>([]);
 
@@ -47,6 +48,7 @@ export function HomeRecipesStrip() {
   }, []);
 
   if (!items.length && !cats.length) return null;
+  const shown: HomeRecipe[] = preferRecipes<HomeRecipe>(items, preferred);
 
   return (
     <section aria-labelledby="home-recipes-title" className="mb-10">
@@ -72,9 +74,9 @@ export function HomeRecipesStrip() {
         </div>
       ) : null}
 
-      {items.length ? (
+      {shown.length ? (
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        {items.map((r) => (
+        {shown.map((r) => (
           <Link
             key={r.id}
             to="/story/$slug"

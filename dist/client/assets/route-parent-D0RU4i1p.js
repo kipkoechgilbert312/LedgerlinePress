@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-B74pBk57.js";import{Dn as t,En as n}from"./index-CeHc_F8-.js";var r=e();function i(e){return function(){return n({select:e=>e.length>0})?(0,r.jsx)(t,{}):(0,r.jsx)(e,{})}}export{i as t};

@@ -452,6 +452,7 @@ export function DeskApp() {
   navGroups.unshift({ heading: "Franchises", items: [{ id: "franchises", label: "Editorial Franchises", icon: "📚" }] });
   if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
     navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
+    navGroups.unshift({ heading: "Homepage", items: [{ id: "homepage-rules", label: "Section rules", icon: "🧭" }, { id: "homepage-preview", label: "Homepage persona preview", icon: "🏠" }] });
   }
 
   return (
@@ -473,6 +474,14 @@ export function DeskApp() {
         }
         if (id === "site-copy") {
           window.location.assign("/desk/site-copy");
+          return;
+        }
+        if (id === "homepage-preview") {
+          window.location.assign("/desk/homepage-preview");
+          return;
+        }
+        if (id === "homepage-rules") {
+          window.location.assign("/desk/homepage-rules");
           return;
         }
         setTab(id);

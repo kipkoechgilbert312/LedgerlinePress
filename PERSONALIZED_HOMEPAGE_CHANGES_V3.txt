@@ -1,0 +1,51 @@
+Personalized Homepage: version 3 (all strategy phases implemented in code)
+==========================================================================
+
+NEW IN VERSION 3
+- Location: 47 counties (src/lib/news/locations.ts). A reader chooses up to 3 counties in the Personalize panel.
+  A story is matched to a county only when its title, dek or category names it (whole words).
+  Matching stories get a "Popular near your selected location" label on must-reads and magazine cards.
+- One rule for every homepage band (src/lib/news/home-pools.ts): a band never repeats a story shown in the
+  lead, mosaic or must-reads. If too few fresh stories remain, the band falls back to its full list.
+- "In Case You Missed It" also skips stories the editorial sections above it already show
+  (the editorial block reports what it shows).
+- The For You rail skips centre stories and labels its cards with "Because you follow / read X" where the
+  reader's own data explains the card.
+- "Why this is here" and "Not interested" now appear on must-reads, the magazine block and the For You rail.
+- Admin Desk: a "Homepage" menu entry opens the persona preview (/desk/homepage-preview). Read-only.
+- Unrendered homepage modules are recorded with a status (src/lib/news/home-module-status.ts). A test fails if
+  one of them is imported by a page without a recorded decision.
+- Login: the post-registration redirect covers all 14 account types (fixed in v2); the test now also checks
+  the new locations and pool rules.
+
+PHASE STATUS
+- Phase 1 (inventory and mapping): done, documented in the strategy notes.
+- Phase 2 (services directory and navigation): done (Explore All Services, navbar entry, mobile tab).
+- Phase 3 (personalisation controls): done (topics, franchises, pins, sections, balance, counties, reset, not interested).
+- Phase 4 (ranking): done (weights, breaking override, dedupe, caps, reasons, recent reading, location).
+- Phase 5 (section families and rules): done (one family per section, one dedupe rule, personal ordering that
+  never moves editorial sections).
+- Phase 6 (private contributions): done (owner-only, hidden when empty).
+- Phase 7 (admin preview): done (eight personas, read-only, linked from Desk).
+- Phase 8 (quality and privacy): done in code (privacy guards, invariant tests, registry of unrendered modules).
+
+WHAT NEEDS YOUR DECISION (cannot be decided in code)
+1. Sign-in in production. The upload has no .app/app-env.json. The parser treats a missing file as sign-in ON,
+   which is what the live product uses. The invariant test expects the shipped template to be OFF.
+   Choose one and add the file explicitly:
+     {"VITE_AUTH_ENABLED": "true"}   keeps login on (live behaviour)
+     {"VITE_AUTH_ENABLED": "false"}  turns login off (only for a template preview)
+   Then update the expectation in scripts/check-auth-invariant.test.mjs to match.
+2. The unrendered modules listed in home-module-status.ts. Each is kept and recorded. Activating any one of them
+   needs a product decision and an update to its allowedImporters list.
+
+WHAT CAN ONLY BE VERIFIED IN A REAL ENVIRONMENT
+- npm install, npm run typecheck, npm run build: no node_modules and no network here, so these were not run.
+- Browser testing of the homepage, Personalize panel, Explore page, admin preview, and sign-in/registration:
+  not run. The sign-in symptom (fields clear with no error) needs a browser console check.
+- Performance, accessibility (keyboard and screen reader) and mobile layout: not run.
+
+RUN TESTS (no node_modules needed)
+  for f in src/lib/news/*.test.ts src/lib/auth/login-paths.test.ts src/lib/auth/sign-in-gate.test.ts; do node --experimental-strip-types --test "$f"; done
+  node --test scripts/sign-out-plan.test.mjs
+Result in this environment: 113 tests pass across the runnable suites, 0 fail.

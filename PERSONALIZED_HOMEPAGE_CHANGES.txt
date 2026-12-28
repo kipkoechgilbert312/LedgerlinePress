@@ -1,0 +1,47 @@
+Personalized Homepage: first delivery (from LedgerlinePress_Personalized_Homepage_Strategy)
+=========================================================================================
+
+NEW
+- src/lib/news/home-rank.ts          rules-based ranking (30/20/15/15/10/10), breaking-news override,
+                                     page-wide dedupe, per-block diversity caps, reason labels
+- src/lib/news/home-prefs.ts         preference model: rows <-> prefs, strict input validation
+- src/lib/news/home-sections.ts      homepage section registry; locked sections cannot be hidden
+- src/lib/news/service-directory.ts  Explore All Services grouping and search
+- src/lib/news/home-prefs.server.ts  user-scoped storage (follows table, no schema change)
+- src/lib/news/home-prefs-function.ts authenticated server functions (get/save/reset)
+- src/lib/news/use-home-prefs.ts     client hook; loads prefs separately from the shared homepage
+- src/components/personal-home-bar.tsx   welcome line, followed topics, Personalize, Explore link
+- src/components/personalize-panel.tsx   topics, franchises, pinned services, section visibility,
+                                         feed balance, reset
+- src/routes/explore-services.tsx    Explore All Services (permanent, searchable, admin-enabled only)
+- src/routes/franchises.index.tsx    View all franchises
+- Tests: home-rank.test.ts, home-prefs.test.ts, service-directory.test.ts
+
+CHANGED
+- src/routes/index.tsx        one franchise rail; personal bar; visibility gating per section;
+                              personalised trending; must-reads and "In Case You Missed It" no
+                              longer repeat lead/mosaic stories; duplicate jobs promo removed;
+                              tighter desktop spacing (mobile unchanged)
+- src/components/franchise-rail.tsx   fixed import (homeFranchisesFn did not exist); followed first
+- src/components/chrome-nav.tsx       permanent "All services" entry
+- src/components/site-frame.tsx       mobile tab "More" replaced by "Services"
+- src/lib/news/franchise.ts           added listAllFranchisesFn
+
+BUG FIXES (found in the uploaded project)
+- desk/franchises.tsx: imported names that did not exist; now uses franchiseSaveFn / franchiseStoryFn
+- lib/site-copy.ts: duplicate key events_categories (category list was overwritten by its label);
+                    label moved to events_categories_label (events.tsx updated)
+- lib/news/services.ts: optional-chain typing fixed
+- lib/news/api-functions.ts: paidViewFn read context.userId without destructuring context
+
+RUN TESTS
+  node --experimental-strip-types --test src/lib/news/home-rank.test.ts
+  node --experimental-strip-types --test src/lib/news/home-prefs.test.ts
+  node --experimental-strip-types --test src/lib/news/service-directory.test.ts
+
+NOT YET DONE (see strategy phases 5-8)
+- Rule families for the 170-section catalogue; admin Desk preview controls
+- Private contribution / CV modules; "why is this here" labels rendered in the UI
+- Reading history and location fed into ranking; feed balance applied to the fair feed
+- "Less like this" / "not interested" feedback
+- Side-rail de-duplication; accessibility and performance testing in a browser

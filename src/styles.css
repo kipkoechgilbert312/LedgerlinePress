@@ -207,3 +207,22 @@
 /* Dark homepage frames: keep titles readable unless they sit on a light card */
 .ll-dark :is(.text-neutral-950, .text-neutral-900, .text-neutral-800, .text-slate-900, .text-slate-800):not(:is(.bg-white, [class*="-50"], [class*="bg-amber-100"]), :is(.bg-white, [class*="-50"], [class*="bg-amber-100"]) *) { color: #f8fafc; }
 .ll-dark :is(.text-neutral-700, .text-neutral-600, .text-neutral-500, .text-slate-600, .text-slate-500):not(:is(.bg-white, [class*="-50"], [class*="bg-amber-100"]), :is(.bg-white, [class*="-50"], [class*="bg-amber-100"]) *) { color: #cbd5e1; }
+
+
+/* Homepage: lower bands are skipped by the browser until near the viewport. Their height is reserved so nothing jumps. */
+.ll-lower-band {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
+/* Respect reduced-motion preferences across the site. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

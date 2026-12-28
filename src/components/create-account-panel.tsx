@@ -9,6 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { authClient, previewAuthFetchOptions } from "@/lib/auth/client";
 import { toServiceAuthEmail, normalizeHumanEmail } from "@/lib/auth/service-identity";
 import { btnClass, inputClass } from "@/components/ui";
+import { loginPathFor } from "@/lib/auth/login-paths";
 
 type AccountType =
   | "subscriber"
@@ -157,19 +158,7 @@ export function CreateAccountPanel() {
       }
 
       setDone(true);
-      const loginMap: Record<AccountType, string> = {
-        subscriber: "/login",
-        author: "/login/author",
-        community_reporter: "/login/reporter",
-        hope_contributor: "/login/hope",
-        heartbridge: "/login/heartbridge",
-        employer: "/login/employer",
-        soko_seller: "/login/soko",
-        career_seeker: "/login/seeker",
-        savings: "/login/savings",
-        business_connect: "/login/business",
-      };
-      const next = `${loginMap[accountType]}?registered=1`;
+      const next = `${loginPathFor(accountType)}?registered=1`;
       try {
         await authClient.signOut();
         try { sessionStorage.removeItem("ledgerline-auth.bearer-token"); } catch { /* */ }

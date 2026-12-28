@@ -1,0 +1,23 @@
+Personalised Homepage: version 8 (the two limits from version 7 are fixed)
+==========================================================================
+Read with HOMEPAGE_ACCEPTANCE.md.
+
+FIXED
+- "By the numbers" now matches the live page. The score and the selection of the lead, the mosaic and the
+  must-reads are one shared module (src/lib/news/page-selection.ts). The homepage and the admin diagnostics
+  use it, so they agree. The preview computes the must-reads for the chosen visitor type, as the page does.
+- Saved jobs: migration 0245 adds job_saves (reader, job; removed with the job). Signed-in readers can save a
+  published job from the jobs band. The Next Step card shows how many jobs are saved and links the latest two.
+  Save and list are authenticated, owner-only, and POST.
+
+KNOWN LIMITS
+- When too few fresh stories remain, "By the numbers" repeats a story rather than going blank. The
+  diagnostics count and show that repeat, so an admin can see it.
+- The saved-jobs list is capped at 300 per reader.
+- Browser, phone, response-header and build checks: need npm install and a real environment.
+- Sign-in default in production (.app/app-env.json): needs your decision.
+
+TESTS (runnable without node_modules)
+  for f in src/lib/news/*.test.ts src/lib/auth/login-paths.test.ts src/lib/auth/sign-in-gate.test.ts; do node --experimental-strip-types --test "$f"; done
+  node --test scripts/sign-out-plan.test.mjs
+Result here: 253 TypeScript tests pass, 18 sign-out checks pass, 0 fail.

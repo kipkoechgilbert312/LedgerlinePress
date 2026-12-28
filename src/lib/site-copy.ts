@@ -36,7 +36,7 @@ export const COPY_DEFAULTS = {
   "events_clear": "Clear",
   "events_filters": "Filters",
   "events_clear_all": "Clear all",
-  "events_categories": "Categories",
+  "events_categories_label": "Categories",
   "events_date": "Date",
   "events_price": "Price",
   "events_free": "Free",

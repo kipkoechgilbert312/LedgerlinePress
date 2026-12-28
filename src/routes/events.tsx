@@ -200,7 +200,7 @@ function PublicEventsPage() {
                 ><T k="events_clear_all" />{" "}</button>
               </div>
 
-              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400"><T k="events_categories" /></p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400"><T k="events_categories_label" /></p>
               <ul className="mt-2 space-y-1.5">
                 {CATEGORIES.map((c) => (
                   <li key={c}>

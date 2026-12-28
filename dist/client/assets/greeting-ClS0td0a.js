@@ -1,0 +1,1 @@
+function e(e=new Date){let t=e.getHours();return t<12?`Good morning`:t<17?`Good afternoon`:`Good evening`}function t(t,n=new Date){let r=e(n),i=(t||``).trim().split(/\s+/)[0];return i?`${r}, ${i}`:r}export{t};

@@ -6,6 +6,8 @@ import { ReactNode, useEffect, useState } from "react";
 import { IdleLogoutWatcher } from "@/components/idle-logout";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { getMySpaceRolesFn } from "@/lib/news/listing-ranked-function";
+import { mySpaceTarget } from "@/lib/news/my-space";
 import { SignedIn, SignedOut } from "@/lib/auth/gates";
 import type { Chrome } from "@/lib/news/types";
 import { DEFAULT_CHROME, mergeChrome } from "@/lib/news/safe-chrome";
@@ -317,6 +319,24 @@ export function StoryMark({ category, title, tall }: { category: string; title: 
 
 function MobileBottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const { user, isPending } = useCurrentUserState();
+  const [spaceRoles, setSpaceRoles] = useState<string[]>([]);
+  useEffect(() => {
+    // Private: the signed-in owner's own roles, used only to choose the My Space destination.
+    if (isPending || !user) {
+      setSpaceRoles([]);
+      return;
+    }
+    let cancelled = false;
+    getMySpaceRolesFn()
+      .then((r: any) => {
+        if (!cancelled && Array.isArray(r)) setSpaceRoles(r.filter((x: unknown) => typeof x === "string"));
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, isPending]);
   if (
     path.startsWith("/author") ||
     path.startsWith("/desk") ||
@@ -349,13 +369,11 @@ function MobileBottomNav() {
       aria-label="Primary"
     >
       <div className="mx-auto flex max-w-lg items-stretch justify-between px-1 pb-[env(safe-area-inset-bottom)]">
+        {/* Three stable destinations, plus one contextual My Space (decision 4). */}
         {item("/", "Home", "⌂")}
+        {item("/explore-services", "Explore", "☰", "/explore-services")}
         {item("/search", "Search", "⌕", "/search")}
-        {item("/reporters", "Report", "◎", "/reporters")}
-        {item("/entertainment", "Fun", "😂", "/entertainment")}
-        {item("/jobs", "Jobs", "💼", "/jobs")}
-        {item("/me", "Me", "☺", "/me")}
-        {item("/more", "More", "☰", "/more")}
+        {item(mySpaceTarget(spaceRoles), "My Space", "◉", "/my-space")}
       </div>
     </nav>
   );

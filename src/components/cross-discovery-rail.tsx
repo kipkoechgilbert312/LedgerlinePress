@@ -2,6 +2,7 @@
  * Cross-category discovery rail — shows mixed recommendations under articles, jobs, memes, etc.
  * Uses the unified discovery engine; respects admin mixed/cross toggles.
  */
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -44,7 +45,10 @@ export function CrossDiscoveryRail({
   limit = 8,
   heading = "Discover more",
   initialItems,
+  renderAction,
 }: {
+  /** Optional per-card control (for example a "why this is here" label). */
+  renderAction?: (item: any) => ReactNode;
   initialItems?: any[];
   placement?: string;
   kind?: string;
@@ -82,8 +86,9 @@ export function CrossDiscoveryRail({
       {/* one big lead, two tiles, a dark numbered list, then wide cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {items.slice(0, 3).map((item, i) => (
-          <div key={item.id} className={i === 0 ? "col-span-2" : ""}>
+          <div key={item.id} className={(i === 0 ? "col-span-2 " : "") + "relative"}>
             <DiscoveryCard item={item} placement={placement} variant={i === 0 ? "hero" : "tile"} />
+            {renderAction ? <div className="absolute left-3 top-3 z-20">{renderAction(item)}</div> : null}
           </div>
         ))}
       </div>
@@ -92,8 +97,9 @@ export function CrossDiscoveryRail({
           {items.slice(3, 6).map((item, i) => (
             <div key={item.id} className="flex items-center gap-3 border-b border-white/10 py-3 last:border-0">
               <span className="w-7 shrink-0 text-center font-serif text-3xl font-black text-amber-300">{i + 1}</span>
-              <div className="min-w-0 flex-1">
+              <div className="relative min-w-0 flex-1">
                 <DiscoveryCard item={item} placement={placement} variant="row" />
+                {renderAction ? <div className="absolute left-0 top-0 z-20">{renderAction(item)}</div> : null}
               </div>
             </div>
           ))}
@@ -102,7 +108,10 @@ export function CrossDiscoveryRail({
       {items.length > 6 ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {items.slice(6).map((item) => (
-            <DiscoveryCard key={item.id} item={item} placement={placement} variant="wide" />
+            <div key={item.id} className="relative">
+              <DiscoveryCard item={item} placement={placement} variant="wide" />
+              {renderAction ? <div className="absolute left-3 top-3 z-20">{renderAction(item)}</div> : null}
+            </div>
           ))}
         </div>
       ) : null}

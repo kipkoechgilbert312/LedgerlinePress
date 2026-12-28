@@ -217,7 +217,10 @@ export const franchiseRatesSaveFn = createServerFn({ method: "POST" })
     return { admin, rows: await rateRows(run) };
   });
 
-// Compatibility exports for franchise desk and homepage components.
-export const saveFranchiseFn = franchiseSaveFn;
-export const saveFranchiseStoryFn = franchiseStoryFn;
-export const homeFranchisesFn = franchiseHomeFn;
+/** Every active franchise, for the "View all franchises" page. Public and not personalised. */
+export const listAllFranchisesFn = createServerFn({ method: "GET" }).handler(async () => {
+  const run = await db();
+  return run(
+    `select name, slug, description, cover, icon, accent from franchises where active and not archived order by sort, name`,
+  );
+});

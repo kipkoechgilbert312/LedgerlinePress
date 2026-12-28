@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { franchiseDeskFn, saveFranchiseFn, saveFranchiseStoryFn } from "@/lib/news/franchise";
+import { franchiseDeskFn, franchiseSaveFn as saveFranchiseFn, franchiseStoryFn as saveFranchiseStoryFn } from "@/lib/news/franchise";
 
 export const Route = createFileRoute("/desk/franchises")({ component: Page });
 

@@ -1,0 +1,71 @@
+Personalized Homepage: version 2 (phases 1-8 of the strategy, plus login and registration care)
+==============================================================================================
+
+WHAT CHANGED SINCE VERSION 1
+- Story feedback: "Not interested" on must-reads, stored per reader (rec_hide). Breaking news is never hidden.
+- "Why this is here" labels on must-reads (Because you follow X / Because you read X / franchise / location).
+- Recent reading (the reader's own last-read categories) now feeds the ranking.
+- Section families (strategy 5.4): every admin section belongs to one family with one rule set.
+  * Page-wide de-duplication: a story shown in the lead, mosaic or must-reads is not repeated in editorial sections.
+  * Sections left with fewer than 2 stories are hidden, not shown half empty.
+  * Only personalisable families move, and only for followed topics. Editorial sections never move.
+- Persona preview for admins: /desk/homepage-preview (read-only; changes no reader's data).
+- Owner-only "Your contributions" module: shown only to the author, only when there is something to show.
+  Earnings and drafts are never public and never cached.
+- Privacy guard tests: the shared homepage cache cannot reference personal data; every per-user server
+  function uses authMiddleware; every per-user query is scoped to the caller; the preview never writes.
+
+LOGIN AND REGISTRATION
+- FIXED: after registering, the redirect used a lookup table with 10 of the 14 account types. Open Feed,
+  Entertainment and EventsHub registrations led to "undefined?registered=1". Now one shared map
+  (src/lib/auth/login-paths.ts) covers every type and falls back to /login. A test checks every mapped
+  login page exists as a route file.
+- Checked: every /login and /register link in the project points at a real route (0 broken).
+- Checked: the header Sign in / Create account buttons open the modal with the account-type list; the
+  modal provider is mounted at the root, so it is available on every page.
+- Existing sign-in, sign-out and gate tests pass.
+- NEEDS YOUR DECISION: scripts/check-auth-invariant.test.mjs fails because .app/app-env.json is not in the
+  upload. Without it the build turns sign-in ON (the code comment says the template ships it OFF).
+  Live login depends on this, so it was NOT changed. Decide the production value and add
+  .app/app-env.json with {"VITE_AUTH_ENABLED": "true"} (or "false") explicitly.
+- NOT VERIFIABLE HERE: whether the sign-in button works in a live browser. The earlier symptom
+  (fields clear with no error) suggests the page script does not attach. Check the browser console for the
+  first red error and any /assets/*.js 404 on the sign-in page.
+
+FIXES FROM THE PROJECT AUDIT (version 1, still in place)
+- franchise-rail imported a missing function (would have broken the homepage build).
+- desk/franchises.tsx imported two missing names.
+- site-copy.ts duplicate key events_categories overwrote the events category list.
+- paid views never counted (context not destructured in paidViewFn).
+
+NEW FILES (v2)
+- src/lib/news/section-families.ts (+ test)
+- src/lib/news/home-personas.ts (+ test)
+- src/lib/news/home-isolation.test.ts
+- src/lib/news/my-contributions.server.ts, my-contributions-function.ts
+- src/lib/news/homepage-preview.server.ts, homepage-preview-function.ts
+- src/lib/auth/login-paths.ts (+ test)
+- src/components/contributions-module.tsx
+- src/routes/desk.homepage-preview.tsx
+
+RUN TESTS (no node_modules needed)
+  node --experimental-strip-types --test src/lib/news/home-rank.test.ts
+  node --experimental-strip-types --test src/lib/news/home-prefs.test.ts
+  node --experimental-strip-types --test src/lib/news/service-directory.test.ts
+  node --experimental-strip-types --test src/lib/news/section-families.test.ts
+  node --experimental-strip-types --test src/lib/news/home-personas.test.ts
+  node --experimental-strip-types --test src/lib/news/home-isolation.test.ts
+  node --experimental-strip-types --test src/lib/auth/login-paths.test.ts
+  node --experimental-strip-types --test src/lib/auth/sign-in-gate.test.ts
+
+STILL OPEN (honest list)
+- Location preference: no UI yet to choose a town or county, so local ranking does nothing for anyone.
+- "In Case You Missed It" de-duplicates against the lead, mosaic and must-reads, but not against the
+  editorial sections above it (those are rendered inside their own component).
+- Side rails (trending, most read, most shared) can still repeat stories from the centre.
+- "Why this is here" appears on must-reads only, not on every card.
+- The dead-code modules (habit, revenue, election polls, predictions, promoted posts, PAA, employer strip,
+  breaking ticker, affiliate offers) stay unrendered. Each needs a product decision before activation.
+- Admin preview is reachable at /desk/homepage-preview; it is not yet linked from the Desk menu.
+- Performance, accessibility and cross-browser testing have not been run. A browser is needed.
+- Nothing has been built or run in a browser: no node_modules and no network in this environment.

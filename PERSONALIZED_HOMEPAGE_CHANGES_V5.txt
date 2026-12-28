@@ -1,0 +1,43 @@
+Personalised Homepage: version 5 (final personalisation decisions)
+=================================================================
+Read with HOMEPAGE_ACCEPTANCE.md (status of each decision and what a browser must check).
+
+NEW IN VERSION 5
+1. Jobs and events ranking
+   - src/lib/news/listing-rank.ts: interest-based ranking; matched and general listings labelled.
+   - src/lib/news/listing-ranked.server.ts: candidate queries (published jobs with category, city, skills;
+     published events) and the owner-only career facts.
+   - src/components/home-live-blocks.tsx: bands keep the full records, ordered by the ranking, with a caption.
+2. Admin diagnostics
+   - src/lib/news/section-diagnostics.ts: one row per section (eligible, displayed, source, ranking mode,
+     fallback and reason, repeated, zero results, failed, last refreshed).
+   - src/lib/news/homepage-diagnostics.server.ts: the server runs the real selection for a visitor type.
+   - Desk → Homepage → Persona preview: diagnostics table with filters and highlights.
+3. Your Career – Next Step
+   - src/lib/news/career-state.ts and src/components/career-next-step.tsx. One prompt, owner-only data.
+   - Employers get employer actions, never job-seeker prompts.
+4. Mobile bottom bar
+   - Home, Explore, Search stable; My Space contextual (src/lib/news/my-space.ts, src/routes/my-space.tsx).
+   - Multi-role accounts see every role on the My Space page.
+
+SHARED RULES, KEPT
+- Personal listing and career functions are POST. Private queries are user-scoped.
+- Editorial overrides, breaking news, admin section rules and sponsored labels are unchanged.
+- Every active service stays in Explore for everyone.
+
+TESTS (runnable without node_modules)
+  for f in src/lib/news/*.test.ts src/lib/auth/login-paths.test.ts src/lib/auth/sign-in-gate.test.ts; do node --experimental-strip-types --test "$f"; done
+  node --test scripts/sign-out-plan.test.mjs
+Result here: 217 TypeScript tests pass, 18 sign-out checks pass, 0 fail.
+
+NOT DONE, AND WHY
+- CV skills are not passed to the jobs band yet (the band ranks by career interests and counties).
+- Employment-type and experience preferences are not stored in the reader profile yet.
+- Diagnostics do not yet measure franchise, recipe and themed bands (the page says so).
+- Saved jobs and a recommended career guide on the Next Step card (optional in the brief).
+- Browser, phone, and response-header checks; a build with npm install.
+- The sign-in default in production (.app/app-env.json): still needs your decision.
+
+BEFORE RELEASE
+  npm install; npm run typecheck; npm run build
+  Then the browser items in HOMEPAGE_ACCEPTANCE.md.

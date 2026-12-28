@@ -1,0 +1,22 @@
+Personalised Homepage: version 6 (gaps from version 5 closed)
+==============================================================
+Read with HOMEPAGE_ACCEPTANCE.md.
+
+NEW IN VERSION 6
+- Jobs band uses the owner's CV skills (owner only). Skills are parsed from the CV text (job-signals.ts).
+- Job preferences: employment type (full time, part time, contract, volunteer) and experience level (entry,
+  mid, senior), chosen in the Personalize panel, stored as job_pref rows, used in ranking. Experience comes
+  from the job's own requirements text.
+- Admin diagnostics now also cover the franchise rail and the recipe strip, counted on the server with
+  the same sources the page uses.
+
+NOT DONE, AND WHY
+- Themed bands are not yet measured by the server (their selection runs in the browser).
+- Saved jobs and a recommended career guide on the Next Step card (optional in the brief; no saved-jobs table yet).
+- Browser, phone and response-header checks; npm install, npm run typecheck and npm run build.
+- Sign-in default in production (.app/app-env.json): still needs your decision.
+
+TESTS (runnable without node_modules)
+  for f in src/lib/news/*.test.ts src/lib/auth/login-paths.test.ts src/lib/auth/sign-in-gate.test.ts; do node --experimental-strip-types --test "$f"; done
+  node --test scripts/sign-out-plan.test.mjs
+Result here: 232 TypeScript tests pass, 18 sign-out checks pass, 0 fail.

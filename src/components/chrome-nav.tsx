@@ -82,6 +82,13 @@ export function ChromeTopNav() {
             </Link>
           );
         })}
+        {/* Permanent entry point: never hidden by the admin list, so every service stays findable. */}
+        <Link
+          to="/explore-services"
+          className="shrink-0 whitespace-nowrap rounded-xl border-b-4 border-amber-400 bg-amber-400 px-3.5 py-1.5 text-[12px] font-extrabold text-slate-950 no-underline transition hover:-translate-y-0.5"
+        >
+          All services
+        </Link>
       </div>
     </nav>
   );
@@ -160,8 +167,10 @@ export function ChromeTopicsNav({ className = "" }: { className?: string }) {
 }
 
 /** Homepage ribbon: only the categories that the header strip does not show. */
-export function TopicsRibbon() {
-  const rest = useTopics().slice(HEADER_TOPICS);
+export function TopicsRibbon({ followed = [] }: { followed?: string[] } = {}) {
+  const all = useTopics().slice(HEADER_TOPICS);
+  // Followed topics first, then the admin order. Every topic stays in the ribbon.
+  const rest = [...all.filter((c) => followed.includes(c.slug)), ...all.filter((c) => !followed.includes(c.slug))];
   if (!rest.length) return null;
   return (
     <nav className="bg-gradient-to-r from-emerald-950 via-teal-900 to-cyan-950" aria-label="More sections">

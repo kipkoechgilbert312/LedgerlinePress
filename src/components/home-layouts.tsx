@@ -227,7 +227,7 @@ export function TimelineFeed({ stories }: { stories: S[] }) {
 
 /* ---------- 4. Bento: asymmetric magazine grid (one large tile, wide tiles, small tiles) ---------- */
 
-export function MagazineBento({ stories }: { stories: S[] }) {
+export function MagazineBento({ stories, actions }: { stories: S[]; actions?: (st: S) => ReactNode }) {
   // Cell pattern on a 4-column grid: large 2x2, small, small, wide 2x1, small, small.
   const cell = [
     "sm:col-span-2 sm:row-span-2 min-h-[320px]",
@@ -242,7 +242,8 @@ export function MagazineBento({ stories }: { stories: S[] }) {
       {stories.slice(0, 6).map((st, i) => {
         const big = i === 0;
         return (
-          <Link key={st.id} to="/story/$slug" params={{ slug: st.slug }} className={`group relative overflow-hidden rounded-2xl bg-neutral-900 text-white no-underline shadow-md ${cell[i % cell.length]}`}>
+          <div key={st.id} className={"relative " + cell[i % cell.length]}>
+          <Link to="/story/$slug" params={{ slug: st.slug }} className="group relative block h-full overflow-hidden rounded-2xl bg-neutral-900 text-white no-underline shadow-md">
             <Thumb src={storyImage(st)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-700 group-hover:opacity-100" />
             <span className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" aria-hidden="true" />
             <span className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
@@ -250,6 +251,8 @@ export function MagazineBento({ stories }: { stories: S[] }) {
               <span className={"mt-2 block font-serif font-bold leading-tight " + (big ? "text-2xl sm:text-3xl" : "text-[15px] line-clamp-3")}>{st.title}</span>
             </span>
           </Link>
+          {actions ? <div className="absolute left-3 top-3 z-20">{actions(st)}</div> : null}
+          </div>
         );
       })}
     </div>
@@ -411,11 +414,12 @@ export function QuoteOpinion({ stories }: { stories: S[] }) {
 
 /* ---------- 10. Cards: uniform cards with a gradient top edge, thumbnail and summary (community, general) ---------- */
 
-export function CardGrid3({ stories }: { stories: S[] }) {
+export function CardGrid3({ stories, actions }: { stories: S[]; actions?: (st: S) => ReactNode }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {stories.slice(0, 6).map((st) => (
-        <Link key={st.id} to="/story/$slug" params={{ slug: st.slug }} className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white no-underline shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+        <div key={st.id} className="relative">
+        <Link to="/story/$slug" params={{ slug: st.slug }} className="group relative overflow-hidden rounded-2xl border border-neutral-200 bg-white no-underline shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
           <span className="absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300" aria-hidden="true" />
           <span className="relative block aspect-[16/9] overflow-hidden bg-neutral-100">
             <Thumb src={storyImage(st)} alt="" className="absolute inset-0 h-full w-full object-cover" />
@@ -427,6 +431,8 @@ export function CardGrid3({ stories }: { stories: S[] }) {
             <span className="mt-3 block"><Byline story={st} size={24} /></span>
           </span>
         </Link>
+          {actions ? <div className="absolute left-3 top-3 z-20">{actions(st)}</div> : null}
+        </div>
       ))}
     </div>
   );
@@ -523,13 +529,13 @@ export function HopeWarm({ stories }: { stories: S[] }) {
 
 /* ---------- 14. Jobs: dark board of role cards with company tiles (CareerBridge) ---------- */
 
-export function JobBoard({ jobs }: { jobs: S[] }) {
+export function JobBoard({ jobs, actions }: { jobs: S[]; actions?: (job: S) => ReactNode }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {jobs.slice(0, 6).map((j) => {
         const company = String(j.company_name || "Employer");
         return (
-          <li key={j.id}>
+          <li key={j.id} className="relative">
             <Link to="/jobs/$slug" params={{ slug: j.slug }} className="group flex h-full items-start gap-4 rounded-2xl border border-teal-400/20 bg-gradient-to-br from-white/[0.07] to-transparent p-5 no-underline transition hover:-translate-y-0.5 hover:border-teal-300/50 hover:bg-white/10">
               {j.company_logo ? (
                 <img src={String(j.company_logo)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-2xl bg-white object-contain p-1.5" />
@@ -546,6 +552,7 @@ export function JobBoard({ jobs }: { jobs: S[] }) {
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-teal-300 group-hover:text-teal-200">View role <span aria-hidden="true">→</span></span>
               </span>
             </Link>
+            {actions ? <div className="absolute right-3 top-3 z-20">{actions(j)}</div> : null}
           </li>
         );
       })}
