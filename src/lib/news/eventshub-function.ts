@@ -38,7 +38,7 @@ export const adminListPendingEventsFn = createServerFn({ method: "GET" })
   .handler(async ({ context }) => { await requireAdmin(context); return (await server()).adminListPendingEvents(); });
 
 export const registerForEventFn = createServerFn({ method: "POST" })
-  .validator((d: { eventId: string; name: string; email: string; phone?: string; tickets?: number }) => d)
+  .validator((d: { eventId: string; name: string; email: string; phone?: string; tickets?: number; answers?: Record<string, string> }) => d)
   .handler(async ({ data, context }) => {
     const userId = (context as any)?.userId;
     return (await server()).registerForEvent({ ...data, userId });

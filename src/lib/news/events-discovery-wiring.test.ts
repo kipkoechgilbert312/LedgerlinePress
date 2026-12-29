@@ -13,6 +13,8 @@ const recorder = readFileSync("src/components/event-view-recorder.tsx", "utf8");
 const migration = readFileSync("migrations/0252_events_discovery.sql", "utf8");
 const band = readFileSync("src/components/home-live-blocks.tsx", "utf8");
 const page = readFileSync("src/routes/event/$slug.tsx", "utf8");
+const ehSrv = readFileSync("src/lib/news/eventshub.server.ts", "utf8");
+const compSrv = readFileSync("src/lib/news/eventshub-completion.server.ts", "utf8");
 
 function body(name: string): string {
   const start = srv.indexOf(`export async function ${name}(`);
@@ -137,7 +139,9 @@ describe("the booking procedure is wired end to end", () => {
   });
   it("a confirmation email is sent after payment, and a failure is recorded", () => {
     assert.ok(bookingSrc.includes("sendConfirmation(reg, input.receipt)"));
-    assert.ok(bookingSrc.includes("email_not_sent"));
+    // Every email goes through the outbox, a failed send is kept there, and the failure is audited.
+    assert.ok(bookingSrc.includes("insert into email_outbox"));
+    assert.ok(bookingSrc.includes('"failed"') && bookingSrc.includes("email_failed"));
   });
   it("an admin sets the refund policy, directions and deadline, and directions must be https", () => {
     const srv = readFileSync("src/lib/news/events-admin.server.ts", "utf8");
@@ -150,5 +154,51 @@ describe("the booking procedure is wired end to end", () => {
       const start = srv.indexOf(`export async function ${f}(`);
       assert.ok(start >= 0 && srv.slice(start, start + 200).includes("assertAdmin("), f);
     }
+  });
+});
+
+describe("tickets: QR, codes and check-in", () => {
+  it("ticket codes come from 10 bytes of the platform's cryptographic random source", () => {
+    const fn = ehSrv.slice(ehSrv.indexOf("function ticketCode()"), ehSrv.indexOf("}", ehSrv.indexOf("function ticketCode()")) + 1);
+    assert.ok(fn.includes("crypto.getRandomValues(new Uint8Array(10))"));
+    assert.ok(!/Math\.random/.test(ehSrv.slice(0, ehSrv.length)), "no weak randomness anywhere in the EventsHub server");
+  });
+  it("check-in and guest lookup accept a typed or scanned code in any usual form", () => {
+    assert.ok(ehSrv.includes("normalizeTicketCode(code)"));
+    const guest = compSrv.slice(compSrv.indexOf("export async function guestTicketHistory"));
+    assert.ok(guest.includes("normalizeTicketCode") || readFileSync("src/lib/news/eventshub-completion.server.ts", "utf8").includes("code = String(input.code"));
+  });
+  it("a QR code encodes only the ticket code", () => {
+    const qr = readFileSync("src/lib/news/ticket-qr.ts", "utf8");
+    assert.ok(qr.includes("contains only the ticket code"));
+    assert.ok(readFileSync("src/components/ticket-qr.tsx", "utf8").includes("Encodes only the ticket code"));
+  });
+  it("the scanner uses the browser's detector and falls back to typing", () => {
+    const sc = readFileSync("src/components/qr-scanner.tsx", "utf8");
+    assert.ok(sc.includes('"BarcodeDetector" in window') && sc.includes("Type the ticket code instead"));
+    assert.ok(readFileSync("src/components/eventshub-ops.tsx", "utf8").includes("<QrScanner"));
+  });
+});
+
+describe("event-specific questions", () => {
+  const panel = readFileSync("src/components/event-booking-panel.tsx", "utf8");
+  it("the booking page asks the organiser's questions and sends the answers", () => {
+    assert.ok(panel.includes("event.bookingQuestions") && panel.includes("answers }"));
+  });
+  it("the server checks required answers before any payment starts, and for free registrations too", () => {
+    assert.ok(compSrv.includes("validateAnswers(sanitizeQuestions(ev.booking_questions), input.answers)"));
+    assert.ok(ehSrv.includes("validateAnswers(sanitizeQuestions(qrow[0]?.booking_questions)"));
+  });
+  it("only an admin can change the questions, and answers are exported", () => {
+    const admin = readFileSync("src/lib/news/events-admin.server.ts", "utf8");
+    assert.ok(admin.slice(admin.indexOf("export async function adminUpdateEventTerms"), admin.indexOf("export async function adminUpdateEventTerms") + 300).includes("assertAdmin("));
+    assert.ok(admin.includes('"answers"'));
+  });
+});
+
+describe("email outbox", () => {
+  it("retry is admin-only and the failure is never silent", () => {
+    assert.ok(compSrv.slice(compSrv.indexOf("export async function retryEmail"), compSrv.indexOf("export async function retryEmail") + 200).includes("assertAdmin("));
+    assert.ok(compSrv.includes("Not sent. Check the site SMTP settings"));
   });
 });

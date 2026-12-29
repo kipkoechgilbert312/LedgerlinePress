@@ -8,6 +8,7 @@
  * still happens is reported by the reconciliation report.
  */
 import { getSql } from "@/lib/db";
+import { sanitizeQuestions, validateAnswers } from "./booking-questions.ts";
 import { checkRateLimit } from "./rate-limit.server.ts";
 import { sendAuthEmail } from "@/lib/auth/send-auth-email";
 import { availability, bookingReference, bookingStatusView, bookingTotals, canRetry, isBookingReference, paymentGuard, ticketSelection } from "./event-booking-rules.ts";
@@ -54,13 +55,57 @@ async function bookingId(eventId: string, email: string): Promise<string> {
   return createHash("sha256").update(`${eventId}|${email}`).digest("hex").slice(0, 32);
 }
 
-/** Status email to the attendee. Failure is recorded for the admin, never silent. */
+/** Status email to the attendee. Queued in the outbox first, so a failed send is kept and can be retried. */
 export async function notifyAttendee(registrationId: string, subject: string, body: string) {
   const sql = await getSql();
   const r = (await sql`select attendee_email, event_id from event_registrations where id = ${registrationId} limit 1`)[0];
   if (!r) return;
-  const sent = await sendAuthEmail({ to: text(r.attendee_email), subject, text: body }).catch(() => false);
-  if (!sent) await logEventAudit({ actorId: "system", action: "email_not_sent", entity: "registration", entityId: registrationId, eventId: text(r.event_id), detail: { kind: subject } });
+  await queueEmail({ to: text(r.attendee_email), subject, text: body, kind: subject.slice(0, 60), registrationId, eventId: text(r.event_id) });
+}
+
+/** Puts an email in the outbox and tries to send it now. */
+export async function queueEmail(input: { to: string; subject: string; text: string; kind: string; registrationId: string; eventId: string }): Promise<"sent" | "failed"> {
+  const sql = await getSql();
+  const id = crypto.randomUUID();
+  await sql`
+    insert into email_outbox (id, to_address, subject, body, kind, registration_id, event_id, status, attempts)
+    values (${id}, ${input.to.slice(0, 200)}, ${input.subject.slice(0, 200)}, ${input.text.slice(0, 8000)}, ${input.kind.slice(0, 60)}, ${input.registrationId}, ${input.eventId}, 'queued', 0)`;
+  return attemptEmail(id);
+}
+
+/** One send attempt for an outbox row. Records the outcome. */
+export async function attemptEmail(id: string): Promise<"sent" | "failed"> {
+  const sql = await getSql();
+  const row = (await sql`select * from email_outbox where id = ${id} limit 1`)[0];
+  if (!row) return "failed";
+  const sent = await sendAuthEmail({ to: text(row.to_address), subject: text(row.subject), text: text(row.body) }).catch(() => false);
+  await sql`
+    update email_outbox set attempts = attempts + 1, status = ${sent ? "sent" : "failed"},
+      last_error = ${sent ? "" : "Not sent. Check the site SMTP settings, then retry."},
+      sent_at = ${sent ? new Date().toISOString() : null}::timestamptz
+    where id = ${id}`;
+  if (!sent) await logEventAudit({ actorId: "system", action: "email_failed", entity: "email", entityId: id, eventId: text(row.event_id), detail: { kind: text(row.kind) } });
+  return sent ? "sent" : "failed";
+}
+
+/** Admin: the outbox, filtered by status. */
+export async function listEmailOutbox(input: { adminId: string; status: string }) {
+  await assertAdmin(input.adminId);
+  const sql = await getSql();
+  const status = ["all", "queued", "sent", "failed"].includes(input.status) ? input.status : "all";
+  return sql`
+    select id, to_address, subject, kind, registration_id, event_id, status, attempts, last_error, created_at, sent_at
+    from email_outbox where (${status} = 'all' or status = ${status})
+    order by created_at desc limit 200`;
+}
+
+/** Admin: retries one failed email. Audited by the attempt. */
+export async function retryEmail(input: { adminId: string; id: string }) {
+  await assertAdmin(input.adminId);
+  if (!/^[A-Za-z0-9-]{8,80}$/.test(input.id)) throw new Error("That email cannot be found.");
+  const outcome = await attemptEmail(input.id);
+  await logEventAudit({ actorId: input.adminId, action: "email_retried", entity: "email", entityId: input.id, detail: { outcome } });
+  return { outcome };
 }
 
 /** Confirmation email with the booking reference and the ticket codes. Failure is recorded, never silent. */
@@ -79,8 +124,7 @@ async function sendConfirmation(reg: any, receipt: string) {
     `M-Pesa receipt: ${receipt}`,
     `Show your ticket code at the entrance. Each code can be used once.`,
   ].join("\n");
-  const sent = await sendAuthEmail({ to: text(reg.attendee_email), subject: `Your tickets: ${text(ev?.title)}`, text: text_ }).catch(() => false);
-  if (!sent) await logEventAudit({ actorId: "system", action: "email_not_sent", entity: "registration", entityId: reg.id, eventId: text(reg.event_id), detail: { kind: "booking_confirmation" } });
+  await queueEmail({ to: text(reg.attendee_email), subject: `Your tickets: ${text(ev?.title)}`, text: text_, kind: "booking_confirmation", registrationId: text(reg.id), eventId: text(reg.event_id) });
 }
 
 // ---------------------------------------------------------------- paid bookings
@@ -92,6 +136,7 @@ export async function startPaidBooking(input: {
   email: string;
   phone: string;
   tickets?: number;
+  answers?: unknown;
 }): Promise<{ registrationId: string; bookingRef: string; status: string; totals: { subtotalCents: number; feeCents: number; totalCents: number }; message: string }> {
   await ensureEventHubFinance();
   const sql = await getSql();
@@ -112,6 +157,9 @@ export async function startPaidBooking(input: {
   const ev = (await sql`select * from events where id = ${input.eventId} and status = 'published' limit 1`)[0];
   if (!ev) throw new Error("Event not available.");
   if (flag(ev.is_free)) throw new Error("This event is free. Register directly.");
+  const answerCheck = validateAnswers(sanitizeQuestions(ev.booking_questions), input.answers);
+  if (!answerCheck.ok) throw new Error(Object.values(answerCheck.errors)[0]);
+  const answersJson = JSON.stringify(answerCheck.clean);
 
   const types = await sql`select * from event_ticket_types where event_id = ${input.eventId} and enabled = true`;
   let typeRow: any = null;
@@ -180,13 +228,13 @@ export async function startPaidBooking(input: {
   if (!bookingRef) throw new Error("Could not create a booking reference. Try again.");
 
   const claimed = await sql`
-    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, service_fee_cents, status, ticket_type_id, payment_ref, payment_attempt_at, booking_ref)
-    values (${id}, ${input.eventId}, null, ${name}, ${email}, ${phone}, ${tickets}, ${totals.subtotalCents}, ${totals.feeCents}, 'pending_payment', ${typeRow ? String(typeRow.id) : ""}, '', now(), ${bookingRef})
+    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, service_fee_cents, status, ticket_type_id, payment_ref, payment_attempt_at, booking_ref, answers)
+    values (${id}, ${input.eventId}, null, ${name}, ${email}, ${phone}, ${tickets}, ${totals.subtotalCents}, ${totals.feeCents}, 'pending_payment', ${typeRow ? String(typeRow.id) : ""}, '', now(), ${bookingRef}, ${answersJson}::jsonb)
     on conflict (id) do update set
       status = 'pending_payment', tickets = excluded.tickets, amount_cents = excluded.amount_cents,
       service_fee_cents = excluded.service_fee_cents, ticket_type_id = excluded.ticket_type_id,
       attendee_name = excluded.attendee_name, attendee_phone = excluded.attendee_phone,
-      payment_ref = '', payment_attempt_at = now(), booking_ref = excluded.booking_ref
+      payment_ref = '', payment_attempt_at = now(), booking_ref = excluded.booking_ref, answers = excluded.answers
     where event_registrations.status in ('payment_failed', 'pending_payment', 'expired')
     returning id`;
   if (!claimed[0]) throw new Error("This email already has a booking for this event.");

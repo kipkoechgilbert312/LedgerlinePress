@@ -14,6 +14,7 @@ export const startPaidBookingFn = createServerFn({ method: "POST" })
     email: str(d?.email, 200),
     phone: str(d?.phone, 40),
     tickets: Math.min(10, Math.max(1, Math.floor(Number(d?.tickets) || 1))),
+    answers: d?.answers && typeof d.answers === "object" ? d.answers : {},
   }))
   .handler(async ({ data }) => (await server()).startPaidBooking(data));
 

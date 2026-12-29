@@ -8,6 +8,9 @@ import { useEffect, useState } from "react";
 import { adminModerateEventFn } from "@/lib/news/eventshub-function";
 import { adminCancelEventFn, adminEventDetailFn, adminExportAttendeesFn, adminListEventsFn, adminUpdateEventTermsFn } from "@/lib/news/events-admin-function";
 
+type QDraft = { id: string; label: string; type: "text" | "choice"; required: boolean; optionsText: string };
+const blankQuestion = (): QDraft => ({ id: "", label: "", type: "text", required: false, optionsText: "" });
+
 export const Route = createFileRoute("/desk/eventshub-events")({
   head: () => ({ meta: [{ title: "EventsHub events · Desk" }, { name: "robots", content: "noindex" }] }),
   component: EventsManagement,
@@ -35,6 +38,7 @@ function EventsManagement() {
   const [detail, setDetail] = useState<any | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [questions, setQuestions] = useState<QDraft[]>([]);
 
   const load = () =>
     adminListEventsFn({ data: { status, query } })
@@ -48,7 +52,10 @@ function EventsManagement() {
 
   const open = (id: string) =>
     adminEventDetailFn({ data: { eventId: id } })
-      .then((d: any) => setDetail(d))
+      .then((d: any) => {
+        setDetail(d);
+        setQuestions((d.event.bookingQuestions || []).map((q: any) => ({ id: q.id, label: q.label, type: q.type, required: q.required, optionsText: (q.options || []).join(", ") })));
+      })
       .catch((e: any) => setMsg(e?.message || "Could not open the event."));
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
@@ -164,7 +171,8 @@ function EventsManagement() {
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              void act(() => adminUpdateEventTermsFn({ data: { eventId: detail.event.id, refundPolicy: String(f.get("refundPolicy") || ""), directionsUrl: String(f.get("directionsUrl") || ""), bookingDeadline: String(f.get("bookingDeadline") || "") } }), "Terms saved. Attendees see them before paying.");
+              const bookingQuestions = JSON.stringify(questions.map((q) => ({ id: q.id, label: q.label, type: q.type, required: q.required, options: q.optionsText.split(",").map((x) => x.trim()).filter(Boolean) })));
+              void act(() => adminUpdateEventTermsFn({ data: { eventId: detail.event.id, refundPolicy: String(f.get("refundPolicy") || ""), directionsUrl: String(f.get("directionsUrl") || ""), bookingDeadline: String(f.get("bookingDeadline") || ""), bookingQuestions } }), "Terms and questions saved. Attendees see them before paying.");
             }}
           >
             <h3 className="font-semibold sm:col-span-2">Booking terms shown to attendees</h3>
@@ -177,7 +185,24 @@ function EventsManagement() {
             <label className="text-xs">Booking closes
               <input name="bookingDeadline" type="datetime-local" defaultValue={detail.event.bookingDeadline ? detail.event.bookingDeadline.slice(0, 16) : ""} className="mt-1 w-full rounded border px-2 py-1 text-sm" />
             </label>
-            <div className="sm:col-span-2"><button type="submit" disabled={busy} className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">Save terms</button></div>
+            <div className="sm:col-span-2 space-y-2 rounded-lg border bg-white p-3">
+              <h4 className="text-sm font-semibold">Questions for attendees (up to 8)</h4>
+              <p className="text-xs text-neutral-500">Text questions take a short answer. Choice questions need at least two options, separated by commas.</p>
+              {questions.map((q, i) => (
+                <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_auto_2fr_auto] sm:items-center">
+                  <input aria-label={`Question ${i + 1} label`} className="rounded border px-2 py-1 text-sm" placeholder="Question" value={q.label} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                  <select aria-label={`Question ${i + 1} type`} className="rounded border px-2 py-1 text-sm" value={q.type} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, type: e.target.value as "text" | "choice" } : x)))}>
+                    <option value="text">Short answer</option>
+                    <option value="choice">Choice</option>
+                  </select>
+                  <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={q.required} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, required: e.target.checked } : x)))} /> Required</label>
+                  <input aria-label={`Question ${i + 1} options`} disabled={q.type !== "choice"} className="rounded border px-2 py-1 text-sm disabled:bg-neutral-100" placeholder="Options, comma separated" value={q.optionsText} onChange={(e) => setQuestions(questions.map((x, j) => (j === i ? { ...x, optionsText: e.target.value } : x)))} />
+                  <button type="button" className="text-xs text-rose-700 underline" onClick={() => setQuestions(questions.filter((_, j) => j !== i))}>Remove</button>
+                </div>
+              ))}
+              {questions.length < 8 ? <button type="button" className="rounded border px-2 py-1 text-xs" onClick={() => setQuestions([...questions, blankQuestion()])}>Add question</button> : null}
+            </div>
+            <div className="sm:col-span-2"><button type="submit" disabled={busy} className="rounded bg-neutral-900 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">Save terms and questions</button></div>
           </form>
 
           <h3 className="mt-6 font-semibold">Ticket categories</h3>

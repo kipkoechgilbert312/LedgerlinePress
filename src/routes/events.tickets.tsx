@@ -11,6 +11,7 @@ import { guestTicketHistoryFn, myTicketHistoryFn, requestRefundFn } from "@/lib/
 import { refundEligibility } from "@/lib/news/eventshub-rules";
 import { bookingStatusView } from "@/lib/news/event-booking-rules";
 import { btnClass, inputClass } from "@/components/ui";
+import { TicketQr } from "@/components/ticket-qr";
 
 export const Route = createFileRoute("/events/tickets")({
   head: () => ({ meta: [{ title: "My tickets · EventsHub" }, { name: "robots", content: "noindex" }] }),
@@ -56,7 +57,8 @@ function TicketsPage() {
                 ticketStatuses: [t.status],
               }).ok;
               return (
-                <li key={t.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <li key={t.code} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                  <TicketQr code={t.code} size={96} />
                   <span className="font-mono">{t.code}</span>
                   <span className="text-xs uppercase text-slate-600">{t.status === "valid" ? "valid" : t.status}</span>
                   <span className="text-xs text-slate-600">{bookingStatusView(t.registrationStatus, t.refundStatus || "").label}</span>

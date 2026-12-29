@@ -2,6 +2,8 @@
  * EventsHub — public discovery + organizer studio + staff moderation.
  * Extends existing `events` table; does not replace varient-parity helpers.
  */
+import { ticketCodeFromBytes, normalizeTicketCode } from "./ticket-codes.ts";
+import { sanitizeQuestions, validateAnswers } from "./booking-questions.ts";
 import { getSql } from "@/lib/db";
 
 function text(v: any) {
@@ -443,6 +445,7 @@ export async function getPublicEvent(slug: string) {
   return {
     ...ev,
     refundPolicy: text(raw.refund_policy),
+    bookingQuestions: sanitizeQuestions(raw.booking_questions),
     bookingDeadline: raw.booking_deadline ? new Date(raw.booking_deadline).toISOString() : null,
     directionsUrl: text(raw.directions_url),
     reservedPlaces: num(reserved[0]?.n),
@@ -642,6 +645,10 @@ export async function registerForEvent(input: {
 }) {
   await ensureEventHubColumns();
   const sql = await getSql();
+  const qrow = await sql`select booking_questions from events where id = ${input.eventId} limit 1`;
+  const answerCheck = validateAnswers(sanitizeQuestions(qrow[0]?.booking_questions), (input as any).answers);
+  if (!answerCheck.ok) throw new Error(Object.values(answerCheck.errors)[0]);
+  const answersJson = JSON.stringify(answerCheck.clean);
   const ev = await sql`select * from events where id = ${input.eventId} and status = 'published' limit 1`;
   if (!ev[0]) throw new Error("Event not available.");
   const email = input.email.trim().toLowerCase().slice(0, 200);
@@ -650,9 +657,9 @@ export async function registerForEvent(input: {
   const tickets = Math.max(1, Math.min(20, Math.floor(num(input.tickets)) || 1));
   const price = flag(ev[0].is_free) ? 0 : num(ev[0].price_cents) * tickets;
   const added = await sql`
-    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, status)
+    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, status, answers)
     values (${id}, ${input.eventId}, ${input.userId || null}, ${input.name.slice(0, 120)},
-      ${email}, ${(input.phone || "").slice(0, 40)}, ${tickets}, ${price}, ${price ? "pending_payment" : "registered"})
+      ${email}, ${(input.phone || "").slice(0, 40)}, ${tickets}, ${price}, ${price ? "pending_payment" : "registered"}, ${answersJson}::jsonb)
     on conflict (id) do nothing returning id`;
   // Never return ticket codes for an existing booking: knowing an email must not reveal them.
   if (!added[0]) return { id, amountCents: price, ticketCode: "", message: "This email already has a booking for this event." };
@@ -689,7 +696,7 @@ export async function assertAdmin(userId: string) {
 export async function checkInTicket(userId: string, code: string) {
   await ensureEventHubFinance();
   const sql = await getSql();
-  const c = code.trim().toUpperCase().slice(0, 40);
+  const c = normalizeTicketCode(code) ?? "__not_a_ticket__";
   const ok = await sql`
     update event_issued_tickets t set status = 'used', checked_in_at = now() from events e
     where e.id = t.event_id and e.author_id = ${userId} and t.code = ${c} and t.status = 'valid'
@@ -949,10 +956,8 @@ export async function listTicketTypes(eventId: string) {
 }
 
 function ticketCode() {
-  const hex = crypto.randomUUID().replace(/-/g, '').toUpperCase();
-  const a = hex.slice(0, 5);
-  const b = hex.slice(-5);
-  return `LL-${a}${b}`;
+  // 80 bits from the platform's cryptographic random source (see ticket-codes.ts).
+  return ticketCodeFromBytes(crypto.getRandomValues(new Uint8Array(10)));
 }
 
 /** Issue ticket after free reg or verified payment. */

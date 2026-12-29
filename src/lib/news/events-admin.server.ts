@@ -8,6 +8,7 @@ import { assertAdmin, logEventAudit } from "./eventshub.server.ts";
 import { notifyAttendee } from "./eventshub-completion.server.ts";
 import { CONFIRMED_STATUSES } from "./events-discovery.server.ts";
 import { toCsv } from "./eventshub-rules.ts";
+import { sanitizeQuestions } from "./booking-questions.ts";
 import { bookingStatusView } from "./event-booking-rules.ts";
 
 const num = (v: unknown) => {
@@ -88,6 +89,8 @@ export async function adminEventDetail(input: { adminId: string; eventId: string
       priceCents: num(ev.price_cents),
       organizer: text(ev.organizer_name),
       refundPolicy: text(ev.refund_policy),
+      directionsUrl: text(ev.directions_url),
+      bookingQuestions: sanitizeQuestions(ev.booking_questions),
       bookingDeadline: ev.booking_deadline ? new Date(ev.booking_deadline).toISOString() : "",
     },
     types: types.map((t: Record<string, unknown>) => ({ id: text(t.id), name: text(t.name), priceCents: num(t.price_cents), capacity: t.capacity == null ? null : num(t.capacity), sold: num(t.sold), enabled: !!t.enabled, maxPerBuyer: num(t.max_per_buyer) })),
@@ -148,18 +151,18 @@ export async function adminExportAttendees(input: { adminId: string; eventId: st
   const sql = await getSql();
   const rows = await sql`
     select r.booking_ref, r.attendee_name, r.attendee_email, r.attendee_phone, r.tickets, r.amount_cents, r.service_fee_cents,
-      r.status, r.refund_status, r.payment_ref, r.paid_at,
+      r.status, r.refund_status, r.payment_ref, r.paid_at, r.answers,
       coalesce((select count(*) from event_issued_tickets t where t.registration_id = r.id and t.checked_in_at is not null), 0) as checked_in
     from event_registrations r where r.event_id = ${input.eventId} order by r.created_at asc`;
   await logEventAudit({ actorId: input.adminId, action: "attendees_exported", entity: "event", entityId: input.eventId, eventId: input.eventId, detail: { rows: rows.length } });
   return toCsv([
-    ["booking_ref", "name", "email", "phone", "tickets", "subtotal_kes", "service_fee_kes", "status", "refund", "receipt", "paid_at", "checked_in"],
-    ...rows.map((r: Record<string, unknown>) => [text(r.booking_ref), text(r.attendee_name), text(r.attendee_email), text(r.attendee_phone), num(r.tickets), num(r.amount_cents) / 100, num(r.service_fee_cents) / 100, text(r.status), text(r.refund_status), text(r.payment_ref), r.paid_at ? new Date(r.paid_at as string).toISOString() : "", num(r.checked_in)]),
+    ["booking_ref", "name", "email", "phone", "tickets", "subtotal_kes", "service_fee_kes", "status", "refund", "receipt", "paid_at", "checked_in", "answers"],
+    ...rows.map((r: Record<string, unknown>) => [text(r.booking_ref), text(r.attendee_name), text(r.attendee_email), text(r.attendee_phone), num(r.tickets), num(r.amount_cents) / 100, num(r.service_fee_cents) / 100, text(r.status), text(r.refund_status), text(r.payment_ref), r.paid_at ? new Date(r.paid_at as string).toISOString() : "", num(r.checked_in), JSON.stringify(r.answers || {})]),
   ]);
 }
 
 /** Admin: the terms attendees see before paying (refund policy, directions, booking deadline). Audited. */
-export async function adminUpdateEventTerms(input: { adminId: string; eventId: string; refundPolicy: string; directionsUrl: string; bookingDeadline: string }) {
+export async function adminUpdateEventTerms(input: { adminId: string; eventId: string; refundPolicy: string; directionsUrl: string; bookingDeadline: string; bookingQuestions?: string }) {
   await assertAdmin(input.adminId);
   const sql = await getSql();
   const refundPolicy = String(input.refundPolicy || "").trim().slice(0, 2000);
@@ -171,10 +174,20 @@ export async function adminUpdateEventTerms(input: { adminId: string; eventId: s
     if (!Number.isFinite(t)) throw new Error("Booking deadline is not a valid date.");
     deadline = new Date(t).toISOString();
   }
+  let questions: unknown = [];
+  if (input.bookingQuestions) {
+    try {
+      questions = JSON.parse(input.bookingQuestions);
+    } catch {
+      throw new Error("The booking questions could not be read. Check them and try again.");
+    }
+  }
+  const cleanQuestions = sanitizeQuestions(questions);
   const done = await sql`
-    update events set refund_policy = ${refundPolicy}, directions_url = ${directionsUrl}, booking_deadline = ${deadline}
+    update events set refund_policy = ${refundPolicy}, directions_url = ${directionsUrl}, booking_deadline = ${deadline},
+      booking_questions = ${JSON.stringify(cleanQuestions)}::jsonb
     where id = ${input.eventId} returning id`;
   if (!done[0]) throw new Error("Event not found.");
-  await logEventAudit({ actorId: input.adminId, action: "event_terms_updated", entity: "event", entityId: input.eventId, eventId: input.eventId, detail: { hasRefundPolicy: !!refundPolicy, deadline } });
+  await logEventAudit({ actorId: input.adminId, action: "event_terms_updated", entity: "event", entityId: input.eventId, eventId: input.eventId, detail: { hasRefundPolicy: !!refundPolicy, deadline, questions: cleanQuestions.length } });
   return { ok: true };
 }

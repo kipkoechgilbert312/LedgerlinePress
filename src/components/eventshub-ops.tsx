@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { btnClass, inputClass } from "@/components/ui";
+import { QrScanner } from "@/components/qr-scanner";
 import { activationQueueFn, adminListPendingEventsFn, adminModerateEventFn, checkInTicketFn } from "@/lib/news/eventshub-function";
 
 /** Door check-in for organisers, plus review queues that load only for admins. */
@@ -16,7 +17,8 @@ export function EventsHubOps() {
   return (
     <section className="space-y-2 border-t pt-4 text-sm">
       <h2 className="font-semibold">Check in a ticket</h2>
-      <input className={inputClass} aria-label="Ticket code" placeholder="Ticket code" value={code} onChange={(e) => setCode(e.target.value)} />
+      <QrScanner onCode={(c) => setCode(c)} />
+      <input className={inputClass} aria-label="Ticket code" placeholder="Ticket code (for example LL-ABCD-2345-EFGH-6789)" value={code} onChange={(e) => setCode(e.target.value)} />
       <button className={btnClass} onClick={() => void checkInTicketFn({ data: { code } }).then((r: any) => { setMsg(r.message); setCode(""); }).catch(fail)}>Check in</button>
       {msg && <p role="status">{msg}</p>}
       {queue?.organisers.map((o) => (

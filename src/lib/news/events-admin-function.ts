@@ -26,5 +26,15 @@ export const adminExportAttendeesFn = createServerFn({ method: "POST" })
 
 export const adminUpdateEventTermsFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator((d: any) => ({ eventId: str(d?.eventId, 120), refundPolicy: str(d?.refundPolicy, 2000), directionsUrl: str(d?.directionsUrl, 500), bookingDeadline: str(d?.bookingDeadline, 40) }))
+  .validator((d: any) => ({ eventId: str(d?.eventId, 120), refundPolicy: str(d?.refundPolicy, 2000), directionsUrl: str(d?.directionsUrl, 500), bookingDeadline: str(d?.bookingDeadline, 40), bookingQuestions: str(d?.bookingQuestions, 20000) }))
   .handler(async ({ data, context }) => (await server()).adminUpdateEventTerms({ ...data, adminId: String((context as any)?.userId || "") }));
+
+export const listEmailOutboxFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: any) => ({ status: str(d?.status, 10) }))
+  .handler(async ({ data, context }) => (await import("./eventshub-completion.server")).listEmailOutbox({ ...data, adminId: String((context as any)?.userId || "") }));
+
+export const retryEmailFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: any) => ({ id: str(d?.id, 80) }))
+  .handler(async ({ data, context }) => (await import("./eventshub-completion.server")).retryEmail({ ...data, adminId: String((context as any)?.userId || "") }));

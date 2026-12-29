@@ -10,6 +10,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { registerForEventFn } from "@/lib/news/api-functions";
 import { bookingStatusFn, startPaidBookingFn } from "@/lib/news/eventshub-completion-function";
 import { availability, bookingTotals, canRetry, ticketSelection } from "@/lib/news/event-booking-rules";
+import { TicketQr } from "@/components/ticket-qr";
 
 type TicketType = { id: string; name: string; priceCents: number; capacity: number | null; sold: number; maxPerBuyer: number; salesStart: string | null; salesEnd: string | null };
 type Status = { bookingRef: string; eventTitle: string; status: string; tone: string; tickets: { code: string; status: string; checkedIn: boolean }[]; canRetry: boolean; totals: { subtotalCents: number; feeCents: number; totalCents: number } };
@@ -49,6 +50,8 @@ export function EventBookingPanel({ event }: { event: any }) {
   const [phone, setPhone] = useState("");
   const [mpesa, setMpesa] = useState("");
   const [agreed, setAgreed] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const questions: { id: string; label: string; type: "text" | "choice"; required: boolean; options: string[] }[] = event.bookingQuestions || [];
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
@@ -140,10 +143,10 @@ export function EventBookingPanel({ event }: { event: any }) {
     setBusy(true);
     try {
       if (!isPaid) {
-        const r: any = await registerForEventFn({ data: { eventId: event.id, name, email, phone } });
+        const r: any = await registerForEventFn({ data: { eventId: event.id, name, email, phone, answers } });
         setMsg(r?.message || "Registration received.");
       } else {
-        const r: any = await startPaidBookingFn({ data: { eventId: event.id, ticketTypeId: selected?.id || "", name, email, phone: mpesa || phone, tickets: qty } });
+        const r: any = await startPaidBookingFn({ data: { eventId: event.id, ticketTypeId: selected?.id || "", name, email, phone: mpesa || phone, tickets: qty, answers } });
         try {
           window.localStorage.setItem(storageKey, r.bookingRef);
         } catch {
@@ -188,9 +191,15 @@ export function EventBookingPanel({ event }: { event: any }) {
           <p className="mt-1 text-sm">Booking reference <span className="font-mono font-bold tracking-widest">{status.bookingRef}</span></p>
           {status.tone === "pending" ? <p className="mt-1 text-sm">Enter your M-Pesa PIN on your phone to confirm. Keep this page open, or check back later with your reference.</p> : null}
           {status.tone === "confirmed" && status.tickets?.length ? (
-            <ul className="mt-2 space-y-1 text-sm">
+            <ul className="mt-2 space-y-3 text-sm">
               {status.tickets.map((t) => (
-                <li key={t.code} className="font-mono">{t.code} <span className="text-xs font-sans">{t.checkedIn ? "· used" : "· valid"}</span></li>
+                <li key={t.code} className="flex flex-wrap items-center gap-3">
+                  <TicketQr code={t.code} size={120} />
+                  <div>
+                    <p className="font-mono font-bold">{t.code}</p>
+                    <p className="text-xs">{t.checkedIn ? "Used" : "Valid. Show this QR code at the entrance."}</p>
+                  </div>
+                </li>
               ))}
               <li className="pt-1"><Link to="/events/tickets" className="font-semibold underline">Open My tickets</Link></li>
             </ul>
@@ -257,6 +266,25 @@ export function EventBookingPanel({ event }: { event: any }) {
             <input type="checkbox" className="mt-0.5" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>I have read the refund policy: {event.refundPolicy || DEFAULT_POLICY}</span>
           </label>
+
+          {questions.length ? (
+            <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
+              <legend className="px-1 text-sm font-semibold text-slate-900">Questions from the organiser</legend>
+              {questions.map((q) => (
+                <label key={q.id} className="block text-sm">
+                  <span className="mb-1 block font-medium text-slate-900">{q.label}{q.required ? " *" : ""}</span>
+                  {q.type === "choice" ? (
+                    <select className={input} required={q.required} value={answers[q.id] || ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}>
+                      <option value="">Choose one</option>
+                      {q.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  ) : (
+                    <input className={input} required={q.required} maxLength={300} value={answers[q.id] || ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
+                  )}
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
 
           {!sel.ok ? <p className="text-sm text-rose-700">{sel.reason}</p> : null}
           {msg ? <p role="status" className="text-sm text-indigo-800">{msg}</p> : null}

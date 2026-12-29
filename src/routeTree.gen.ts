@@ -37,8 +37,6 @@ import { Route as EthicsRouteImport } from './routes/ethics'
 import { Route as EventsRouteImport } from './routes/events'
 import { Route as EventshubRouteImport } from './routes/eventshub'
 import { Route as ExploreRouteImport } from './routes/explore'
-import { Route as ExploreServicesRouteImport } from './routes/explore-services'
-import { Route as FranchiseDeskRouteImport } from './routes/franchise-desk'
 import { Route as GalleriesRouteImport } from './routes/galleries'
 import { Route as GoogleNewsDotxmlRouteImport } from './routes/google-news[.]xml'
 import { Route as GuideRouteImport } from './routes/guide'
@@ -52,9 +50,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MediaKitRouteImport } from './routes/media-kit'
 import { Route as MessagesRouteImport } from './routes/messages'
-import { Route as MoreRouteImport } from './routes/more'
 import { Route as MyDashboardRouteImport } from './routes/my-dashboard'
-import { Route as MySpaceRouteImport } from './routes/my-space'
 import { Route as NewsletterRouteImport } from './routes/newsletter'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
@@ -66,6 +62,7 @@ import { Route as PromoteRouteImport } from './routes/promote'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as RecipesRouteImport } from './routes/recipes'
 import { Route as ReportRouteImport } from './routes/report'
+import { Route as MoreRouteImport } from './routes/more'
 import { Route as ReportersRouteImport } from './routes/reporters'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -86,7 +83,6 @@ import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AdvertiseDashboardRouteImport } from './routes/advertise/dashboard'
 import { Route as AdvertiseTakeoverRouteImport } from './routes/advertise/takeover'
 import { Route as AlertsSearchRouteImport } from './routes/alerts/search'
-import { Route as ApiAdminReadRouteImport } from './routes/api/admin-read'
 import { Route as ApiIndexnowKeyDottxtRouteImport } from './routes/api/indexnow-key[.]txt'
 import { Route as AuthorComposeRouteImport } from './routes/author/compose'
 import { Route as AuthorDashboardRouteImport } from './routes/author/dashboard'
@@ -111,17 +107,9 @@ import { Route as DashboardProductsRouteImport } from './routes/dashboard/produc
 import { Route as DeskComposeRouteImport } from './routes/desk/compose'
 import { Route as DeskControlPlaneRouteImport } from './routes/desk.control-plane'
 import { Route as DeskDailyRevenueRouteImport } from './routes/desk/daily-revenue'
-import { Route as DeskEventshubAuditRouteImport } from './routes/desk.eventshub-audit'
-import { Route as DeskEventshubEventsRouteImport } from './routes/desk.eventshub-events'
-import { Route as DeskEventshubFinanceRouteImport } from './routes/desk.eventshub-finance'
-import { Route as DeskEventshubPicksRouteImport } from './routes/desk.eventshub-picks'
-import { Route as DeskEventshubReconciliationRouteImport } from './routes/desk.eventshub-reconciliation'
 import { Route as DeskExecutiveRouteImport } from './routes/desk.executive'
 import { Route as DeskFeaturesRouteImport } from './routes/desk/features'
-import { Route as DeskFranchisesRouteImport } from './routes/desk/franchises'
 import { Route as DeskFrontpageMonetizeRouteImport } from './routes/desk/frontpage-monetize'
-import { Route as DeskHomepagePreviewRouteImport } from './routes/desk.homepage-preview'
-import { Route as DeskHomepageRulesRouteImport } from './routes/desk.homepage-rules'
 import { Route as DeskOffersRouteImport } from './routes/desk/offers'
 import { Route as DeskPaymentsConfigRouteImport } from './routes/desk/payments-config'
 import { Route as DeskPlatformCoreRouteImport } from './routes/desk/platform-core'
@@ -130,7 +118,6 @@ import { Route as DeskPublisherReadinessRouteImport } from './routes/desk.publis
 import { Route as DeskSeoRouteImport } from './routes/desk/seo'
 import { Route as DeskSeoRevenueRouteImport } from './routes/desk/seo-revenue'
 import { Route as DeskSiteControlsRouteImport } from './routes/desk/site-controls'
-import { Route as DeskSiteCopyRouteImport } from './routes/desk/site-copy'
 import { Route as DirectoryIndexRouteImport } from './routes/directory/index'
 import { Route as DirectoryDashboardRouteImport } from './routes/directory/dashboard'
 import { Route as EmbedServicesRouteImport } from './routes/embed/services'
@@ -143,10 +130,7 @@ import { Route as EntertainmentCreateRouteImport } from './routes/entertainment/
 import { Route as EntertainmentDashboardRouteImport } from './routes/entertainment/dashboard'
 import { Route as EventSlugRouteImport } from './routes/event/$slug'
 import { Route as EventsDashboardRouteImport } from './routes/events.dashboard'
-import { Route as EventsTicketsRouteImport } from './routes/events.tickets'
 import { Route as FootballIndexRouteImport } from './routes/football/index'
-import { Route as FranchisesIndexRouteImport } from './routes/franchises.index'
-import { Route as FranchisesSlugRouteImport } from './routes/franchises.$slug'
 import { Route as GallerySlugRouteImport } from './routes/gallery/$slug'
 import { Route as GoCodeRouteImport } from './routes/go/$code'
 import { Route as GroupsPaidRouteImport } from './routes/groups/paid'
@@ -428,16 +412,6 @@ const ExploreRoute = ExploreRouteImport.update({
   path: '/explore',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExploreServicesRoute = ExploreServicesRouteImport.update({
-  id: '/explore-services',
-  path: '/explore-services',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FranchiseDeskRoute = FranchiseDeskRouteImport.update({
-  id: '/franchise-desk',
-  path: '/franchise-desk',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const GalleriesRoute = GalleriesRouteImport.update({
   id: '/galleries',
   path: '/galleries',
@@ -503,19 +477,9 @@ const MessagesRoute = MessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MoreRoute = MoreRouteImport.update({
-  id: '/more',
-  path: '/more',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MyDashboardRoute = MyDashboardRouteImport.update({
   id: '/my-dashboard',
   path: '/my-dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MySpaceRoute = MySpaceRouteImport.update({
-  id: '/my-space',
-  path: '/my-space',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsletterRoute = NewsletterRouteImport.update({
@@ -571,6 +535,12 @@ const RecipesRoute = RecipesRouteImport.update({
 const ReportRoute = ReportRouteImport.update({
   id: '/report',
   path: '/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+
+const MoreRoute = MoreRouteImport.update({
+  id: '/more',
+  path: '/more',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportersRoute = ReportersRouteImport.update({
@@ -672,11 +642,6 @@ const AlertsSearchRoute = AlertsSearchRouteImport.update({
   id: '/search',
   path: '/search',
   getParentRoute: () => AlertsRoute,
-} as any)
-const ApiAdminReadRoute = ApiAdminReadRouteImport.update({
-  id: '/api/admin-read',
-  path: '/api/admin-read',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiIndexnowKeyDottxtRoute = ApiIndexnowKeyDottxtRouteImport.update({
   id: '/api/indexnow-key.txt',
@@ -798,32 +763,6 @@ const DeskDailyRevenueRoute = DeskDailyRevenueRouteImport.update({
   path: '/daily-revenue',
   getParentRoute: () => DeskRoute,
 } as any)
-const DeskEventshubAuditRoute = DeskEventshubAuditRouteImport.update({
-  id: '/eventshub-audit',
-  path: '/eventshub-audit',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskEventshubEventsRoute = DeskEventshubEventsRouteImport.update({
-  id: '/eventshub-events',
-  path: '/eventshub-events',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskEventshubFinanceRoute = DeskEventshubFinanceRouteImport.update({
-  id: '/eventshub-finance',
-  path: '/eventshub-finance',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskEventshubPicksRoute = DeskEventshubPicksRouteImport.update({
-  id: '/eventshub-picks',
-  path: '/eventshub-picks',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskEventshubReconciliationRoute =
-  DeskEventshubReconciliationRouteImport.update({
-    id: '/eventshub-reconciliation',
-    path: '/eventshub-reconciliation',
-    getParentRoute: () => DeskRoute,
-  } as any)
 const DeskExecutiveRoute = DeskExecutiveRouteImport.update({
   id: '/executive',
   path: '/executive',
@@ -834,24 +773,9 @@ const DeskFeaturesRoute = DeskFeaturesRouteImport.update({
   path: '/features',
   getParentRoute: () => DeskRoute,
 } as any)
-const DeskFranchisesRoute = DeskFranchisesRouteImport.update({
-  id: '/franchises',
-  path: '/franchises',
-  getParentRoute: () => DeskRoute,
-} as any)
 const DeskFrontpageMonetizeRoute = DeskFrontpageMonetizeRouteImport.update({
   id: '/frontpage-monetize',
   path: '/frontpage-monetize',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskHomepagePreviewRoute = DeskHomepagePreviewRouteImport.update({
-  id: '/homepage-preview',
-  path: '/homepage-preview',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskHomepageRulesRoute = DeskHomepageRulesRouteImport.update({
-  id: '/homepage-rules',
-  path: '/homepage-rules',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskOffersRoute = DeskOffersRouteImport.update({
@@ -892,11 +816,6 @@ const DeskSeoRevenueRoute = DeskSeoRevenueRouteImport.update({
 const DeskSiteControlsRoute = DeskSiteControlsRouteImport.update({
   id: '/site-controls',
   path: '/site-controls',
-  getParentRoute: () => DeskRoute,
-} as any)
-const DeskSiteCopyRoute = DeskSiteCopyRouteImport.update({
-  id: '/site-copy',
-  path: '/site-copy',
   getParentRoute: () => DeskRoute,
 } as any)
 const DirectoryIndexRoute = DirectoryIndexRouteImport.update({
@@ -960,24 +879,9 @@ const EventsDashboardRoute = EventsDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => EventsRoute,
 } as any)
-const EventsTicketsRoute = EventsTicketsRouteImport.update({
-  id: '/tickets',
-  path: '/tickets',
-  getParentRoute: () => EventsRoute,
-} as any)
 const FootballIndexRoute = FootballIndexRouteImport.update({
   id: '/football/',
   path: '/football/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FranchisesIndexRoute = FranchisesIndexRouteImport.update({
-  id: '/franchises/',
-  path: '/franchises/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FranchisesSlugRoute = FranchisesSlugRouteImport.update({
-  id: '/franchises/$slug',
-  path: '/franchises/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GallerySlugRoute = GallerySlugRouteImport.update({
@@ -1713,8 +1617,6 @@ export interface FileRoutesByFullPath {
   '/events': typeof EventsRouteWithChildren
   '/eventshub': typeof EventshubRoute
   '/explore': typeof ExploreRoute
-  '/explore-services': typeof ExploreServicesRoute
-  '/franchise-desk': typeof FranchiseDeskRoute
   '/galleries': typeof GalleriesRoute
   '/google-news.xml': typeof GoogleNewsDotxmlRoute
   '/guide': typeof GuideRoute
@@ -1728,9 +1630,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/media-kit': typeof MediaKitRoute
   '/messages': typeof MessagesRoute
-  '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
-  '/my-space': typeof MySpaceRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -1742,6 +1642,7 @@ export interface FileRoutesByFullPath {
   '/quiz': typeof QuizRouteWithChildren
   '/recipes': typeof RecipesRoute
   '/report': typeof ReportRoute
+  '/more': typeof MoreRoute
   '/reporters': typeof ReportersRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1762,7 +1663,6 @@ export interface FileRoutesByFullPath {
   '/advertise/dashboard': typeof AdvertiseDashboardRoute
   '/advertise/takeover': typeof AdvertiseTakeoverRoute
   '/alerts/search': typeof AlertsSearchRoute
-  '/api/admin-read': typeof ApiAdminReadRoute
   '/api/indexnow-key.txt': typeof ApiIndexnowKeyDottxtRoute
   '/author/compose': typeof AuthorComposeRoute
   '/author/dashboard': typeof AuthorDashboardRoute
@@ -1780,17 +1680,9 @@ export interface FileRoutesByFullPath {
   '/desk/compose': typeof DeskComposeRoute
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
-  '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
-  '/desk/eventshub-events': typeof DeskEventshubEventsRoute
-  '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
-  '/desk/eventshub-picks': typeof DeskEventshubPicksRoute
-  '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
-  '/desk/franchises': typeof DeskFranchisesRoute
   '/desk/frontpage-monetize': typeof DeskFrontpageMonetizeRoute
-  '/desk/homepage-preview': typeof DeskHomepagePreviewRoute
-  '/desk/homepage-rules': typeof DeskHomepageRulesRoute
   '/desk/offers': typeof DeskOffersRoute
   '/desk/payments-config': typeof DeskPaymentsConfigRoute
   '/desk/platform-core': typeof DeskPlatformCoreRoute
@@ -1799,7 +1691,6 @@ export interface FileRoutesByFullPath {
   '/desk/seo': typeof DeskSeoRoute
   '/desk/seo-revenue': typeof DeskSeoRevenueRoute
   '/desk/site-controls': typeof DeskSiteControlsRoute
-  '/desk/site-copy': typeof DeskSiteCopyRoute
   '/directory/dashboard': typeof DirectoryDashboardRoute
   '/embed/services': typeof EmbedServicesRoute
   '/employer/branding': typeof EmployerBrandingRoute
@@ -1810,8 +1701,6 @@ export interface FileRoutesByFullPath {
   '/entertainment/dashboard': typeof EntertainmentDashboardRoute
   '/event/$slug': typeof EventSlugRoute
   '/events/dashboard': typeof EventsDashboardRoute
-  '/events/tickets': typeof EventsTicketsRoute
-  '/franchises/$slug': typeof FranchisesSlugRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/go/$code': typeof GoCodeRoute
   '/groups/paid': typeof GroupsPaidRoute
@@ -1922,7 +1811,6 @@ export interface FileRoutesByFullPath {
   '/directory/': typeof DirectoryIndexRoute
   '/entertainment/': typeof EntertainmentIndexRoute
   '/football/': typeof FootballIndexRoute
-  '/franchises/': typeof FranchisesIndexRoute
   '/how-it-works/': typeof HowItWorksIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -1993,8 +1881,6 @@ export interface FileRoutesByTo {
   '/events': typeof EventsRouteWithChildren
   '/eventshub': typeof EventshubRoute
   '/explore': typeof ExploreRoute
-  '/explore-services': typeof ExploreServicesRoute
-  '/franchise-desk': typeof FranchiseDeskRoute
   '/galleries': typeof GalleriesRoute
   '/google-news.xml': typeof GoogleNewsDotxmlRoute
   '/guide': typeof GuideRoute
@@ -2008,9 +1894,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/media-kit': typeof MediaKitRoute
   '/messages': typeof MessagesRoute
-  '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
-  '/my-space': typeof MySpaceRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -2022,6 +1906,7 @@ export interface FileRoutesByTo {
   '/quiz': typeof QuizRouteWithChildren
   '/recipes': typeof RecipesRoute
   '/report': typeof ReportRoute
+  '/more': typeof MoreRoute
   '/reporters': typeof ReportersRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -2041,7 +1926,6 @@ export interface FileRoutesByTo {
   '/advertise/dashboard': typeof AdvertiseDashboardRoute
   '/advertise/takeover': typeof AdvertiseTakeoverRoute
   '/alerts/search': typeof AlertsSearchRoute
-  '/api/admin-read': typeof ApiAdminReadRoute
   '/api/indexnow-key.txt': typeof ApiIndexnowKeyDottxtRoute
   '/author/compose': typeof AuthorComposeRoute
   '/author/dashboard': typeof AuthorDashboardRoute
@@ -2059,17 +1943,9 @@ export interface FileRoutesByTo {
   '/desk/compose': typeof DeskComposeRoute
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
-  '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
-  '/desk/eventshub-events': typeof DeskEventshubEventsRoute
-  '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
-  '/desk/eventshub-picks': typeof DeskEventshubPicksRoute
-  '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
-  '/desk/franchises': typeof DeskFranchisesRoute
   '/desk/frontpage-monetize': typeof DeskFrontpageMonetizeRoute
-  '/desk/homepage-preview': typeof DeskHomepagePreviewRoute
-  '/desk/homepage-rules': typeof DeskHomepageRulesRoute
   '/desk/offers': typeof DeskOffersRoute
   '/desk/payments-config': typeof DeskPaymentsConfigRoute
   '/desk/platform-core': typeof DeskPlatformCoreRoute
@@ -2078,7 +1954,6 @@ export interface FileRoutesByTo {
   '/desk/seo': typeof DeskSeoRoute
   '/desk/seo-revenue': typeof DeskSeoRevenueRoute
   '/desk/site-controls': typeof DeskSiteControlsRoute
-  '/desk/site-copy': typeof DeskSiteCopyRoute
   '/directory/dashboard': typeof DirectoryDashboardRoute
   '/embed/services': typeof EmbedServicesRoute
   '/employer/branding': typeof EmployerBrandingRoute
@@ -2089,8 +1964,6 @@ export interface FileRoutesByTo {
   '/entertainment/dashboard': typeof EntertainmentDashboardRoute
   '/event/$slug': typeof EventSlugRoute
   '/events/dashboard': typeof EventsDashboardRoute
-  '/events/tickets': typeof EventsTicketsRoute
-  '/franchises/$slug': typeof FranchisesSlugRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/go/$code': typeof GoCodeRoute
   '/groups/paid': typeof GroupsPaidRoute
@@ -2201,7 +2074,6 @@ export interface FileRoutesByTo {
   '/directory': typeof DirectoryIndexRoute
   '/entertainment': typeof EntertainmentIndexRoute
   '/football': typeof FootballIndexRoute
-  '/franchises': typeof FranchisesIndexRoute
   '/how-it-works': typeof HowItWorksIndexRoute
   '/invoices': typeof InvoicesIndexRoute
   '/jobs': typeof JobsIndexRoute
@@ -2273,8 +2145,6 @@ export interface FileRoutesById {
   '/events': typeof EventsRouteWithChildren
   '/eventshub': typeof EventshubRoute
   '/explore': typeof ExploreRoute
-  '/explore-services': typeof ExploreServicesRoute
-  '/franchise-desk': typeof FranchiseDeskRoute
   '/galleries': typeof GalleriesRoute
   '/google-news.xml': typeof GoogleNewsDotxmlRoute
   '/guide': typeof GuideRoute
@@ -2288,9 +2158,7 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/media-kit': typeof MediaKitRoute
   '/messages': typeof MessagesRoute
-  '/more': typeof MoreRoute
   '/my-dashboard': typeof MyDashboardRoute
-  '/my-space': typeof MySpaceRoute
   '/newsletter': typeof NewsletterRouteWithChildren
   '/notifications': typeof NotificationsRoute
   '/onboarding': typeof OnboardingRoute
@@ -2302,6 +2170,7 @@ export interface FileRoutesById {
   '/quiz': typeof QuizRouteWithChildren
   '/recipes': typeof RecipesRoute
   '/report': typeof ReportRoute
+  '/more': typeof MoreRoute
   '/reporters': typeof ReportersRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -2322,7 +2191,6 @@ export interface FileRoutesById {
   '/advertise/dashboard': typeof AdvertiseDashboardRoute
   '/advertise/takeover': typeof AdvertiseTakeoverRoute
   '/alerts/search': typeof AlertsSearchRoute
-  '/api/admin-read': typeof ApiAdminReadRoute
   '/api/indexnow-key.txt': typeof ApiIndexnowKeyDottxtRoute
   '/author/compose': typeof AuthorComposeRoute
   '/author/dashboard': typeof AuthorDashboardRoute
@@ -2340,17 +2208,9 @@ export interface FileRoutesById {
   '/desk/compose': typeof DeskComposeRoute
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
-  '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
-  '/desk/eventshub-events': typeof DeskEventshubEventsRoute
-  '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
-  '/desk/eventshub-picks': typeof DeskEventshubPicksRoute
-  '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
-  '/desk/franchises': typeof DeskFranchisesRoute
   '/desk/frontpage-monetize': typeof DeskFrontpageMonetizeRoute
-  '/desk/homepage-preview': typeof DeskHomepagePreviewRoute
-  '/desk/homepage-rules': typeof DeskHomepageRulesRoute
   '/desk/offers': typeof DeskOffersRoute
   '/desk/payments-config': typeof DeskPaymentsConfigRoute
   '/desk/platform-core': typeof DeskPlatformCoreRoute
@@ -2359,7 +2219,6 @@ export interface FileRoutesById {
   '/desk/seo': typeof DeskSeoRoute
   '/desk/seo-revenue': typeof DeskSeoRevenueRoute
   '/desk/site-controls': typeof DeskSiteControlsRoute
-  '/desk/site-copy': typeof DeskSiteCopyRoute
   '/directory/dashboard': typeof DirectoryDashboardRoute
   '/embed/services': typeof EmbedServicesRoute
   '/employer/branding': typeof EmployerBrandingRoute
@@ -2370,8 +2229,6 @@ export interface FileRoutesById {
   '/entertainment/dashboard': typeof EntertainmentDashboardRoute
   '/event/$slug': typeof EventSlugRoute
   '/events/dashboard': typeof EventsDashboardRoute
-  '/events/tickets': typeof EventsTicketsRoute
-  '/franchises/$slug': typeof FranchisesSlugRoute
   '/gallery/$slug': typeof GallerySlugRoute
   '/go/$code': typeof GoCodeRoute
   '/groups/paid': typeof GroupsPaidRoute
@@ -2482,7 +2339,6 @@ export interface FileRoutesById {
   '/directory/': typeof DirectoryIndexRoute
   '/entertainment/': typeof EntertainmentIndexRoute
   '/football/': typeof FootballIndexRoute
-  '/franchises/': typeof FranchisesIndexRoute
   '/how-it-works/': typeof HowItWorksIndexRoute
   '/invoices/': typeof InvoicesIndexRoute
   '/jobs/': typeof JobsIndexRoute
@@ -2555,8 +2411,6 @@ export interface FileRouteTypes {
     | '/events'
     | '/eventshub'
     | '/explore'
-    | '/explore-services'
-    | '/franchise-desk'
     | '/galleries'
     | '/google-news.xml'
     | '/guide'
@@ -2570,9 +2424,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/media-kit'
     | '/messages'
-    | '/more'
     | '/my-dashboard'
-    | '/my-space'
     | '/newsletter'
     | '/notifications'
     | '/onboarding'
@@ -2584,6 +2436,7 @@ export interface FileRouteTypes {
     | '/quiz'
     | '/recipes'
     | '/report'
+    | '/more'
     | '/reporters'
     | '/reset-password'
     | '/robots.txt'
@@ -2604,7 +2457,6 @@ export interface FileRouteTypes {
     | '/advertise/dashboard'
     | '/advertise/takeover'
     | '/alerts/search'
-    | '/api/admin-read'
     | '/api/indexnow-key.txt'
     | '/author/compose'
     | '/author/dashboard'
@@ -2622,17 +2474,9 @@ export interface FileRouteTypes {
     | '/desk/compose'
     | '/desk/control-plane'
     | '/desk/daily-revenue'
-    | '/desk/eventshub-audit'
-    | '/desk/eventshub-events'
-    | '/desk/eventshub-finance'
-    | '/desk/eventshub-picks'
-    | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
-    | '/desk/franchises'
     | '/desk/frontpage-monetize'
-    | '/desk/homepage-preview'
-    | '/desk/homepage-rules'
     | '/desk/offers'
     | '/desk/payments-config'
     | '/desk/platform-core'
@@ -2641,7 +2485,6 @@ export interface FileRouteTypes {
     | '/desk/seo'
     | '/desk/seo-revenue'
     | '/desk/site-controls'
-    | '/desk/site-copy'
     | '/directory/dashboard'
     | '/embed/services'
     | '/employer/branding'
@@ -2652,8 +2495,6 @@ export interface FileRouteTypes {
     | '/entertainment/dashboard'
     | '/event/$slug'
     | '/events/dashboard'
-    | '/events/tickets'
-    | '/franchises/$slug'
     | '/gallery/$slug'
     | '/go/$code'
     | '/groups/paid'
@@ -2764,7 +2605,6 @@ export interface FileRouteTypes {
     | '/directory/'
     | '/entertainment/'
     | '/football/'
-    | '/franchises/'
     | '/how-it-works/'
     | '/invoices/'
     | '/jobs/'
@@ -2835,8 +2675,6 @@ export interface FileRouteTypes {
     | '/events'
     | '/eventshub'
     | '/explore'
-    | '/explore-services'
-    | '/franchise-desk'
     | '/galleries'
     | '/google-news.xml'
     | '/guide'
@@ -2850,9 +2688,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/media-kit'
     | '/messages'
-    | '/more'
     | '/my-dashboard'
-    | '/my-space'
     | '/newsletter'
     | '/notifications'
     | '/onboarding'
@@ -2864,6 +2700,7 @@ export interface FileRouteTypes {
     | '/quiz'
     | '/recipes'
     | '/report'
+    | '/more'
     | '/reporters'
     | '/reset-password'
     | '/robots.txt'
@@ -2883,7 +2720,6 @@ export interface FileRouteTypes {
     | '/advertise/dashboard'
     | '/advertise/takeover'
     | '/alerts/search'
-    | '/api/admin-read'
     | '/api/indexnow-key.txt'
     | '/author/compose'
     | '/author/dashboard'
@@ -2901,17 +2737,9 @@ export interface FileRouteTypes {
     | '/desk/compose'
     | '/desk/control-plane'
     | '/desk/daily-revenue'
-    | '/desk/eventshub-audit'
-    | '/desk/eventshub-events'
-    | '/desk/eventshub-finance'
-    | '/desk/eventshub-picks'
-    | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
-    | '/desk/franchises'
     | '/desk/frontpage-monetize'
-    | '/desk/homepage-preview'
-    | '/desk/homepage-rules'
     | '/desk/offers'
     | '/desk/payments-config'
     | '/desk/platform-core'
@@ -2920,7 +2748,6 @@ export interface FileRouteTypes {
     | '/desk/seo'
     | '/desk/seo-revenue'
     | '/desk/site-controls'
-    | '/desk/site-copy'
     | '/directory/dashboard'
     | '/embed/services'
     | '/employer/branding'
@@ -2931,8 +2758,6 @@ export interface FileRouteTypes {
     | '/entertainment/dashboard'
     | '/event/$slug'
     | '/events/dashboard'
-    | '/events/tickets'
-    | '/franchises/$slug'
     | '/gallery/$slug'
     | '/go/$code'
     | '/groups/paid'
@@ -3043,7 +2868,6 @@ export interface FileRouteTypes {
     | '/directory'
     | '/entertainment'
     | '/football'
-    | '/franchises'
     | '/how-it-works'
     | '/invoices'
     | '/jobs'
@@ -3114,8 +2938,6 @@ export interface FileRouteTypes {
     | '/events'
     | '/eventshub'
     | '/explore'
-    | '/explore-services'
-    | '/franchise-desk'
     | '/galleries'
     | '/google-news.xml'
     | '/guide'
@@ -3129,9 +2951,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/media-kit'
     | '/messages'
-    | '/more'
     | '/my-dashboard'
-    | '/my-space'
     | '/newsletter'
     | '/notifications'
     | '/onboarding'
@@ -3143,6 +2963,7 @@ export interface FileRouteTypes {
     | '/quiz'
     | '/recipes'
     | '/report'
+    | '/more'
     | '/reporters'
     | '/reset-password'
     | '/robots.txt'
@@ -3163,7 +2984,6 @@ export interface FileRouteTypes {
     | '/advertise/dashboard'
     | '/advertise/takeover'
     | '/alerts/search'
-    | '/api/admin-read'
     | '/api/indexnow-key.txt'
     | '/author/compose'
     | '/author/dashboard'
@@ -3181,17 +3001,9 @@ export interface FileRouteTypes {
     | '/desk/compose'
     | '/desk/control-plane'
     | '/desk/daily-revenue'
-    | '/desk/eventshub-audit'
-    | '/desk/eventshub-events'
-    | '/desk/eventshub-finance'
-    | '/desk/eventshub-picks'
-    | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
-    | '/desk/franchises'
     | '/desk/frontpage-monetize'
-    | '/desk/homepage-preview'
-    | '/desk/homepage-rules'
     | '/desk/offers'
     | '/desk/payments-config'
     | '/desk/platform-core'
@@ -3200,7 +3012,6 @@ export interface FileRouteTypes {
     | '/desk/seo'
     | '/desk/seo-revenue'
     | '/desk/site-controls'
-    | '/desk/site-copy'
     | '/directory/dashboard'
     | '/embed/services'
     | '/employer/branding'
@@ -3211,8 +3022,6 @@ export interface FileRouteTypes {
     | '/entertainment/dashboard'
     | '/event/$slug'
     | '/events/dashboard'
-    | '/events/tickets'
-    | '/franchises/$slug'
     | '/gallery/$slug'
     | '/go/$code'
     | '/groups/paid'
@@ -3323,7 +3132,6 @@ export interface FileRouteTypes {
     | '/directory/'
     | '/entertainment/'
     | '/football/'
-    | '/franchises/'
     | '/how-it-works/'
     | '/invoices/'
     | '/jobs/'
@@ -3395,8 +3203,6 @@ export interface RootRouteChildren {
   EventsRoute: typeof EventsRouteWithChildren
   EventshubRoute: typeof EventshubRoute
   ExploreRoute: typeof ExploreRoute
-  ExploreServicesRoute: typeof ExploreServicesRoute
-  FranchiseDeskRoute: typeof FranchiseDeskRoute
   GalleriesRoute: typeof GalleriesRoute
   GoogleNewsDotxmlRoute: typeof GoogleNewsDotxmlRoute
   GuideRoute: typeof GuideRoute
@@ -3410,9 +3216,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   MediaKitRoute: typeof MediaKitRoute
   MessagesRoute: typeof MessagesRoute
-  MoreRoute: typeof MoreRoute
   MyDashboardRoute: typeof MyDashboardRoute
-  MySpaceRoute: typeof MySpaceRoute
   NewsletterRoute: typeof NewsletterRouteWithChildren
   NotificationsRoute: typeof NotificationsRoute
   OnboardingRoute: typeof OnboardingRoute
@@ -3424,6 +3228,7 @@ export interface RootRouteChildren {
   QuizRoute: typeof QuizRouteWithChildren
   RecipesRoute: typeof RecipesRoute
   ReportRoute: typeof ReportRoute
+  MoreRoute: typeof MoreRoute
   ReportersRoute: typeof ReportersRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -3441,7 +3246,6 @@ export interface RootRouteChildren {
   ToolsRoute: typeof ToolsRoute
   VerifyAccountRoute: typeof VerifyAccountRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
-  ApiAdminReadRoute: typeof ApiAdminReadRoute
   ApiIndexnowKeyDottxtRoute: typeof ApiIndexnowKeyDottxtRoute
   AuthorComposeRoute: typeof AuthorComposeRoute
   AuthorDashboardRoute: typeof AuthorDashboardRoute
@@ -3463,7 +3267,6 @@ export interface RootRouteChildren {
   EntertainmentCreateRoute: typeof EntertainmentCreateRoute
   EntertainmentDashboardRoute: typeof EntertainmentDashboardRoute
   EventSlugRoute: typeof EventSlugRoute
-  FranchisesSlugRoute: typeof FranchisesSlugRoute
   GallerySlugRoute: typeof GallerySlugRoute
   GoCodeRoute: typeof GoCodeRoute
   GroupsPaidRoute: typeof GroupsPaidRoute
@@ -3520,7 +3323,6 @@ export interface RootRouteChildren {
   DirectoryIndexRoute: typeof DirectoryIndexRoute
   EntertainmentIndexRoute: typeof EntertainmentIndexRoute
   FootballIndexRoute: typeof FootballIndexRoute
-  FranchisesIndexRoute: typeof FranchisesIndexRoute
   HowItWorksIndexRoute: typeof HowItWorksIndexRoute
   InvoicesIndexRoute: typeof InvoicesIndexRoute
   JobsIndexRoute: typeof JobsIndexRoute
@@ -3750,20 +3552,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/explore-services': {
-      id: '/explore-services'
-      path: '/explore-services'
-      fullPath: '/explore-services'
-      preLoaderRoute: typeof ExploreServicesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/franchise-desk': {
-      id: '/franchise-desk'
-      path: '/franchise-desk'
-      fullPath: '/franchise-desk'
-      preLoaderRoute: typeof FranchiseDeskRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/galleries': {
       id: '/galleries'
       path: '/galleries'
@@ -3855,25 +3643,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/more': {
-      id: '/more'
-      path: '/more'
-      fullPath: '/more'
-      preLoaderRoute: typeof MoreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/my-dashboard': {
       id: '/my-dashboard'
       path: '/my-dashboard'
       fullPath: '/my-dashboard'
       preLoaderRoute: typeof MyDashboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/my-space': {
-      id: '/my-space'
-      path: '/my-space'
-      fullPath: '/my-space'
-      preLoaderRoute: typeof MySpaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/newsletter': {
@@ -3951,6 +3725,13 @@ declare module '@tanstack/react-router' {
       path: '/report'
       fullPath: '/report'
       preLoaderRoute: typeof ReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/more': {
+      id: '/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof MoreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reporters': {
@@ -4092,13 +3873,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/alerts/search'
       preLoaderRoute: typeof AlertsSearchRouteImport
       parentRoute: typeof AlertsRoute
-    }
-    '/api/admin-read': {
-      id: '/api/admin-read'
-      path: '/api/admin-read'
-      fullPath: '/api/admin-read'
-      preLoaderRoute: typeof ApiAdminReadRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/api/indexnow-key.txt': {
       id: '/api/indexnow-key.txt'
@@ -4268,41 +4042,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskDailyRevenueRouteImport
       parentRoute: typeof DeskRoute
     }
-    '/desk/eventshub-audit': {
-      id: '/desk/eventshub-audit'
-      path: '/eventshub-audit'
-      fullPath: '/desk/eventshub-audit'
-      preLoaderRoute: typeof DeskEventshubAuditRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/eventshub-events': {
-      id: '/desk/eventshub-events'
-      path: '/eventshub-events'
-      fullPath: '/desk/eventshub-events'
-      preLoaderRoute: typeof DeskEventshubEventsRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/eventshub-finance': {
-      id: '/desk/eventshub-finance'
-      path: '/eventshub-finance'
-      fullPath: '/desk/eventshub-finance'
-      preLoaderRoute: typeof DeskEventshubFinanceRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/eventshub-picks': {
-      id: '/desk/eventshub-picks'
-      path: '/eventshub-picks'
-      fullPath: '/desk/eventshub-picks'
-      preLoaderRoute: typeof DeskEventshubPicksRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/eventshub-reconciliation': {
-      id: '/desk/eventshub-reconciliation'
-      path: '/eventshub-reconciliation'
-      fullPath: '/desk/eventshub-reconciliation'
-      preLoaderRoute: typeof DeskEventshubReconciliationRouteImport
-      parentRoute: typeof DeskRoute
-    }
     '/desk/executive': {
       id: '/desk/executive'
       path: '/executive'
@@ -4317,32 +4056,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskFeaturesRouteImport
       parentRoute: typeof DeskRoute
     }
-    '/desk/franchises': {
-      id: '/desk/franchises'
-      path: '/franchises'
-      fullPath: '/desk/franchises'
-      preLoaderRoute: typeof DeskFranchisesRouteImport
-      parentRoute: typeof DeskRoute
-    }
     '/desk/frontpage-monetize': {
       id: '/desk/frontpage-monetize'
       path: '/frontpage-monetize'
       fullPath: '/desk/frontpage-monetize'
       preLoaderRoute: typeof DeskFrontpageMonetizeRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/homepage-preview': {
-      id: '/desk/homepage-preview'
-      path: '/homepage-preview'
-      fullPath: '/desk/homepage-preview'
-      preLoaderRoute: typeof DeskHomepagePreviewRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/homepage-rules': {
-      id: '/desk/homepage-rules'
-      path: '/homepage-rules'
-      fullPath: '/desk/homepage-rules'
-      preLoaderRoute: typeof DeskHomepageRulesRouteImport
       parentRoute: typeof DeskRoute
     }
     '/desk/offers': {
@@ -4399,13 +4117,6 @@ declare module '@tanstack/react-router' {
       path: '/site-controls'
       fullPath: '/desk/site-controls'
       preLoaderRoute: typeof DeskSiteControlsRouteImport
-      parentRoute: typeof DeskRoute
-    }
-    '/desk/site-copy': {
-      id: '/desk/site-copy'
-      path: '/site-copy'
-      fullPath: '/desk/site-copy'
-      preLoaderRoute: typeof DeskSiteCopyRouteImport
       parentRoute: typeof DeskRoute
     }
     '/directory/': {
@@ -4492,32 +4203,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EventsDashboardRouteImport
       parentRoute: typeof EventsRoute
     }
-    '/events/tickets': {
-      id: '/events/tickets'
-      path: '/tickets'
-      fullPath: '/events/tickets'
-      preLoaderRoute: typeof EventsTicketsRouteImport
-      parentRoute: typeof EventsRoute
-    }
     '/football/': {
       id: '/football/'
       path: '/football'
       fullPath: '/football/'
       preLoaderRoute: typeof FootballIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/franchises/': {
-      id: '/franchises/'
-      path: '/franchises'
-      fullPath: '/franchises/'
-      preLoaderRoute: typeof FranchisesIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/franchises/$slug': {
-      id: '/franchises/$slug'
-      path: '/franchises/$slug'
-      fullPath: '/franchises/$slug'
-      preLoaderRoute: typeof FranchisesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gallery/$slug': {
@@ -5550,17 +5240,9 @@ interface DeskRouteChildren {
   DeskComposeRoute: typeof DeskComposeRoute
   DeskControlPlaneRoute: typeof DeskControlPlaneRoute
   DeskDailyRevenueRoute: typeof DeskDailyRevenueRoute
-  DeskEventshubAuditRoute: typeof DeskEventshubAuditRoute
-  DeskEventshubEventsRoute: typeof DeskEventshubEventsRoute
-  DeskEventshubFinanceRoute: typeof DeskEventshubFinanceRoute
-  DeskEventshubPicksRoute: typeof DeskEventshubPicksRoute
-  DeskEventshubReconciliationRoute: typeof DeskEventshubReconciliationRoute
   DeskExecutiveRoute: typeof DeskExecutiveRoute
   DeskFeaturesRoute: typeof DeskFeaturesRoute
-  DeskFranchisesRoute: typeof DeskFranchisesRoute
   DeskFrontpageMonetizeRoute: typeof DeskFrontpageMonetizeRoute
-  DeskHomepagePreviewRoute: typeof DeskHomepagePreviewRoute
-  DeskHomepageRulesRoute: typeof DeskHomepageRulesRoute
   DeskOffersRoute: typeof DeskOffersRoute
   DeskPaymentsConfigRoute: typeof DeskPaymentsConfigRoute
   DeskPlatformCoreRoute: typeof DeskPlatformCoreRoute
@@ -5569,24 +5251,15 @@ interface DeskRouteChildren {
   DeskSeoRoute: typeof DeskSeoRoute
   DeskSeoRevenueRoute: typeof DeskSeoRevenueRoute
   DeskSiteControlsRoute: typeof DeskSiteControlsRoute
-  DeskSiteCopyRoute: typeof DeskSiteCopyRoute
 }
 
 const DeskRouteChildren: DeskRouteChildren = {
   DeskComposeRoute: DeskComposeRoute,
   DeskControlPlaneRoute: DeskControlPlaneRoute,
   DeskDailyRevenueRoute: DeskDailyRevenueRoute,
-  DeskEventshubAuditRoute: DeskEventshubAuditRoute,
-  DeskEventshubEventsRoute: DeskEventshubEventsRoute,
-  DeskEventshubFinanceRoute: DeskEventshubFinanceRoute,
-  DeskEventshubPicksRoute: DeskEventshubPicksRoute,
-  DeskEventshubReconciliationRoute: DeskEventshubReconciliationRoute,
   DeskExecutiveRoute: DeskExecutiveRoute,
   DeskFeaturesRoute: DeskFeaturesRoute,
-  DeskFranchisesRoute: DeskFranchisesRoute,
   DeskFrontpageMonetizeRoute: DeskFrontpageMonetizeRoute,
-  DeskHomepagePreviewRoute: DeskHomepagePreviewRoute,
-  DeskHomepageRulesRoute: DeskHomepageRulesRoute,
   DeskOffersRoute: DeskOffersRoute,
   DeskPaymentsConfigRoute: DeskPaymentsConfigRoute,
   DeskPlatformCoreRoute: DeskPlatformCoreRoute,
@@ -5595,19 +5268,16 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskSeoRoute: DeskSeoRoute,
   DeskSeoRevenueRoute: DeskSeoRevenueRoute,
   DeskSiteControlsRoute: DeskSiteControlsRoute,
-  DeskSiteCopyRoute: DeskSiteCopyRoute,
 }
 
 const DeskRouteWithChildren = DeskRoute._addFileChildren(DeskRouteChildren)
 
 interface EventsRouteChildren {
   EventsDashboardRoute: typeof EventsDashboardRoute
-  EventsTicketsRoute: typeof EventsTicketsRoute
 }
 
 const EventsRouteChildren: EventsRouteChildren = {
   EventsDashboardRoute: EventsDashboardRoute,
-  EventsTicketsRoute: EventsTicketsRoute,
 }
 
 const EventsRouteWithChildren =
@@ -5879,8 +5549,6 @@ const rootRouteChildren: RootRouteChildren = {
   EventsRoute: EventsRouteWithChildren,
   EventshubRoute: EventshubRoute,
   ExploreRoute: ExploreRoute,
-  ExploreServicesRoute: ExploreServicesRoute,
-  FranchiseDeskRoute: FranchiseDeskRoute,
   GalleriesRoute: GalleriesRoute,
   GoogleNewsDotxmlRoute: GoogleNewsDotxmlRoute,
   GuideRoute: GuideRoute,
@@ -5894,9 +5562,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   MediaKitRoute: MediaKitRoute,
   MessagesRoute: MessagesRoute,
-  MoreRoute: MoreRoute,
   MyDashboardRoute: MyDashboardRoute,
-  MySpaceRoute: MySpaceRoute,
   NewsletterRoute: NewsletterRouteWithChildren,
   NotificationsRoute: NotificationsRoute,
   OnboardingRoute: OnboardingRoute,
@@ -5908,6 +5574,7 @@ const rootRouteChildren: RootRouteChildren = {
   QuizRoute: QuizRouteWithChildren,
   RecipesRoute: RecipesRoute,
   ReportRoute: ReportRoute,
+  MoreRoute: MoreRoute,
   ReportersRoute: ReportersRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
@@ -5925,7 +5592,6 @@ const rootRouteChildren: RootRouteChildren = {
   ToolsRoute: ToolsRoute,
   VerifyAccountRoute: VerifyAccountRoute,
   VerifyEmailRoute: VerifyEmailRoute,
-  ApiAdminReadRoute: ApiAdminReadRoute,
   ApiIndexnowKeyDottxtRoute: ApiIndexnowKeyDottxtRoute,
   AuthorComposeRoute: AuthorComposeRoute,
   AuthorDashboardRoute: AuthorDashboardRoute,
@@ -5947,7 +5613,6 @@ const rootRouteChildren: RootRouteChildren = {
   EntertainmentCreateRoute: EntertainmentCreateRoute,
   EntertainmentDashboardRoute: EntertainmentDashboardRoute,
   EventSlugRoute: EventSlugRoute,
-  FranchisesSlugRoute: FranchisesSlugRoute,
   GallerySlugRoute: GallerySlugRoute,
   GoCodeRoute: GoCodeRoute,
   GroupsPaidRoute: GroupsPaidRoute,
@@ -6004,7 +5669,6 @@ const rootRouteChildren: RootRouteChildren = {
   DirectoryIndexRoute: DirectoryIndexRoute,
   EntertainmentIndexRoute: EntertainmentIndexRoute,
   FootballIndexRoute: FootballIndexRoute,
-  FranchisesIndexRoute: FranchisesIndexRoute,
   HowItWorksIndexRoute: HowItWorksIndexRoute,
   InvoicesIndexRoute: InvoicesIndexRoute,
   JobsIndexRoute: JobsIndexRoute,

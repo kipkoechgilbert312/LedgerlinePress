@@ -2,6 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { addModerationNoteFn, listEventAuditFn } from "@/lib/news/eventshub-completion-function";
+import { listEmailOutboxFn, retryEmailFn } from "@/lib/news/events-admin-function";
 
 export const Route = createFileRoute("/desk/eventshub-audit")({
   head: () => ({ meta: [{ title: "EventsHub audit · Desk" }, { name: "robots", content: "noindex" }] }),
@@ -14,8 +15,13 @@ function EventsHubAudit() {
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
   const load = (id: string) => listEventAuditFn({ data: { eventId: id } }).then((r: any) => setRows(Array.isArray(r) ? r : [])).catch((e: any) => setMsg(e?.message || "Could not load the audit trail."));
+  const [outbox, setOutbox] = useState<any[] | null>(null);
+  const [outboxFilter, setOutboxFilter] = useState("failed");
+  const loadOutbox = (status: string) => listEmailOutboxFn({ data: { status } }).then((r: any) => setOutbox(Array.isArray(r) ? r : [])).catch((e: any) => setMsg(e?.message || "Could not load the email outbox."));
   useEffect(() => {
     void load("");
+    void loadOutbox(outboxFilter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
@@ -31,6 +37,39 @@ function EventsHubAudit() {
         <label className="text-sm">Moderation note<input className="ml-2 w-96 rounded border px-2 py-1" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></label>
         <button type="submit" className="rounded-md bg-neutral-900 px-3 py-1 text-sm font-bold text-white">Add note</button>
       </form>
+      <section className="mt-8 rounded-2xl border p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Email outbox</h2>
+            <p className="text-xs text-neutral-500">Booking confirmations, refund and cancellation emails. A failed email stays here until it is sent.</p>
+          </div>
+          <label className="text-xs">Show
+            <select className="ml-2 rounded border px-2 py-1" value={outboxFilter} onChange={(e) => { setOutboxFilter(e.target.value); void loadOutbox(e.target.value); }}>
+              <option value="failed">failed</option><option value="queued">queued</option><option value="sent">sent</option><option value="all">all</option>
+            </select>
+          </label>
+        </div>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[800px] text-left text-xs">
+            <thead className="text-neutral-500"><tr><th className="py-1">When</th><th>To</th><th>Subject</th><th>Status</th><th>Attempts</th><th>Reason</th><th></th></tr></thead>
+            <tbody>
+              {(outbox || []).map((m) => (
+                <tr key={m.id} className="border-t">
+                  <td className="py-1 whitespace-nowrap">{new Date(m.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" })}</td>
+                  <td>{m.to_address}</td>
+                  <td>{m.subject}</td>
+                  <td>{m.status}</td>
+                  <td>{m.attempts}</td>
+                  <td className="max-w-xs">{m.last_error || "—"}</td>
+                  <td>{m.status === "failed" ? <button className="underline" onClick={() => void retryEmailFn({ data: { id: m.id } }).then((r: any) => { setMsg(r.outcome === "sent" ? "Email sent." : "Still not sent. Check the SMTP settings."); return loadOutbox(outboxFilter); }).catch((e: any) => setMsg(e?.message || "Retry failed."))}>Retry</button> : null}</td>
+                </tr>
+              ))}
+              {outbox && !outbox.length ? <tr><td colSpan={7} className="py-3 text-neutral-500">Nothing here.</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[800px] text-left text-xs">
           <thead className="text-neutral-500"><tr><th className="py-1">When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Event</th><th>Detail</th></tr></thead>
