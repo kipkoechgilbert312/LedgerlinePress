@@ -85,3 +85,8 @@ export const listEventAuditFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: any) => ({ eventId: str(d?.eventId, 120) }))
   .handler(async ({ data, context }) => (await server()).listEventAudit({ ...data, adminId: String((context as any)?.userId || "") }));
+
+/** Public: a buyer's booking status, found by the booking reference they were given. */
+export const bookingStatusFn = createServerFn({ method: "POST" })
+  .validator((d: any) => ({ bookingRef: str(d?.bookingRef, 16).toUpperCase() }))
+  .handler(async ({ data }) => (await server()).bookingStatusByRef(data));

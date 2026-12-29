@@ -1,0 +1,24 @@
+import { n as createFileRoute, t as lazyRouteComponent } from "./lazyRouteComponent-Dl9bzqfj.js";
+import { p as getHome } from "./api-functions-CFSt0ucL.js";
+import { a as getGalleryFn } from "./varient-parity-DcTlDyfm.js";
+import { t as pageHead } from "./seo-page-Cn69M3fL.js";
+//#region src/routes/gallery/$slug.tsx
+var $$splitComponentImporter = () => import("./_slug-SFduoHxW.js");
+var Route = createFileRoute("/gallery/$slug")({
+	head: ({ params, matches }) => {
+		const name = params.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+		return pageHead(`/gallery/${params.slug}`, name, `${name}: details on LedgerlinePress.`, matches);
+	},
+	loader: async ({ params }) => {
+		const [gallery, home] = await Promise.all([getGalleryFn({ data: params.slug }), getHome()]);
+		return {
+			gallery,
+			chrome: home.chrome
+		};
+	},
+	component: lazyRouteComponent($$splitComponentImporter, "component")
+});
+//#endregion
+export { Route as t };
+
+//# sourceMappingURL=_slug-DWY58Gsd.js.map

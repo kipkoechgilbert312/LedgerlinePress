@@ -24,16 +24,17 @@ function bodyOf(name: string): string {
 describe("paid bookings", () => {
   it("a paid event starts an M-Pesa payment, and the event page uses it", () => {
     assert.ok(bodyOf("startPaidBooking").includes("stkPush("));
-    assert.ok(page.includes("startPaidBookingFn") && page.includes("isFree === false"));
+    const panel = readFileSync("src/components/event-booking-panel.tsx", "utf8");
+    assert.ok(panel.includes("startPaidBookingFn") && page.includes("EventBookingPanel"));
   });
   it("a booking is marked paid only from pending, so a repeated callback does nothing", () => {
     const body = bodyOf("handleEventStkResult");
-    assert.ok(body.includes("where id = ${reg.id} and status = 'pending_payment' returning id"));
+    assert.ok(body.includes("where id = ${reg.id} and status in ('pending_payment', 'expired', 'payment_failed') returning id"));
     assert.ok(body.includes("if (!claimed[0]) return true;"));
   });
   it("a payment is accepted only when the amount matches the booking", () => {
     const body = bodyOf("handleEventStkResult");
-    assert.ok(body.includes("paymentMatches(num(reg.amount_cents), input.amountKes)"));
+    assert.ok(body.includes("paymentMatches(num(reg.amount_cents) + num(reg.service_fee_cents), input.amountKes)"));
     assert.ok(body.includes("booking_amount_mismatch"));
   });
   it("a paid booking that finds the event full is held for refund, not silently credited", () => {

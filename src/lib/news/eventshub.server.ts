@@ -434,7 +434,30 @@ export async function getPublicEvent(slug: string) {
   if (!rows[0]) return null;
   const ev = map(rows[0] as any);
   if (ev.status !== "published") return null;
-  return ev;
+  // What the booking page needs: ticket categories, deadline, refund policy and directions.
+  const raw = rows[0] as any;
+  const types = await sql`
+    select id, name, price_cents, capacity, sold, max_per_buyer, sales_start, sales_end, sort_order
+    from event_ticket_types where event_id = ${ev.id} and enabled = true order by sort_order`;
+  const reserved = await sql`select coalesce(sum(tickets), 0) as n from event_registrations where event_id = ${ev.id} and status = 'pending_payment'`;
+  return {
+    ...ev,
+    refundPolicy: text(raw.refund_policy),
+    bookingDeadline: raw.booking_deadline ? new Date(raw.booking_deadline).toISOString() : null,
+    directionsUrl: text(raw.directions_url),
+    reservedPlaces: num(reserved[0]?.n),
+    serviceFeePct: (await getEventHubSettings()).attendeeFeePct,
+    ticketTypes: types.map((t: any) => ({
+      id: String(t.id),
+      name: String(t.name),
+      priceCents: num(t.price_cents),
+      capacity: t.capacity === null || t.capacity === undefined ? null : num(t.capacity),
+      sold: num(t.sold),
+      maxPerBuyer: num(t.max_per_buyer) || 10,
+      salesStart: t.sales_start ? new Date(t.sales_start).toISOString() : null,
+      salesEnd: t.sales_end ? new Date(t.sales_end).toISOString() : null,
+    })),
+  };
 }
 
 export async function listMyEvents(userId: string) {
@@ -797,6 +820,7 @@ export async function getEventHubSettings() {
     minWithdrawalCents: num(r.min_withdrawal_cents) || 50000,
     withdrawalFeeCents: num(r.withdrawal_fee_cents),
     currency: text(r.currency) || 'KES',
+    attendeeFeePct: Number(r.attendee_fee_pct ?? 0),
   };
 }
 
@@ -809,6 +833,7 @@ export async function adminSaveEventHubSettings(input: Partial<{
   minWithdrawalCents: number;
   withdrawalFeeCents: number;
   currency: string;
+  attendeeFeePct: number;
 }>) {
   await ensureEventHubFinance();
   const sql = await getSql();
@@ -819,6 +844,7 @@ export async function adminSaveEventHubSettings(input: Partial<{
       activation_enabled = ${input.activationEnabled ?? cur.activationEnabled},
       auto_approve_events = ${input.autoApproveEvents ?? cur.autoApproveEvents},
       commission_pct = ${input.commissionPct ?? cur.commissionPct},
+      attendee_fee_pct = ${input.attendeeFeePct ?? cur.attendeeFeePct},
       processing_fee_pct = ${input.processingFeePct ?? cur.processingFeePct},
       min_withdrawal_cents = ${input.minWithdrawalCents ?? cur.minWithdrawalCents},
       withdrawal_fee_cents = ${input.withdrawalFeeCents ?? cur.withdrawalFeeCents},

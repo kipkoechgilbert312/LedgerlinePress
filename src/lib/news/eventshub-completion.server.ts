@@ -9,6 +9,8 @@
  */
 import { getSql } from "@/lib/db";
 import { checkRateLimit } from "./rate-limit.server.ts";
+import { sendAuthEmail } from "@/lib/auth/send-auth-email";
+import { availability, bookingReference, bookingStatusView, bookingTotals, canRetry, isBookingReference, paymentGuard, ticketSelection } from "./event-booking-rules.ts";
 import {
   assertAdmin,
   ensureEventHubFinance,
@@ -52,6 +54,35 @@ async function bookingId(eventId: string, email: string): Promise<string> {
   return createHash("sha256").update(`${eventId}|${email}`).digest("hex").slice(0, 32);
 }
 
+/** Status email to the attendee. Failure is recorded for the admin, never silent. */
+export async function notifyAttendee(registrationId: string, subject: string, body: string) {
+  const sql = await getSql();
+  const r = (await sql`select attendee_email, event_id from event_registrations where id = ${registrationId} limit 1`)[0];
+  if (!r) return;
+  const sent = await sendAuthEmail({ to: text(r.attendee_email), subject, text: body }).catch(() => false);
+  if (!sent) await logEventAudit({ actorId: "system", action: "email_not_sent", entity: "registration", entityId: registrationId, eventId: text(r.event_id), detail: { kind: subject } });
+}
+
+/** Confirmation email with the booking reference and the ticket codes. Failure is recorded, never silent. */
+async function sendConfirmation(reg: any, receipt: string) {
+  const sql = await getSql();
+  const tickets = await sql`select code from event_issued_tickets where registration_id = ${reg.id} order by created_at asc`;
+  const ev = (await sql`select title, starts_at, location_name from events where id = ${reg.event_id} limit 1`)[0];
+  const codes = tickets.map((t: Record<string, unknown>) => text(t.code)).join(", ");
+  const text_ = [
+    `Your booking is confirmed.`,
+    `Event: ${text(ev?.title)}`,
+    `When: ${ev?.starts_at ? new Date(text(ev.starts_at)).toLocaleString("en-KE", { timeZone: "Africa/Nairobi" }) : ""}`,
+    `Where: ${text(ev?.location_name) || "See the event page"}`,
+    `Booking reference: ${text(reg.booking_ref)}`,
+    `Ticket codes: ${codes}`,
+    `M-Pesa receipt: ${receipt}`,
+    `Show your ticket code at the entrance. Each code can be used once.`,
+  ].join("\n");
+  const sent = await sendAuthEmail({ to: text(reg.attendee_email), subject: `Your tickets: ${text(ev?.title)}`, text: text_ }).catch(() => false);
+  if (!sent) await logEventAudit({ actorId: "system", action: "email_not_sent", entity: "registration", entityId: reg.id, eventId: text(reg.event_id), detail: { kind: "booking_confirmation" } });
+}
+
 // ---------------------------------------------------------------- paid bookings
 
 export async function startPaidBooking(input: {
@@ -61,7 +92,7 @@ export async function startPaidBooking(input: {
   email: string;
   phone: string;
   tickets?: number;
-}): Promise<{ registrationId: string; status: string; message: string }> {
+}): Promise<{ registrationId: string; bookingRef: string; status: string; totals: { subtotalCents: number; feeCents: number; totalCents: number }; message: string }> {
   await ensureEventHubFinance();
   const sql = await getSql();
   const phone = normalizeKenyanPhone(input.phone);
@@ -69,59 +100,158 @@ export async function startPaidBooking(input: {
   const name = String(input.name || "").trim().slice(0, 120);
   const email = String(input.email || "").trim().toLowerCase().slice(0, 200);
   if (!name || !email.includes("@")) throw new Error("Enter your name and a valid email.");
-
-  const ev = await sql`select * from events where id = ${input.eventId} and status = 'published' limit 1`;
-  if (!ev[0]) throw new Error("Event not available.");
+  const now = Date.now();
   const tickets = Math.max(1, Math.min(10, Math.floor(num(input.tickets)) || 1));
 
-  let unit = flag(ev[0].is_free) ? 0 : num(ev[0].price_cents);
-  let typeId = "";
-  let maxPerBuyer = 10;
-  if (input.ticketTypeId) {
-    const t = await sql`select * from event_ticket_types where id = ${input.ticketTypeId} and event_id = ${input.eventId} and enabled = true limit 1`;
-    if (!t[0]) throw new Error("That ticket type is not available.");
-    const now = Date.now();
-    if (t[0].sales_start && Date.parse(text(t[0].sales_start)) > now) throw new Error("Sales for this ticket have not opened yet.");
-    if (t[0].sales_end && Date.parse(text(t[0].sales_end)) < now) throw new Error("Sales for this ticket have closed.");
-    if (t[0].capacity !== null && t[0].capacity !== undefined && num(t[0].sold) + tickets > num(t[0].capacity)) throw new Error("Not enough of this ticket left.");
-    unit = num(t[0].price_cents);
-    typeId = String(t[0].id);
-    maxPerBuyer = num(t[0].max_per_buyer) || 10;
+  // Release holds that have lapsed, so their seats return to sale.
+  await sql`
+    update event_registrations set status = 'expired'
+    where event_id = ${input.eventId} and status = 'pending_payment'
+      and payment_attempt_at < now() - interval '15 minutes'`;
+
+  const ev = (await sql`select * from events where id = ${input.eventId} and status = 'published' limit 1`)[0];
+  if (!ev) throw new Error("Event not available.");
+  if (flag(ev.is_free)) throw new Error("This event is free. Register directly.");
+
+  const types = await sql`select * from event_ticket_types where event_id = ${input.eventId} and enabled = true`;
+  let typeRow: any = null;
+  if (types.length) {
+    if (!input.ticketTypeId) throw new Error("Choose a ticket category.");
+    typeRow = types.find((t: any) => String(t.id) === input.ticketTypeId);
+    if (!typeRow) throw new Error("That ticket category is not available.");
   }
-  if (tickets > maxPerBuyer) throw new Error(`You can book up to ${maxPerBuyer} tickets at a time.`);
-  const amountCents = unit * tickets;
-  if (amountCents <= 0) throw new Error("This booking is free. Book it directly.");
-  if (num(ev[0].capacity) > 0 && num(ev[0].registration_count) + tickets > num(ev[0].capacity)) throw new Error("Not enough places left.");
+  const unit = typeRow ? num(typeRow.price_cents) : num(ev.price_cents);
+  if (unit <= 0) throw new Error("This booking is free. Register directly.");
+
+  const holds = await sql`
+    select coalesce(sum(tickets), 0) as n,
+      coalesce(sum(case when ticket_type_id = ${typeRow ? String(typeRow.id) : ""} then tickets else 0 end), 0) as type_n
+    from event_registrations where event_id = ${input.eventId} and status = 'pending_payment'`;
+  const reserved = num(holds[0]?.n);
+  const typeReserved = num(holds[0]?.type_n);
+  const typeRemaining = typeRow && typeRow.capacity !== null && typeRow.capacity !== undefined
+    ? num(typeRow.capacity) - num(typeRow.sold) - typeReserved
+    : null;
+
+  const sel = ticketSelection({
+    enabled: true,
+    salesStart: typeRow?.sales_start ? Date.parse(text(typeRow.sales_start)) : null,
+    salesEnd: typeRow?.sales_end ? Date.parse(text(typeRow.sales_end)) : null,
+    now,
+    quantity: tickets,
+    maxPerBuyer: typeRow ? num(typeRow.max_per_buyer) || 10 : 10,
+    remaining: typeRemaining,
+  });
+  if (!sel.ok) throw new Error(sel.reason);
+
+  const av = availability({
+    now,
+    startsAt: Date.parse(text(ev.starts_at)),
+    bookingDeadline: ev.booking_deadline ? Date.parse(text(ev.booking_deadline)) : null,
+    eventCapacity: num(ev.capacity),
+    registrationCount: num(ev.registration_count),
+    reserved,
+    typeRemaining,
+    salesOpen: true,
+  });
+  if (av.state === "sold_out" || av.state === "sales_closed" || av.state === "event_started") throw new Error(av.reason);
+  if (num(ev.capacity) > 0 && num(ev.registration_count) + reserved + tickets > num(ev.capacity)) throw new Error("Not enough places left.");
 
   const cfgRows = await sql`select mpesa_enabled from site_settings limit 1`.catch(() => [] as any[]);
   if (!cfgRows[0]?.mpesa_enabled) throw new Error("Online payment is not available right now. Contact the organiser.");
 
   const id = await bookingId(input.eventId, email);
-  // A paid attempt may replace an earlier failed or unfinished attempt, but never a completed one.
+  const prior = (await sql`select status, payment_attempt_at from event_registrations where id = ${id} limit 1`)[0];
+  if (prior?.status === "paid" || prior?.status === "registered") throw new Error("This email already has a confirmed booking for this event.");
+  if (prior?.status === "pending_payment") {
+    const g = paymentGuard(prior.payment_attempt_at ? Date.parse(text(prior.payment_attempt_at)) : null, now);
+    if (g.blocked) throw new Error(`A payment for this booking is already waiting for your approval. Check your phone, or try again in ${g.waitSeconds} seconds.`);
+  }
+
+  const s = await getEventHubSettings();
+  const totals = bookingTotals(unit, tickets, s.attendeeFeePct);
+  const { getRandomValues } = await import("node:crypto");
+  let bookingRef = "";
+  for (let attempt = 0; attempt < 3 && !bookingRef; attempt++) {
+    const candidate = bookingReference(getRandomValues(new Uint8Array(8)));
+    const taken = await sql`select 1 from event_registrations where booking_ref = ${candidate} limit 1`;
+    if (!taken[0]) bookingRef = candidate;
+  }
+  if (!bookingRef) throw new Error("Could not create a booking reference. Try again.");
+
   const claimed = await sql`
-    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, status, ticket_type_id, payment_ref, payment_attempt_at)
-    values (${id}, ${input.eventId}, null, ${name}, ${email}, ${phone}, ${tickets}, ${amountCents}, 'pending_payment', ${typeId}, '', now())
+    insert into event_registrations (id, event_id, user_id, attendee_name, attendee_email, attendee_phone, tickets, amount_cents, service_fee_cents, status, ticket_type_id, payment_ref, payment_attempt_at, booking_ref)
+    values (${id}, ${input.eventId}, null, ${name}, ${email}, ${phone}, ${tickets}, ${totals.subtotalCents}, ${totals.feeCents}, 'pending_payment', ${typeRow ? String(typeRow.id) : ""}, '', now(), ${bookingRef})
     on conflict (id) do update set
       status = 'pending_payment', tickets = excluded.tickets, amount_cents = excluded.amount_cents,
-      ticket_type_id = excluded.ticket_type_id, attendee_name = excluded.attendee_name,
-      attendee_phone = excluded.attendee_phone, payment_ref = '', payment_attempt_at = now()
-    where event_registrations.status in ('payment_failed', 'pending_payment')
+      service_fee_cents = excluded.service_fee_cents, ticket_type_id = excluded.ticket_type_id,
+      attendee_name = excluded.attendee_name, attendee_phone = excluded.attendee_phone,
+      payment_ref = '', payment_attempt_at = now(), booking_ref = excluded.booking_ref
+    where event_registrations.status in ('payment_failed', 'pending_payment', 'expired')
     returning id`;
-  if (!claimed[0]) throw new Error("This email already has a paid booking for this event.");
+  if (!claimed[0]) throw new Error("This email already has a booking for this event.");
 
   try {
     const { getMpesaConfigFromSettings, stkPush } = await import("./mpesa");
     const cfg = await getMpesaConfigFromSettings();
     if (!cfg.enabled) throw new Error("M-Pesa is not configured.");
     const callbackUrl = await stkCallbackUrl(sql);
-    const result = await stkPush(cfg, phone, amountCents / 100, "EVENT" + id.slice(0, 6), "EventTicket", callbackUrl);
+    const result = await stkPush(cfg, phone, totals.totalCents / 100, "EVENT" + bookingRef.slice(0, 6), "EventTicket", callbackUrl);
     await sql`update event_registrations set payment_ref = ${result.checkoutRequestId} where id = ${id}`;
   } catch (e) {
     await sql`update event_registrations set status = 'payment_failed' where id = ${id} and status = 'pending_payment'`;
     console.error("[eventshub] stk start failed", e);
     throw new Error("We could not start the M-Pesa payment. Check the number and try again.");
   }
-  return { registrationId: id, status: "awaiting_payment", message: "Check your phone and enter your M-Pesa PIN to confirm. Your ticket is issued when payment is confirmed." };
+  return {
+    registrationId: id,
+    bookingRef,
+    status: "awaiting_payment",
+    totals,
+    message: "Check your phone and enter your M-Pesa PIN to confirm. Your ticket is issued when payment is confirmed.",
+  };
+}
+
+/** Booking status for the buyer, found by the booking reference they were given. */
+export async function bookingStatusByRef(input: { bookingRef: string }) {
+  if (!isBookingReference(input.bookingRef)) return null;
+  const sql = await getSql();
+  await sql`
+    update event_registrations set status = 'expired'
+    where booking_ref = ${input.bookingRef} and status = 'pending_payment'
+      and payment_attempt_at < now() - interval '15 minutes'`;
+  const rows = await sql`
+    select r.*, e.title as event_title, e.starts_at, e.capacity, e.registration_count, e.status as event_status, e.booking_deadline
+    from event_registrations r join events e on e.id = r.event_id
+    where r.booking_ref = ${input.bookingRef} limit 1`;
+  const r = rows[0];
+  if (!r) return null;
+  const view = bookingStatusView(text(r.status), text(r.refund_status));
+  const confirmed = ["paid", "registered", "refund_due", "refunded", "refunded_outside"].includes(text(r.status));
+  const tickets = confirmed
+    ? await sql`select code, status, checked_in_at from event_issued_tickets where registration_id = ${r.id} order by created_at asc`
+    : [];
+  const reserved = await sql`select coalesce(sum(tickets), 0) as n from event_registrations where event_id = ${r.event_id} and status = 'pending_payment'`;
+  const av = availability({
+    now: Date.now(),
+    startsAt: Date.parse(text(r.starts_at)),
+    bookingDeadline: r.booking_deadline ? Date.parse(text(r.booking_deadline)) : null,
+    eventCapacity: num(r.capacity),
+    registrationCount: num(r.registration_count),
+    reserved: num(reserved[0]?.n),
+    typeRemaining: null,
+    salesOpen: text(r.event_status) === "published",
+  });
+  return {
+    bookingRef: text(r.booking_ref),
+    eventTitle: text(r.event_title),
+    status: view.label,
+    tone: view.tone,
+    tickets: tickets.map((t: Record<string, unknown>) => ({ code: text(t.code), status: text(t.status), checkedIn: !!t.checked_in_at })),
+    totals: { subtotalCents: num(r.amount_cents), feeCents: num(r.service_fee_cents), totalCents: num(r.amount_cents) + num(r.service_fee_cents) },
+    canRetry: canRetry(text(r.status), av.state),
+    availability: av.state,
+  };
 }
 
 /**
@@ -135,14 +265,16 @@ export async function handleEventStkResult(input: { checkoutId: string; resultCo
   const rows = await sql`select * from event_registrations where payment_ref = ${input.checkoutId} limit 1`;
   const reg = rows[0];
   if (!reg) return false;
-  if (reg.status !== "pending_payment") return true;
+  // A payment can still arrive after its hold lapsed; accept it if seats remain (see capacity below).
+  if (!["pending_payment", "expired", "payment_failed"].includes(text(reg.status))) return true;
 
   if (input.resultCode !== 0) {
     await sql`update event_registrations set status = 'payment_failed' where id = ${reg.id} and status = 'pending_payment'`;
     await logEventAudit({ actorId: "mpesa", action: "booking_payment_failed", entity: "registration", entityId: reg.id, eventId: text(reg.event_id) });
     return true;
   }
-  if (!paymentMatches(num(reg.amount_cents), input.amountKes)) {
+  // The amount is checked against the total the visitor was shown (ticket subtotal plus service fee).
+  if (!paymentMatches(num(reg.amount_cents) + num(reg.service_fee_cents), input.amountKes)) {
     await sql`update event_registrations set status = 'payment_mismatch' where id = ${reg.id} and status = 'pending_payment'`;
     await logEventAudit({ actorId: "mpesa", action: "booking_amount_mismatch", entity: "registration", entityId: reg.id, eventId: text(reg.event_id), detail: { expectedCents: num(reg.amount_cents), receivedKes: input.amountKes } });
     return true;
@@ -151,7 +283,7 @@ export async function handleEventStkResult(input: { checkoutId: string; resultCo
   // Claim the booking once. A second callback finds it no longer pending and stops here.
   const claimed = await sql`
     update event_registrations set status = 'paid', paid_at = now(), payment_ref = coalesce(nullif(${input.receipt}, ''), payment_ref)
-    where id = ${reg.id} and status = 'pending_payment' returning id`;
+    where id = ${reg.id} and status in ('pending_payment', 'expired', 'payment_failed') returning id`;
   if (!claimed[0]) return true;
 
   const tickets = Math.max(1, num(reg.tickets));
@@ -198,6 +330,7 @@ export async function handleEventStkResult(input: { checkoutId: string; resultCo
       where user_id = ${organiserId}`;
   }
   await logEventAudit({ actorId: "mpesa", action: "booking_paid", entity: "registration", entityId: reg.id, eventId: text(reg.event_id), detail: { receipt: input.receipt, tickets } });
+  await sendConfirmation(reg, input.receipt);
   return true;
 }
 
@@ -252,6 +385,7 @@ export async function decideRefund(input: { adminId: string; requestId: string; 
     if (!done[0]) throw new Error("This refund was already decided.");
     await sql`update event_registrations set refund_status = 'rejected' where id = ${req.registration_id}`;
     await logEventAudit({ actorId: input.adminId, action: "refund_rejected", entity: "refund", entityId: input.requestId, eventId: text(req.event_id) });
+    await notifyAttendee(text(req.registration_id), "Your refund request", "We could not approve your refund request. Reply to the organiser or contact support for the reason.");
     return { ok: true };
   }
 
@@ -289,6 +423,7 @@ export async function decideRefund(input: { adminId: string; requestId: string; 
   }
   await sql`update event_registrations set status = 'refunded', refund_status = 'refunded' where id = ${reg.id}`;
   await logEventAudit({ actorId: input.adminId, action: "refund_approved", entity: "refund", entityId: input.requestId, eventId: text(req.event_id), detail: { providerRef, amountCents: num(reg.amount_cents) } });
+  await notifyAttendee(text(reg.id), "Your refund has been sent", `Your refund of KES ${(num(reg.amount_cents) / 100).toLocaleString("en-KE")} has been sent. Reference: ${providerRef}. The service fee is not refundable.`);
   return { ok: true };
 }
 

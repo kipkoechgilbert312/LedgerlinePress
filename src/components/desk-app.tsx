@@ -453,7 +453,7 @@ export function DeskApp() {
   if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
     navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
     navGroups.unshift({ heading: "Homepage", items: [{ id: "homepage-rules", label: "Section rules", icon: "🧭" }, { id: "homepage-preview", label: "Homepage persona preview", icon: "🏠" }] });
-    navGroups.unshift({ heading: "EventsHub finance", items: [{ id: "eventshub-finance", label: "Payouts and refunds", icon: "💸" }, { id: "eventshub-reconciliation", label: "Reconciliation", icon: "🧾" }, { id: "eventshub-audit", label: "Audit and notes", icon: "🗒️" }] });
+    navGroups.unshift({ heading: "EventsHub finance", items: [{ id: "eventshub-finance", label: "Payouts and refunds", icon: "💸" }, { id: "eventshub-reconciliation", label: "Reconciliation", icon: "🧾" }, { id: "eventshub-audit", label: "Audit and notes", icon: "🗒️" }, { id: "eventshub-events", label: "Events management", icon: "🗂️" }, { id: "eventshub-picks", label: "Editor's picks", icon: "⭐" }] });
   }
 
   return (
@@ -495,6 +495,14 @@ export function DeskApp() {
         }
         if (id === "eventshub-audit") {
           window.location.assign("/desk/eventshub-audit");
+          return;
+        }
+        if (id === "eventshub-events") {
+          window.location.assign("/desk/eventshub-events");
+          return;
+        }
+        if (id === "eventshub-picks") {
+          window.location.assign("/desk/eventshub-picks");
           return;
         }
         setTab(id);

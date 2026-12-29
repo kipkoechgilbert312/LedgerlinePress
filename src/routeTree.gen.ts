@@ -112,7 +112,9 @@ import { Route as DeskComposeRouteImport } from './routes/desk/compose'
 import { Route as DeskControlPlaneRouteImport } from './routes/desk.control-plane'
 import { Route as DeskDailyRevenueRouteImport } from './routes/desk/daily-revenue'
 import { Route as DeskEventshubAuditRouteImport } from './routes/desk.eventshub-audit'
+import { Route as DeskEventshubEventsRouteImport } from './routes/desk.eventshub-events'
 import { Route as DeskEventshubFinanceRouteImport } from './routes/desk.eventshub-finance'
+import { Route as DeskEventshubPicksRouteImport } from './routes/desk.eventshub-picks'
 import { Route as DeskEventshubReconciliationRouteImport } from './routes/desk.eventshub-reconciliation'
 import { Route as DeskExecutiveRouteImport } from './routes/desk.executive'
 import { Route as DeskFeaturesRouteImport } from './routes/desk/features'
@@ -801,9 +803,19 @@ const DeskEventshubAuditRoute = DeskEventshubAuditRouteImport.update({
   path: '/eventshub-audit',
   getParentRoute: () => DeskRoute,
 } as any)
+const DeskEventshubEventsRoute = DeskEventshubEventsRouteImport.update({
+  id: '/eventshub-events',
+  path: '/eventshub-events',
+  getParentRoute: () => DeskRoute,
+} as any)
 const DeskEventshubFinanceRoute = DeskEventshubFinanceRouteImport.update({
   id: '/eventshub-finance',
   path: '/eventshub-finance',
+  getParentRoute: () => DeskRoute,
+} as any)
+const DeskEventshubPicksRoute = DeskEventshubPicksRouteImport.update({
+  id: '/eventshub-picks',
+  path: '/eventshub-picks',
   getParentRoute: () => DeskRoute,
 } as any)
 const DeskEventshubReconciliationRoute =
@@ -1769,7 +1781,9 @@ export interface FileRoutesByFullPath {
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
   '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
+  '/desk/eventshub-events': typeof DeskEventshubEventsRoute
   '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
+  '/desk/eventshub-picks': typeof DeskEventshubPicksRoute
   '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
@@ -2046,7 +2060,9 @@ export interface FileRoutesByTo {
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
   '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
+  '/desk/eventshub-events': typeof DeskEventshubEventsRoute
   '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
+  '/desk/eventshub-picks': typeof DeskEventshubPicksRoute
   '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
@@ -2325,7 +2341,9 @@ export interface FileRoutesById {
   '/desk/control-plane': typeof DeskControlPlaneRoute
   '/desk/daily-revenue': typeof DeskDailyRevenueRoute
   '/desk/eventshub-audit': typeof DeskEventshubAuditRoute
+  '/desk/eventshub-events': typeof DeskEventshubEventsRoute
   '/desk/eventshub-finance': typeof DeskEventshubFinanceRoute
+  '/desk/eventshub-picks': typeof DeskEventshubPicksRoute
   '/desk/eventshub-reconciliation': typeof DeskEventshubReconciliationRoute
   '/desk/executive': typeof DeskExecutiveRoute
   '/desk/features': typeof DeskFeaturesRoute
@@ -2605,7 +2623,9 @@ export interface FileRouteTypes {
     | '/desk/control-plane'
     | '/desk/daily-revenue'
     | '/desk/eventshub-audit'
+    | '/desk/eventshub-events'
     | '/desk/eventshub-finance'
+    | '/desk/eventshub-picks'
     | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
@@ -2882,7 +2902,9 @@ export interface FileRouteTypes {
     | '/desk/control-plane'
     | '/desk/daily-revenue'
     | '/desk/eventshub-audit'
+    | '/desk/eventshub-events'
     | '/desk/eventshub-finance'
+    | '/desk/eventshub-picks'
     | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
@@ -3160,7 +3182,9 @@ export interface FileRouteTypes {
     | '/desk/control-plane'
     | '/desk/daily-revenue'
     | '/desk/eventshub-audit'
+    | '/desk/eventshub-events'
     | '/desk/eventshub-finance'
+    | '/desk/eventshub-picks'
     | '/desk/eventshub-reconciliation'
     | '/desk/executive'
     | '/desk/features'
@@ -4251,11 +4275,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskEventshubAuditRouteImport
       parentRoute: typeof DeskRoute
     }
+    '/desk/eventshub-events': {
+      id: '/desk/eventshub-events'
+      path: '/eventshub-events'
+      fullPath: '/desk/eventshub-events'
+      preLoaderRoute: typeof DeskEventshubEventsRouteImport
+      parentRoute: typeof DeskRoute
+    }
     '/desk/eventshub-finance': {
       id: '/desk/eventshub-finance'
       path: '/eventshub-finance'
       fullPath: '/desk/eventshub-finance'
       preLoaderRoute: typeof DeskEventshubFinanceRouteImport
+      parentRoute: typeof DeskRoute
+    }
+    '/desk/eventshub-picks': {
+      id: '/desk/eventshub-picks'
+      path: '/eventshub-picks'
+      fullPath: '/desk/eventshub-picks'
+      preLoaderRoute: typeof DeskEventshubPicksRouteImport
       parentRoute: typeof DeskRoute
     }
     '/desk/eventshub-reconciliation': {
@@ -5513,7 +5551,9 @@ interface DeskRouteChildren {
   DeskControlPlaneRoute: typeof DeskControlPlaneRoute
   DeskDailyRevenueRoute: typeof DeskDailyRevenueRoute
   DeskEventshubAuditRoute: typeof DeskEventshubAuditRoute
+  DeskEventshubEventsRoute: typeof DeskEventshubEventsRoute
   DeskEventshubFinanceRoute: typeof DeskEventshubFinanceRoute
+  DeskEventshubPicksRoute: typeof DeskEventshubPicksRoute
   DeskEventshubReconciliationRoute: typeof DeskEventshubReconciliationRoute
   DeskExecutiveRoute: typeof DeskExecutiveRoute
   DeskFeaturesRoute: typeof DeskFeaturesRoute
@@ -5537,7 +5577,9 @@ const DeskRouteChildren: DeskRouteChildren = {
   DeskControlPlaneRoute: DeskControlPlaneRoute,
   DeskDailyRevenueRoute: DeskDailyRevenueRoute,
   DeskEventshubAuditRoute: DeskEventshubAuditRoute,
+  DeskEventshubEventsRoute: DeskEventshubEventsRoute,
   DeskEventshubFinanceRoute: DeskEventshubFinanceRoute,
+  DeskEventshubPicksRoute: DeskEventshubPicksRoute,
   DeskEventshubReconciliationRoute: DeskEventshubReconciliationRoute,
   DeskExecutiveRoute: DeskExecutiveRoute,
   DeskFeaturesRoute: DeskFeaturesRoute,

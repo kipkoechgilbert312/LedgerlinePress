@@ -9,6 +9,7 @@ import { SiteFrame } from "@/components/site-frame";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { guestTicketHistoryFn, myTicketHistoryFn, requestRefundFn } from "@/lib/news/eventshub-completion-function";
 import { refundEligibility } from "@/lib/news/eventshub-rules";
+import { bookingStatusView } from "@/lib/news/event-booking-rules";
 import { btnClass, inputClass } from "@/components/ui";
 
 export const Route = createFileRoute("/events/tickets")({
@@ -58,7 +59,7 @@ function TicketsPage() {
                 <li key={t.code} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="font-mono">{t.code}</span>
                   <span className="text-xs uppercase text-slate-600">{t.status === "valid" ? "valid" : t.status}</span>
-                  <span className="text-xs text-slate-600">Booking: {t.registrationStatus}{t.refundStatus ? ` · refund ${t.refundStatus}` : ""}</span>
+                  <span className="text-xs text-slate-600">{bookingStatusView(t.registrationStatus, t.refundStatus || "").label}</span>
                   {eligible ? (
                     <button type="button" className="text-xs font-semibold text-rose-700 underline" onClick={() => refund(t.registrationId)}>Request refund</button>
                   ) : null}

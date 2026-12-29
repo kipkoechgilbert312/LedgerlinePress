@@ -178,8 +178,10 @@ describe("decision 1: jobs and events rank by interest, with general fallback", 
   });
   it("the live bands use the server ranking and keep the links to browse everything", () => {
     const src = read("src/components/home-live-blocks.tsx");
-    assert.ok(src.includes("listRankedJobsFn") && src.includes("listRankedEventsFn"));
-    assert.ok(src.includes('href="/jobs"') && src.includes('href="/events"'));
+    // Jobs use the ranked band. Events use the discovery rules (see events-discovery-wiring.test.ts).
+    assert.ok(src.includes("listRankedJobsFn") && src.includes("getEventDiscoveryFn"));
+    assert.ok(src.includes('href="/jobs"'));
+    assert.ok(read("src/components/events-discovery.tsx").includes('to="/events"'));
   });
 });
 

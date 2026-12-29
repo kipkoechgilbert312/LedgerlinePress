@@ -8,7 +8,8 @@
  */
 import { useEffect, useState } from "react";
 import { listPublicJobsBrandedFn } from "@/lib/news/cv-seeker-employer-earn-function";
-import { listPublicEventsFn } from "@/lib/news/api-functions";
+import { getEventDiscoveryFn } from "@/lib/news/events-discovery-function";
+import { EventsDiscovery } from "@/components/events-discovery";
 import { listRankedJobsFn, listRankedEventsFn } from "@/lib/news/listing-ranked-function";
 import { getSavedJobsFn, toggleJobSaveFn } from "@/lib/news/job-saves-function";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -110,38 +111,30 @@ export function HomeJobsBand({ careerInterests = [], counties = [], skills = [],
   );
 }
 
-export function HomeEventsBand({ counties = [], interestWords = [] }: ListingPrefs = {}) {
-  const [events, setEvents] = useState<any[]>([]);
-  const [matched, setMatched] = useState(0);
-  const key = `${counties.join("|")}#${interestWords.join("|")}`;
+export function HomeEventsBand({ counties = [] }: ListingPrefs = {}) {
+  const [discovery, setDiscovery] = useState<any>(null);
+  const key = counties.join("|");
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([
-      listPublicEventsFn({ data: { limit: 40 } }).catch(() => []),
-      listRankedEventsFn({ data: { careerInterests: [], counties, skills: [], interestWords, limit: 12 } }).catch(() => []),
-    ]).then(([full, ranked]) => {
-      if (cancelled) return;
-      const all = Array.isArray(full) ? (full as any[]) : [];
-      const rows = Array.isArray(ranked) ? (ranked as any[]) : [];
-      const { items } = orderByRanking(all, rows.map((r) => String(r.item.id)));
-      const matchedSet = new Set(rows.filter((r) => r.matched).map((r) => String(r.item.id)));
-      setMatched(items.filter((e) => matchedSet.has(String(e.id))).length);
-      setEvents(items.slice(0, 6));
-    });
+    // Public discovery rules (event-discovery.ts). The reader's county only orders "Popular near you".
+    void getEventDiscoveryFn({ data: { counties } })
+      .then((d: any) => {
+        if (!cancelled) setDiscovery(d && typeof d === "object" ? d : { hero: null, rails: [] });
+      })
+      .catch(() => {
+        if (!cancelled) setDiscovery({ hero: null, rails: [] });
+      });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  if (!events.length) return null;
+  if (!discovery || (!discovery.hero && !discovery.rails?.length)) return null;
   return (
     <Band>
-      <SectionFrame variant="events" eyebrow="EventsHub" title="What's on this week" description="Workshops, meetups, tenders and community events." href="/events" linkLabel="Browse all events">
-        <p className="mb-3 text-xs font-semibold text-neutral-600" aria-live="polite">{matchCaption(matched, events.length, "events", "your county or interests")}</p>
-        <EventTiles events={events} />
-      </SectionFrame>
+      <EventsDiscovery discovery={discovery} counties={counties} />
     </Band>
   );
 }

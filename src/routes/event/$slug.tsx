@@ -3,6 +3,8 @@ import { usePageHref } from "@/lib/use-page-href";
  * Public event detail + registration.
  */
 import { useEffect, useState } from "react";
+import { EventViewRecorder } from "@/components/event-view-recorder";
+import { EventBookingPanel } from "@/components/event-booking-panel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { getPublicEventFn, registerForEventFn } from "@/lib/news/api-functions";
@@ -95,6 +97,7 @@ function EventDetailPage() {
   return (
     <SiteFrame>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {event ? <EventViewRecorder eventId={event.id} /> : null}
       <article className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
         <Link to="/events" className="text-sm font-semibold text-indigo-700 no-underline">
           ← Events
@@ -121,6 +124,7 @@ function EventDetailPage() {
             </p>
             <p className="text-sm text-slate-600">
               <strong>Admission:</strong> {price}
+            {event.directionsUrl ? <a href={event.directionsUrl} target="_blank" rel="noopener noreferrer" className="ml-3 text-sm font-semibold text-indigo-700 underline">Get directions</a> : null}
             </p>
             {event.organizerName ? (
               <p className="text-sm text-slate-600">
@@ -206,42 +210,7 @@ function EventDetailPage() {
           </div>
         </div>
 
-        <section className="mt-8 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm">
-          <h2 className="font-semibold text-slate-900">Register</h2>
-          <p className="mt-1 text-sm text-mute">Reserve your place. Paid checkout follows desk payment settings when required.</p>
-          {msg ? <p className="mt-2 text-sm text-green-800">{msg}</p> : null}
-          <form
-            className="mt-4 space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const paid = event.isFree === false && Number(event.priceCents) > 0;
-              if (paid) {
-                // Paid events start an M-Pesa payment. The ticket is issued only after the payment is confirmed.
-                void startPaidBookingFn({ data: { eventId: event.id, name, email, phone } })
-                  .then((r: any) => setMsg(r?.message || "Check your phone to confirm the payment."))
-                  .catch((ex: any) => setMsg(ex?.message || "Booking failed"));
-                return;
-              }
-              void registerForEventFn({
-                data: { eventId: event.id, name, email, phone },
-              })
-                .then((r: any) => setMsg(r?.message || "Registration received."))
-                .catch((ex: any) => setMsg(ex?.message || "Registration failed"));
-            }}
-          >
-            <input className={inputClass + " w-full"} required placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />
-            <input className={inputClass + " w-full"} required type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <input className={inputClass + " w-full"} placeholder={event.isFree === false && Number(event.priceCents) > 0 ? "M-Pesa number, for example 0712 345 678" : "Phone (optional)"} required={event.isFree === false && Number(event.priceCents) > 0} value={phone} onChange={(e) => setPhone(e.target.value)} />
-            <button type="submit" className={btnClass + " bg-indigo-700 text-white"}>
-              {event.registrationLabel || "Register"}
-            </button>
-          </form>
-          {event.registrationUrl ? (
-            <a href={event.registrationUrl} className="mt-3 inline-block text-sm text-indigo-700 underline" target="_blank" rel="noreferrer">
-              External registration link
-            </a>
-          ) : null}
-        </section>
+        {event.status === "published" || event.status === "cancelled" ? <EventBookingPanel event={event} /> : null}
       </article>
     </SiteFrame>
   );
