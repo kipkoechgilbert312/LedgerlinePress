@@ -1,14 +1,29 @@
-import { Link } from "@tanstack/react-router";
+/**
+ * Admin-managed event sections (the "events_sections" copy). Each line is
+ * "Title ; rule ; layout". The rules and the admin configuration are unchanged; only the
+ * presentation is new: a feature tile with a list beside it, a swipeable row, a card grid
+ * or a compact list, chosen by the layout name.
+ */
 import { useCopy } from "@/lib/site-copy";
-import { STYLES } from "@/components/job-showcase";
+import {
+  EventDiscoveryCard,
+  EventFeatureTile,
+  EventListRow,
+  type PublicEventCard,
+} from "@/components/event-card";
 
-const EXTRA: Record<string, [string, string, string]> = {
-  poster: ["grid grid-cols-2 gap-3 sm:grid-cols-4", "overflow-hidden rounded-2xl bg-slate-900 pb-3 text-white [&_span]:px-3", ""],
-  spotlight: ["grid gap-4", "overflow-hidden rounded-3xl bg-white pb-4 shadow-2xl [&_span]:px-4", ""],
-  flyer: ["flex gap-4 overflow-x-auto pb-4", "w-56 shrink-0 -rotate-1 overflow-hidden rounded-xl border-4 border-white bg-amber-100 pb-3 shadow-xl even:rotate-1 [&_span]:px-3", ""],
-  film: ["flex gap-1 overflow-x-auto rounded-2xl bg-black p-2", "w-44 shrink-0 overflow-hidden bg-slate-800 pb-2 text-white [&_span]:px-2", ""],
-};
-const ALL = { ...STYLES, ...EXTRA };
+type Layout = "feature" | "carousel" | "grid" | "list";
+
+const FEATURE_KINDS = new Set(["hero", "spotlight", "poster", "magazine", "midnight", "banner"]);
+const CAROUSEL_KINDS = new Set(["flyer", "film", "chips", "ribbon", "timeline", "snap", "bubbles", "zigzag"]);
+const LIST_KINDS = new Set(["list", "ranked", "stack", "ticket", "outline"]);
+
+function layoutFor(kind: string): Layout {
+  if (FEATURE_KINDS.has(kind)) return "feature";
+  if (CAROUSEL_KINDS.has(kind)) return "carousel";
+  if (LIST_KINDS.has(kind)) return "list";
+  return "grid";
+}
 
 function matches(e: any, rule: string) {
   const t = Date.parse(e.startsAt || "");
@@ -33,40 +48,92 @@ function matches(e: any, rule: string) {
   return String(e.category || "").toLowerCase().includes(rule.toLowerCase());
 }
 
+function SectionHeading({ id, title, count }: { id: string; title: string; count: number }) {
+  return (
+    <div className="mb-4">
+      <span aria-hidden className="mb-2 block h-1 w-10 rounded-full bg-indigo-600" />
+      <h2 id={id} className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">{title}</h2>
+      <p className="mt-0.5 text-xs text-slate-500">{count} {count === 1 ? "event" : "events"}</p>
+    </div>
+  );
+}
+
+function FeatureLayout({ events }: { events: PublicEventCard[] }) {
+  const [lead, ...rest] = events;
+  const side = rest.slice(0, 3);
+  const more = rest.slice(3);
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-3">
+        <EventFeatureTile event={lead} className={side.length ? "md:col-span-2 md:min-h-[360px]" : "md:col-span-3"} badge={lead.isFeatured ? "Featured" : "Top pick"} />
+        {side.length ? (
+          <div className="flex flex-col gap-3 md:col-span-1">
+            {side.map((e) => <EventListRow key={e.id} event={e} />)}
+          </div>
+        ) : null}
+      </div>
+      {more.length ? (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          {more.map((e) => <EventDiscoveryCard key={e.id} event={e} />)}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function CarouselLayout({ events }: { events: PublicEventCard[] }) {
+  return (
+    <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:gap-4 sm:px-0">
+      {events.map((e) => (
+        <div key={e.id} className="w-[78%] shrink-0 snap-start sm:w-72">
+          <EventDiscoveryCard event={e} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GridLayout({ events }: { events: PublicEventCard[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {events.map((e) => <EventDiscoveryCard key={e.id} event={e} />)}
+    </div>
+  );
+}
+
+function ListLayout({ events }: { events: PublicEventCard[] }) {
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {events.map((e) => <EventListRow key={e.id} event={e} />)}
+    </div>
+  );
+}
+
 /** Admin-managed event sections; a section appears only when it has events. */
 export function EventShowcase({ events }: { events: any[] }) {
   const copy = useCopy();
   return (
-    <>
+    <div className="space-y-12">
       {copy.events_sections.split("\n").map((line, n) => {
         const [title, rule, kind = "cards"] = line.split(";").map((x) => x.trim());
         if (!title || !rule) return null;
-        const found = events
+        const found: PublicEventCard[] = events
           .filter((e) => matches(e, rule))
           .sort((a, b) => (rule === "popular" ? (b.registrationCount || 0) - (a.registrationCount || 0) : Date.parse(a.startsAt || "") - Date.parse(b.startsAt || "")))
-          .slice(0, 6);
+          .slice(0, 8);
         if (!found.length) return null;
-        const [list, item, first] = ALL[kind] || ALL.cards;
+        const layout = layoutFor(kind);
+        const id = `events-section-${n}`;
         return (
-          <section key={n} className="mb-10">
-            <h2 className="mb-4 text-2xl font-bold">{title}</h2>
-            <ul className={list}>
-              {found.map((e, i) => (
-                <li key={e.id} className={item + (i === 0 ? " " + first : "")}>
-                  <Link to="/event/$slug" params={{ slug: e.slug }} className="block no-underline">
-                    {kind in EXTRA && e.coverImage ? <img src={e.coverImage} alt="" loading="lazy" className="mb-2 aspect-[4/3] w-full object-cover" /> : null}
-                    <span className="block font-bold">{e.title}</span>
-                    <span className="block text-sm opacity-75">
-                      {e.startsAt ? new Date(e.startsAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : ""}
-                      {e.isOnline ? ", Online" : e.city ? ", " + e.city : ""}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <section key={n} aria-labelledby={id} className="scroll-mt-24">
+            <SectionHeading id={id} title={title} count={found.length} />
+            {layout === "feature" ? <FeatureLayout events={found} /> : null}
+            {layout === "carousel" ? <CarouselLayout events={found} /> : null}
+            {layout === "grid" ? <GridLayout events={found} /> : null}
+            {layout === "list" ? <ListLayout events={found} /> : null}
           </section>
         );
       })}
-    </>
+    </div>
   );
 }

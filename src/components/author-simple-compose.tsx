@@ -9,6 +9,7 @@ import { seoChecks } from "@/lib/news/seo-checks";
 import { useEffect, useState } from "react";
 import { OperaStyleEditor, OperaThumbPicker } from "@/components/opera-style-editor";
 import { btnClass, btnLine, inputClass } from "@/components/ui";
+import { FranchisePicker, type FranchiseOption } from "@/components/franchise-picker";
 
 export type AuthorComposePayload = {
   title: string;
@@ -18,6 +19,9 @@ export type AuthorComposePayload = {
   topic: string;
   status?: "draft" | "pending";
   id?: string;
+  /** Franchise story: the summary and the chosen franchise. Empty for a regular article. */
+  dek?: string;
+  franchiseId?: string;
 };
 
 export function AuthorSimpleCompose({
@@ -25,13 +29,24 @@ export function AuthorSimpleCompose({
   busy,
   initial,
   rejectionReason,
+  franchises = [],
+  franchisesLoading = false,
+  franchiseError = "",
+  franchiseMode = "optional",
 }: {
   onSubmit: (payload: AuthorComposePayload) => Promise<void>;
   busy?: boolean;
   initial?: Partial<AuthorComposePayload> & { id?: string };
   rejectionReason?: string;
+  franchises?: FranchiseOption[];
+  franchisesLoading?: boolean;
+  franchiseError?: string;
+  /** "required" opens the form as a franchise story; "optional" keeps it a regular article unless a franchise is chosen. */
+  franchiseMode?: "optional" | "required";
 }) {
   const [title, setTitle] = useState(initial?.title || "");
+  const [dek, setDek] = useState(initial?.dek || "");
+  const [franchiseId, setFranchiseId] = useState(initial?.franchiseId || "");
   const [body, setBody] = useState(initial?.bodyHtml || "");
   const [photos, setPhotos] = useState<string[]>(initial?.photos || []);
   const [thumbMode, setThumbMode] = useState<"single" | "triple">(initial?.thumbMode || "single");
@@ -90,6 +105,10 @@ export function AuthorSimpleCompose({
       setErr("Add a title.");
       return;
     }
+    if (franchiseMode === "required" && !franchiseId) {
+      setErr("Choose the franchise this story belongs to.");
+      return;
+    }
     if (status === "pending" && (!photos.length || !photos[0])) {
       setErr("Attach at least one image. Author submissions require a photo for editorial review.");
       return;
@@ -104,6 +123,8 @@ export function AuthorSimpleCompose({
         topic: topic.trim(),
         status,
         id: editId,
+        dek: dek.trim(),
+        franchiseId,
       });
       if (status === "draft") {
         setMsg("Draft saved. You can come back and submit for review later.");
@@ -138,6 +159,7 @@ export function AuthorSimpleCompose({
         </div>
         <article className="space-y-4 px-4 py-6">
           <h1 className="font-serif text-2xl font-semibold text-ink">{title || "Untitled"}</h1>
+          {franchiseId && dek ? <p className="text-base text-slate-700">{dek}</p> : null}
           {topic ? <p className="text-xs font-semibold uppercase tracking-wide text-claret">{topic}</p> : null}
           {photos.filter(Boolean).length > 0 ? (
             <div className={`grid gap-2 ${photos.filter(Boolean).length > 1 ? "grid-cols-3" : "grid-cols-1"}`}>
@@ -176,7 +198,7 @@ export function AuthorSimpleCompose({
       <div className="border-b border-line px-4 py-3">
         <p className="text-[11px] text-mute mb-1">Autosaves on this device every few seconds if the network drops.</p>
         <p className="text-sm font-semibold text-[#1a73e8]">
-          {editId ? "Edit article" : "Article"}
+          {franchiseId ? (editId ? "Edit franchise story" : "Franchise story") : editId ? "Edit article" : "Article"}
         </p>
       </div>
 
@@ -189,6 +211,17 @@ export function AuthorSimpleCompose({
           </div>
         ) : null}
 
+        {franchiseMode === "required" || franchises.length ? (
+          <FranchisePicker
+            options={franchises}
+            value={franchiseId}
+            onChange={setFranchiseId}
+            required={franchiseMode === "required"}
+            loading={franchisesLoading}
+            error={franchiseError}
+          />
+        ) : null}
+
         <OperaStyleEditor
           title={title}
           onTitleChange={setTitle}
@@ -196,6 +229,19 @@ export function AuthorSimpleCompose({
           onChange={setBody}
           placeholder="Add content…"
         />
+
+        {franchiseId ? (
+          <div>
+            <p className="mb-1 text-sm font-medium text-ink">Summary</p>
+            <textarea
+              className={inputClass}
+              rows={2}
+              value={dek}
+              onChange={(e) => setDek(e.target.value)}
+              placeholder="One or two lines for the franchise page and cards"
+            />
+          </div>
+        ) : null}
 
         <OperaThumbPicker
           mode={thumbMode}
@@ -240,7 +286,7 @@ export function AuthorSimpleCompose({
             disabled={isBusy}
             onClick={() => void run("pending")}
           >
-            {isBusy ? "Submitting…" : editId ? "Resubmit for review" : "Submit article"}
+            {isBusy ? "Submitting…" : editId ? "Resubmit for review" : franchiseId ? "Submit franchise story" : "Submit article"}
           </button>
         </div>
         <p className="text-xs text-slate-500">

@@ -23,6 +23,7 @@ import { navigateToResolvedDashboard } from "@/lib/auth/resolve-dashboard";
 import { loadAuthorDashboardFn, loadDeskFn } from "@/lib/news/api-functions";
 import { btnClass, inputClass, Field } from "@/components/ui";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
+import { AuthorFranchisePanel } from "@/components/author-franchise-panel";
 import { RoleEnhancements } from "@/components/role-dashboard-kit";
 
 export const Route = createFileRoute("/author/dashboard")({
@@ -480,6 +481,9 @@ function AuthorDashboard() {
               <Link to="/author/compose" className={btnClass + " bg-white text-sm text-slate-900"}>
                 Write a story
               </Link>
+              <Link to="/author/compose" search={{ format: "franchise" }} className={btnClass + " bg-rose-200 text-sm text-slate-900"}>
+                ◆ Write a franchise story
+              </Link>
               <Link
                 to="/author/compose"
                 search={{ format: "recipe" }}
@@ -492,6 +496,9 @@ function AuthorDashboard() {
               </button>
               <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("earnings")}>
                 Earnings
+              </button>
+              <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("franchise")}>
+                Franchise performance
               </button>
             </div>
           </div>
@@ -1054,6 +1061,8 @@ function AuthorDashboard() {
           ) : null}
         </div>
       ) : null}
+
+      {tab === "franchise" ? <AuthorFranchisePanel /> : null}
 
       {tab === "earnings" ? (
         <DashCard title="Earnings ledger" description="Reads, referrals, and story rewards credited to you.">

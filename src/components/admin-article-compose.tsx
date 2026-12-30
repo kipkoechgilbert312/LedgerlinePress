@@ -10,6 +10,7 @@ import { OperaStyleEditor, OperaThumbPicker } from "@/components/opera-style-edi
 import { btnClass, btnLine, Field, inputClass, areaClass } from "@/components/ui";
 import { uploadImageFn } from "@/lib/news/image-upload";
 import { fileToBase64 } from "@/lib/client/file-to-base64";
+import { FranchisePicker, type FranchiseOption } from "@/components/franchise-picker";
 
 export type AdminArticlePayload = {
   id?: string;
@@ -23,17 +24,29 @@ export type AdminArticlePayload = {
   monetized: boolean;
   status: "draft" | "review" | "published";
   coverUrl?: string;
+  /** Empty for a regular article; set to save the piece as a franchise story. */
+  franchiseId?: string;
 };
 
 export function AdminArticleCompose({
   initial,
   onSave,
   busy,
+  franchises = [],
+  franchisesLoading = false,
+  franchiseError = "",
+  franchiseMode = "optional",
 }: {
   initial?: Partial<AdminArticlePayload>;
   onSave: (payload: AdminArticlePayload, action: "draft" | "review" | "publish") => Promise<void>;
   busy?: boolean;
+  franchises?: FranchiseOption[];
+  franchisesLoading?: boolean;
+  franchiseError?: string;
+  /** "required" opens the form as a franchise story; "optional" keeps a regular article unless a franchise is chosen. */
+  franchiseMode?: "optional" | "required";
 }) {
+  const [franchiseId, setFranchiseId] = useState(initial?.franchiseId || "");
   const [title, setTitle] = useState(initial?.title || "");
   const [dek, setDek] = useState(initial?.dek || "");
   const [body, setBody] = useState(initial?.bodyHtml || "");
@@ -58,6 +71,7 @@ export function AdminArticleCompose({
     setPremium(!!initial.premium);
     setMonetized(!!initial.monetized);
     setCoverUrl(initial.coverUrl || "");
+    setFranchiseId(initial.franchiseId || "");
   }, [initial?.id]);
 
   function payload(status: "draft" | "review" | "published"): AdminArticlePayload {
@@ -73,6 +87,7 @@ export function AdminArticleCompose({
       monetized,
       status,
       coverUrl: coverUrl || photos[0] || "",
+      franchiseId,
     };
   }
 
@@ -81,6 +96,14 @@ export function AdminArticleCompose({
     setMsg("");
     if (!title.trim()) {
       setErr("Add a headline.");
+      return;
+    }
+    if (franchiseMode === "required" && !franchiseId) {
+      setErr("Choose the franchise this story belongs to.");
+      return;
+    }
+    if (franchiseId && action === "review") {
+      setErr("Franchise stories are saved as drafts or published directly.");
       return;
     }
     try {
@@ -116,10 +139,23 @@ export function AdminArticleCompose({
     <div className="mx-auto max-w-3xl space-y-5 px-3 py-6">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-claret">
-          {editing ? "Edit published / draft" : "Create article"} · Admin
+          {franchiseId ? "Franchise story" : editing ? "Edit published / draft" : "Create article"} · Admin
         </p>
-        <h1 className="font-serif text-2xl text-ink">{editing ? "Update article" : "New article"}</h1>
+        <h1 className="font-serif text-2xl text-ink">
+          {franchiseId ? (editing ? "Update franchise story" : "New franchise story") : editing ? "Update article" : "New article"}
+        </h1>
       </div>
+
+      {franchiseMode === "required" || franchises.length ? (
+        <FranchisePicker
+          options={franchises}
+          value={franchiseId}
+          onChange={setFranchiseId}
+          required={franchiseMode === "required"}
+          loading={franchisesLoading}
+          error={franchiseError}
+        />
+      ) : null}
 
       <Field label="Headline">
         <input
@@ -204,11 +240,13 @@ export function AdminArticleCompose({
         <button type="button" className={btnLine} disabled={busy} onClick={() => void run("draft")}>
           Save draft
         </button>
-        <button type="button" className={btnLine} disabled={busy} onClick={() => void run("review")}>
-          Review before submit
-        </button>
+        {!franchiseId ? (
+          <button type="button" className={btnLine} disabled={busy} onClick={() => void run("review")}>
+            Review before submit
+          </button>
+        ) : null}
         <button type="button" className={btnClass} disabled={busy} onClick={() => void run("publish")}>
-          {editing ? "Update & publish" : "Submit for publish"}
+          {franchiseId ? "Publish franchise story" : editing ? "Update & publish" : "Submit for publish"}
         </button>
       </div>
 

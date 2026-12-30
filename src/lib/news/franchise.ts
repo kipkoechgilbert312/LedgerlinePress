@@ -54,7 +54,7 @@ export const franchiseDeskFn = createServerFn({ method: "POST" })
     const franchises = await run(`select f.*, (select count(*) from articles a where a.franchise_id = f.id and a.status = 'approved')::int as published, (select count(*) from articles a where a.franchise_id = f.id and a.status = 'pending')::int as pending from franchises f order by sort, name`);
     const mine = await run(`select a.id, a.title, a.dek, a.body, a.franchise_image as image, a.franchise_id, a.status, a.editor_note from articles a where a.author_id = $1 and a.franchise_id is not null order by a.updated_at desc limit 50`, [context.userId]);
     const queue = reviewer
-      ? await run(`select a.id, a.title, a.dek, a.body, a.franchise_image as image, a.created_at, a.status, f.name as franchise, (select coalesce(to_jsonb(u)->>'display_name', to_jsonb(u)->>'name', u.user_id) from profiles u where u.user_id = a.author_id) as author, p.user_id as author_id from articles a join franchises f on f.id = a.franchise_id join profiles p on p.user_id = a.author_id where a.status <> 'draft' order by (a.status = 'pending') desc, a.updated_at desc limit 300`)
+      ? await run(`select a.id, a.title, a.dek, a.body, a.franchise_image as image, a.created_at, a.status, f.name as franchise, (select coalesce(to_jsonb(u)->>'display_name', to_jsonb(u)->>'name', u.user_id) from profiles u where u.user_id = a.author_id) as author, p.user_id as author_id from articles a join franchises f on f.id = a.franchise_id left join profiles p on p.user_id = a.author_id where a.status <> 'draft' order by (a.status = 'pending') desc, a.updated_at desc limit 300`)
       : [];
     return { admin, reviewer, franchises: admin ? franchises : franchises.filter((f) => f.active && f.submissions && !f.archived), mine, queue };
   });
@@ -81,11 +81,12 @@ export const franchiseSaveFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const franchiseStoryFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((d: any) => d)
-  .handler(async ({ data, context }) => {
-    const { run, admin } = await who(context.userId);
+/**
+ * Saves a franchise story for a signed-in author or staff member. Shared by the franchise desk
+ * and the article composers, so every route applies the same rules.
+ */
+export async function saveFranchiseStory(userId: string, data: any) {
+    const { run, admin } = await who(userId);
     const title = text(data.title, 180), dek = text(data.dek, 300), body = text(data.body, 60000);
     if (title.length < 8 || body.length < 200) throw new Error("Add a headline (8+ characters) and a story of at least 200 characters.");
     const [f] = await run(`select active, submissions, archived from franchises where id = $1`, [data.franchise_id]);
@@ -99,23 +100,28 @@ export const franchiseStoryFn = createServerFn({ method: "POST" })
       const done = await run(
         `update articles set franchise_id=$1, title=$2, dek=$3, body=$4, franchise_image=$5, status=$6, minutes=$7, updated_at=now(), published_at = case when $6 = 'approved' then now() end
          where id=$8 and author_id=$9 and franchise_id is not null and status in ('draft','revision','rejected') returning id`,
-        [...values, id, context.userId],
+        [...values, id, userId],
       );
       if (!done.length) throw new Error("This story can no longer be edited.");
     } else {
-      const [{ n }] = await run(`select count(*)::int as n from articles where author_id = $1 and created_at > now() - interval '1 hour'`, [context.userId]);
+      const [{ n }] = await run(`select count(*)::int as n from articles where author_id = $1 and created_at > now() - interval '1 hour'`, [userId]);
       if (!admin && n >= 10) throw new Error("Too many stories in one hour. Try again later.");
       id = crypto.randomUUID();
       await run(
         `insert into articles (franchise_id,title,dek,body,franchise_image,status,minutes,id,author_id,slug,category,published_at)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'culture', case when $6 = 'approved' then now() end)`,
-        [...values, id, context.userId, slugify(title) + "-" + id.slice(0, 6)],
+        [...values, id, userId, slugify(title) + "-" + id.slice(0, 6)],
       );
     }
     await run(`update articles set franchise_publish_at = $2 where id = $1`, [id, data.intent === "schedule" ? new Date(when) : null]);
-    await run(`insert into franchise_audit (actor, action, target) values ($1, $2, $3)`, [context.userId, "story_" + status, id]);
+    await run(`insert into franchise_audit (actor, action, target) values ($1, $2, $3)`, [userId, "story_" + status, id]);
     return { status };
-  });
+}
+
+export const franchiseStoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: any) => d)
+  .handler(async ({ data, context }) => saveFranchiseStory(String((context as any)?.userId || ""), data));
 
 export const franchiseReviewFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -132,7 +138,13 @@ export const franchiseReviewFn = createServerFn({ method: "POST" })
     );
     if (!done.length) throw new Error("This story is no longer waiting for review.");
     await run(`insert into franchise_audit (actor, action, target, note) values ($1, $2, $3, $4)`, [context.userId, "review_" + data.decision, data.id, note]);
-    if (data.decision === "approved") await (await import("./store.server")).payFranchisePost(data.id);
+    if (data.decision === "approved") {
+      try {
+        await (await import("./store.server")).payFranchisePost(data.id);
+      } catch (err) {
+        console.error("franchise payout failed for", data.id, err);
+      }
+    }
     return { ok: true };
   });
 
@@ -180,9 +192,9 @@ export const debateSaveFn = createServerFn({ method: "POST" })
 const KINDS = ["post", "view", "like", "comment", "share"] as const;
 
 /** Normal and franchise rewards side by side. Unset franchise rates are double the normal rate. */
-async function rateRows(run: Awaited<ReturnType<typeof db>>) {
-  const [s] = await run(`select * from site_settings where id = 1`);
-  const [r] = await run(`select * from franchise_rates where id = 1`);
+async function rateRows(run: Awaited<ReturnType<typeof db>>): Promise<{ kind: string; normal: number; franchise: number }[]> {
+  const s = (await run(`select * from site_settings where id = 1`))[0] ?? {};
+  const r = (await run(`select * from franchise_rates where id = 1`))[0] ?? {};
   return KINDS.map((kind) => {
     const normal = Number(s?.[`rate_${kind}_cents`] || 0);
     return { kind, normal, franchise: Math.max(normal, Number(r?.[kind] ?? normal * 2)) };
@@ -224,3 +236,90 @@ export const listAllFranchisesFn = createServerFn({ method: "GET" }).handler(asy
     `select name, slug, description, cover, icon, accent from franchises where active and not archived order by sort, name`,
   );
 });
+
+/** Franchises the signed-in person may write for: every active one for staff, submission-open ones for authors. */
+export const franchiseOptionsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const { run, admin } = await who(String((context as any)?.userId || ""));
+    const rows = await run(
+      `select id, name, slug, icon, accent, description, guidelines, submissions from franchises where active and not archived order by sort, name`,
+    );
+    return rows
+      .filter((f: any) => admin || f.submissions)
+      .map((f: any) => ({ id: f.id, name: f.name, slug: f.slug, icon: f.icon || "", accent: f.accent || "#be123c", description: f.description || "", guidelines: f.guidelines || "" }));
+  });
+
+/**
+ * The signed-in author's franchise performance: the current reward rates, every franchise
+ * story with its reads, likes, comments, shares and earnings, and the totals by franchise.
+ * Only the caller's own stories are returned.
+ */
+export const authorFranchiseStatsFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const userId = String((context as any)?.userId || "");
+    if (!userId) throw new Error("Sign in required.");
+    const { run } = await who(userId);
+    const rates = await rateRows(run);
+    const rows: any[] = await run(
+      `select a.id, a.title, a.slug, a.status, a.published_at, a.created_at, f.id as franchise_id, f.name as franchise, f.accent,
+        coalesce(a.views, 0)::int as views,
+        coalesce(a.shares, 0)::int as shares,
+        (select count(*)::int from likes l where l.article_id = a.id) as likes,
+        (select count(*)::int from comments c where c.article_id = a.id and c.status = 'visible') as comments,
+        coalesce((select sum(e.amount_cents) from earnings e where e.article_id = a.id and e.user_id = $1), 0)::int as earned_cents
+      from articles a join franchises f on f.id = a.franchise_id
+      where a.author_id = $1
+      order by coalesce(a.published_at, a.created_at) desc
+      limit 300`,
+      [userId],
+    );
+
+    const stories = rows.map((r) => ({
+      id: String(r.id),
+      title: String(r.title || ""),
+      slug: String(r.slug || ""),
+      status: String(r.status || ""),
+      publishedAt: r.published_at ? new Date(r.published_at).toISOString() : "",
+      franchiseId: String(r.franchise_id || ""),
+      franchise: String(r.franchise || ""),
+      accent: String(r.accent || "#be123c"),
+      views: Number(r.views) || 0,
+      shares: Number(r.shares) || 0,
+      likes: Number(r.likes) || 0,
+      comments: Number(r.comments) || 0,
+      earnedCents: Number(r.earned_cents) || 0,
+    }));
+
+    const sum = (list: typeof stories, pick: (s: (typeof stories)[number]) => number) => list.reduce((t, s) => t + pick(s), 0);
+    const byFranchise = [...new Map(stories.map((s) => [s.franchiseId, s.franchise])).entries()].map(([franchiseId, name]) => {
+      const mine = stories.filter((s) => s.franchiseId === franchiseId);
+      return {
+        franchiseId,
+        franchise: name,
+        accent: mine[0]?.accent || "#be123c",
+        stories: mine.length,
+        published: mine.filter((s) => s.status === "approved").length,
+        views: sum(mine, (s) => s.views),
+        likes: sum(mine, (s) => s.likes),
+        earnedCents: sum(mine, (s) => s.earnedCents),
+      };
+    }).sort((a, b) => b.views - a.views);
+
+    return {
+      rates,
+      totals: {
+        stories: stories.length,
+        published: stories.filter((s) => s.status === "approved").length,
+        inReview: stories.filter((s) => ["pending", "revision"].includes(s.status)).length,
+        views: sum(stories, (s) => s.views),
+        likes: sum(stories, (s) => s.likes),
+        comments: sum(stories, (s) => s.comments),
+        shares: sum(stories, (s) => s.shares),
+        earnedCents: sum(stories, (s) => s.earnedCents),
+      },
+      byFranchise,
+      stories,
+    };
+  });

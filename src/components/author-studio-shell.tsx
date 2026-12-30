@@ -17,6 +17,7 @@ export type StudioTab =
   | "payouts"
   | "messages"
   | "analytics"
+  | "franchise"
   | "feed";
 
 const SIDEBAR: { id: StudioTab; label: string; icon: string }[] = [
@@ -25,6 +26,7 @@ const SIDEBAR: { id: StudioTab; label: string; icon: string }[] = [
   { id: "feed", label: "Editorial feed", icon: "◎" },
   { id: "compose", label: "Submit news", icon: "✎" },
   { id: "analytics", label: "Analytics", icon: "▤" },
+  { id: "franchise", label: "Franchise performance", icon: "◆" },
   { id: "tasks", label: "Assignments", icon: "☑" },
   { id: "messages", label: "Newsroom chat", icon: "💬" },
   { id: "earnings", label: "Earnings", icon: "◈" },
@@ -278,6 +280,13 @@ export function ComposePromoCard() {
             className="inline-flex rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white no-underline"
           >
             Open compose
+          </Link>
+          <Link
+            to="/author/compose"
+            search={{ format: "franchise" }}
+            className="inline-flex rounded-full bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white no-underline"
+          >
+            ◆ Franchise story
           </Link>
           <Link
             to="/author/compose"

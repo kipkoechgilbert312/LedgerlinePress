@@ -6,6 +6,28 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 
+/**
+ * Saves an article written for a franchise through the franchise rules (headline, story length,
+ * franchise accepting submissions, review or direct publish by role). Articles and franchise
+ * stories share the same table, so editing keeps the same id.
+ */
+async function franchiseFromArticle(userId: string, data: any, intent: "draft" | "publish") {
+  const photos = Array.isArray(data.photos) ? data.photos.map((x: unknown) => text(x)).filter(Boolean) : [];
+  if (intent !== "draft" && photos.length < 1) {
+    throw new Error("Attach at least one image before submitting. Every author post must include a photo for editorial review.");
+  }
+  const { saveFranchiseStory } = await import("./franchise");
+  return saveFranchiseStory(userId, {
+    id: text(data.id) || undefined,
+    franchise_id: text(data.franchiseId),
+    title: text(data.title),
+    dek: text(data.dek),
+    body: text(data.bodyHtml),
+    image: text(data.coverUrl) || photos[0] || "",
+    intent,
+  });
+}
+
 function text(v: unknown) {
   return v == null ? "" : String(v);
 }
@@ -169,11 +191,16 @@ export const authorSubmitArticleFn = createServerFn({ method: "POST" })
       topic?: string;
       status?: "draft" | "pending" | "review";
       id?: string;
+      dek?: string;
+      franchiseId?: string;
     }) => d,
   )
   .handler(async ({ data, context }) => {
     const userId = text((context as any)?.userId || (context as any)?.user?.id);
     if (!userId) throw new Error("Sign in required");
+    if (text(data.franchiseId)) {
+      return franchiseFromArticle(userId, data, text(data.status) === "draft" ? "draft" : "publish");
+    }
     const statusIn = text(data.status) === "draft" ? "draft" : "pending";
     const { assertAuthorDailyLimit } = await import("./author-daily-limit.server");
     const quota =
@@ -274,11 +301,15 @@ export const adminSaveArticleFn = createServerFn({ method: "POST" })
       monetized?: boolean;
       status?: string;
       coverUrl?: string;
+      franchiseId?: string;
     }) => d,
   )
   .handler(async ({ data, context }) => {
     const userId = text((context as any)?.userId || (context as any)?.user?.id);
     if (!userId) throw new Error("Sign in required");
+    if (text(data.franchiseId)) {
+      return franchiseFromArticle(userId, data, text(data.status) === "draft" ? "draft" : "publish");
+    }
     const sql = await getSql();
     let isAdmin = false;
     try {
@@ -348,4 +379,61 @@ export const adminSaveArticleFn = createServerFn({ method: "POST" })
       `;
     }
     return { ok: true, id: articleId, slug, status };
+  });
+
+/** Maps an articles row to the form's fields. Shared by the author and admin loaders. */
+function storyView(r: any) {
+  let photos: string[] = [];
+  try {
+    photos = Array.isArray(r.photos) ? r.photos : JSON.parse(String(r.photos || "[]"));
+  } catch {
+    photos = [];
+  }
+  photos = (photos || []).map(text).filter(Boolean);
+  if (!photos.length && r.franchise_image) photos = [text(r.franchise_image)];
+  if (!photos.length && r.cover_url) photos = [text(r.cover_url)];
+  return {
+    id: text(r.id),
+    title: text(r.title),
+    dek: text(r.dek),
+    bodyHtml: text(r.body_html ?? r.body),
+    photos,
+    thumbMode: photos.length > 1 ? "triple" : "single",
+    topic: text(r.franchise_id ? "" : (r.topic ?? r.category)),
+    status: text(r.status),
+    franchiseId: text(r.franchise_id),
+    premium: !!r.premium,
+    monetized: !!r.monetized,
+    coverUrl: text(r.cover_url || r.franchise_image),
+  };
+}
+
+/** The signed-in author's own story, for re-editing. Anyone else gets "Story not found". */
+export const authorLoadStoryFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const userId = text((context as any)?.userId || (context as any)?.user?.id);
+    if (!userId) throw new Error("Sign in required");
+    const sql = await getSql();
+    const rows = await sql`select * from articles where id = ${text(data.id)} limit 1`;
+    const r: any = rows?.[0];
+    if (!r || text(r.author_id) !== userId) throw new Error("Story not found");
+    return storyView(r);
+  });
+
+/** Staff only: any article or franchise story, for editing in the desk composer. */
+export const adminLoadArticleFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { id: string }) => d)
+  .handler(async ({ data, context }) => {
+    const userId = text((context as any)?.userId || (context as any)?.user?.id);
+    if (!userId) throw new Error("Sign in required");
+    const sql = await getSql();
+    const roleRows = await sql`select role from profiles where user_id = ${userId} limit 1`;
+    if (!["admin", "super_admin", "superadmin", "editor", "staff"].includes(text(roleRows?.[0]?.role))) throw new Error("Admin only");
+    const rows = await sql`select * from articles where id = ${text(data.id)} limit 1`;
+    const r: any = rows?.[0];
+    if (!r) throw new Error("Story not found");
+    return storyView(r);
   });

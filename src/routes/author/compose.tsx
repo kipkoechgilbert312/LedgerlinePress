@@ -2,10 +2,18 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { RequireAuth } from "@/lib/auth/gates";
 import { AuthorSimpleCompose } from "@/components/author-simple-compose";
 import { AuthorRecipeCompose } from "@/components/author-recipe-compose";
+import { useFranchiseOptions } from "@/components/franchise-picker";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/author/compose")({
   validateSearch: (search: Record<string, unknown>) => ({
-    format: search.format === "recipe" ? ("recipe" as const) : ("article" as const),
+    edit: typeof search.edit === "string" ? search.edit : undefined,
+    format:
+      search.format === "recipe"
+        ? ("recipe" as const)
+        : search.format === "franchise"
+          ? ("franchise" as const)
+          : ("article" as const),
   }),
   head: () => ({
     meta: [
@@ -18,7 +26,27 @@ export const Route = createFileRoute("/author/compose")({
 
 function AuthorComposePage() {
   const navigate = useNavigate();
-  const { format } = Route.useSearch();
+  const { format, edit } = Route.useSearch();
+  const franchise = useFranchiseOptions(format !== "recipe");
+  const [existing, setExisting] = useState<any>(undefined);
+  const [loadErr, setLoadErr] = useState("");
+
+  useEffect(() => {
+    if (!edit) return;
+    let live = true;
+    void (async () => {
+      try {
+        const { authorLoadStoryFn } = await import("@/lib/news/author-compose-function");
+        const story = await authorLoadStoryFn({ data: { id: edit } });
+        if (live) setExisting(story);
+      } catch (e: any) {
+        if (live) setLoadErr(e?.message || "This story could not be opened.");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [edit]);
 
   if (format === "recipe") {
     return (
@@ -37,7 +65,16 @@ function AuthorComposePage() {
   return (
     <RequireAuth redirectTo="/login/author">
       <div className="fixed inset-0 z-[80] overflow-y-auto bg-white">
+        {loadErr ? <p role="alert" className="p-6 text-sm text-red-800">{loadErr}</p> : null}
+        {edit && !existing && !loadErr ? <p className="p-6 text-sm text-slate-500">Opening your story…</p> : null}
+        {!edit || existing ? (
         <AuthorSimpleCompose
+          key={existing?.id || "new"}
+          initial={existing}
+          franchises={franchise.options}
+          franchisesLoading={franchise.loading}
+          franchiseError={franchise.error}
+          franchiseMode={format === "franchise" ? "required" : "optional"}
           onSubmit={async (payload) => {
             const { authorSubmitArticleFn } = await import("@/lib/news/author-compose-function");
             const res = await authorSubmitArticleFn({
@@ -49,6 +86,8 @@ function AuthorComposePage() {
                 topic: payload.topic,
                 status: payload.status || "pending",
                 id: payload.id,
+                dek: payload.dek,
+                franchiseId: payload.franchiseId,
               },
             });
             try {
@@ -58,10 +97,23 @@ function AuthorComposePage() {
             }
             if (payload.status === "pending") {
               void navigate({ to: "/author/dashboard" });
+            } else if (res?.id) {
+              // A saved draft keeps its id, so the next save updates it instead of creating another.
+              setExisting({
+                id: res.id,
+                title: payload.title,
+                bodyHtml: payload.bodyHtml,
+                photos: payload.photos,
+                thumbMode: payload.thumbMode,
+                topic: payload.topic,
+                dek: payload.dek,
+                franchiseId: payload.franchiseId,
+              });
             }
             return res;
           }}
         />
+        ) : null}
       </div>
     </RequireAuth>
   );

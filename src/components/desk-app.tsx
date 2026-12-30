@@ -1,4 +1,5 @@
 import { FranchiseRates } from "@/components/franchise-rates";
+import { FranchiseDeskPanel } from "@/components/franchise-desk-panel";
 import { adminRead } from "@/lib/news/admin-read";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { ContentIntelligencePanel } from "@/components/content-intelligence-panel"
@@ -12,6 +13,13 @@ import { AuthorCompetitionsAdminPanel } from "@/components/author-competitions-a
 import { SampleCvsAdminPanel } from "@/components/sample-cvs-admin-panel";
 import { AdminActivityPanel } from "@/components/admin-activity-panel";
 import { FinancePanel } from "@/components/finance-admin";
+import {
+  EventsHubAuditPanel,
+  EventsHubEventsPanel,
+  EventsHubPayoutsPanel,
+  EventsHubPicksPanel,
+  EventsHubReconciliationPanel,
+} from "@/components/eventshub-desk-panels";
 import { RewardPolicyPanel } from "@/components/reward-policy-admin";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminNavLayoutPanel } from "@/components/admin-nav-layout-panel";
@@ -446,14 +454,13 @@ export function DeskApp() {
 
   const navGroups = groupsFromTabs(tabs);
   navGroups.unshift({
-    heading: "Editorial Franchises",
-    items: [{ id: "franchise-desk", label: ["admin", "super_admin"].includes(String(desk.profile.role || "")) ? "Editorial Franchises" : "Add Franchise Story", icon: "📚" }],
+    heading: "Editorial franchises",
+    items: [{ id: "franchise-desk", label: ["admin", "super_admin", "editor"].includes(String(desk.profile.role || "")) ? "Franchises and review" : "Write a franchise story", icon: "📚" }],
   });
-  navGroups.unshift({ heading: "Franchises", items: [{ id: "franchises", label: "Editorial Franchises", icon: "📚" }] });
   if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
     navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
     navGroups.unshift({ heading: "Homepage", items: [{ id: "homepage-rules", label: "Section rules", icon: "🧭" }, { id: "homepage-preview", label: "Homepage persona preview", icon: "🏠" }] });
-    navGroups.unshift({ heading: "EventsHub finance", items: [{ id: "eventshub-finance", label: "Payouts and refunds", icon: "💸" }, { id: "eventshub-reconciliation", label: "Reconciliation", icon: "🧾" }, { id: "eventshub-audit", label: "Audit and notes", icon: "🗒️" }, { id: "eventshub-events", label: "Events management", icon: "🗂️" }, { id: "eventshub-picks", label: "Editor's picks", icon: "⭐" }] });
+    navGroups.unshift({ heading: "EventsHub finance", items: [{ id: "eh-payouts", label: "Payouts and refunds", icon: "💸" }, { id: "eh-reconciliation", label: "Reconciliation", icon: "🧾" }, { id: "eh-audit", label: "Audit and notes", icon: "🗒️" }, { id: "eh-events", label: "Events management", icon: "🗂️" }, { id: "eh-picks", label: "Editor's picks", icon: "⭐" }] });
   }
 
   return (
@@ -465,14 +472,6 @@ export function DeskApp() {
       groups={navGroups}
       activeId={tab}
       onNavigate={(id) => {
-        if (id === "franchise-desk") {
-          window.location.assign("/franchise-desk");
-          return;
-        }
-        if (id === "franchises") {
-          window.location.assign("/desk/franchises");
-          return;
-        }
         if (id === "site-copy") {
           window.location.assign("/desk/site-copy");
           return;
@@ -483,26 +482,6 @@ export function DeskApp() {
         }
         if (id === "homepage-rules") {
           window.location.assign("/desk/homepage-rules");
-          return;
-        }
-        if (id === "eventshub-finance") {
-          window.location.assign("/desk/eventshub-finance");
-          return;
-        }
-        if (id === "eventshub-reconciliation") {
-          window.location.assign("/desk/eventshub-reconciliation");
-          return;
-        }
-        if (id === "eventshub-audit") {
-          window.location.assign("/desk/eventshub-audit");
-          return;
-        }
-        if (id === "eventshub-events") {
-          window.location.assign("/desk/eventshub-events");
-          return;
-        }
-        if (id === "eventshub-picks") {
-          window.location.assign("/desk/eventshub-picks");
           return;
         }
         setTab(id);
@@ -652,6 +631,12 @@ export function DeskApp() {
         {tab === "Reader earn" ? (["admin","super_admin"].includes(desk.profile.role) ? <ReaderEarnAdminTab /> : <ReaderEarnUserPanel />) : null}
         {tab === "Community" ? <CommunityAdminTab /> : null}
         {tab === "System" ? <SystemTab /> : null}
+        {tab === "franchise-desk" ? <FranchiseDeskPanel /> : null}
+        {tab === "eh-payouts" ? <EventsHubPayoutsPanel /> : null}
+        {tab === "eh-reconciliation" ? <EventsHubReconciliationPanel /> : null}
+        {tab === "eh-audit" ? <EventsHubAuditPanel /> : null}
+        {tab === "eh-events" ? <EventsHubEventsPanel /> : null}
+        {tab === "eh-picks" ? <EventsHubPicksPanel /> : null}
       </div>
     </AdminShell>
   );
