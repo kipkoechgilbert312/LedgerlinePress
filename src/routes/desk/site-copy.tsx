@@ -1,3 +1,4 @@
+import { ServiceMetaPanel } from "@/components/service-meta-panel";
 import { AdminNavLayoutPanel } from "@/components/admin-nav-layout-panel";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -35,6 +36,7 @@ function Page() {
       <button className="rounded-lg border border-line px-4 py-2 font-bold" onClick={() => run(restoreTopNavFn(), "Top bar links restored.")}>Restore top bar links</button>
       <p role="status">{msg}</p>
       <AdminNavLayoutPanel />
+      <ServiceMetaPanel />
     </main>
   );
 }

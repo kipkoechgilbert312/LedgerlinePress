@@ -90,7 +90,7 @@ export async function rankedEventsFor(ctx: ListingContext, limit = 6) {
 }
 
 /** Facts the Next Step card needs, for the owner only. */
-export async function loadCareerFacts(userId: string, careerInterests: string[]): Promise<{ state: CareerState; cvCount: number; matchCount: number; role: string }> {
+export async function loadCareerFacts(userId: string, careerInterests: string[], asSeeker = false): Promise<{ state: CareerState; cvCount: number; matchCount: number; role: string }> {
   if (!userId) return { state: "anonymous", cvCount: 0, matchCount: 0, role: "" };
   const sql = await getSql();
   const profile = await sql`select role from profiles where user_id = ${userId}`;
@@ -100,7 +100,7 @@ export async function loadCareerFacts(userId: string, careerInterests: string[])
   const cvCount = Number(cv[0]?.n) || 0;
   const cvOrderStatuses = orders.map((o: Record<string, unknown>) => String(o.status || ""));
   const matches = careerInterests.length ? (await rankedJobsFor({ careerInterests, skills: [], counties: [], interestWords: [] }, 12)).filter((r) => r.matched).length : 0;
-  const state = careerState({ signedIn: true, role, cvCount, cvOrderStatuses, careerInterests, matchCount: matches });
+  const state = careerState({ signedIn: true, role: asSeeker ? "" : role, cvCount, cvOrderStatuses, careerInterests, matchCount: matches });
   return { state, cvCount, matchCount: matches, role };
 }
 

@@ -37,12 +37,13 @@ export const listRankedEventsFn = createServerFn({ method: "POST" })
 
 export const getCareerNextStepFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => {
+  .validator((d: { asSeeker?: boolean } | undefined) => d)
+  .handler(async ({ context, data }) => {
     const mod = await import("./listing-ranked.server");
     const { loadHomePrefs } = await import("./home-prefs.server");
     const prefs = await loadHomePrefs(context.userId);
     const careers = prefs.interests.filter((i) => i.startsWith("career:")).map((i) => i.slice(7));
-    return mod.loadCareerFacts(context.userId, careers);
+    return mod.loadCareerFacts(context.userId, careers, data?.asSeeker === true);
   });
 
 /** The signed-in reader's own job signals, used only to order the jobs band for them. */

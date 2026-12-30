@@ -1,3 +1,4 @@
+import { SeoRedirectsPanel } from "@/components/seo-redirects-panel";
 import { SeoPartnersPanel } from "@/components/seo-partners-panel";
 import { SeoControlPanel } from "@/components/seo-control-panel";
 import { SeoManagerPanel } from "@/components/seo-manager-panel";
@@ -217,6 +218,7 @@ function DeskSeoPage() {
       ) : null}
       <SeoManagerPanel />
       <SeoControlPanel />
+      <SeoRedirectsPanel />
       <SeoPartnersPanel />
     </div>
   );

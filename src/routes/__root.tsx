@@ -1,3 +1,4 @@
+import { RefreshRoot } from "@/components/feed-refresh";
 import { seoRulesFn } from "@/lib/news/seo-manager";
 import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
@@ -91,7 +92,9 @@ function RootComponent() {
               <GlobalSiteAds position="top" />
               <SitewidePollCelebration />
               <ShareReferralTracker />
-              <Outlet />
+              <RefreshRoot>
+                <Outlet />
+              </RefreshRoot>
               <GlobalSiteAds position="bottom" />
             </MaintenanceGate>
           </AuthModalProvider>

@@ -25,7 +25,7 @@ export type ServiceLink = {
   icon?: string | null;
 };
 
-export type ServiceEntry = ServiceLink & { category: ServiceCategory };
+export type ServiceEntry = ServiceLink & { category: ServiceCategory; status?: string; keywords?: string };
 
 const BY_HREF: Record<string, ServiceCategory> = {
   "/discover": "News and discovery",
@@ -92,10 +92,50 @@ export function groupServices(entries: readonly ServiceEntry[]): { category: Ser
 }
 
 /** Case-insensitive search across label, href and category. Empty query returns all. */
+const SYNONYMS: readonly (readonly string[])[] = [
+  ["job", "career", "work", "vacancy", "employment"],
+  ["event", "ticket", "concert", "conference"],
+  ["cv", "resume"],
+  ["recipe", "food", "cooking", "kitchen"],
+  ["shop", "market", "product", "buy", "sell"],
+  ["course", "learn", "training", "education"],
+  ["tender", "procurement", "bid"],
+];
+
+/** One edit apart (insert, delete, replace or swapped neighbours). */
+function nearly(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y ||
+    (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+
+/** Direct matches first; only when there are none, try related words and small typos. */
 export function searchServices(entries: readonly ServiceEntry[], query: string): ServiceEntry[] {
   const q = String(query || "").trim().toLowerCase();
   if (!q) return [...entries];
-  return entries.filter(
-    (e) => e.label.toLowerCase().includes(q) || e.href.toLowerCase().includes(q) || e.category.toLowerCase().includes(q),
-  );
+  const hay = (e: ServiceEntry) => `${e.label} ${e.href} ${e.category} ${e.keywords || ""}`.toLowerCase();
+  const direct = entries.filter((e) => hay(e).includes(q));
+  if (direct.length) return direct;
+  const terms = q.split(/\s+/).filter((t) => t.length > 1);
+  return entries.filter((e) => {
+    const words = hay(e).split(/[^a-z0-9]+/).filter(Boolean);
+    return terms.length > 0 && terms.every((t) => {
+      const same = SYNONYMS.find((g) => g.some((w) => t === w || t === `${w}s`)) ?? [t];
+      return same.some((w) => words.some((h) => h === w || h === `${w}s` || (w.length >= 4 && nearly(w, h))));
+    });
+  });
+}
+
+/** Add admin status and search words; retired services leave the directory. */
+export function applyServiceMeta(
+  entries: readonly ServiceEntry[],
+  meta: readonly { href: string; status: string; keywords: string }[],
+): ServiceEntry[] {
+  const byHref = new Map(meta.map((m) => [m.href, m]));
+  return entries
+    .map((e) => ({ ...e, status: byHref.get(e.href)?.status, keywords: byHref.get(e.href)?.keywords }))
+    .filter((e) => e.status !== "retired");
 }

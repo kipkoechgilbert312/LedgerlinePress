@@ -8,10 +8,12 @@ import { useMemo, useState } from "react";
 import { SiteFrame } from "@/components/site-frame";
 import { listPublicNavFn } from "@/lib/news/nav-layout-function";
 import { getPage } from "@/lib/news/api-functions";
-import { buildServiceDirectory, groupServices, searchServices, type ServiceEntry } from "@/lib/news/service-directory";
+import { applyServiceMeta, buildServiceDirectory, groupServices, searchServices, type ServiceEntry } from "@/lib/news/service-directory";
 import { useHomePrefs } from "@/lib/news/use-home-prefs";
 import { MAX_PINS } from "@/components/personalize-panel";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+
+import { listServiceMetaFn } from "@/lib/news/service-meta-function";
 
 function linksFrom(r: any): any[] {
   return Array.isArray(r) ? r : r?.links || [];
@@ -19,12 +21,13 @@ function linksFrom(r: any): any[] {
 
 export const Route = createFileRoute("/explore-services")({
   loader: async () => {
-    const [top, footer, page] = await Promise.all([
+    const [top, footer, page, meta] = await Promise.all([
       listPublicNavFn({ data: { location: "top" } }).catch(() => []),
       listPublicNavFn({ data: { location: "footer" } }).catch(() => []),
       getPage({ data: "about" }).catch(() => null),
+      listServiceMetaFn().catch(() => []),
     ]);
-    return { links: [...linksFrom(top), ...linksFrom(footer)], chrome: (page as any)?.chrome };
+    return { links: [...linksFrom(top), ...linksFrom(footer)], chrome: (page as any)?.chrome, meta: meta as any[] };
   },
   head: () => ({
     meta: [
@@ -36,8 +39,8 @@ export const Route = createFileRoute("/explore-services")({
 });
 
 function ExploreServices() {
-  const { links, chrome } = Route.useLoaderData() as { links: any[]; chrome?: any };
-  const entries: ServiceEntry[] = useMemo(() => buildServiceDirectory(links), [links]);
+  const { links, chrome, meta } = Route.useLoaderData() as { links: any[]; chrome?: any; meta?: any[] };
+  const entries: ServiceEntry[] = useMemo(() => applyServiceMeta(buildServiceDirectory(links), meta || []), [links, meta]);
   const [query, setQuery] = useState("");
   const groups = useMemo(() => groupServices(searchServices(entries, query)), [entries, query]);
   const { user, isPending } = useCurrentUserState();
@@ -101,6 +104,7 @@ function ExploreServices() {
                       <span className="block text-sm font-bold text-neutral-900">
                         {e.icon ? <span className="mr-1" aria-hidden>{e.icon}</span> : null}
                         {e.label}
+                        {e.status && e.status !== "active" ? <span className="ml-2 text-xs font-normal text-neutral-500">({e.status})</span> : null}
                       </span>
                       <span className="mt-0.5 block truncate text-xs text-neutral-500">{e.href}</span>
                     </Link>

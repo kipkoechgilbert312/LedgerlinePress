@@ -5,7 +5,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { getHomepageEditorialSectionsFn } from "@/lib/news/api-functions";
-import { getHomepageRulesFn, restoreDefaultHomepageFn, saveHomepageRuleFn } from "@/lib/news/homepage-rules-function";
+import { getHomepageRulesFn, restoreDefaultHomepageFn, saveHomepageRuleFn, listRuleVersionsFn, rollbackRulesFn } from "@/lib/news/homepage-rules-function";
 import { FAMILIES, type SectionRule } from "@/lib/news/section-families";
 
 export const Route = createFileRoute("/desk/homepage-rules")({
@@ -19,6 +19,19 @@ function HomepageRules() {
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [versions, setVersions] = useState<any[]>([]);
+  const loadVersions = () => void listRuleVersionsFn().then((v: any) => setVersions(v)).catch(() => setVersions([]));
+  useEffect(loadVersions, [rows]);
+  async function rollback(id: string) {
+    setError("");
+    try {
+      await rollbackRulesFn({ data: { id } });
+      await load();
+      setNote("Earlier rules restored.");
+    } catch (e: any) {
+      setError(e?.message || "Could not restore that version.");
+    }
+  }
 
   async function load() {
     try {
@@ -83,6 +96,18 @@ function HomepageRules() {
 
       {error ? <p role="alert" className="mt-4 rounded-md bg-rose-50 p-3 text-sm text-rose-800">{error}</p> : null}
       {note ? <p role="status" className="mt-4 rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">{note}</p> : null}
+
+      {versions.length > 0 && (
+        <details className="mt-4 text-sm">
+          <summary className="cursor-pointer font-semibold">Earlier versions</summary>
+          {versions.map((v) => (
+            <p key={v.id} className="mt-1">
+              Before the change on {new Date(v.createdAt).toLocaleString()} ({v.sections} custom sections){" "}
+              <button type="button" className="underline" onClick={() => rollback(v.id)}>Restore</button>
+            </p>
+          ))}
+        </details>
+      )}
 
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[900px] border-collapse text-left text-sm">

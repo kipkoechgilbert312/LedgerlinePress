@@ -1,3 +1,6 @@
+import { EndlessFeed } from "@/components/endless-feed";
+import { useIsReading, useRefreshContent } from "@/components/feed-refresh";
+import { feedFor } from "@/lib/news/feed-rules";
 import { AuthModalTrigger } from "@/components/auth-modal";
 import { ChromeTopNav, ChromeTopicsNav } from "@/components/chrome-nav";
 import { getChromeSettingsFn } from "@/lib/news/nav-layout-function";
@@ -262,6 +265,7 @@ export function SiteFrame({
         {/* Main content — full width container */}
         <main className="mx-auto w-full max-w-7xl px-3 sm:px-4">
           {children}
+          {feedFor(path).endless ? <EndlessFeed category={feedFor(path).category} /> : null}
         </main>
 
         {/* Site directory lives under /me — no homepage footer strip */}
@@ -321,6 +325,8 @@ function MobileBottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { user, isPending } = useCurrentUserState();
   const [spaceRoles, setSpaceRoles] = useState<string[]>([]);
+  const { busy, refresh } = useRefreshContent();
+  const reading = useIsReading();
   useEffect(() => {
     // Private: the signed-in owner's own roles, used only to choose the My Space destination.
     if (isPending || !user) {
@@ -370,7 +376,15 @@ function MobileBottomNav() {
     >
       <div className="mx-auto flex max-w-lg items-stretch justify-between px-1 pb-[env(safe-area-inset-bottom)]">
         {/* Three stable destinations, plus one contextual My Space (decision 4). */}
-        {item("/", "Home", "⌂")}
+        {reading && feedFor(path).canRefresh ? (
+          <button type="button" data-home-refresh onClick={() => void refresh()} disabled={busy} aria-label="Refresh page"
+            className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold text-claret">
+            <span className={"text-lg leading-none" + (busy ? " animate-spin" : "")} aria-hidden>↻</span>
+            Refresh
+          </button>
+        ) : (
+          item("/", "Home", "⌂")
+        )}
         {item("/explore-services", "Explore", "☰", "/explore-services")}
         {item("/search", "Search", "⌕", "/search")}
         {item(mySpaceTarget(spaceRoles), "My Space", "◉", "/my-space")}
