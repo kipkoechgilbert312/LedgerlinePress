@@ -183,7 +183,7 @@ export const uploadAdImageFn = createServerFn({ method: "POST" })
       contentType: img.mime,
       base64Data: data.base64,
     });
-    await sql`insert into ad_creatives (user_id, url) values (${user}, ${res.url}) on conflict do nothing`;
+    await sql`insert into ad_advertiser_creatives (user_id, url) values (${user}, ${res.url}) on conflict do nothing`;
     return { url: res.url };
   });
 
@@ -193,7 +193,7 @@ export const listCreativesFn = createServerFn({ method: "GET" })
     const user = uid(context);
     const sql = await getSql();
     return await sql`select c.url, exists (select 1 from house_ads a where a.advertiser_user_id = c.user_id and a.image_url = c.url) as used
-      from ad_creatives c where c.user_id = ${user} order by c.created_at desc limit 100`;
+      from ad_advertiser_creatives c where c.user_id = ${user} order by c.created_at desc limit 100`;
   });
 
 export const removeCreativeFn = createServerFn({ method: "POST" })
@@ -202,7 +202,7 @@ export const removeCreativeFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const user = uid(context);
     const sql = await getSql();
-    await sql`delete from ad_creatives where user_id = ${user} and url = ${data.url}
+    await sql`delete from ad_advertiser_creatives where user_id = ${user} and url = ${data.url}
       and not exists (select 1 from house_ads a where a.advertiser_user_id = ${user} and a.image_url = ${data.url})`;
     return { ok: true };
   });
