@@ -366,7 +366,7 @@ export const securityEventsFn = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     return recentSecurityEvents(50);
@@ -389,7 +389,7 @@ export const resolveClaimFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     await resolveClaim(data.id, data.status, data.note);
@@ -481,7 +481,7 @@ export const savePremiumSettingsFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") throw new (await import("./store.server")).DeskError("Admins only.");
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) throw new (await import("./store.server")).DeskError("Admins only.");
     await savePremiumSettings(data);
     return "Premium settings saved.";
   }));
@@ -571,7 +571,7 @@ export const saveExtraSettingsFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     await saveExtraSettings(data);
@@ -584,7 +584,7 @@ export const saveCountryCpmFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     await saveCountryCpm(data.code, data.name, data.cpmCents, data.tier);
@@ -643,7 +643,7 @@ export const saveWithdrawalMethodFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     await upsertWithdrawalMethod(data);
@@ -675,7 +675,7 @@ export const saveSocialLinkFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     const link = await saveSocialLink(data);
@@ -688,7 +688,7 @@ export const deleteSocialLinkFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     await deleteSocialLink(data);
@@ -721,7 +721,7 @@ export const saveAffiliateLinkFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     const link = await saveAffiliateLink(data);
@@ -734,7 +734,7 @@ export const deleteAffiliateLinkFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (!me[0] || String(me[0].role) !== "admin") {
+    if (!me[0] || !["admin", "super_admin"].includes(String(me[0].role))) {
       throw new (await import("./store.server")).DeskError("Admins only.");
     }
     await deleteAffiliateLink(data);
@@ -848,7 +848,7 @@ export const saveJobCategoryFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (String(me[0]?.role) !== "admin") throw new (await import("./store.server")).DeskError("Admins only.");
+    if (!["admin", "super_admin"].includes(String(me[0]?.role))) throw new (await import("./store.server")).DeskError("Admins only.");
     return saveJobCategory(data.name, data.slug);
   }));
 
@@ -858,7 +858,7 @@ export const saveJobCityFn = createServerFn({ method: "POST" })
   .handler(({ context, data }) => guard(async () => {
     const sql = await (await import("@/lib/db")).getSql();
     const me = await sql`select role from profiles where user_id = ${context.userId}`;
-    if (String(me[0]?.role) !== "admin") throw new (await import("./store.server")).DeskError("Admins only.");
+    if (!["admin", "super_admin"].includes(String(me[0]?.role))) throw new (await import("./store.server")).DeskError("Admins only.");
     return saveJobCity(data.name, data.country);
   }));
 

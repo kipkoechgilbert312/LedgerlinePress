@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { authorFranchiseStatsFn } from "@/lib/news/franchise";
 import { FranchiseRates } from "@/components/franchise-rates";
+import { useFranchisePolicy } from "@/components/franchise-policy";
 
 type Stats = Awaited<ReturnType<typeof authorFranchiseStatsFn>>;
 
@@ -36,6 +37,7 @@ function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: 
 export function AuthorFranchisePanel() {
   const [data, setData] = useState<Stats | null>(null);
   const [err, setErr] = useState("");
+  const fp = useFranchisePolicy();
 
   useEffect(() => {
     let live = true;
@@ -69,9 +71,11 @@ export function AuthorFranchisePanel() {
           <h2 className="text-lg font-bold text-slate-900">Franchise performance</h2>
           <p className="text-sm text-slate-500">Your franchise stories, how they perform, and what they earn. Franchise stories earn more than normal articles.</p>
         </div>
-        <Link to="/author/compose" search={{ format: "franchise" }} className="rounded-full bg-rose-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-sm hover:bg-rose-800">
-          ◆ Write a franchise story
-        </Link>
+        {fp.loaded && fp.canCreate ? (
+          <Link to="/author/compose" search={{ format: "franchise" }} className="rounded-full bg-rose-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-sm hover:bg-rose-800">
+            ◆ Write a franchise story
+          </Link>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">

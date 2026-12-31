@@ -121,19 +121,23 @@ export async function actorContext(userId: string) {
 
 export async function listPublishedSampleCvs(category?: string): Promise<SampleCv[]> {
   await ensure();
+  await ensureCategories();
   const sql = await getSql();
   const cat = text(category);
+  // Samples show only when their category is switched on in the admin.
   const rows = cat
     ? await sql`
         select * from sample_cvs
         where status = 'published'
           and lower(category) = lower(${cat})
+          and lower(category) in (select lower(key) from sample_cv_categories where active = true)
         order by sort_order asc, published_at desc nulls last
         limit 60
       `
     : await sql`
         select * from sample_cvs
         where status = 'published'
+          and lower(category) in (select lower(key) from sample_cv_categories where active = true)
         order by sort_order asc, published_at desc nulls last
         limit 60
       `;
@@ -306,8 +310,14 @@ export async function saveSampleCvCategory(actorId: string, input: { id?: string
 export async function deleteSampleCvCategory(actorId: string, idOrKey: string) {
   const ctx = await actorContext(actorId);
   if (!ctx.isAdmin) throw new Error("Only admins can delete CV categories");
+  await ensureCategories();
   const sql = await getSql();
-  await sql`delete from sample_cv_categories where id = ${idOrKey} or key = ${idOrKey}`;
+  const [cat] = await sql`select key from sample_cv_categories where id = ${idOrKey} or key = ${idOrKey} limit 1`;
+  if (!cat) return listSampleCvCategories(false);
+  if (cat.key === "general") throw new Error("General professional is the fallback category. Hide it instead of deleting it.");
+  // Samples in the deleted category move to the fallback, so none are left without a category.
+  await sql`update sample_cvs set category = 'general', updated_at = now() where lower(category) = lower(${cat.key})`;
+  await sql`delete from sample_cv_categories where key = ${cat.key}`;
   return listSampleCvCategories(false);
 }
 

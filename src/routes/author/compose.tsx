@@ -1,8 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { RequireAuth } from "@/lib/auth/gates";
 import { AuthorSimpleCompose } from "@/components/author-simple-compose";
 import { AuthorRecipeCompose } from "@/components/author-recipe-compose";
 import { useFranchiseOptions } from "@/components/franchise-picker";
+import { useFranchisePolicy } from "@/components/franchise-policy";
 import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/author/compose")({
@@ -28,6 +29,7 @@ function AuthorComposePage() {
   const navigate = useNavigate();
   const { format, edit } = Route.useSearch();
   const franchise = useFranchiseOptions(format !== "recipe");
+  const fp = useFranchisePolicy();
   const [existing, setExisting] = useState<any>(undefined);
   const [loadErr, setLoadErr] = useState("");
 
@@ -47,6 +49,18 @@ function AuthorComposePage() {
       live = false;
     };
   }, [edit]);
+
+  if (format === "franchise" && fp.loaded && !fp.canCreate) {
+    return (
+      <RequireAuth redirectTo="/login/author">
+        <div className="mx-auto max-w-xl p-8 text-center">
+          <h1 className="font-serif text-2xl font-semibold text-ink">Franchise stories are closed</h1>
+          <p className="mt-2 text-sm text-slate-600">Editors have paused franchise submissions for now. You can still write regular articles.</p>
+          <Link to="/author/compose" className="mt-4 inline-block rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white no-underline">Write an article</Link>
+        </div>
+      </RequireAuth>
+    );
+  }
 
   if (format === "recipe") {
     return (

@@ -58,12 +58,9 @@ export function AdminProfilePanel({
         }
       }
       // Always persist display_name on profile
-      try {
-        const { updateAdminProfileFn } = await import("@/lib/news/admin-profile-function");
-        await updateAdminProfileFn({ data: { displayName: name.trim().slice(0, 80) } } as any);
-      } catch {
-        /* server may create on first use */
-      }
+      // The display name must be stored; a failure is shown, never reported as saved.
+      const { updateAdminProfileFn } = await import("@/lib/news/admin-profile-function");
+      await updateAdminProfileFn({ data: { displayName: name.trim().slice(0, 80) } } as any);
       setMsg("Display name updated.");
     } catch (ex: any) {
       setErr(ex?.message || "Could not update name");

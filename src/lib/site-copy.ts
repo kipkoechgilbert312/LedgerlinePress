@@ -75,13 +75,7 @@ export const COPY_DEFAULTS = {
   "categoriesindex_categories": "Categories",
   "categoriesindex_editorial_sections_across_the_platform": "Editorial sections across the platform.",
   "categoriesindex_no_categories_configured_yet": "No categories configured yet.",
-  "index_live": "Live",
-  "index_independent_reporting_updated_continuous": "· Independent reporting · Updated continuously",
-  "index_home": "Home",
   "index_discover": "Discover",
-  "index_hope": "Hope",
-  "index_events": "Events",
-  "index_jobs": "Jobs",
   "index_open_discover": "Open Discover →",
   "index_explore_the_platform": "Explore the platform",
   "index_open_discover_2": "Open Discover",
@@ -230,7 +224,6 @@ export const COPY_DEFAULTS = {
   home_sponsored_promoted: "Sponsored & promoted",
   home_featured_placements: "Featured placements",
   home_guides_and_moves_for_your_next_role: "Guides and moves for your next role.",
-  home_fresh_openings_on_the_jobs_board: "Fresh openings on the jobs board.",
   home_founders_and_builders_to_watch: "Founders and builders to watch.",
   home_technology_shaping_tomorrow: "Technology shaping tomorrow.",
   home_breaking_across_ledgerline: "Breaking across Ledgerline",
@@ -325,3 +318,25 @@ export function T({ k }: { k: CopyKey }) {
   }, [k]);
   return v;
 }
+
+
+/** The CV builder's download price, read by the website settings page. */
+export const getCvPriceFn = createServerFn({ method: "GET" }).handler(async () => {
+  const r = await rows("select price_cents from premium_services where slug = 'cv-builder' limit 1");
+  return { priceKes: r[0] ? Math.round(Number(r[0].price_cents) / 100) : null };
+});
+
+/** Saves the CV builder download price in whole shillings. Admins only. */
+export const saveCvPriceFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { priceKes: number }) => d)
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const kes = Math.round(Number(data.priceKes));
+    if (!Number.isFinite(kes) || kes < 1 || kes > 1000000) throw new Error("Enter a price between KES 1 and KES 1,000,000.");
+    await rows(
+      "insert into premium_services (id, slug, title, service_type, price_cents) values ('svc-cv-builder','cv-builder','Professional CV builder','cv_builder',$1) on conflict (slug) do update set price_cents = excluded.price_cents",
+      [kes * 100],
+    );
+    return { ok: true, priceKes: kes };
+  });

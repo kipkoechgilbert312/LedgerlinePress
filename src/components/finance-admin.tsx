@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { FinanceQueue } from "@/components/finance-operations";
+import { BarChart, ChartCard, DonutChart } from "@/components/admin-charts";
 import { finPositionFn, finDepositFn, finRevenueFn, finAllocateFn, finTransferFn, finSaveSettingsFn, finComplianceFn, finConfirmComplianceFn, finRevokeComplianceFn } from "@/lib/news/api-functions";
 
 const kr = (cents: number) => `KES ${(Number(cents || 0) / 100).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -201,6 +202,26 @@ export function FinancePanel() {
         <Card title="Revenue awaiting allocation" value={kr(acc.revenue_collected)} />
         <Card title="Reserved for pending rewards" value={kr(data.position.reservedCents)} note="Held during the holding period (Phase 2)" />
         <Card title="Pending payments" value={kr(data.position.pendingPaymentsCents)} note="Payouts are Phase 5" />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <ChartCard title="Where the money sits" subtitle="Balance by account, KES">
+          <BarChart
+            data={(data.position.accounts || []).map((a: any) => ({ label: String(a.code || "").replace(/_/g, " "), value: Number(a.balanceCents || 0) / 100 }))}
+            format={(n) => Math.round(n).toLocaleString("en-KE")}
+            ariaLabel="Balance by account in Kenya shillings"
+          />
+        </ChartCard>
+        <ChartCard title="Reserved and pending" subtitle="Money set aside for what is still owed">
+          <DonutChart
+            slices={[
+              { label: "Reserved for pending rewards", value: Number(data.position.reservedCents || 0) },
+              { label: "Pending payments", value: Number(data.position.pendingPaymentsCents || 0) },
+            ]}
+            format={(n) => kr(n)}
+            ariaLabel="Reserved and pending amounts"
+          />
+        </ChartCard>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">

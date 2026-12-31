@@ -1,5 +1,7 @@
 import { FranchiseRates } from "@/components/franchise-rates";
 import { FranchiseDeskPanel } from "@/components/franchise-desk-panel";
+import { WebsiteSettingsPanel } from "@/components/website-settings-panel";
+import { useFranchisePolicy } from "@/components/franchise-policy";
 import { adminRead } from "@/lib/news/admin-read";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { ContentIntelligencePanel } from "@/components/content-intelligence-panel"
@@ -306,6 +308,7 @@ export function DeskApp() {
   const [busy, setBusy] = useState(false);
   const [founding, setFounding] = useState(false);
   const [failed, setFailed] = useState("");
+  const franchisePolicy = useFranchisePolicy();
 
   // Switch tab when Edit from review queue (or other panels) requests it
   useEffect(() => {
@@ -453,12 +456,16 @@ export function DeskApp() {
   const tabs = deskTabsForRole(desk.profile.role, { authorsCanPostJobs });
 
   const navGroups = groupsFromTabs(tabs);
-  navGroups.unshift({
-    heading: "Editorial franchises",
-    items: [{ id: "franchise-desk", label: ["admin", "super_admin", "editor"].includes(String(desk.profile.role || "")) ? "Franchises and review" : "Write a franchise story", icon: "📚" }],
-  });
+  // Staff always see franchises; authors see them only while the admin allows franchise stories.
+  const isFranchiseStaff = ["admin", "super_admin", "editor"].includes(String(desk.profile.role || ""));
+  if (isFranchiseStaff || (franchisePolicy.loaded && franchisePolicy.canCreate)) {
+    navGroups.unshift({
+      heading: "Editorial franchises",
+      items: [{ id: "franchise-desk", label: isFranchiseStaff ? "Franchises and review" : "Write a franchise story", icon: "📚" }],
+    });
+  }
   if (["admin", "super_admin"].includes(String(desk.profile.role || ""))) {
-    navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website text, CV price & top bar", icon: "✏️" }] });
+    navGroups.unshift({ heading: "Website", items: [{ id: "site-copy", label: "Website settings", icon: "✏️" }] });
     navGroups.unshift({ heading: "Homepage", items: [{ id: "homepage-rules", label: "Section rules", icon: "🧭" }, { id: "homepage-preview", label: "Homepage persona preview", icon: "🏠" }] });
     navGroups.unshift({ heading: "EventsHub finance", items: [{ id: "eh-payouts", label: "Payouts and refunds", icon: "💸" }, { id: "eh-reconciliation", label: "Reconciliation", icon: "🧾" }, { id: "eh-audit", label: "Audit and notes", icon: "🗒️" }, { id: "eh-events", label: "Events management", icon: "🗂️" }, { id: "eh-picks", label: "Editor's picks", icon: "⭐" }] });
   }
@@ -472,10 +479,6 @@ export function DeskApp() {
       groups={navGroups}
       activeId={tab}
       onNavigate={(id) => {
-        if (id === "site-copy") {
-          window.location.assign("/desk/site-copy");
-          return;
-        }
         if (id === "homepage-preview") {
           window.location.assign("/desk/homepage-preview");
           return;
@@ -632,6 +635,7 @@ export function DeskApp() {
         {tab === "Community" ? <CommunityAdminTab /> : null}
         {tab === "System" ? <SystemTab /> : null}
         {tab === "franchise-desk" ? <FranchiseDeskPanel /> : null}
+        {tab === "site-copy" ? <WebsiteSettingsPanel /> : null}
         {tab === "eh-payouts" ? <EventsHubPayoutsPanel /> : null}
         {tab === "eh-reconciliation" ? <EventsHubReconciliationPanel /> : null}
         {tab === "eh-audit" ? <EventsHubAuditPanel /> : null}
@@ -5512,104 +5516,8 @@ function SiteSettingsTab() {
         const { extraSettingsFn } = await import("@/lib/news/api-functions");
         const data = await extraSettingsFn();
         const s = data.settings as any;
-        setForm({
-          smtpHost: s.smtpHost, smtpPort: s.smtpPort, smtpUser: s.smtpUser, smtpPassword: s.smtpPassword,
-          smtpFromEmail: s.smtpFromEmail, smtpFromName: s.smtpFromName, smtpSecure: s.smtpSecure,
-          seoTitleSuffix: s.seoTitleSuffix, seoDefaultTitle: s.seoDefaultTitle,
-          seoDefaultDescription: s.seoDefaultDescription, seoKeywords: s.seoKeywords, seoRobots: s.seoRobots,
-          googleAnalyticsId: s.googleAnalyticsId, googleTagManagerId: s.googleTagManagerId,
-          timezone: s.timezone, dateFormat: s.dateFormat, timeFormat: s.timeFormat,
-          faviconUrl: s.faviconUrl, logoUrl: s.logoUrl, footerLogoUrl: s.footerLogoUrl, emailLogoUrl: s.emailLogoUrl,
-          adHeader: s.adHeader, adInArticle: s.adInArticle, adSidebar: s.adSidebar,
-          adFooter: s.adFooter, adSticky: s.adSticky, adToc: s.adToc,
-          adblockMessage: s.adblockMessage, adblockDetection: s.adblockDetection,
-          cpmEnabled: s.cpmEnabled, cpmDefaultCents: s.cpmDefaultCents,
-          enableToc: s.enableToc, enableFaqSchema: s.enableFaqSchema, enableDarkMode: s.enableDarkMode,
-          twitterHandle: s.twitterHandle,
-          allowImageUrls: s.allowImageUrls !== false, allowImageUploads: Boolean(s.allowImageUploads),
-          maxUploadMb: s.maxUploadMb ?? 4,
-          s3Endpoint: s.s3Endpoint || "", s3Bucket: s.s3Bucket || "", s3Region: s.s3Region || "auto",
-          s3AccessKey: s.s3AccessKey || "", s3SecretKey: s.s3SecretKey || "", s3PublicBase: s.s3PublicBase || "",
-          allowedWithdrawalMethods: s.allowedWithdrawalMethods || '["mpesa","bank","paypal"]',
-          receivingMpesaTill: s.receivingMpesaTill || "", receivingMpesaPaybill: s.receivingMpesaPaybill || "",
-          receivingMpesaPaybillAccount: s.receivingMpesaPaybillAccount || "", receivingMpesaPhone: s.receivingMpesaPhone || "",
-          receivingBankName: s.receivingBankName || "", receivingBankAccountName: s.receivingBankAccountName || "",
-          receivingBankAccountNumber: s.receivingBankAccountNumber || "", receivingBankBranch: s.receivingBankBranch || "",
-          receivingPaypalEmail: s.receivingPaypalEmail || "", receivingNotes: s.receivingNotes || "",
-          autoPayoutPrefer: s.autoPayoutPrefer || "mpesa",
-          analyticsCustomHead: s.analyticsCustomHead || "", analyticsCustomBody: s.analyticsCustomBody || "",
-          facebookPixelId: s.facebookPixelId || "", clarityProjectId: s.clarityProjectId || "",
-          servicesAutoConfirm: s.servicesAutoConfirm !== false, servicesAutoDownload: s.servicesAutoDownload !== false,
-          cvSectionOrder: s.cvSectionOrder || '["header","summary","skillsProfile","experience","competence","education","languages","certifications","referees"]',
-          servicePaymentMethods: s.servicePaymentMethods || '["mpesa","paypal","bank"]',
-          paypalAutoConfirmServices: s.paypalAutoConfirmServices !== false,
-          taxEnabled: s.taxEnabled !== false, taxVatRateBps: s.taxVatRateBps || 1600, taxPricesIncludeVat: s.taxPricesIncludeVat !== false,
-          kraPin: s.kraPin || "", kraVatNumber: s.kraVatNumber || "", companyLegalName: s.companyLegalName || "",
-          companyAddress: s.companyAddress || "", companyLogoUrl: s.companyLogoUrl || "", companyStampUrl: s.companyStampUrl || "",
-          receiptEmailEnabled: s.receiptEmailEnabled !== false, etimsEnabled: Boolean(s.etimsEnabled), etimsAutoSubmit: Boolean(s.etimsAutoSubmit),
-          etimsApiBase: s.etimsApiBase || "https://etims-api-sbx.kra.go.ke", etimsUsername: s.etimsUsername || "", etimsPassword: s.etimsPassword || "",
-          etimsBranchId: s.etimsBranchId || "00", etimsDeviceSerial: s.etimsDeviceSerial || "",
-          jobCvPopupEnabled: s.jobCvPopupEnabled !== false, jobCvPopupText: s.jobCvPopupText || "",
-          cvMatchApplyMin: s.cvMatchApplyMin || 70, cvMatchRevampBelow: s.cvMatchRevampBelow || 65,
-          requirePaidCvToApply: s.requirePaidCvToApply !== false, coverLetterEnabled: s.coverLetterEnabled !== false,
-          coverLetterFree: Boolean(s.coverLetterFree), coverLetterPriceCents: s.coverLetterPriceCents || 150000,
-          cvBuilderFree: Boolean(s.cvBuilderFree), fxBaseCurrency: s.fxBaseCurrency || "KES",
-          fxApiUrl: s.fxApiUrl || "https://open.er-api.com/v6/latest/KES",
-          fxManualRates: typeof s.fxManualRates === "string" ? s.fxManualRates : JSON.stringify(s.fxManualRates || {}),
-          countryPaymentMap: s.countryPaymentMap || '{"KE":["mpesa","paypal","bank"],"DEFAULT":["paypal","bank"]}',
-          contentCheckEnabled: s.contentCheckEnabled !== false, contentAutoApprove: Boolean(s.contentAutoApprove),
-          contentRequireImages: s.contentRequireImages !== false, contentMinImages: s.contentMinImages ?? 1,
-          contentMaxPlagiarismPct: s.contentMaxPlagiarismPct ?? 15, contentMaxAiPct: s.contentMaxAiPct ?? 40,
-          contentMinUniquenessPct: s.contentMinUniquenessPct ?? 85, contentSpellMaxIssues: s.contentSpellMaxIssues ?? 5,
-          contentProvider: s.contentProvider || "none", contentApiKey: s.contentApiKey || "", contentApiSecret: s.contentApiSecret || "",
-          contentApiUsername: s.contentApiUsername || "", contentApiBaseUrl: s.contentApiBaseUrl || "",
-          contentApiExtraJson: s.contentApiExtraJson || "{}", contentCheckOnSubmit: s.contentCheckOnSubmit !== false,
-          employerPremiumEnabled: s.employerPremiumEnabled !== false,
-          employerPremiumPlans: s.employerPremiumPlans || "",
-          jobDefaultExpiryDays: s.jobDefaultExpiryDays || 30,
-          jobNearExpiryDays: s.jobNearExpiryDays || 7,
-          autoShortlistEnabled: s.autoShortlistEnabled !== false,
-          autoShortlistMinScore: s.autoShortlistMinScore || 70,
-          autoRejectBelowScore: s.autoRejectBelowScore || 65,
-          autoRejectEmailEnabled: s.autoRejectEmailEnabled !== false,
-          autoShortlistEmailEnabled: s.autoShortlistEmailEnabled !== false,
-          rejectEmailTemplate: s.rejectEmailTemplate || "",
-          shortlistEmailTemplate: s.shortlistEmailTemplate || "",
-          jobsAdsEnabled: Boolean(s.jobsAdsEnabled), jobsAdsEveryN: s.jobsAdsEveryN || 3,
-          jobsAdsenseSlot: s.jobsAdsenseSlot || "", jobsAdHtml: s.jobsAdHtml || "",
-          jobPostFeeCents: s.jobPostFeeCents || 0, jobPremiumFeeCents: s.jobPremiumFeeCents || 0,
-          jobPremiumDays: s.jobPremiumDays || 14, jobPostRequiresPayment: Boolean(s.jobPostRequiresPayment),
-          contextualAdsEnabled: s.contextualAdsEnabled !== false,
-          contextualAdsMap: s.contextualAdsMap || "{}",
-          relatedJobsAdsEnabled: s.relatedJobsAdsEnabled !== false,
-          relatedJobsAdsLimit: s.relatedJobsAdsLimit || 4,
-          adRotationEnabled: s.adRotationEnabled !== false,
-          adRotationIntervalSec: s.adRotationIntervalSec || 30,
-          adRotationMode: s.adRotationMode || "round_robin",
-          adRotationPool: s.adRotationPool || "{}",
-          awardPerApprovedPost: Boolean(s.awardPerApprovedPost),
-          awardPerPostCents: s.awardPerPostCents || 0,
-          emailTopicsJson: s.emailTopicsJson || "[]",
-          adminMessageEmail: s.adminMessageEmail !== false,
-          authorMessageEmail: s.authorMessageEmail !== false,
-          sourcesEnabled: s.sourcesEnabled !== false,
-          maxAuthorTopics: s.maxAuthorTopics || 4,
-          topicEditDays: s.topicEditDays || 30,
-          allowedCategories: s.allowedCategories || "[]",
-          enabledEditors: s.enabledEditors || '["markdown","richtext","block","tinymce"]',
-          defaultEditor: s.defaultEditor || "markdown",
-          tagsEnabled: s.tagsEnabled !== false,
-          footballEnabled: s.footballEnabled !== false,
-          footballApiProvider: s.footballApiProvider || "custom",
-          footballApiBaseUrl: s.footballApiBaseUrl || "",
-          footballApiKey: s.footballApiKey || "",
-          footballApiHost: s.footballApiHost || "",
-          footballApiExtraHeaders: s.footballApiExtraHeaders || "{}",
-          footballCacheSeconds: s.footballCacheSeconds || 60,
-          footballLeagues: s.footballLeagues || "",
-          footballShowOnHome: s.footballShowOnHome !== false,
-          footballTeamsJson: s.footballTeamsJson || "[]",
-        });
+        // Load every saved setting, so a save never resets a field the form did not load.
+        setForm({ ...s } as Record<string, string | number | boolean>);
         setCpm(data.countryCpm);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not load settings.");
@@ -5624,8 +5532,11 @@ function SiteSettingsTab() {
   async function save() {
     setBusy(true); setError(""); setNote("");
     try {
-      const { saveExtraSettingsFn } = await import("@/lib/news/api-functions");
+      const { saveExtraSettingsFn, extraSettingsFn } = await import("@/lib/news/api-functions");
       const res = await saveExtraSettingsFn({ data: form as any });
+      // Show what was actually stored (secrets come back masked).
+      const fresh = await extraSettingsFn();
+      setForm({ ...(fresh.settings as any) } as Record<string, string | number | boolean>);
       setNote(typeof res === "string" ? res : "Saved.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed.");

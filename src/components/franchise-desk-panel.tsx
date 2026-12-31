@@ -15,6 +15,7 @@ import {
 } from "@/lib/news/franchise";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { FranchiseRates } from "@/components/franchise-rates";
+import { useFranchisePolicy } from "@/components/franchise-policy";
 import { AdminArticleCompose } from "@/components/admin-article-compose";
 import { AuthorSimpleCompose, type AuthorComposePayload } from "@/components/author-simple-compose";
 import type { FranchiseOption } from "@/components/franchise-picker";
@@ -106,6 +107,7 @@ export function FranchiseDeskPanel() {
   const [tab, setTab] = useState<Tab | null>(null);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<Flash>(null);
+  const fp = useFranchisePolicy();
 
   const [editing, setEditing] = useState<any>(null);
   const [writeKey, setWriteKey] = useState(0);
@@ -163,7 +165,9 @@ export function FranchiseDeskPanel() {
   const options: [Tab, string, number?][] = [];
   if (desk.admin) options.push(["manage", "Franchises", desk.franchises.length]);
   if (desk.reviewer) options.push(["queue", "Review queue", pendingCount]);
-  options.push(["write", "Write a story"]);
+  // Authors can write only while the admin keeps franchise creation switched on.
+  const canWrite = desk.reviewer || fp.canCreate;
+  if (canWrite) options.push(["write", "Write a story"]);
   options.push(["mine", "My stories", desk.mine.length]);
   if (desk.admin) options.push(["debate", "Homepage debate"]);
   options.push(["rates", "Reward rates"]);
@@ -421,7 +425,13 @@ export function FranchiseDeskPanel() {
       ) : null}
 
       {/* Writing: the article form, with the franchise choice */}
-      {active === "write" ? (
+      {active === "write" && !canWrite ? (
+        <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+          Franchise stories are closed to authors right now. Your editor can reopen them.
+        </p>
+      ) : null}
+
+      {active === "write" && canWrite ? (
         <div className="max-w-3xl">
           {desk.admin ? (
             <AdminArticleCompose

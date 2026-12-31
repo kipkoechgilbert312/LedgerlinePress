@@ -2,6 +2,7 @@
  * Admin: recipe categories CRUD + list pending recipe articles for approval.
  */
 import { getSql } from "@/lib/db";
+import { parseRecipe } from "./recipes";
 
 export type RecipeCategory = {
   id: string;
@@ -147,6 +148,14 @@ export async function setRecipeStatus(input: {
   ]);
   if (!allowed.has(status)) throw new Error("Invalid status");
   if (status === "approved" || status === "published") {
+    // Structured check before a recipe goes live: it needs real ingredients and method steps.
+    const [row] = await sql`select recipe_json from articles where id = ${input.id} and coalesce(post_format, 'article') = 'recipe' limit 1`;
+    if (!row) throw new Error("Recipe not found.");
+    const recipe = parseRecipe(row.recipe_json);
+    const missing: string[] = [];
+    if (!recipe.ingredients.filter(Boolean).length) missing.push("ingredients");
+    if (!recipe.steps.filter(Boolean).length) missing.push("method steps");
+    if (missing.length) throw new Error(`Add ${missing.join(" and ")} before publishing this recipe.`);
     await sql`
       update articles set
         status = ${status === "approved" ? "published" : status},
@@ -174,15 +183,17 @@ export async function updateRecipeMeta(input: {
   title?: string;
   category?: string;
   recipeCategorySlug?: string;
+  clearCategory?: boolean;
   dek?: string;
 }): Promise<{ ok: boolean }> {
   const sql = await getSql();
+  const clear = input.clearCategory === true;
   await sql`
     update articles set
       title = coalesce(nullif(${input.title || ""}, ''), title),
       dek = coalesce(nullif(${input.dek || ""}, ''), dek),
       category = coalesce(nullif(${input.category || ""}, ''), category),
-      recipe_category_slug = coalesce(nullif(${input.recipeCategorySlug || ""}, ''), recipe_category_slug),
+      recipe_category_slug = case when ${clear} then null else coalesce(nullif(${input.recipeCategorySlug || ""}, ''), recipe_category_slug) end,
       updated_at = now()
     where id = ${input.id} and coalesce(post_format, 'article') = 'recipe'
   `;

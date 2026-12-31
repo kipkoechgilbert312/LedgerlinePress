@@ -3,6 +3,7 @@
  */
 import { getSql } from "@/lib/db";
 import { parseRecipe } from "./recipes";
+import { listRecipeCategories } from "./recipe-admin.server";
 
 export type RecipeCard = {
   id: string;
@@ -84,6 +85,32 @@ async function queryRecipes(orderSql: string, limit = 12): Promise<RecipeCard[]>
   }
 }
 
+/** Live recipes assigned to one admin-managed category, newest first. Slug is passed as a parameter. */
+async function queryRecipesInCategory(slug: string, limit = 8): Promise<RecipeCard[]> {
+  const sql = await getSql();
+  try {
+    const rows = await sql.query(
+      `select a.id, a.slug, a.title, a.dek, a.category, a.published_at,
+              coalesce(a.views,0) as views, coalesce(a.likes,0) as likes,
+              coalesce(a.shares,0) as shares, coalesce(a.comments,0) as comments,
+              coalesce(a.share_image,'') as share_image,
+              coalesce(a.recipe_json::text, '{}') as recipe_json,
+              coalesce(a.photos::text, '[]') as photos,
+              coalesce(p.display_name, p.handle, 'Chef') as author_name
+       from articles a
+       left join profiles p on p.user_id = a.author_id
+       where ${LIVE} and ${IS_RECIPE} and a.recipe_category_slug = $1
+       order by coalesce(a.published_at, a.created_at) desc
+       limit ${Math.max(1, Math.min(48, limit))}`,
+      [slug],
+    );
+    return (rows?.rows ?? rows ?? []).map(mapRow);
+  } catch (e) {
+    console.error("[queryRecipesInCategory]", e);
+    return [];
+  }
+}
+
 export async function listRecipeSections(): Promise<
   { key: string; title: string; subtitle: string; layout: string; stories: RecipeCard[] }[]
 > {
@@ -118,10 +145,25 @@ export async function listRecipeSections(): Promise<
   const byCourse = (list: RecipeCard[], needle: string) =>
     list.filter((s) => (s.course || "").toLowerCase().includes(needle) || (s.title || "").toLowerCase().includes(needle));
 
+  // Categories the admin has enabled, each filled with its own live recipes. Empty ones are hidden.
+  const categories = await listRecipeCategories(false).catch(() => []);
+  const categorySections = (
+    await Promise.all(
+      categories.map(async (c) => ({
+        key: `cat-${c.slug}`,
+        title: c.label,
+        subtitle: c.description || `Recipes in ${c.label}`,
+        layout: "grid",
+        stories: await queryRecipesInCategory(c.slug),
+      })),
+    )
+  ).filter((s) => s.stories.length > 0);
+
   const sections = [
     { key: "trending", title: "Trending recipes", subtitle: "What the kitchen is cooking right now", layout: "grid", stories: trending },
     { key: "most-read", title: "Most read this week", subtitle: "Readers keep coming back for these", layout: "compact", stories: mostRead },
     { key: "just-plated", title: "Just plated", subtitle: "Fresh from the newsroom kitchen", layout: "lead", stories: newest },
+    ...categorySections,
     { key: "quick-weeknight", title: "Quick weeknight wins", subtitle: "On the table in under an hour", layout: "grid", stories: quick },
     { key: "comfort-bowls", title: "Comfort bowls", subtitle: "Warm, filling, unforgettable", layout: "grid", stories: comfort },
     { key: "weekend-feasts", title: "Weekend feasts", subtitle: "Worth the extra time", layout: "grid", stories: weekend },

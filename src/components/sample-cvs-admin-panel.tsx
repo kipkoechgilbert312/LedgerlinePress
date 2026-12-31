@@ -10,6 +10,7 @@ import {
   deleteSampleCvCategoryFn,
 } from "@/lib/news/api-functions";
 import { CV_TEMPLATES } from "@/lib/news/cv-templates";
+import { BarChart, ChartCard, DonutChart, StatTile } from "@/components/admin-charts";
 import { btnClass, btnLine, inputClass, areaClass, Field } from "@/components/ui";
 
 type Section = { heading: string; bullets: string[] };
@@ -37,6 +38,77 @@ const blankExp = (): Exp => ({
   achievements: [""],
 });
 
+function CategoryRow({ cat, count, busy, onRename, onToggle, onDelete }: { cat: any; count: number; busy: boolean; onRename: (label: string) => void; onToggle: (active: boolean) => void; onDelete: () => void }) {
+  const [label, setLabel] = useState(cat.label);
+  const [askDelete, setAskDelete] = useState(false);
+  const active = cat.active !== false;
+  return (
+    <tr className={active ? "" : "opacity-60"}>
+      <td className="px-3 py-2">
+        <input className={inputClass + " mt-0"} value={label} aria-label={`Name of ${cat.key}`} onChange={(e) => setLabel(e.target.value)}
+          onBlur={() => { if (label.trim() && label.trim() !== cat.label) onRename(label.trim()); }} />
+      </td>
+      <td className="px-3 py-2 font-mono text-xs text-mute">{cat.key}</td>
+      <td className="px-3 py-2 tabular-nums">{count}</td>
+      <td className="px-3 py-2">
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-mute">
+          <input type="checkbox" className="h-4 w-4 rounded border-line text-claret" checked={active} disabled={busy} onChange={(e) => onToggle(e.target.checked)} aria-label={`Show ${cat.key}`} />
+          {active ? "Shown" : "Hidden"}
+        </label>
+      </td>
+      <td className="px-3 py-2">
+        {askDelete ? (
+          <span className="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" disabled={busy} className={btnLine + " text-xs text-red-700"} onClick={() => { setAskDelete(false); onDelete(); }}>Confirm delete</button>
+            <button type="button" className={btnLine + " text-xs"} onClick={() => setAskDelete(false)}>Keep</button>
+            {count ? <span className="w-full text-amber-800">{count} {count === 1 ? "sample moves" : "samples move"} to General professional.</span> : null}
+          </span>
+        ) : (
+          <button type="button" disabled={busy || cat.key === "general"} className="text-xs font-semibold text-red-700 hover:underline disabled:opacity-40" onClick={() => setAskDelete(true)}>
+            {cat.key === "general" ? "Fallback" : "Delete"}
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+function SampleRow({ sample, categoryLabel, categoryActive, busy, onEdit, onStatus, onDelete }: { sample: any; categoryLabel: string; categoryActive: boolean; busy: boolean; onEdit: () => void; onStatus: (s: "draft" | "published") => void; onDelete: () => void }) {
+  const [askDelete, setAskDelete] = useState(false);
+  const live = sample.status === "published";
+  return (
+    <tr>
+      <td className="px-3 py-3">
+        <p className="font-semibold text-ink">{sample.title}</p>
+        <p className="line-clamp-1 max-w-md text-xs text-mute">{sample.summary}</p>
+      </td>
+      <td className="px-3 py-3">
+        <span>{categoryLabel}</span>
+        {!categoryActive ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">Hidden</span> : null}
+      </td>
+      <td className="px-3 py-3">
+        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${live ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{live ? "Published" : "Draft"}</span>
+      </td>
+      <td className="px-3 py-3 text-xs text-mute">{sample.templateId}</td>
+      <td className="px-3 py-3 tabular-nums text-xs text-mute">{sample.sortOrder ?? 0}</td>
+      <td className="px-3 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={btnLine + " text-xs"} onClick={onEdit}>Edit</button>
+          <button type="button" disabled={busy} className={btnLine + " text-xs"} onClick={() => onStatus(live ? "draft" : "published")}>{live ? "Unpublish" : "Publish"}</button>
+          {askDelete ? (
+            <span className="flex items-center gap-2 text-xs">
+              <button type="button" disabled={busy} className={btnLine + " text-xs text-red-700"} onClick={() => { setAskDelete(false); onDelete(); }}>Confirm delete</button>
+              <button type="button" className={btnLine + " text-xs"} onClick={() => setAskDelete(false)}>Keep</button>
+            </span>
+          ) : (
+            <button type="button" disabled={busy} className="text-xs font-semibold text-red-700 hover:underline" onClick={() => setAskDelete(true)}>Delete</button>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 export function SampleCvsAdminPanel() {
   const [categories, setCategories] = useState<any[]>([]);
   const [list, setList] = useState<any[]>([]);
@@ -45,6 +117,7 @@ export function SampleCvsAdminPanel() {
   const [busy, setBusy] = useState(false);
   const [catKey, setCatKey] = useState("");
   const [catLabel, setCatLabel] = useState("");
+  const [query, setQuery] = useState("");
 
   const [form, setForm] = useState({
     id: "",
@@ -80,6 +153,13 @@ export function SampleCvsAdminPanel() {
   useEffect(() => {
     void reload().catch((e) => setErr(e instanceof Error ? e.message : "Load failed"));
   }, []);
+
+  // The editor must always point at a category that exists.
+  useEffect(() => {
+    if (categories.length && !categories.some((c: any) => c.key === form.category)) {
+      setForm((f) => ({ ...f, category: categories[0].key }));
+    }
+  }, [categories]);
 
   function setF(k: string, v: string) {
     setForm((s) => ({ ...s, [k]: v }));
@@ -209,64 +289,169 @@ export function SampleCvsAdminPanel() {
     setEducation(s.payload?.education?.length ? s.payload.education : [{ degree: "", school: "", year: "", detail: "" }]);
   }
 
+  const labelOf = (key: string) => categories.find((c: any) => c.key === key)?.label || key;
+
+  async function addCategory() {
+    const key = catKey.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    const label = catLabel.trim();
+    if (!key || !label) return setErr("Enter a key and a name for the category.");
+    if (categories.some((c: any) => c.key === key)) return setErr("A category with that key already exists.");
+    setBusy(true);
+    try {
+      const r: any = await saveSampleCvCategoryFn({ data: { key, label, active: true, sortOrder: categories.length + 1 } });
+      setCategories(r.categories || []);
+      setCatKey("");
+      setCatLabel("");
+      setErr("");
+      setMsg(`“${label}” added.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The category could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveCategory(c: any) {
+    const label = String(c.label || "").trim();
+    if (!label) return setErr("A category needs a name.");
+    setBusy(true);
+    try {
+      const r: any = await saveSampleCvCategoryFn({ data: { id: c.id, key: c.key, label, active: c.active !== false, sortOrder: Number(c.sortOrder) || 0 } });
+      setCategories(r.categories || []);
+      setErr("");
+      setMsg(c.active === false ? `“${label}” is hidden from the jobs page.` : `“${label}” saved.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The category could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteCategory(c: any) {
+    setBusy(true);
+    try {
+      const r: any = await deleteSampleCvCategoryFn({ data: { id: c.id || c.key } });
+      setCategories(r.categories || []);
+      setErr("");
+      setMsg(`“${c.label}” deleted. Its samples moved to General professional.`);
+      await reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The category could not be deleted.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setSampleStatus(x: any, status: "draft" | "published") {
+    setBusy(true);
+    try {
+      await saveSampleCvFn({
+        data: { id: x.id, title: x.title, category: x.category, summary: x.summary, guidance: x.guidance, templateId: x.templateId, payload: x.payload, status, sortOrder: Number(x.sortOrder) || 0 },
+      });
+      setErr("");
+      setMsg(status === "published" ? `“${x.title}” is live on the jobs page.` : `“${x.title}” is now a draft and hidden from readers.`);
+      await reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The status could not be changed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteSample(x: any) {
+    setBusy(true);
+    try {
+      await deleteSampleCvFn({ data: { id: x.id } });
+      setErr("");
+      setMsg(`“${x.title}” deleted. It has been removed from the jobs page.`);
+      await reload();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "The sample could not be deleted.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const published = list.filter((x) => x.status === "published").length;
+  const drafts = list.length - published;
+  const activeCats = categories.filter((c: any) => c.active !== false).length;
+  const perCat = categories
+    .map((c: any) => ({ label: c.label, value: list.filter((x) => x.category === c.key).length }))
+    .filter((x) => x.value > 0);
+  const shown = list.filter((x) => !query.trim() || `${x.title} ${x.category} ${x.summary}`.toLowerCase().includes(query.trim().toLowerCase()));
+
   return (
     <section className="space-y-8">
-      <div className="border-b border-line pb-5">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-claret">Jobs homepage</p>
-        <h2 className="mt-1 font-serif text-3xl text-ink">Sample CVs</h2>
-        <p className="mt-1 max-w-2xl text-sm text-mute">
-          Templates match the public CV builder (Executive, Sales, HR, Modern). Manage categories, experience sections, and
-          bullets. Unpublish or delete to remove from <code>/jobs</code>.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-claret">Jobs homepage</p>
+          <h2 className="mt-1 font-serif text-3xl text-ink">Sample CVs</h2>
+          <p className="mt-1 max-w-2xl text-sm text-mute">
+            Published samples appear on the jobs page under their category. Drafts stay hidden until you publish them. Templates match the public CV builder.
+          </p>
+        </div>
+        <a href="/jobs" target="_blank" rel="noreferrer" className={btnLine}>View the jobs page ↗</a>
       </div>
-      {msg ? <p className="text-sm text-emerald-800">{msg}</p> : null}
-      {err ? <p className="text-sm text-claret">{err}</p> : null}
+
+      {msg ? <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">{msg}</p> : null}
+      {err ? <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-900 ring-1 ring-rose-200">{err}</p> : null}
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Published" value={published} tone="good" hint="Live on the jobs page" />
+        <StatTile label="Drafts" value={drafts} hint="Not visible to readers" />
+        <StatTile label="Active categories" value={activeCats} hint={`${categories.length - activeCats} hidden`} />
+        <StatTile label="Total samples" value={list.length} />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <ChartCard title="Samples per category" subtitle="Published and drafts together">
+          <BarChart data={perCat} ariaLabel="Sample CVs per category" format={(n) => Math.round(n).toLocaleString("en-KE")} />
+        </ChartCard>
+        <ChartCard title="Published or draft" subtitle="Share of all samples">
+          <DonutChart slices={[{ label: "Published", value: published }, { label: "Drafts", value: drafts }]} ariaLabel="Published and draft samples" />
+        </ChartCard>
+      </div>
 
       {/* Categories */}
       <div className="rounded-2xl border border-line bg-card p-5">
-        <h3 className="font-serif text-xl">CV categories</h3>
-        <p className="text-xs text-mute">Admin can add, edit labels, or delete categories.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input className={inputClass + " w-32"} placeholder="key (e.g. nursing)" value={catKey} onChange={(e) => setCatKey(e.target.value)} />
-          <input className={inputClass + " min-w-[10rem] flex-1"} placeholder="Label (e.g. Nursing CV)" value={catLabel} onChange={(e) => setCatLabel(e.target.value)} />
-          <button
-            type="button"
-            className={btnClass + " text-sm"}
-            disabled={busy || !catKey || !catLabel}
-            onClick={() =>
-              void saveSampleCvCategoryFn({ data: { key: catKey, label: catLabel } })
-                .then((r: any) => {
-                  setCategories(r.categories || []);
-                  setCatKey("");
-                  setCatLabel("");
-                  setMsg("Category saved.");
-                })
-                .catch((e) => setErr(e instanceof Error ? e.message : "Category failed"))
-            }
-          >
-            Add category
-          </button>
+        <h3 className="text-sm font-bold text-ink">Categories</h3>
+        <p className="mt-0.5 text-xs text-mute">Each category is a filter on the jobs page. Hiding a category keeps its samples but stops showing them. Deleting one moves its samples to General professional.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end">
+          <Field label="Key (letters and numbers)">
+            <input className={inputClass} placeholder="e.g. nursing" value={catKey} onChange={(e) => setCatKey(e.target.value)} />
+          </Field>
+          <Field label="Name shown on the site">
+            <input className={inputClass} placeholder="e.g. Nursing CV" value={catLabel} onChange={(e) => setCatLabel(e.target.value)} />
+          </Field>
+          <button type="button" className={btnClass} disabled={busy} onClick={() => addCategory()}>Add category</button>
         </div>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {categories.map((c: any) => (
-            <li key={c.id || c.key} className="flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs">
-              <span className="font-semibold">{c.label}</span>
-              <span className="text-mute">({c.key})</span>
-              <button
-                type="button"
-                className="ml-1 text-red-700"
-                title="Delete category"
-                onClick={() =>
-                  void deleteSampleCvCategoryFn({ data: { id: c.id || c.key } })
-                    .then((r: any) => setCategories(r.categories || []))
-                    .catch((e) => setErr(e instanceof Error ? e.message : "Delete failed"))
-                }
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-4 overflow-x-auto rounded-xl border border-line">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead className="bg-paper text-[11px] font-bold uppercase tracking-wide text-mute">
+              <tr>
+                <th className="px-3 py-2 text-left">Name</th>
+                <th className="px-3 py-2 text-left">Key</th>
+                <th className="px-3 py-2 text-left">Samples</th>
+                <th className="px-3 py-2 text-left">Shown</th>
+                <th className="px-3 py-2 text-left"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {categories.map((c: any) => (
+                <CategoryRow
+                  key={c.key}
+                  cat={c}
+                  count={list.filter((x) => x.category === c.key).length}
+                  busy={busy}
+                  onRename={(label) => saveCategory({ ...c, label })}
+                  onToggle={(active) => saveCategory({ ...c, active })}
+                  onDelete={() => deleteCategory(c)}
+                />
+              ))}
+              {!categories.length ? <tr><td colSpan={5} className="px-3 py-6 text-center text-mute">No categories yet.</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Editor */}
@@ -487,65 +672,39 @@ export function SampleCvsAdminPanel() {
       </div>
 
       <div>
-        <h3 className="font-serif text-xl">Published & drafts</h3>
-        <ul className="mt-3 space-y-3">
-          {list.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-card p-4">
-              <div>
-                <p className="font-semibold">
-                  {s.title}{" "}
-                  <span className="text-xs font-normal text-mute">
-                    · {s.category} · {s.status} · {s.templateId}
-                  </span>
-                </p>
-                <p className="text-sm text-mute line-clamp-2">{s.summary}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className={btnLine + " text-xs"} onClick={() => loadSample(s)}>
-                  Edit
-                </button>
-                {s.status === "published" ? (
-                  <button
-                    type="button"
-                    className={btnLine + " text-xs"}
-                    disabled={busy}
-                    onClick={() =>
-                      void saveSampleCvFn({
-                        data: {
-                          id: s.id,
-                          title: s.title,
-                          category: s.category,
-                          summary: s.summary,
-                          guidance: s.guidance,
-                          templateId: s.templateId,
-                          payload: s.payload,
-                          status: "draft",
-                        },
-                      }).then(() => reload())
-                    }
-                  >
-                    Unpublish
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className={btnLine + " text-xs text-red-700"}
-                  disabled={busy}
-                  onClick={() =>
-                    void deleteSampleCvFn({ data: { id: s.id } })
-                      .then(() => {
-                        setMsg("Sample deleted — removed from jobs homepage.");
-                        return reload();
-                      })
-                      .catch((e) => setErr(e instanceof Error ? e.message : "Delete failed"))
-                  }
-                >
-                  Delete
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-serif text-xl text-ink">Samples</h3>
+          <input type="search" aria-label="Search samples" className={inputClass + " w-64"} placeholder="Search title, category or summary" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
+        <div className="mt-3 overflow-x-auto rounded-xl border border-line bg-card">
+          <table className="w-full min-w-[820px] text-sm">
+            <thead className="bg-paper text-[11px] font-bold uppercase tracking-wide text-mute">
+              <tr>
+                <th className="px-3 py-2 text-left">Sample</th>
+                <th className="px-3 py-2 text-left">Category</th>
+                <th className="px-3 py-2 text-left">Status</th>
+                <th className="px-3 py-2 text-left">Template</th>
+                <th className="px-3 py-2 text-left">Order</th>
+                <th className="px-3 py-2 text-left">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {shown.map((x) => (
+                <SampleRow
+                  key={x.id}
+                  sample={x}
+                  categoryLabel={labelOf(x.category)}
+                  categoryActive={categories.some((c: any) => c.key === x.category && c.active !== false)}
+                  busy={busy}
+                  onEdit={() => loadSample(x)}
+                  onStatus={(status) => setSampleStatus(x, status)}
+                  onDelete={() => deleteSample(x)}
+                />
+              ))}
+              {!shown.length ? <tr><td colSpan={6} className="px-3 py-8 text-center text-mute">{list.length ? "No samples match that search." : "No samples yet. Create the first one below."}</td></tr> : null}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

@@ -436,7 +436,29 @@ export async function saveExtraSettings(input: ExtraSettings): Promise<void> {
     const t = (v || "").trim();
     return !t || t === "••••••••";
   };
-  const cur = await sql`select smtp_password, recaptcha_secret_key, google_oauth_client_secret, mailchimp_api_key, s3_access_key, s3_secret_key from site_settings where id = 1`;
+  // Each JSON-valued field must parse before anything is written, so a typo cannot break payouts or pages.
+  const jsonFields: [string, string][] = [
+    ["allowedWithdrawalMethods", String(input.allowedWithdrawalMethods || "")],
+    ["servicePaymentMethods", String(input.servicePaymentMethods || "")],
+    ["cvSectionOrder", String(input.cvSectionOrder || "")],
+    ["organizationSameAs", String(input.organizationSameAs || "")],
+    ["footballApiExtraHeaders", String(input.footballApiExtraHeaders || "")],
+    ["footballTeamsJson", String(input.footballTeamsJson || "")],
+  ];
+  for (const [name, value] of jsonFields) {
+    if (!value.trim()) continue;
+    try {
+      JSON.parse(value);
+    } catch {
+      throw new Error(`${name} must be valid JSON, for example [] or {}. Fix it and save again.`);
+    }
+  }
+  const port = Number(input.smtpPort);
+  if (input.smtpPort !== undefined && (!Number.isInteger(port) || port < 1 || port > 65535)) {
+    throw new Error("SMTP port must be a whole number between 1 and 65535.");
+  }
+
+  const cur = await sql`select smtp_password, recaptcha_secret_key, google_oauth_client_secret, mailchimp_api_key, s3_access_key, s3_secret_key, etims_password from site_settings where id = 1`;
   const c = cur[0] || {};
   const smtpPass = keepSecret(input.smtpPassword, "") ? text(c.smtp_password) : input.smtpPassword.slice(0, 200);
   const recaptchaSec = keepSecret(String(input.recaptchaSecretKey || ""), "") ? text(c.recaptcha_secret_key) : String(input.recaptchaSecretKey || "").slice(0, 200);
@@ -444,6 +466,7 @@ export async function saveExtraSettings(input: ExtraSettings): Promise<void> {
   const mcKey = keepSecret(String(input.mailchimpApiKey || ""), "") ? text(c.mailchimp_api_key) : String(input.mailchimpApiKey || "").slice(0, 200);
   const s3Access = keepSecret(String(input.s3AccessKey || ""), "") ? text(c.s3_access_key) : String(input.s3AccessKey || "").slice(0, 200);
   const s3Secret = keepSecret(String(input.s3SecretKey || ""), "") ? text(c.s3_secret_key) : String(input.s3SecretKey || "").slice(0, 200);
+  const etimsPw = keepSecret(String(input.etimsPassword || ""), "") ? text(c.etims_password) : String(input.etimsPassword || "").slice(0, 200);
   await sql`
     update site_settings set
       smtp_host = ${input.smtpHost.slice(0, 120)},
@@ -653,6 +676,10 @@ export async function saveExtraSettings(input: ExtraSettings): Promise<void> {
   const contentSecret = String((input as any).contentApiSecret || "");
   if (contentSecret && contentSecret !== "••••••••") {
     await sql`update site_settings set content_api_secret = ${contentSecret.slice(0, 200)} where id = 1`;
+  }
+  // eTIMS password: saved here like the other secrets (previously it was never written).
+  if (etimsPw !== text(c.etims_password)) {
+    await sql`update site_settings set etims_password = ${etimsPw} where id = 1`;
   }
   const fbKey = String((input as any).footballApiKey || "");
   if (fbKey && fbKey !== "••••••••") {

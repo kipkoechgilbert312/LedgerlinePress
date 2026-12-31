@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { adminActivityFn } from "@/lib/news/admin-activity-function";
 import { relativeTime, money } from "@/lib/news/format";
+import { BarChart, ChartCard, DonutChart, LineChart, StatTile } from "@/components/admin-charts";
 
 type Ev = {
   id: string;
@@ -94,6 +95,22 @@ export function AdminActivityPanel() {
 
   const shown = filter === "all" ? events : events.filter((e) => e.kind === filter);
 
+  const trend = useMemo(() => {
+    const buckets = Array.from({ length: 24 }, (_, i) => {
+      const start = new Date(Date.now() - (23 - i) * 3600e3);
+      return { label: start.toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit" }), value: 0 };
+    });
+    for (const e of events) {
+      const idx = 23 - Math.floor((Date.now() - Date.parse(e.at)) / 3600e3);
+      if (idx >= 0 && idx < 24) buckets[idx].value++;
+    }
+    return buckets;
+  }, [events]);
+  const mix = useMemo(
+    () => FILTERS.filter((f) => f.id !== "all").map((f) => ({ label: f.label, value: (counts as Record<string, number>)[f.id as string] || 0 })).filter((x) => x.value > 0),
+    [counts],
+  );
+
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -105,6 +122,22 @@ export function AdminActivityPanel() {
         <button type="button" onClick={() => void load()} className="h-9 rounded-full border border-line px-4 text-xs font-semibold text-ink hover:bg-paper">
           Refresh
         </button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatTile label="Events in feed" value={events.length.toLocaleString("en-KE")} hint="Latest activity loaded" />
+        <StatTile label="Visits" value={(counts.visit || 0).toLocaleString("en-KE")} />
+        <StatTile label="Sign-ups" value={(counts.signup || 0).toLocaleString("en-KE")} tone="good" />
+        <StatTile label="Rewards paid" value={(counts.reward || 0).toLocaleString("en-KE")} />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-3">
+        <ChartCard title="Last 24 hours" subtitle="Events per hour" className="xl:col-span-2">
+          <LineChart data={trend} format={(n) => Math.round(n).toLocaleString("en-KE")} ariaLabel="Events per hour over the last 24 hours" />
+        </ChartCard>
+        <ChartCard title="Mix of activity" subtitle="Share by type">
+          <DonutChart slices={mix.map((m) => ({ label: m.label, value: m.value }))} ariaLabel="Share of activity by type" />
+        </ChartCard>
       </div>
 
       <div className="flex flex-wrap gap-2">

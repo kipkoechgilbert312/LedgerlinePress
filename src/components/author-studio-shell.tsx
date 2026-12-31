@@ -2,6 +2,7 @@
  * Full-page author workspace — sidebar only (no public site nav / bottom bar).
  */
 import { Link } from "@tanstack/react-router";
+import { useFranchisePolicy } from "@/components/franchise-policy";
 import { StudioShell } from "@/components/studio-shell";
 import { DashStat } from "@/components/dashboard-shell";
 import type { ReactNode } from "react";
@@ -49,9 +50,11 @@ export function AuthorStudioShell({
   verified?: boolean;
   roleLabel?: string;
 }) {
+  const fp = useFranchisePolicy();
+  const franchiseVisible = fp.loaded && (fp.showRates || fp.canCreate);
   return (
     <StudioShell
-      nav={SIDEBAR}
+      nav={SIDEBAR.filter((item) => item.id !== "franchise" || franchiseVisible)}
       subtitle="Author Studio"
       shortName="AU"
       fallbackName="Author"
@@ -267,6 +270,7 @@ export function TaskCard({
 }
 
 export function ComposePromoCard() {
+  const fp = useFranchisePolicy();
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <div className="bg-gradient-to-br from-slate-50 to-sky-50 px-5 py-6">
@@ -281,13 +285,15 @@ export function ComposePromoCard() {
           >
             Open compose
           </Link>
-          <Link
-            to="/author/compose"
-            search={{ format: "franchise" }}
-            className="inline-flex rounded-full bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white no-underline"
-          >
-            ◆ Franchise story
-          </Link>
+          {fp.loaded && fp.canCreate ? (
+            <Link
+              to="/author/compose"
+              search={{ format: "franchise" }}
+              className="inline-flex rounded-full bg-rose-700 px-5 py-2.5 text-sm font-semibold text-white no-underline"
+            >
+              ◆ Franchise story
+            </Link>
+          ) : null}
           <Link
             to="/author/compose"
             search={{ format: "recipe" }}

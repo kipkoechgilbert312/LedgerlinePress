@@ -10,6 +10,7 @@ import {
   getRankingAnalyticsFn,
 } from "@/lib/news/api-functions";
 import { btnClass, btnLine, inputClass, areaClass, Field } from "@/components/ui";
+import { BarChart, ChartCard } from "@/components/admin-charts";
 
 const WEIGHT_LABELS: Record<string, string> = {
   engagement: "Reader engagement",
@@ -308,7 +309,16 @@ export function RankingEngineAdminPanel() {
           </button>
         </div>
         {analytics?.items?.length ? (
-          <ol className="mt-4 space-y-2 text-sm">
+          <div className="mt-4 space-y-4">
+          <ChartCard title="Score by item" subtitle="Top items for this method">
+            <BarChart
+              data={analytics.items.slice(0, 12).map((it: any) => ({ label: String(it.title || "Untitled"), value: Number(it.score) || 0 }))}
+              format={(n) => n.toFixed(2)}
+              ariaLabel="Ranking score by item"
+              height={260}
+            />
+          </ChartCard>
+          <ol className="space-y-2 text-sm">
             {analytics.items.map((it: any) => (
               <li key={it.id} className="rounded-lg border border-line/80 px-3 py-2">
                 <div className="font-semibold text-ink">
@@ -323,6 +333,7 @@ export function RankingEngineAdminPanel() {
               </li>
             ))}
           </ol>
+          </div>
         ) : null}
       </div>
 

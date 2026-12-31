@@ -24,6 +24,7 @@ import { loadAuthorDashboardFn, loadDeskFn } from "@/lib/news/api-functions";
 import { btnClass, inputClass, Field } from "@/components/ui";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
 import { AuthorFranchisePanel } from "@/components/author-franchise-panel";
+import { useFranchisePolicy } from "@/components/franchise-policy";
 import { RoleEnhancements } from "@/components/role-dashboard-kit";
 
 export const Route = createFileRoute("/author/dashboard")({
@@ -245,6 +246,8 @@ function AuthorTopicsCard({
 
 function AuthorDashboard() {
   const [tab, setTab] = useState<StudioTab | "stories" | "monitor">("overview");
+  const fp = useFranchisePolicy();
+  const franchiseVisible = fp.loaded && (fp.showRates || fp.canCreate);
   const [portfolioFilter, setPortfolioFilter] = useState<"published" | "review" | "draft" | "rejected">("review");
   const { data, error: loadError, reload } = useDashData<any>(
     "author",
@@ -481,9 +484,11 @@ function AuthorDashboard() {
               <Link to="/author/compose" className={btnClass + " bg-white text-sm text-slate-900"}>
                 Write a story
               </Link>
-              <Link to="/author/compose" search={{ format: "franchise" }} className={btnClass + " bg-rose-200 text-sm text-slate-900"}>
-                ◆ Write a franchise story
-              </Link>
+              {fp.loaded && fp.canCreate ? (
+                <Link to="/author/compose" search={{ format: "franchise" }} className={btnClass + " bg-rose-200 text-sm text-slate-900"}>
+                  ◆ Write a franchise story
+                </Link>
+              ) : null}
               <Link
                 to="/author/compose"
                 search={{ format: "recipe" }}
@@ -497,9 +502,11 @@ function AuthorDashboard() {
               <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("earnings")}>
                 Earnings
               </button>
-              <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("franchise")}>
-                Franchise performance
-              </button>
+              {franchiseVisible ? (
+                <button type="button" className={btnClass + " border border-white/30 bg-white/10 text-sm text-white"} onClick={() => setTab("franchise")}>
+                  Franchise performance
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -1062,7 +1069,7 @@ function AuthorDashboard() {
         </div>
       ) : null}
 
-      {tab === "franchise" ? <AuthorFranchisePanel /> : null}
+      {tab === "franchise" && franchiseVisible ? <AuthorFranchisePanel /> : null}
 
       {tab === "earnings" ? (
         <DashCard title="Earnings ledger" description="Reads, referrals, and story rewards credited to you.">

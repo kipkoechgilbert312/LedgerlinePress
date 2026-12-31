@@ -366,7 +366,7 @@ export function groupsFromTabs(
     "Graphics",
     "Editorial",
     "Jobs",
-  ]);
+    "Recipes kitchen", "Sample CVs",]);
   const cms = new Set(["CMS", "Pages", "Typography"]);
   const products = new Set([
     "Entertainment",
@@ -389,7 +389,7 @@ export function groupsFromTabs(
     "Advertising",
     "Affiliates",
     "Subscriptions",
-  ]);
+    "Finance",]);
   const people = new Set([
     "People",
     "Staff",
@@ -400,7 +400,9 @@ export function groupsFromTabs(
     "Referrals",
     "My topics",
   ]);
-  const growth = new Set(["Social networks", "Social", "Analytics", "Performance"]);
+  const growth = new Set(["Social networks", "Social", "Analytics", "Performance",
+    "Ranking", "Activity",
+  ]);
   const system = new Set([
     "Setup",
     "Settings",

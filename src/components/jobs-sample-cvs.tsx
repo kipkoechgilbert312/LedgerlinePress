@@ -77,7 +77,7 @@ export function JobsSampleCvsSection() {
               <div className="border-b border-slate-100 bg-slate-50 px-5 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-teal-800">
-                    {s.category}
+                    {categories.find((c: any) => c.key === s.category)?.label || s.category}
                   </span>
                   <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">{s.templateId}</span>
                   {s.companyName ? <span className="text-xs text-slate-500">· {s.companyName}</span> : null}
