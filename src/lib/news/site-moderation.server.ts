@@ -32,7 +32,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "support", "moderator"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -244,7 +244,7 @@ export async function adminActionSiteReportFn(opts?: { data?: any; context?: any
       // Soft-ban on profile if column exists
       try {
         await q(
-          `update profiles set banned = true where user_id = $1`,
+          `update profiles set banned = true where user_id = $1 or id = $1`,
           [uid],
         );
       } catch {

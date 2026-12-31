@@ -4,7 +4,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
-import { requireAdminUserId, userIdFromContext } from "@/lib/auth/admin-gate.server";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const db = await getDb();
@@ -20,7 +19,7 @@ async function isAdminUser(userId: string | null | undefined): Promise<boolean> 
   if (!userId) return false;
   try {
     const row = await q1<{ role: string }>(
-      `select role from profiles where user_id = $1 limit 1`,
+      `select role from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     return ["admin", "super_admin"].includes(String(row?.role || ""));
@@ -64,6 +63,8 @@ export const getHouseAdsForPlacementFn = createServerFn({ method: "GET" })
   .validator((d: { placement: string }) => d)
   .handler(async ({ data }) => {
     try {
+      const { visitorNow } = await import("./ad-delivery.server");
+      const v = visitorNow();
       const rows = await q(
         `select id, title, body, image_url, link_url, link_external, blink, cta_label,
                 advertiser_name, is_premium, placements
@@ -71,8 +72,15 @@ export const getHouseAdsForPlacementFn = createServerFn({ method: "GET" })
          where status = 'live'
            and (start_at is null or start_at <= now())
            and (end_at is null or end_at >= now())
+           and (max_impressions = 0 or impressions < max_impressions)
+           and not exists (select 1 from advertiser_profiles p where p.user_id = house_ads.advertiser_user_id and p.suspended)
+           and coalesce((select ads_enabled from site_settings where id = 1), true)
+           and target_device in ('all', $3)
+           and (freq_cap = 0 or coalesce((select n from ad_events e where e.ad_id = house_ads.id and e.visitor = $1 and e.kind = 'view' and e.day = $2::date), 0) < freq_cap)
+           and (daily_cap = 0 or coalesce((select sum(n) from ad_events e where e.ad_id = house_ads.id and e.kind = 'view' and e.day = $2::date), 0) < daily_cap)
          order by is_premium desc, sort_order, created_at desc
          limit 40`,
+        [v.id, v.day, v.device],
       );
       const placement = data.placement;
       const ads = rows.filter((a: any) => {
@@ -89,7 +97,7 @@ export const recordHouseAdClickFn = createServerFn({ method: "POST" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
     try {
-      await q(`update house_ads set clicks = clicks + 1 where id = $1`, [data.id]);
+      await (await import("./ad-delivery.server")).trackAd(data.id, "click");
     } catch {
       /* */
     }
@@ -100,7 +108,7 @@ export const recordHouseAdImpressionFn = createServerFn({ method: "POST" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
     try {
-      await q(`update house_ads set impressions = impressions + 1 where id = $1`, [data.id]);
+      await (await import("./ad-delivery.server")).trackAd(data.id, "view");
     } catch {
       /* */
     }
@@ -131,7 +139,7 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
     sortOrder?: number;
   }) => d)
   .handler(async ({ data, context }) => {
-    await requireAdminUserId(userIdFromContext(context));
+    if (!(await isAdminUser((context as any).userId))) throw new Error("Admins only.");
     const id = data.id || crypto.randomUUID();
     const placements = JSON.stringify(data.placements || ["home", "story"]);
     if (data.id) {
@@ -190,7 +198,7 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
 export const adminListHouseAdsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdminUserId(userIdFromContext(context));
+    if (!(await isAdminUser((context as any).userId))) throw new Error("Admins only.");
     const ads = await q(`select * from house_ads order by updated_at desc limit 200`);
     return { ads };
   });

@@ -51,7 +51,7 @@ async function requireUserId(context: unknown): Promise<string> {
 async function requireAdmin(context: unknown): Promise<string> {
   const userId = await requireUserId(context);
   const rows = await q<{ role: string }>(
-    `select coalesce(role, '') as role from profiles where user_id = $1 limit 1`,
+    `select coalesce(role, '') as role from profiles where user_id = $1 or id = $1 limit 1`,
     [userId],
   );
   const role = text(rows[0]?.role);
@@ -506,7 +506,7 @@ export const recomputeServiceQualityFn = createServerFn({ method: "POST" })
   .validator((d: { serviceId: string }) => d)
   .handler(async ({ data, context }) => {
     const userId = await requireUserId(context);
-    const roleRows = await q<{ role: string }>(`select coalesce(role,'') as role from profiles where user_id = $1 limit 1`, [userId]);
+    const roleRows = await q<{ role: string }>(`select coalesce(role,'') as role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
     const role = text(roleRows[0]?.role);
     const rows = await q(
       `select * from provider_services where id = $1 limit 1`,

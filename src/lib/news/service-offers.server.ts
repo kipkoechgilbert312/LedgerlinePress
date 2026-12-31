@@ -400,7 +400,7 @@ export async function startServiceTrialFn(opts?: { data?: any; context?: any }) 
     if (data.serviceKey === "premium") {
       await q(
         `update profiles set premium_until = greatest(coalesce(premium_until, now()), now()) + ($2||' days')::interval
-         where user_id = $1`,
+         where user_id=$1 or id=$1`,
         [userId, String(days)],
       ).catch(() => null);
     }

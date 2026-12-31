@@ -145,7 +145,7 @@ export const submitSellerVerificationFn = createServerFn({ method: "POST" })
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const banned = await q1(
-      `select market_banned from profiles where user_id = $1`,
+      `select market_banned from profiles where user_id = $1 or id = $1`,
       [userId],
     );
     if ((banned as any)?.market_banned) throw new Error("This account is banned from selling.");
@@ -246,7 +246,7 @@ export const saveSellerPayoutFn = createServerFn({ method: "POST" })
          market_pay_account = coalesce($6, market_pay_account),
          market_shop_name = coalesce($7, market_shop_name),
          market_shop_bio = coalesce($8, market_shop_bio)
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [
         userId,
         data.method,
@@ -284,7 +284,7 @@ export const sellerSaveProductFn = createServerFn({ method: "POST" })
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const p = await q1(
-      `select market_verified, market_banned from profiles where user_id = $1`,
+      `select market_verified, market_banned from profiles where user_id=$1 or id=$1`,
       [userId],
     );
     if ((p as any)?.market_banned) throw new Error("Banned from selling.");
@@ -722,7 +722,7 @@ export const sellerMiniShopDashboardFn = createServerFn({ method: "GET" })
     ).catch(() => ({}));
     const profile = await q1(
       `select market_verified, market_banned, market_shop_name, market_pay_method, market_pay_phone, market_pay_till, market_pay_account
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [userId],
     );
     return { products, orders, stats, profile };

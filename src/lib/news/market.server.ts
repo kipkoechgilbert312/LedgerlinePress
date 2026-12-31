@@ -49,7 +49,7 @@ function requireUser(context: unknown) {
 
 const STAFF = new Set(["admin", "super_admin", "editor", "accountant"]);
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -94,7 +94,7 @@ async function assertCanSell(userId: string) {
   const p = await q(
     `select coalesce(market_verified,false) as v, coalesce(market_banned,false) as b,
             market_sub_until, market_plan_id, market_shop_name
-     from profiles where user_id = $1 limit 1`,
+     from profiles where user_id = $1 or id = $1 limit 1`,
     [userId],
   );
   if (flag(p[0]?.b)) throw new Error("Your seller account is suspended.");
@@ -317,7 +317,7 @@ export const updateSellerProfileFn = createServerFn({ method: "POST" })
          market_pay_till = coalesce(nullif($6,''), market_pay_till),
          market_pay_bank = coalesce(nullif($7,''), market_pay_bank),
          market_pay_account = coalesce(nullif($8,''), market_pay_account)
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [
         userId,
         text(data.shopName).slice(0, 120),
@@ -374,7 +374,7 @@ export const subscribeSellerPlanFn = createServerFn({ method: "POST" })
     const starts = new Date();
     let ends = new Date(starts.getTime() + num(plan.duration_days) * 86400000);
     const cur = await q(
-      `select market_sub_until from profiles where user_id = $1`,
+      `select market_sub_until from profiles where user_id = $1 or id = $1`,
       [userId],
     );
     if (cur[0]?.market_sub_until) {
@@ -400,7 +400,7 @@ export const subscribeSellerPlanFn = createServerFn({ method: "POST" })
     );
     if (status === "active") {
       await q(
-        `update profiles set market_sub_until = $2, market_plan_id = $3 where user_id = $1`,
+        `update profiles set market_sub_until = $2, market_plan_id = $3 where user_id = $1 or id = $1`,
         [userId, ends.toISOString(), text(plan.id)],
       );
       await recordPlatformSale({
@@ -659,7 +659,7 @@ export const myMarketDashboardFn = createServerFn({ method: "GET" })
               market_shop_name, market_shop_bio, market_pay_method, market_pay_phone,
               market_pay_till, market_pay_bank, market_pay_account,
               coalesce(market_banned,false) as banned
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [userId],
     ).catch(() => []);
     const listings = await q(
@@ -932,7 +932,7 @@ export const adminReviewMarketVerificationFn = createServerFn({ method: "POST" }
     if (data.status === "approved") {
       await q(
         `update profiles set market_verified = true, market_verified_at = now()
-         where user_id = $1`,
+         where user_id = $1 or id = $1`,
         [text(rows[0].user_id)],
       );
     }

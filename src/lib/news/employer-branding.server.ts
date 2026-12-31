@@ -35,7 +35,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "accountant"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -264,7 +264,7 @@ export async function purchaseBrandingPackFn(opts?: { data?: any; context?: any 
       const pref = await q(
         `select coalesce(payment_method, '') as m, coalesce(payment_phone, '') as phone,
                 coalesce(mpesa_phone, '') as mpesa_phone
-         from profiles where user_id = $1 limit 1`,
+         from profiles where user_id = $1 or id = $1 limit 1`,
         [userId],
       ).catch(() => []);
       payMethod = text(pref[0]?.m) || "mpesa";
@@ -305,7 +305,7 @@ export async function purchaseBrandingPackFn(opts?: { data?: any; context?: any 
       if (!payPhone) {
         const pref = await q(
           `select coalesce(payment_phone, mpesa_phone, phone, '') as phone
-           from profiles where user_id = $1 limit 1`,
+           from profiles where user_id = $1 or id = $1 limit 1`,
           [userId],
         ).catch(() => []);
         payPhone = text(pref[0]?.phone).replace(/\s+/g, "");

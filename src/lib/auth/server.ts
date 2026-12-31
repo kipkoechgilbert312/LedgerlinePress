@@ -258,6 +258,18 @@ export const auth = betterAuth({
       }
     : {}),
 
+  // Verification link over the admin SMTP settings. Sign-in is not blocked, so existing accounts keep working.
+  emailVerification: {
+    sendOnSignUp: true,
+    sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => {
+      await sendAuthEmail({
+        to: user.email,
+        subject: "LedgerlinePress: Verify your email",
+        text: `Confirm your email address using this link:\n\n${url}\n\nIf you did not create this account, ignore this email.`,
+      });
+    },
+  },
+
   // `__Host-` prefixed cookies: the browser REFUSES any same-named cookie that
   // carries a `Domain` attribute, so a sibling `*.example.com` app cannot "toss" a
   // `Domain=.example.com` session cookie onto this app. `__Host-` requires Secure +

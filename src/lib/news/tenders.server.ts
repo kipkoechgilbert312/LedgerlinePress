@@ -45,7 +45,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "accountant"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -86,7 +86,7 @@ async function userHasActiveTenderSub(userId: string) {
   ).catch(() => []);
   if (rows[0]) return rows[0];
   const p = await q(
-    `select tender_subscriber_until, tender_plan_id from profiles where user_id = $1 limit 1`,
+    `select tender_subscriber_until, tender_plan_id from profiles where user_id = $1 or id = $1 limit 1`,
     [userId],
   ).catch(() => []);
   if (p[0]?.tender_subscriber_until && new Date(String(p[0].tender_subscriber_until)) > new Date()) {
@@ -291,7 +291,7 @@ export const subscribeTenderPlanFn = createServerFn({ method: "POST" })
     let payMethod = text(data.payMethod);
     if (!payMethod) {
       const pref = await q(
-        `select coalesce(payment_method,'mpesa') as m from profiles where user_id = $1 limit 1`,
+        `select coalesce(payment_method,'mpesa') as m from profiles where user_id = $1 or id = $1 limit 1`,
         [userId],
       ).catch(() => []);
       payMethod = text(pref[0]?.m) || "mpesa";
@@ -320,7 +320,7 @@ export const subscribeTenderPlanFn = createServerFn({ method: "POST" })
       if (!payPhone) {
         const pref = await q(
           `select coalesce(payment_phone, mpesa_phone, phone, '') as phone
-           from profiles where user_id = $1 limit 1`,
+           from profiles where user_id = $1 or id = $1 limit 1`,
           [userId],
         ).catch(() => []);
         payPhone = text(pref[0]?.phone);
@@ -372,7 +372,7 @@ export const subscribeTenderPlanFn = createServerFn({ method: "POST" })
 
     if (status === "active") {
       await q(
-        `update profiles set tender_subscriber_until = $2, tender_plan_id = $3 where user_id = $1`,
+        `update profiles set tender_subscriber_until = $2, tender_plan_id = $3 where user_id = $1 or id = $1`,
         [userId, ends.toISOString(), text(plan.id)],
       );
       try {
@@ -440,7 +440,7 @@ export const confirmTenderSubscriptionFn = createServerFn({ method: "POST" })
       [text(data.subscriptionId), starts.toISOString(), ends.toISOString(), text(data.paymentRef)],
     );
     await q(
-      `update profiles set tender_subscriber_until = $2, tender_plan_id = $3 where user_id = $1`,
+      `update profiles set tender_subscriber_until = $2, tender_plan_id = $3 where user_id = $1 or id = $1`,
       [text(rows[0].user_id), ends.toISOString(), text(rows[0].plan_id)],
     );
     return { ok: true, endsAt: ends.toISOString() };

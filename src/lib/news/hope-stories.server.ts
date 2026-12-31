@@ -169,7 +169,7 @@ async function assertCanPost(userId: string) {
       );
       if (!sub[0]) {
         const prem = await q(
-          `select 1 from profiles where (user_id = $1) and coalesce(is_premium, false) = true limit 1`,
+          `select 1 from profiles where (user_id = $1 or id = $1) and coalesce(is_premium, false) = true limit 1`,
           [userId],
         ).catch(() => []);
         if (!prem[0]) throw new Error("Hope Stories requires a premium subscription.");
@@ -842,7 +842,7 @@ export async function adminReviewHopeVerificationFn(opts?: { data?: any; context
     );
     if (data.status === "approved") {
       await q(
-        `update profiles set hope_verified = true, hope_verified_at = now() where user_id = $1`,
+        `update profiles set hope_verified = true, hope_verified_at = now() where user_id = $1 or id = $1`,
         [userId],
       );
     }
@@ -861,7 +861,7 @@ export async function adminHopeBanUserFn(opts?: { data?: any; context?: any }) {
          hope_banned = $2,
          hope_ban_reason = case when $2 then coalesce(nullif($3,''), hope_ban_reason) else '' end,
          hope_earnings_allowed = coalesce($4, hope_earnings_allowed)
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [text(data.userId), !!data.banned, text(data.reason).slice(0, 500), data.allowEarnings ?? null],
     );
     if (data.banned) {

@@ -3,6 +3,49 @@ import { useEffect, useRef, useState } from "react";
 const CLIENT = /^ca-pub-\d{8,20}$/;
 const SLOT = /^\d{6,14}$/;
 
+export const PAGE_WIDE = "<!--page-wide-->";
+
+/** Copy an element keeping every attribute; scripts are recreated so they run. */
+function runnable(el: Element): Element {
+  if (el.tagName !== "SCRIPT") {
+    const copy = el.cloneNode(false) as Element;
+    el.childNodes.forEach((c) => copy.appendChild(c.nodeType === 1 ? runnable(c as Element) : c.cloneNode()));
+    return copy;
+  }
+  const s = document.createElement("script");
+  for (const a of Array.from(el.attributes)) s.setAttribute(a.name, a.value);
+  s.async = el.hasAttribute("async");
+  s.textContent = el.textContent;
+  return s;
+}
+
+/**
+ * Banner code runs in its own frame, so document.write works and partners
+ * cannot overwrite each other. AdSense must run in the page itself.
+ */
+function mountAdCode(host: HTMLDivElement, code: string) {
+  host.innerHTML = "";
+  if (code.includes("adsbygoogle")) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = code;
+    tpl.content.childNodes.forEach((n) => host.appendChild(n.nodeType === 1 ? runnable(n as Element) : n.cloneNode()));
+    return;
+  }
+  const frame = document.createElement("iframe");
+  frame.title = "Advertisement";
+  frame.style.cssText = "width:100%;border:0;height:100px";
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-top-navigation-by-user-activation");
+  frame.srcdoc = `<!doctype html><base target="_blank"><body style="margin:0;text-align:center">${code}</body>`;
+  frame.onload = () => {
+    const body = frame.contentDocument?.body;
+    if (!body) return;
+    const fit = () => (frame.style.height = `${Math.max(50, body.scrollHeight)}px`);
+    fit();
+    new ResizeObserver(fit).observe(body);
+  };
+  host.appendChild(frame);
+}
+
 export function useAdsense(client: string, enabled: boolean) {
   useEffect(() => {
     if (!enabled || !CLIENT.test(client)) return;
@@ -22,18 +65,13 @@ export function useAdHeaderScript(networkId: string, headerScript: string, enabl
     if (!enabled || !headerScript || !networkId) return;
     const id = `ledgerline-ad-header-${networkId}`;
     if (document.getElementById(id)) return;
-    const wrap = document.createElement("div");
-    wrap.id = id;
-    wrap.style.display = "none";
-    wrap.innerHTML = headerScript;
-    // Move scripts so they execute
-    document.head.appendChild(wrap);
-    wrap.querySelectorAll("script").forEach((old) => {
-      const s = document.createElement("script");
-      if (old.src) s.src = old.src;
-      else s.textContent = old.textContent;
-      s.async = old.async;
-      document.head.appendChild(s);
+    const marker = document.createElement("meta");
+    marker.id = id;
+    document.head.appendChild(marker);
+    const tpl = document.createElement("template");
+    tpl.innerHTML = headerScript;
+    tpl.content.querySelectorAll("*").forEach((el) => {
+      if (!el.parentElement) document.head.appendChild(runnable(el));
     });
   }, [networkId, headerScript, enabled]);
 }
@@ -97,21 +135,10 @@ export function NetworkAd({
 
   useEffect(() => {
     if (placement.kind !== "html" || !ref.current || !placement.html) return;
-    ref.current.innerHTML = placement.html;
-    // Execute inline scripts inside the placement HTML
-    ref.current.querySelectorAll("script").forEach((old) => {
-      const s = document.createElement("script");
-      if (old.src) {
-        s.src = old.src;
-        s.async = true;
-      } else {
-        s.textContent = old.textContent;
-      }
-      old.parentNode?.replaceChild(s, old);
-    });
+    mountAdCode(ref.current, placement.html);
   }, [placement.kind, placement.html, placement.networkId]);
 
-  if (placement.kind === "empty") return null;
+  if (placement.kind === "empty" || placement.html === PAGE_WIDE) return null;
 
   if (placement.kind === "adsense") {
     return (
@@ -155,7 +182,10 @@ export function RotatingNetworkAd({
   /** Start on a specific partner so adjacent page slots use different networks (no overlap). */
   initialIndex?: number;
 }) {
-  const valid = (items || []).filter((i) => i && i.kind && i.kind !== "empty");
+  const usable = (items || []).filter((i) => i && i.kind && i.kind !== "empty");
+  const valid = usable.filter((i) => i.html !== PAGE_WIDE);
+  // page-wide codes all load at once and never take a rotation turn
+  const pageWide = usable.filter((i) => i.html === PAGE_WIDE);
   const start =
     valid.length > 0 ? ((initialIndex % valid.length) + valid.length) % valid.length : 0;
   const [index, setIndex] = useState(start);
@@ -187,10 +217,12 @@ export function RotatingNetworkAd({
     return () => clearInterval(timer);
   }, [enabled, intervalSec, mode, valid.length]);
 
-  if (!enabled || !valid.length) return null;
+  const loaders = enabled ? pageWide.map((p) => <NetworkAd key={p.networkId} placement={p} />) : null;
+  if (!enabled || !valid.length) return <>{loaders}</>;
   const current = valid[Math.min(index, valid.length - 1)];
   return (
     <div data-ad-rotation={`${index + 1}/${valid.length}`} data-ad-network={current.networkId}>
+      {loaders}
       <NetworkAd placement={current} key={`${current.networkId}-${index}`} />
     </div>
   );
@@ -231,6 +263,7 @@ export function AutoRotatingAd({
   }, [placement]);
 
   if (!items.length) return null;
+  if (items.every((i) => i.html === PAGE_WIDE)) return <RotatingNetworkAd items={items} enabled={enabled} />;
   return (
     <div
       className={

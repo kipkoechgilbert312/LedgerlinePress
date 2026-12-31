@@ -339,7 +339,7 @@ export async function myDashboardAnalyticsFn(userId: string, data: { days?: numb
 
     try {
       const bal = await q(
-        `select coalesce(balance_cents, balance, 0)::int as b from profiles where user_id = $1 limit 1`,
+        `select coalesce(balance_cents, balance, 0)::int as b from profiles where user_id = $1 or id = $1 limit 1`,
         [userId],
       );
       balanceCents = num(bal[0]?.b);

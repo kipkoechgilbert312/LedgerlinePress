@@ -389,8 +389,7 @@ export function groupsFromTabs(
     "Advertising",
     "Affiliates",
     "Subscriptions",
-    "Finance",    "Campaign approvals",
-  ]);
+    "Finance",]);
   const people = new Set([
     "People",
     "Staff",

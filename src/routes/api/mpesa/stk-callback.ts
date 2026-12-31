@@ -83,6 +83,15 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
       // (never by order id alone — client receives the order id and could forge callbacks)
       if (checkoutId) {
         try {
+          const { settleAdStk } = await import("@/lib/news/ad-pay");
+          await settleAdStk(checkoutId, Number(resultCode) === 0, mpesaReceipt, amount);
+        } catch (e) {
+          console.error("[stk-callback] advert payment", e);
+        }
+      }
+
+      if (checkoutId) {
+        try {
           await sql`
             update payment_claims
             set status = ${status},

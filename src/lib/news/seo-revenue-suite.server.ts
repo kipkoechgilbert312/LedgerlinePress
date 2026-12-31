@@ -32,7 +32,7 @@ async function q<T = Record<string, any>>(sql: string, params: unknown[] = []): 
 async function requireAdmin(context: unknown) {
   const userId = text((context as { userId?: string }).userId);
   if (!userId) throw new Error("Sign in required");
-  const rows = await q(`select coalesce(role,'') as role from profiles where user_id = $1 limit 1`, [
+  const rows = await q(`select coalesce(role,'') as role from profiles where user_id = $1 or id = $1 limit 1`, [
     userId,
   ]);
   const role = text(rows[0]?.role);

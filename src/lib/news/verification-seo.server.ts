@@ -46,7 +46,7 @@ export const getMyVerificationStatusFn = createServerFn({ method: "GET" })
     const p = await q1(
       `select email_verified, phone_verified, admin_verified, verification_level,
               onboarding_intent, onboarding_done, account_type, role
-       from profiles where user_id = $1 limit 1`,
+       from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     return p;
@@ -96,7 +96,7 @@ export const confirmEmailVerificationFn = createServerFn({ method: "POST" })
           when role = 'employer' and employer_verified_at is null then now()
           else employer_verified_at
         end
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [row.user_id],
     );
     return { ok: true, message: "Email verified. Employers can open CareerBridge; other services are unlocked." };
@@ -114,7 +114,7 @@ export const adminSetUserVerifiedFn = createServerFn({ method: "POST" })
           when coalesce($2, admin_verified) then 'full'
           when coalesce($3, email_verified) or email_verified then 'email'
           else verification_level end
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [data.userId, data.adminVerified ?? null, data.emailVerified ?? null],
     );
     return { ok: true };
@@ -134,7 +134,7 @@ export const canAccessServiceFn = createServerFn({ method: "GET" })
     }
     if (!userId) return { allowed: false, reason: "Sign in required." };
     const p = await q1(
-      `select email_verified, phone_verified, admin_verified from profiles where user_id = $1 limit 1`,
+      `select email_verified, phone_verified, admin_verified from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     let methods: string[] = [];
@@ -181,7 +181,7 @@ export const saveOnboardingIntent = async (
   await q(
     `update profiles set onboarding_intent = $2, onboarding_done = true,
       account_type = coalesce($3, account_type)
-     where user_id = $1`,
+     where user_id = $1 or id = $1`,
     [userId, data.intentKey, data.accountType || null],
   );
   return {

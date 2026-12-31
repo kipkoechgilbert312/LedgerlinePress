@@ -110,7 +110,7 @@ export async function userHasPremium(userId: string | null | undefined): Promise
     const prof = await sql`
       select premium_until, coalesce(is_premium, false) as is_premium
       from profiles
-      where user_id = ${userId}
+      where user_id = ${userId} or id = ${userId}
       limit 1
     `;
     const r = prof[0];
@@ -164,7 +164,7 @@ export async function activatePremiumSubscription(input: {
         is_premium = true,
         premium_until = greatest(coalesce(premium_until, now()), now()) + (${String(days)} || ' days')::interval,
         updated_at = now()
-      where user_id = ${input.userId}
+      where user_id = ${input.userId} or id = ${input.userId}
     `;
   } catch {
     /* columns may differ */
@@ -254,7 +254,7 @@ export async function activatePremiumFromOrder(input: {
         is_premium = true,
         premium_until = greatest(coalesce(premium_until, now()), now()) + (${String(days)} || ' days')::interval,
         updated_at = now()
-      where user_id = ${userId}
+      where user_id = ${userId} or id = ${userId}
     `;
   } catch {
     /* */

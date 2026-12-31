@@ -60,7 +60,7 @@ export async function resolvePayMethod(
   if (m === "wallet" || m === "mpesa" || m === "pending" || m === "mark_paid") return m;
   try {
     const rows = await q(
-      `select coalesce(payment_method, 'mpesa') as m from profiles where user_id = $1 limit 1`,
+      `select coalesce(payment_method, 'mpesa') as m from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     const p = text(rows[0]?.m);
@@ -75,7 +75,7 @@ export async function resolvePhone(userId: string, phone?: string): Promise<stri
   if (text(phone)) return text(phone).replace(/\s+/g, "");
   const rows = await q(
     `select coalesce(payment_phone, mpesa_phone, phone, '') as phone
-     from profiles where user_id = $1 limit 1`,
+     from profiles where user_id = $1 or id = $1 limit 1`,
     [userId],
   ).catch(() => []);
   return text(rows[0]?.phone).replace(/\s+/g, "");

@@ -225,7 +225,7 @@ export const startLiveGiftCheckoutFn = createServerFn({ method: "POST" })
     // Preferred payment from profile
     const prof = await q(
       `select payment_method, payment_phone, payment_account_name
-       from profiles where user_id = $1 limit 1`,
+       from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     const preferred = text(prof[0]?.payment_method) || "mpesa";

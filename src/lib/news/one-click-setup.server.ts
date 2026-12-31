@@ -34,7 +34,7 @@ async function requireAdmin(context: unknown): Promise<string> {
   const userId = text((context as { userId?: string }).userId);
   if (!userId) throw new Error("Sign in required");
   const rows = await q<{ role: string }>(
-    `select coalesce(role, '') as role from profiles where user_id = $1 limit 1`,
+    `select coalesce(role, '') as role from profiles where user_id = $1 or id = $1 limit 1`,
     [userId],
   );
   const role = text(rows[0]?.role);
@@ -557,33 +557,20 @@ export async function runMigrations(adminId: string) {
     let errorDetail = "";
 
     for (const name of pending) {
-      const sqlText = await readFile(join(dir, name), "utf8");
-      // Each file runs in one transaction: a failure leaves no half-applied change.
-      const WRAP_PREFIX = "BEGIN;\n";
       try {
-        await q(WRAP_PREFIX + sqlText + "\nCOMMIT;");
+        const sqlText = await readFile(join(dir, name), "utf8");
+        // Apply whole file; record on success
+        await q(sqlText);
         await q(`INSERT INTO _migrations (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [name]);
         newly.push(name);
       } catch (e) {
-        const err = e as { message?: string; position?: string | number };
-        // Show the SQL around the failing position, so the exact statement can be fixed.
-        const pos = Number(err.position) - WRAP_PREFIX.length;
-        const excerpt =
-          Number.isFinite(pos) && pos >= 0
-            ? sqlText.slice(Math.max(0, pos - 160), pos + 120).replace(/\s+/g, " ").trim()
-            : "";
         failed = name;
-        errorDetail = text(err.message) + (excerpt ? ` — near: "${excerpt}"` : "");
-        try {
-          await q("ROLLBACK");
-        } catch {
-          /* no open transaction */
-        }
+        errorDetail = text((e as Error).message);
         try {
           await q(
             `insert into migration_run_errors (migration_name, error_message, sql_excerpt)
              values ($1,$2,$3)`,
-            [name, errorDetail.slice(0, 2000), excerpt.slice(0, 1000)],
+            [name, errorDetail.slice(0, 2000), ""],
           );
         } catch {
           /* */

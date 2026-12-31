@@ -39,7 +39,7 @@ async function requireUserId(context: unknown): Promise<string> {
 async function requireAdmin(context: unknown): Promise<string> {
   const userId = await requireUserId(context);
   const rows = await q<{ role: string }>(
-    `select coalesce(role, '') as role from profiles where user_id = $1 limit 1`,
+    `select coalesce(role, '') as role from profiles where user_id = $1 or id = $1 limit 1`,
     [userId],
   );
   const role = text(rows[0]?.role);
@@ -642,7 +642,7 @@ export const evaluatePayoutRiskFn = createServerFn({ method: "POST" })
     }
     if (rule && flag(rule.require_verified)) {
       const p = await q(
-        `select coalesce(admin_verified, false) as v from profiles where user_id = $1 limit 1`,
+        `select coalesce(admin_verified, false) as v from profiles where user_id = $1 or id = $1 limit 1`,
         [text(data.userId)],
       );
       if (!flag(p[0]?.v)) {

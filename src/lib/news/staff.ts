@@ -75,7 +75,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "super_admin":
       return [
         ...writer,
-        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Campaign approvals", "Payroll",
+        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Finance", "Activity", "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
         "Super admin",
@@ -83,7 +83,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "admin":
       return [
         ...writer,
-        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Campaign approvals", "Payroll",
+        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Finance", "Activity", "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
       ];
@@ -454,6 +454,15 @@ export const supportReplyFn = createServerFn({ method: "POST" })
       isInternal: data.isInternal,
       status: data.status,
     });
+    if (!data.isInternal) {
+      // the account email, not the address typed into the ticket form
+      const sql = await getSql();
+      const to = (await sql`select u.email, t.subject from support_tickets t join "user" u on u.id = t.user_id where t.id = ${data.ticketId}`)[0];
+      if (to?.email) {
+        const { sendAuthEmail } = await import("@/lib/auth/send-auth-email");
+        await sendAuthEmail({ to: String(to.email), subject: "Support replied to your ticket", text: `There is a new reply to "${String(to.subject)}". Sign in to read it.` });
+      }
+    }
     return "Reply saved.";
   });
 

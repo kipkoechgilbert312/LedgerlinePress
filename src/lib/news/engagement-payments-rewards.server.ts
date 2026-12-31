@@ -553,7 +553,7 @@ export const validateAndSavePayoutDetailsFn = createServerFn({ method: "POST" })
          payout_details_hint = $5,
          auto_withdraw = coalesce($6, auto_withdraw),
          min_auto_withdraw_cents = coalesce($7, min_auto_withdraw_cents)
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [
         userId,
         data.method,
@@ -599,7 +599,7 @@ export const requestAutoWithdrawFn = createServerFn({ method: "POST" })
     if (!userId) throw new Error("Sign in required");
     const prof = await q1(
       `select payout_method, payout_details, payout_details_valid, auto_withdraw, min_auto_withdraw_cents
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [userId],
     );
     if (!(prof as any)?.payout_details_valid) {

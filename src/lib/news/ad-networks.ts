@@ -146,8 +146,10 @@ export async function saveAdNetworksConfig(input: {
   adSlotRail?: string;
 }): Promise<void> {
   const sql = await getSql();
-  const networksJson = JSON.stringify(input.networks || []).slice(0, 100000);
-  const a = input.assignment || ({} as AdPlacementsConfig["assignment"]);
+  const networksJson = JSON.stringify(input.networks || []);
+  if (networksJson.length > 500000) throw new Error("Ad codes are too large. Remove unused partners.");
+  // keep placements the caller did not send
+  const a = { ...(await getAdNetworksConfig()).assignment, ...input.assignment };
   await sql`
     update site_settings set
       ads_enabled = ${Boolean(input.adsEnabled)},
@@ -265,7 +267,7 @@ export const saveAdNetworksConfigFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     const rows = await sql`select role from profiles where user_id = ${(context as any).userId}`;
-    if (String(rows[0]?.role) !== "admin") throw new Error("Admins only.");
+    if (!["admin", "super_admin"].includes(String(rows[0]?.role))) throw new Error("Admins only.");
     await saveAdNetworksConfig(data);
     return { ok: true };
   });
@@ -543,11 +545,11 @@ export const rotatingAdsFn = createServerFn({ method: "GET" })
 
 // ── Partner catalog (admin enable different ad partners) ─────────
 
-const STAFF = new Set(["admin", "super_admin", "editor", "marketer", "support", "accountant"]);
+const STAFF = new Set(["admin", "super_admin", "editor", "marketer"]);
 
 async function requireStaffUser(userId: string) {
   const sql = await getSql();
-  const rows = await sql`select role from profiles where user_id = ${userId} limit 1`;
+  const rows = await sql`select role from profiles where user_id = ${userId} or id = ${userId} limit 1`;
   if (!rows[0] || !STAFF.has(String(rows[0].role || ""))) throw new Error("Staff only");
 }
 

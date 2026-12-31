@@ -53,7 +53,7 @@ export async function canShowDirectReceive(userId: string): Promise<boolean> {
   } catch { /* */ }
   if (!(policy as any).allow_direct_receive_global) return false;
   const p = await q1(
-    `select allow_direct_receive, direct_receive_terms_accepted_at, partner_direct_until from profiles where user_id = $1`,
+    `select allow_direct_receive, direct_receive_terms_accepted_at, partner_direct_until from profiles where user_id = $1 or id = $1`,
     [userId],
   );
   if (!(p as any)?.allow_direct_receive) return false;
@@ -72,13 +72,13 @@ export async function getCollectAccountsForCheckout(payeeUserId?: string) {
   if (payeeUserId && (await canShowDirectReceive(payeeUserId))) {
     const p = await q1(
       `select payment_phone, payment_method, market_pay_phone, market_pay_till, market_pay_method, display_name
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [payeeUserId],
     );
     const pp = await q1(
       `select public_pay_method, public_pay_phone, public_pay_till, public_pay_paybill, public_pay_account, public_pay_note,
               market_pay_method, market_pay_phone, market_pay_till, payment_phone, payment_method, display_name
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [payeeUserId],
     );
     const ident =
@@ -307,7 +307,7 @@ export async function adminSetUserDirectReceiveFn(opts?: { data?: any; context?:
     await q(
       `update profiles set allow_direct_receive = $2,
          direct_receive_terms_accepted_at = case when $2 then coalesce(direct_receive_terms_accepted_at, now()) else null end
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [data.userId, data.allow],
     );
     return { ok: true };
@@ -337,7 +337,7 @@ export async function getMyWalletFn(opts?: { data?: any; context?: any }) {
     const profile = await q1(
       `select withdraw_method, withdraw_phone, withdraw_till, withdraw_paybill, withdraw_account,
               withdraw_airtel_phone, withdraw_bank_name, withdraw_bank_account, allow_direct_receive
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [userId],
     );
     return { wallet: w, ledger, policy, withdrawProfile: profile };
@@ -362,7 +362,7 @@ export async function saveMyWithdrawDestinationFn(opts?: { data?: any; context?:
          withdraw_airtel_phone = coalesce($7, withdraw_airtel_phone),
          withdraw_bank_name = coalesce($8, withdraw_bank_name),
          withdraw_bank_account = coalesce($9, withdraw_bank_account)
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [
         userId,
         data.method,
@@ -410,7 +410,7 @@ export async function requestWalletWithdrawFn(opts?: { data?: any; context?: any
     const prof = await q1(
       `select withdraw_method, withdraw_phone, withdraw_till, withdraw_paybill, withdraw_account,
               withdraw_airtel_phone, withdraw_bank_name, withdraw_bank_account
-       from profiles where user_id = $1`,
+       from profiles where user_id = $1 or id = $1`,
       [userId],
     );
     const method = String((prof as any)?.withdraw_method || "mpesa_phone");

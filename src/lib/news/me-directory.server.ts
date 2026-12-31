@@ -25,6 +25,15 @@ export type MeLink = {
 /** Seed only when table empty (or force). Admin edits rows afterwards. */
 const DEFAULT_LINKS: Omit<MeLink, "id">[] = [
   {
+    groupKey: "company",
+    label: "Advertise with us",
+    href: "/advertise",
+    summary: "Reach LedgerlinePress readers.",
+    pageSlug: "advertise_with_us",
+    sortOrder: 5,
+    enabled: true,
+  },
+  {
     groupKey: "community",
     label: "Community Reporter programme",
     href: "/reporters/join",
@@ -432,15 +441,13 @@ export async function seedMeDirectory(force = false) {
   const existing = await q(`select count(*)::int as c from me_directory_links`);
   const c = Number(existing[0]?.c || 0);
   if (c > 0 && !force) {
-    // Refresh summaries/labels for known seed ids without deleting admin-added rows
+    // Add missing default links; never overwrite admin edits
     for (const row of DEFAULT_LINKS) {
       const id = `me_${row.groupKey}_${row.sortOrder}_${row.pageSlug}`.slice(0, 80);
       await q(
         `insert into me_directory_links (id, group_key, label, href, summary, page_slug, sort_order, enabled)
          values ($1,$2,$3,$4,$5,$6,$7,$8)
-         on conflict (id) do update set
-           label=excluded.label, href=excluded.href, summary=excluded.summary,
-           page_slug=excluded.page_slug, sort_order=excluded.sort_order, updated_at=now()`,
+         on conflict (id) do nothing`,
         [id, row.groupKey, row.label, row.href, row.summary, row.pageSlug, row.sortOrder, row.enabled],
       );
     }

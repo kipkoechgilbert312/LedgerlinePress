@@ -38,7 +38,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "accountant", "support"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -246,7 +246,7 @@ export const adminSetUserEarningsFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await requireStaff(requireUser(context));
     await q(
-      `update profiles set earnings_disabled = $2 where user_id = $1`,
+      `update profiles set earnings_disabled = $2 where user_id = $1 or id = $1`,
       [text(data.userId), !!data.disabled],
     );
     return { ok: true, disabled: !!data.disabled };
@@ -274,7 +274,7 @@ export const getMyPaymentProfileFn = createServerFn({ method: "GET" })
               payment_bank_name, payment_bank_account, payment_extra, payment_updated_at,
               coalesce(earnings_disabled, false) as earnings_disabled,
               last_withdraw_at, coalesce(withdraw_count, 0) as withdraw_count
-       from profiles where user_id = $1 limit 1`,
+       from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     const r = rows[0] || {};
@@ -347,7 +347,7 @@ export const saveMyPaymentProfileFn = createServerFn({ method: "POST" })
          withdraw_phone = coalesce(nullif($4,''), withdraw_phone),
          withdraw_bank_name = coalesce(nullif($5,''), withdraw_bank_name),
          withdraw_bank_account = coalesce(nullif($6,''), withdraw_bank_account)
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [userId, method, accountName, phone, bankName, bankAccount, extra, details],
     );
     // sync withdraw destination after payment profile
@@ -426,7 +426,7 @@ export const requestWithdrawFn = createServerFn({ method: "POST" })
               payment_bank_name, payment_bank_account,
               last_withdraw_at, coalesce(withdraw_count, 0) as withdraw_count,
               coalesce(banned, false) as banned
-       from profiles where user_id = $1 limit 1`,
+       from profiles where user_id = $1 or id = $1 limit 1`,
       [userId],
     );
     const p = prof[0];
@@ -514,7 +514,7 @@ export const requestWithdrawFn = createServerFn({ method: "POST" })
     );
     await q(
       `update profiles set last_withdraw_at = now(), withdraw_count = coalesce(withdraw_count,0) + 1
-       where user_id = $1`,
+       where user_id = $1 or id = $1`,
       [userId],
     );
 
