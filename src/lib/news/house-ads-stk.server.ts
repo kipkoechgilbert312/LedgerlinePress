@@ -70,6 +70,9 @@ export const getHouseAdsForPlacementFn = createServerFn({ method: "GET" })
          where status = 'live'
            and (start_at is null or start_at <= now())
            and (end_at is null or end_at >= now())
+           and (max_impressions = 0 or impressions < max_impressions)
+           and not exists (select 1 from advertiser_profiles p where p.user_id = house_ads.advertiser_user_id and p.suspended)
+           and coalesce((select ads_enabled from site_settings where id = 1), true)
          order by is_premium desc, sort_order, created_at desc
          limit 40`,
       );
@@ -129,7 +132,8 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
     endAt?: string;
     sortOrder?: number;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    if (!(await isAdminUser((context as any).userId))) throw new Error("Admins only.");
     const id = data.id || crypto.randomUUID();
     const placements = JSON.stringify(data.placements || ["home", "story"]);
     if (data.id) {
@@ -187,7 +191,8 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
 
 export const adminListHouseAdsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    if (!(await isAdminUser((context as any).userId))) throw new Error("Admins only.");
     const ads = await q(`select * from house_ads order by updated_at desc limit 200`);
     return { ads };
   });

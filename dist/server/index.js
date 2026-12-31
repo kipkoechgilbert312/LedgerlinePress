@@ -12,11 +12,11 @@ import { n as routerContext } from "./assets/useRouter-B3-b4d5V.js";
 import { t as Matches } from "./assets/Matches-DgV7aSib.js";
 import { a as getStartOptions, c as MAX_FRAMED_STREAMS, d as TSS_FORMDATA_CONTEXT, f as TSS_SERVER_FUNCTION, h as mergeHeaders, i as safeObjectMerge, l as MAX_FRAME_PAYLOAD_SIZE, m as X_TSS_SERIALIZED, n as flattenMiddlewares, o as getStartContext, p as X_TSS_RAW_RESPONSE, r as createNullProtoObject, s as runWithStartContext, u as TSS_CONTENT_TYPE_FRAMED_VERSIONED } from "./assets/createServerFn-Co30mfp4.js";
 import { a as requestHandler, i as getResponse } from "./assets/server-BEyVq8C3.js";
-import { n as getServerFnById } from "./assets/createSsrRpc-Cy6Tc_xD.js";
-import { r as createMiddleware } from "./assets/middleware-DuDv8f7m.js";
-import { t as loadSeoRules } from "./assets/seo-manager-DWclngb1.js";
+import { n as getServerFnById } from "./assets/createSsrRpc-eEMeohWy.js";
+import { r as createMiddleware } from "./assets/middleware-cC2Q5e1w.js";
+import { t as loadSeoRules } from "./assets/seo-manager-DPtdOjH9.js";
 import { n as resolveRedirect, r as trimSlash } from "./assets/seo-redirect-rules-CfJhfAgn.js";
-import { t as loadRedirects } from "./assets/seo-redirects-D9cm_CEV.js";
+import { t as loadRedirects } from "./assets/seo-redirects-0C0rfeHL.js";
 import { PassThrough, Readable } from "node:stream";
 //#region node_modules/@tanstack/router-core/dist/esm/ssr/ssr-match-id.js
 function dehydrateSsrMatchId(id) {
@@ -13557,7 +13557,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("./assets/_tanstack-start-manifest_v-DYPtcQ6s.js");
+	const { tsrStartManifest } = await import("./assets/_tanstack-start-manifest_v-1cYgZZHp.js");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -14715,7 +14715,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./assets/router-ykKb2rXT.js"),
+		import("./assets/router-CimCxoxl.js"),
 		import("./assets/start-5Z2QO8AU.js"),
 		import("./assets/empty-plugin-adapters-D9UWiqvJ.js")
 	]);

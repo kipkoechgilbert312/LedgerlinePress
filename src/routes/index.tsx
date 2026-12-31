@@ -1,3 +1,4 @@
+import { HomeMePages } from "@/components/home-me-pages";
 import { FranchiseRail } from "@/components/franchise-rail";
 import { PersonalHomeBar } from "@/components/personal-home-bar";
 import { ContributionsModule } from "@/components/contributions-module";
@@ -841,6 +842,7 @@ function Home() {
           </div>
         </div>
       </div>
+      <HomeMePages />
     </SiteFrame>
   );
 }

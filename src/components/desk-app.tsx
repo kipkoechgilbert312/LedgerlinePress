@@ -1,3 +1,6 @@
+import { AdvertisersPanel } from "@/components/admin-advertisers-panel";
+import { AdCampaignsPanel } from "@/components/admin-campaigns-panel";
+import { AdCodeManager } from "@/components/admin-ad-code-manager";
 import { FranchiseRates } from "@/components/franchise-rates";
 import { FranchiseDeskPanel } from "@/components/franchise-desk-panel";
 import { WebsiteSettingsPanel } from "@/components/website-settings-panel";
@@ -2719,6 +2722,10 @@ function Advertising({
           header scripts and placement codes below — nothing is hard-coded.
         </p>
       </div>
+
+      <AdCodeManager onSaved={(n) => setNetworksJson(JSON.stringify(n, null, 2))} />
+      <AdCampaignsPanel />
+      <AdvertisersPanel />
 
       <form
         className="space-y-3"
