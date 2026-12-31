@@ -623,7 +623,7 @@ export function DeskApp() {
         {tab === "Services" ? <ServicesAdminTab /> : null}
         {tab === "Claims" ? <ClaimsTab busy={busy} act={act} /> : null}
         {tab === "Profile" ? <AdminProfilePanel displayName={desk.profile.displayName} handle={desk.profile.handle} /> : null}
-        {tab === "Security" ? <><SecurityLimitsPanel /><Security data={desk} /></> : null}
+        {tab === "Security" ? <Security data={desk} /> : null}
         {tab === "Super admin" && desk.profile.role === "super_admin" ? <SuperAdminPanel /> : null}
         {tab === "Affiliates" ? <AffiliatesTab /> : null}
         {tab === "Social" ? <SocialLinksTab /> : null}
@@ -2955,7 +2955,9 @@ function Security({ data }: { data: DeskData }) {
     void (async () => {
       try {
         const { securityEventsFn } = await import("@/lib/news/api-functions");
-        setEvents(await securityEventsFn());
+        const list: any = await securityEventsFn();
+        if (!Array.isArray(list)) throw new Error("The server sent back no data for this section. Reload the page. If it happens again, open the browser's Network tab, find the request to the function, and send its status code and response.");
+        setEvents(list);
       } catch (e) {
         setEventsErr(e instanceof Error ? e.message : "Security events could not be loaded.");
         setEvents([]);
@@ -2978,8 +2980,6 @@ function Security({ data }: { data: DeskData }) {
   const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
   return (
     <div className="space-y-8">
-      <AdminProfilePanel displayName={data.profile.displayName} handle={data.profile.handle} />
-
       <div className="grid gap-6 xl:grid-cols-2">
         <section className={card} aria-labelledby="sec-shut">
           <h2 id="sec-shut" className="text-base font-bold text-ink">How the desk stays shut</h2>
@@ -4030,7 +4030,8 @@ function SystemTab() {
   async function refresh() {
     try {
       const { systemHealthFn } = await import("@/lib/news/api-functions");
-      const h = await systemHealthFn();
+      const h: any = await systemHealthFn();
+      if (!h || typeof h !== "object") throw new Error("The server sent back no data for this section. Reload the page. If it happens again, open the browser's Network tab, find the request to the function, and send its status code and response.");
       setHealth(h);
       if (h.maintenanceMessage) setMaintenanceMsg(h.maintenanceMessage);
     } catch (e) {
@@ -4172,9 +4173,9 @@ function SystemTab() {
               ))}
             </ul>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats.articles}</p><p className="text-xs text-mute">Articles</p></div>
-              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats.pending}</p><p className="text-xs text-mute">Pending review</p></div>
-              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats.visitsToday}</p><p className="text-xs text-mute">Visits today</p></div>
+              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats?.articles ?? 0}</p><p className="text-xs text-mute">Articles</p></div>
+              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats?.pending ?? 0}</p><p className="text-xs text-mute">Pending review</p></div>
+              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats?.visitsToday ?? 0}</p><p className="text-xs text-mute">Visits today</p></div>
             </div>
           </>
         ) : null}
@@ -5590,7 +5591,8 @@ function SiteSettingsTab() {
       const { saveExtraSettingsFn, extraSettingsFn } = await import("@/lib/news/api-functions");
       const res = await saveExtraSettingsFn({ data: form as any });
       // Show what was actually stored (secrets come back masked).
-      const fresh = await extraSettingsFn();
+      const fresh: any = await extraSettingsFn();
+      if (!fresh?.settings) throw new Error("Saved, but the settings could not be re-read. Reload the page to see the stored values.");
       setForm({ ...(fresh.settings as any) } as Record<string, string | number | boolean>);
       setBaseline({ ...(fresh.settings as any) });
       setNote(typeof res === "string" ? res : "Saved.");
@@ -10478,7 +10480,7 @@ function CmsPagesPanel() {
 /** One-click content setup: articles + marketplace services without CLI */
 function OneClickSetupTab() {
   const [status, setStatus] = useState<{ articles: number; services: number; spaces: number } | null>(null);
-  const [mig, setMig] = useState<{ appliedCount?: number; pendingCount?: number; pending?: string[] } | null>(null);
+  const [mig, setMig] = useState<{ appliedCount?: number; pendingCount?: number; pending?: string[]; error?: string } | null>(null);
   const [log, setLog] = useState("");
   const [busy, setBusy] = useState(false);
   const [includeArticles, setIncludeArticles] = useState(true);
@@ -10490,6 +10492,7 @@ function OneClickSetupTab() {
     try {
       const { setupStatusFn, migrationStatusFn } = await import("@/lib/news/one-click-setup");
       const [s, m] = await Promise.all([setupStatusFn(), migrationStatusFn()]);
+      if (!s || !m) throw new Error("The server sent back no data for this section. Reload the page. If it happens again, open the browser's Network tab, find the request to the function, and send its status code and response.");
       setStatus(s);
       setMig(m);
     } catch (e) {
@@ -10508,7 +10511,10 @@ function OneClickSetupTab() {
     try {
       const { runMigrationsFn } = await import("@/lib/news/one-click-setup");
       const res = await runMigrationsFn();
-      setLog(res.message + (res.applied?.length ? "\n\nApplied:\n" + res.applied.join("\n") : ""));
+      const lines = [res.message];
+      if (res.applied?.length) lines.push("Applied:", ...res.applied);
+      if (res.failed) lines.push("", `Stopped at ${res.failed}. Fix that file (System → Errors and code editor) and run again.`);
+      setLog(lines.join("\n"));
       await refresh();
     } catch (e) {
       setLog((e as Error).message);
@@ -10573,9 +10579,10 @@ function OneClickSetupTab() {
               <p className="mt-1 text-sm text-mute">Applies pending SQL files from <code className="text-xs">migrations/</code>. Already-applied files are skipped.</p>
             </div>
             <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${pendingCount ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"}`}>
-              {mig ? (pendingCount ? `${pendingCount} pending` : "Up to date") : "Checking"}
+              {mig?.error ? "Could not check" : mig ? (pendingCount ? `${pendingCount} pending` : "Up to date") : "Checking"}
             </span>
           </div>
+          {mig?.error ? <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{mig.error}</p> : null}
           <p className="mt-3 text-sm text-mute">Applied: <strong className="text-ink">{mig?.appliedCount ?? "—"}</strong></p>
           {mig?.pending && mig.pending.length > 0 ? (
             <ul className="mt-2 max-h-32 overflow-auto rounded-lg bg-paper p-3 text-xs text-mute">
