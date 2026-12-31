@@ -224,14 +224,14 @@ describe("decision 3: the Next Step card is personal, and never leaks", () => {
   });
 });
 
-describe("decision 4: mobile bottom bar keeps its stable tabs, one contextual slot and Me pages", () => {
-  it("the bar shows Home, Explore, Search, My Space and Me pages, and nothing else", () => {
+describe("decision 4: mobile bottom bar keeps three stable tabs and one contextual slot", () => {
+  it("the bar shows Home, Explore, Search and My Space, and nothing else", () => {
     const src = read("src/components/site-frame.tsx");
     const start = src.indexOf("function MobileBottomNav");
     const end = src.indexOf("\n}\n", start);
     const body = src.slice(start, end);
     const tabs = [...body.matchAll(/item\(([^,]+),\s*"([^"]+)"/g)].map((m) => m[2]);
-    assert.deepEqual(tabs, ["Home", "Explore", "Search", "My Space", "Me pages"]);
+    assert.deepEqual(tabs, ["Home", "Explore", "Search", "My Space"]);
   });
   it("Explore always opens the complete directory", () => {
     assert.ok(read("src/components/site-frame.tsx").includes('"/explore-services", "Explore"'));

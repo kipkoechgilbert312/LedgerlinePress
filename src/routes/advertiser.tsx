@@ -1,189 +1,147 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
 import { AdvertiserCampaigns } from "@/components/finance-operations";
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
-import { btnClass, inputClass } from "@/components/ui";
 import { getHome } from "@/lib/news/api-functions";
-import { getMyAdsFn, myAdActionFn, saveBusinessFn, submitMyAdFn, uploadAdImageFn } from "@/lib/news/ad-advertiser";
+import {
+  createAdCampaignFn,
+  listMyCampaignsFn,
+  upsertAdvertiserAccountFn,
+} from "@/lib/news/growth-revenue-seo-function";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { btnClass, inputClass, areaClass } from "@/components/ui";
 
 export const Route = createFileRoute("/advertiser")({
-  loader: async () => ({ chrome: (await getHome()).chrome }),
-  head: () => ({ meta: [{ title: "Advertiser portal · Ledgerline" }] }),
+  loader: async () => {
+    const home = await getHome();
+    return { chrome: home.chrome };
+  },
+  head: () => ({
+    meta: [
+      { title: "Advertiser portal · Ledgerline" },
+      {
+        name: "description",
+        content: "Self-service campaigns: create, budget and manage clearly labelled ads on Ledgerline.",
+      },
+    ],
+  }),
   component: AdvertiserPortal,
 });
 
-const blank = { title: "", body: "", image: "", link: "", places: ["home"], starts: "", ends: "" };
-const PLACES = ["home", "story", "jobs", "community", "polls"];
-
 function AdvertiserPortal() {
   const { chrome } = Route.useLoaderData();
-  const { user, isPending } = useCurrentUserState();
-  const [biz, setBiz] = useState({ name: "", email: "", phone: "", type: "business", person: "", accept: false });
-  const [registered, setRegistered] = useState(false);
-  const [ads, setAds] = useState<any[]>([]);
-  const [f, setF] = useState<any>(blank);
+  const user = useCurrentUserState();
+  const [name, setName] = useState("");
+  const [headline, setHeadline] = useState("");
+  const [body, setBody] = useState("");
+  const [cta, setCta] = useState("");
+  const [budget, setBudget] = useState("5000");
   const [msg, setMsg] = useState("");
-  const [notice, setNotice] = useState("");
+  const [campaigns, setCampaigns] = useState<Record<string, any>[]>([]);
 
-  async function load() {
-    const r: any = await getMyAdsFn();
-    setAds(r.ads);
-    setRegistered(Boolean(r.account?.terms_version));
-    setNotice(r.account?.suspended ? "Your account is suspended. Your ads are not showing." : r.account?.verified ? "Verified advertiser" : "");
-    if (r.account) setBiz({ name: r.account.business_name, email: r.account.contact_email || "", phone: r.account.contact_phone || "", type: r.account.account_type, person: r.account.contact_person, accept: Boolean(r.account.terms_version) });
+  async function ensureAccount() {
+    await upsertAdvertiserAccountFn({
+      data: { businessName: name || "My business", contactEmail: "" },
+    });
   }
-  useEffect(() => {
-    if (user) void load().catch((e) => setMsg(e.message));
-  }, [Boolean(user)]);
 
-  async function run(action: () => Promise<unknown>, done: string) {
+  async function loadCampaigns() {
     try {
-      await action();
-      await load();
-      setMsg(done);
-    } catch (e: any) {
-      setMsg(e.message);
+      const rows = await listMyCampaignsFn();
+      setCampaigns(rows as Record<string, any>[]);
+    } catch {
+      setCampaigns([]);
     }
   }
-  async function upload(file: File) {
-    if (file.size > 2 * 1024 * 1024) return setMsg("Image must be 2 MB or smaller.");
-    setMsg("Uploading…");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setMsg("");
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("Could not read the file."));
-        reader.readAsDataURL(file);
+      await ensureAccount();
+      const res = await createAdCampaignFn({
+        data: {
+          name: name || "Campaign",
+          headline,
+          body,
+          ctaUrl: cta,
+          budgetCents: Math.round(Number(budget) * 100) || 0,
+          placements: ["home", "story"],
+        },
       });
-      const { url } = await uploadAdImageFn({ data: { base64: dataUrl.split(",")[1] || "" } });
-      setF((current: any) => ({ ...current, image: url }));
-      setMsg("Image attached. Save or submit to keep it.");
-    } catch (e: any) {
-      setMsg(e.message);
+      setMsg(`Campaign submitted for review (${res.campaignId}).`);
+      await loadCampaigns();
+    } catch (err) {
+      setMsg((err as Error).message || "Failed");
     }
   }
-  const input = (value: string, set: (v: string) => void, label: string, type = "text") => (
-    <label className="block text-sm">{label}
-      <input className={inputClass} type={type} value={value} onChange={(e) => set(e.target.value)} />
-    </label>
-  );
 
   return (
     <SiteFrame chrome={chrome}>
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
-        <h1 className="font-serif text-3xl">Advertiser portal</h1>
-        {isPending ? <p>Loading…</p> : !user ? (
-          <p className="text-sm">
-            <Link to="/join" className="underline">Create an account</Link> or <Link to="/login" className="underline">sign in</Link>, then come back to this page.
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <h1 className="text-3xl font-bold tracking-tight">Advertiser portal</h1>
+        <p className="mt-2 text-slate-600">
+          Buy and manage campaigns. Placements are always labelled as advertising — never mixed into
+          editorial content. Prefer{" "}
+          <Link to="/advertise" className="text-teal-800 underline">
+            package plans
+          </Link>{" "}
+          for simple self-serve ads.
+        </p>
+
+        {!user.user && (
+          <p className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+            <Link to="/join" className="font-medium text-teal-800 underline">
+              Sign in
+            </Link>{" "}
+            to create campaigns.
           </p>
-        ) : (
+        )}
+
+        {user.user && (
           <>
-            <section className="space-y-2">
-              <h2 className="font-semibold">1. Your business</h2>
-              {notice ? <p role="status" className="text-sm font-semibold">{notice}</p> : null}
-              <label className="block text-sm">Account type
-                <select className={inputClass} value={biz.type} onChange={(e) => setBiz({ ...biz, type: e.target.value })}>
-                  {["individual", "business", "agency", "nonprofit", "institution"].map((t) => <option key={t}>{t}</option>)}
-                </select>
-              </label>
-              {input(biz.person, (person) => setBiz({ ...biz, person }), "Contact person")}
-              {input(biz.name, (name) => setBiz({ ...biz, name }), "Business name")}
-              {input(biz.email, (email) => setBiz({ ...biz, email }), "Email", "email")}
-              {input(biz.phone, (phone) => setBiz({ ...biz, phone }), "Phone", "tel")}
-              <label className="flex items-start gap-2 text-sm">
-                <input type="checkbox" checked={biz.accept} onChange={(e) => setBiz({ ...biz, accept: e.target.checked })} />
-                <span>I accept the <a href="/terms" target="_blank" className="underline">terms</a> and <a href="/privacy" target="_blank" className="underline">privacy policy</a>.</span>
-              </label>
-              <button type="button" className={btnClass} onClick={() => void run(() => saveBusinessFn({ data: biz }), "Business saved.")}>
-                {registered ? "Update details" : "Register as advertiser"}
-              </button>
-            </section>
-            {registered ? (
-              <section className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
-                {(() => {
-                  const sum = (k: string) => ads.reduce((n, a) => n + Number(a[k] || 0), 0);
-                  const views = sum("impressions");
-                  return [
-                    ["Views", views],
-                    ["Clicks", sum("clicks")],
-                    ["CTR", views ? `${((sum("clicks") / views) * 100).toFixed(2)}%` : "0%"],
-                    ["Live", ads.filter((a) => a.status === "live").length],
-                    ["Paid", `KSh ${(ads.filter((a) => a.paid).reduce((n, a) => n + a.price_cents, 0) / 100).toLocaleString()}`],
-                  ].map(([label, value]) => (
-                    <div key={label} className="border border-line bg-card p-2"><p className="text-mute">{label}</p><strong>{value}</strong></div>
-                  ));
-                })()}
-              </section>
-            ) : null}
-            {registered ? (
-              <section className="space-y-2">
-                <h2 className="font-semibold">2. {f.id ? "Edit campaign" : "New campaign"}</h2>
-                {input(f.title, (title) => setF({ ...f, title }), "Headline")}
-                {input(f.body, (body) => setF({ ...f, body }), "Short text")}
-                <label className="block text-sm">Image (JPG, PNG, WebP or GIF, up to 2 MB, at least 300×150)
-                  <input className={inputClass} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    if (file) void upload(file);
-                  }} />
-                </label>
-                {f.image ? (
-                  <div>
-                    <img src={f.image} alt="Your advert preview" className="max-h-40" />
-                    <button type="button" className="text-sm underline" onClick={() => setF({ ...f, image: "" })}>Remove image</button>
-                  </div>
-                ) : null}
-                {input(f.link, (link) => setF({ ...f, link }), "Destination link (https://)")}
-                {input(f.starts, (starts) => setF({ ...f, starts }), "Start date", "date")}
-                {input(f.ends, (ends) => setF({ ...f, ends }), "End date", "date")}
-                <div className="flex flex-wrap gap-3 text-sm">
-                  {PLACES.map((p) => (
-                    <label key={p} className="flex items-center gap-1">
-                      <input type="checkbox" checked={f.places.includes(p)} onChange={(e) => setF({ ...f, places: e.target.checked ? [...f.places, p] : f.places.filter((x: string) => x !== p) })} />
-                      {p}
-                    </label>
-                  ))}
-                </div>
-                <button type="button" className={btnClass} onClick={() => void run(async () => { await submitMyAdFn({ data: f }); setF(blank); }, "Sent for approval.")}>
-                  Submit for approval
-                </button>{" "}
-                <button type="button" className="text-sm underline" onClick={() => void run(async () => { await submitMyAdFn({ data: { ...f, draft: true } }); setF(blank); }, "Draft saved.")}>
-                  Save draft
-                </button>
-              </section>
-            ) : null}
-            {msg ? <p role="status" className="text-sm">{msg}</p> : null}
-            {ads.map((a) => (
-              <div key={a.id} className="border-t border-line pt-3 text-sm">
-                <p><strong>{a.title}</strong> · {a.status === "pending" ? "waiting for approval" : a.status.replaceAll("_", " ")}</p>
-                <p className="text-mute">{a.starts} to {a.ends} · {a.impressions} views · {a.clicks} clicks</p>
-                {a.status === "rejected" && a.admin_notes ? <p>Reason: {a.admin_notes}</p> : null}
-                {a.status === "live" || a.status === "paused_by_owner" ? (
-                  <button type="button" className="underline" onClick={() => void run(() => myAdActionFn({ data: { id: a.id, action: a.status === "live" ? "pause" : "resume" } }), "Updated.")}>
-                    {a.status === "live" ? "Pause" : "Resume"}
-                  </button>
-                ) : null}
-                {a.status === "awaiting_payment" ? (
-                  <p>
-                    Amount due: KSh {(a.price_cents / 100).toLocaleString()}.{" "}
-                    {a.payment_ref ? `Code ${a.payment_ref} is being checked. ` : ""}
-                    <button type="button" className="underline" onClick={() => {
-                      const ref = window.prompt("Pay using the M-Pesa details we sent you, then enter the confirmation code");
-                      if (ref) void run(() => myAdActionFn({ data: { id: a.id, action: "pay", ref } }), "Payment code sent for checking.");
-                    }}>Enter M-Pesa code</button>
-                  </p>
-                ) : null}
-                {a.status === "draft" || a.status === "pending" || a.status === "rejected" ? (
-                  <button type="button" className="underline" onClick={() => {
-                    let places: string[] = [];
-                    try { places = typeof a.placements === "string" ? JSON.parse(a.placements) : a.placements; } catch { /* choose again */ }
-                    setF({ id: a.id, title: a.title, body: a.body, image: a.image_url, link: a.link_url, places, starts: a.starts || "", ends: a.ends || "" });
-                  }}>Edit and resubmit</button>
-                ) : null}
+            <form onSubmit={submit} className="mt-8 space-y-4 rounded-xl border border-slate-200 p-5">
+              <div>
+                <label className="text-sm font-medium">Campaign / business name</label>
+                <input className={inputClass + " mt-1 w-full"} value={name} onChange={(e) => setName(e.target.value)} required />
               </div>
-            ))}
+              <div>
+                <label className="text-sm font-medium">Headline</label>
+                <input className={inputClass + " mt-1 w-full"} value={headline} onChange={(e) => setHeadline(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Body</label>
+                <textarea className={areaClass + " mt-1 w-full"} rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Destination URL</label>
+                <input className={inputClass + " mt-1 w-full"} value={cta} onChange={(e) => setCta(e.target.value)} placeholder="https://" />
+              </div>
+              <div>
+                <label className="text-sm font-medium">Budget (KES)</label>
+                <input className={inputClass + " mt-1 w-full"} value={budget} onChange={(e) => setBudget(e.target.value)} type="number" min={0} />
+              </div>
+              <button type="submit" className={btnClass}>
+                Submit for review
+              </button>
+              {msg && <p className="text-sm text-slate-700">{msg}</p>}
+            </form>
+
             <AdvertiserCampaigns />
+
+            <div className="mt-8">
+              <button type="button" className={btnClass} onClick={() => void loadCampaigns()}>
+                Refresh my campaigns
+              </button>
+              <ul className="mt-4 space-y-2">
+                {campaigns.map((c) => (
+                  <li key={String(c.id)} className="rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                    <strong>{String(c.name)}</strong> · {String(c.status)} · budget{" "}
+                    {Number(c.budget_cents || 0) / 100} KES
+                  </li>
+                ))}
+              </ul>
+            </div>
           </>
         )}
       </div>

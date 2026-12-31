@@ -1,6 +1,3 @@
-import { AdvertisersPanel } from "@/components/admin-advertisers-panel";
-import { AdCampaignsPanel } from "@/components/admin-campaigns-panel";
-import { AdCodeManager } from "@/components/admin-ad-code-manager";
 import { FranchiseRates } from "@/components/franchise-rates";
 import { FranchiseDeskPanel } from "@/components/franchise-desk-panel";
 import { WebsiteSettingsPanel } from "@/components/website-settings-panel";
@@ -2723,10 +2720,6 @@ function Advertising({
         </p>
       </div>
 
-      <AdCodeManager onSaved={(n) => setNetworksJson(JSON.stringify(n, null, 2))} />
-      <AdCampaignsPanel />
-      <AdvertisersPanel />
-
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -2953,82 +2946,118 @@ function Payroll({
 }
 
 function Security({ data }: { data: DeskData }) {
-  const [events, setEvents] = useState<{ id: string; eventType: string; ip: string; path: string; detail: string; createdAt: string }[]>([]);
+  const [events, setEvents] = useState<{ id: string; eventType: string; ip: string; path: string; detail: string; createdAt: string }[] | null>(null);
+  const [eventsErr, setEventsErr] = useState("");
+  const [commentErr, setCommentErr] = useState("");
+  const [busyComment, setBusyComment] = useState("");
+
   useEffect(() => {
     void (async () => {
       try {
         const { securityEventsFn } = await import("@/lib/news/api-functions");
         setEvents(await securityEventsFn());
-      } catch { /* ignore */ }
+      } catch (e) {
+        setEventsErr(e instanceof Error ? e.message : "Security events could not be loaded.");
+        setEvents([]);
+      }
     })();
   }, []);
+
+  async function toggleComment(id: string, hide: boolean) {
+    setBusyComment(id);
+    setCommentErr("");
+    try {
+      await hideCommentFn({ data: { id, hide } });
+      window.location.reload();
+    } catch (e) {
+      setCommentErr(e instanceof Error ? e.message : "The comment could not be updated.");
+      setBusyComment("");
+    }
+  }
+
+  const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
   return (
-    <div className="space-y-10">
-    <AdminProfilePanel displayName={data.profile.displayName} handle={data.profile.handle} />
-    <section className="grid gap-8 lg:grid-cols-2">
-      <div>
-        <h2 className="font-serif text-3xl">How the desk stays shut</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5 text-sm">
-          <li>Every private action checks the signed-in session on the server. The browser cannot choose someone else’s id.</li>
-          <li>Roles are checked again for approvals, payouts, rates, and blocks.</li>
-          <li>Stories and comments are stored as text, not HTML, so a draft cannot run a script.</li>
-          <li>A like, a share, and a paid read count once. Your own clicks do not pay you.</li>
-          <li>Payment details are returned only to the owner and to admins.</li>
-          <li>The advertising script loads only when the publisher ID matches Google’s ca-pub- shape.</li>
-          <li>The contact form ignores a hidden trap field and limits repeats from the same address.</li>
-          <li>A blocked account cannot file, comment, or be paid. You cannot block yourself or remove the last admin.</li>
-        </ul>
-      </div>
-      <div>
-        <h2 className="font-serif text-3xl">Audit</h2>
-        <ul className="mt-3 divide-y divide-line border-y border-line">
-          {data.audit.length === 0 ? <li className="py-3 text-sm text-mute">No admin actions yet.</li> : null}
-          {(data.audit || []).map((row) => (
-            <li key={row.id} className="py-3 text-sm">
-              <span className="font-semibold">{row.action}</span> · {row.actor} · {row.createdOn}
-              <span className="block text-mute">{row.detail}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-6">
-          <h3 className="font-serif text-2xl">Security events</h3>
-          <ul className="mt-2 divide-y divide-line max-h-64 overflow-y-auto">
-            {events.length === 0 ? <li className="py-2 text-sm text-mute">No events logged yet.</li> : null}
-            {events.map((ev) => (
-              <li key={ev.id} className="py-2 text-sm">
-                <span className="font-semibold">{ev.eventType}</span> · {ev.ip} · {ev.createdAt}
-                <span className="block text-mute">{ev.path} — {ev.detail}</span>
-              </li>
+    <div className="space-y-8">
+      <AdminProfilePanel displayName={data.profile.displayName} handle={data.profile.handle} />
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className={card} aria-labelledby="sec-shut">
+          <h2 id="sec-shut" className="text-base font-bold text-ink">How the desk stays shut</h2>
+          <ul className="mt-3 space-y-2 text-sm text-ink">
+            {[
+              "Every private action checks the signed-in session on the server. The browser cannot choose someone else’s id.",
+              "Roles are checked again for approvals, payouts, rates, and blocks.",
+              "Stories and comments are stored as text, not HTML, so a draft cannot run a script.",
+              "A like, a share, and a paid read count once. Your own clicks do not pay you.",
+              "Payment details are returned only to the owner and to admins.",
+              "The advertising script loads only when the publisher ID matches Google’s ca-pub- shape.",
+              "The contact form ignores a hidden trap field and limits repeats from the same address.",
+              "A blocked account cannot file, comment, or be paid. You cannot block yourself or remove the last admin.",
+            ].map((t) => (
+              <li key={t} className="flex gap-2"><span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-claret" />{t}</li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-mute">Failed logins and probes are recorded. Configure SMTP in settings to email alerts.</p>
-        </div>
-        {data.moderation.length ? (
-          <div className="mt-6">
-            <h3 className="font-serif text-2xl">Recent comments</h3>
-            <ul className="mt-2 space-y-2">
-              {(data.moderation || []).map((row) => (
-                <li key={row.id} className="text-sm">
-                  <span className="font-semibold">{row.authorName}</span> on {row.storyTitle} · {row.status}
-                  <span className="block">{row.body}</span>
-                  <button
-                    type="button"
-                    className="mt-1 text-sm font-semibold text-claret"
-                    onClick={() =>
-                      void hideCommentFn({ data: { id: row.id, hide: row.status !== "hidden" } }).then(() =>
-                        window.location.reload(),
-                      )
-                    }
-                  >
-                    {row.status === "hidden" ? "Restore" : "Hide"}
-                  </button>
+        </section>
+
+        <div className="space-y-6">
+          <SecurityLimitsPanel />
+
+          <section className={card} aria-labelledby="sec-events">
+            <div className="flex items-center justify-between">
+              <h2 id="sec-events" className="text-base font-bold text-ink">Security events</h2>
+              {events ? <span className="text-xs text-mute">{events.length} shown</span> : null}
+            </div>
+            {eventsErr ? <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{eventsErr}</p> : null}
+            {!events && !eventsErr ? <p className="mt-3 text-sm text-mute">Loading events…</p> : null}
+            {events && !eventsErr ? (
+              <ul className="mt-3 max-h-72 divide-y divide-line overflow-y-auto">
+                {events.length === 0 ? <li className="py-3 text-sm text-mute">No events logged yet.</li> : null}
+                {events.map((ev) => (
+                  <li key={ev.id} className="py-2.5 text-sm">
+                    <span className="font-semibold text-ink">{ev.eventType}</span> <span className="text-mute">· {ev.ip} · {ev.createdAt}</span>
+                    <span className="block text-xs text-mute">{ev.path} — {ev.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="mt-3 text-xs text-mute">Failed logins and probes are recorded. Configure SMTP in settings to email alerts.</p>
+          </section>
+
+          <section className={card} aria-labelledby="sec-audit">
+            <h2 id="sec-audit" className="text-base font-bold text-ink">Audit</h2>
+            <ul className="mt-3 max-h-72 divide-y divide-line overflow-y-auto">
+              {(data.audit || []).length === 0 ? <li className="py-3 text-sm text-mute">No admin actions yet.</li> : null}
+              {(data.audit || []).map((row) => (
+                <li key={row.id} className="py-2.5 text-sm">
+                  <span className="font-semibold text-ink">{row.action}</span> <span className="text-mute">· {row.actor} · {row.createdOn}</span>
+                  <span className="block text-xs text-mute">{row.detail}</span>
                 </li>
               ))}
             </ul>
-          </div>
-        ) : null}
+          </section>
+
+          {(data.moderation || []).length ? (
+            <section className={card} aria-labelledby="sec-comments">
+              <h2 id="sec-comments" className="text-base font-bold text-ink">Recent comments</h2>
+              {commentErr ? <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{commentErr}</p> : null}
+              <ul className="mt-3 divide-y divide-line">
+                {(data.moderation || []).map((row) => (
+                  <li key={row.id} className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm">
+                    <div className="min-w-0">
+                      <span className="font-semibold text-ink">{row.authorName}</span> <span className="text-mute">on {row.storyTitle} · {row.status}</span>
+                      <span className="mt-0.5 block text-ink">{row.body}</span>
+                    </div>
+                    <button type="button" disabled={busyComment === row.id} onClick={() => void toggleComment(row.id, row.status !== "hidden")}
+                      className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-claret hover:bg-paper disabled:opacity-50">
+                      {busyComment === row.id ? "Saving…" : row.status === "hidden" ? "Restore" : "Hide"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       </div>
-    </section>
     </div>
   );
 }
@@ -3990,12 +4019,13 @@ function ClaimsTab({
 }
 
 function SystemTab() {
-  const [health, setHealth] = useState<Awaited<ReturnType<typeof import("@/lib/news/system").getSystemHealth>> | null>(null);
+  const [health, setHealth] = useState<any | null>(null);
   const [msg, setMsg] = useState("");
   const [maintenanceMsg, setMaintenanceMsg] = useState("The newsroom is briefly offline for maintenance. Please check back shortly.");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [askOffline, setAskOffline] = useState(false);
 
   async function refresh() {
     try {
@@ -4010,6 +4040,7 @@ function SystemTab() {
 
   useEffect(() => {
     void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function run(fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) {
@@ -4018,163 +4049,148 @@ function SystemTab() {
     setNote("");
     try {
       const res = await fn();
-      if (!res.ok) setError(res.error || "Failed");
+      if (!res.ok) setError(res.error || "The change was not made.");
       else {
         setNote(res.message || "Done.");
         await refresh();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
+      setError(e instanceof Error ? e.message : "The change was not made.");
     } finally {
       setBusy(false);
+      setAskOffline(false);
     }
   }
 
+  const maintenanceOn = !!health?.maintenanceMode;
+  const msgLen = maintenanceMsg.trim().length;
+  const msgProblem = msgLen < 10 ? "Write at least 10 characters for visitors." : msgLen > 300 ? "Keep it under 300 characters." : "";
+  const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
+  const stateTone = (st: string) => (st === "ok" ? "bg-emerald-600" : st === "warn" ? "bg-amber-500" : "bg-claret");
+
   return (
-    <section className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h2 className="font-serif text-3xl">System</h2>
+        <h2 className="font-serif text-3xl text-ink">System</h2>
         <p className="mt-2 max-w-2xl text-sm text-mute">
           Maintenance mode, safe updates, and troubleshooting. These actions never delete stories, users, or earnings.
         </p>
       </div>
 
-      {error ? <p className="text-sm text-claret">{error}</p> : null}
-      {note ? <p className="text-sm text-ink">{note}</p> : null}
+      {error ? <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200">{error}</p> : null}
+      {note ? <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900 ring-1 ring-emerald-200">{note}</p> : null}
 
-      {/* Maintenance */}
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-2xl">Maintenance mode</h3>
-        <p className="text-sm text-mute">
-          When enabled, public visitors see a maintenance page. Admins can still open the desk.
-        </p>
-        <Field label="Message shown to visitors">
-          <textarea
-            className={areaClass}
-            rows={2}
-            value={maintenanceMsg}
-            onChange={(e) => setMaintenanceMsg(e.target.value)}
-          />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={btnClass}
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                const { maintenanceFn } = await import("@/lib/news/api-functions");
-                return maintenanceFn({ data: { enabled: true, message: maintenanceMsg } });
-              })
-            }
-          >
-            Enable maintenance
-          </button>
-          <button
-            type="button"
-            className={btnLine}
-            disabled={busy}
-            onClick={() =>
-              void run(async () => {
-                const { maintenanceFn } = await import("@/lib/news/api-functions");
-                return maintenanceFn({ data: { enabled: false } });
-              })
-            }
-          >
-            Go live
-          </button>
-        </div>
-        {health?.maintenanceMode ? (
-          <p className="text-sm font-semibold text-claret">Site is currently in maintenance mode.</p>
-        ) : (
-          <p className="text-sm text-mute">Site is live.</p>
-        )}
-      </div>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className={card} aria-labelledby="sys-maint">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 id="sys-maint" className="text-base font-bold text-ink">Maintenance mode</h3>
+              <p className="mt-1 text-sm text-mute">When on, public visitors see a maintenance page. Admins can still open the desk.</p>
+            </div>
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${!health ? "bg-slate-100 text-slate-600" : maintenanceOn ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}`}>
+              {!health ? "Checking" : maintenanceOn ? "Offline for visitors" : "Live"}
+            </span>
+          </div>
+          <label className="mt-4 block text-sm font-semibold text-ink">
+            Message shown to visitors
+            <textarea className={areaClass + (msgProblem ? " border-rose-400" : "")} rows={2} value={maintenanceMsg} onChange={(e) => setMaintenanceMsg(e.target.value)} />
+            <span className={`mt-1 block text-xs font-normal ${msgProblem ? "text-rose-700" : "text-mute"}`}>{msgProblem || `${msgLen} of 300 characters`}</span>
+          </label>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            {!maintenanceOn && !askOffline ? (
+              <button type="button" className={btnClass} disabled={busy || !!msgProblem} onClick={() => setAskOffline(true)}>Enable maintenance…</button>
+            ) : null}
+            {!maintenanceOn && askOffline ? (
+              <>
+                <button type="button" className="rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={busy}
+                  onClick={() => void run(async () => {
+                    const { maintenanceFn } = await import("@/lib/news/api-functions");
+                    return maintenanceFn({ data: { enabled: true, message: maintenanceMsg.trim() } });
+                  })}>
+                  {busy ? "Working…" : "Yes, take the site offline"}
+                </button>
+                <button type="button" className={btnLine} onClick={() => setAskOffline(false)}>Keep it live</button>
+              </>
+            ) : null}
+            {maintenanceOn ? (
+              <button type="button" className={btnClass} disabled={busy}
+                onClick={() => void run(async () => {
+                  const { maintenanceFn } = await import("@/lib/news/api-functions");
+                  return maintenanceFn({ data: { enabled: false } });
+                })}>
+                {busy ? "Working…" : "Go live"}
+              </button>
+            ) : null}
+          </div>
+        </section>
 
-      {/* Safe update */}
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-2xl">Update website</h3>
-        <p className="text-sm text-mute">
-          Marks a new system version and re-runs health checks. Does <strong>not</strong> wipe data, change rates, or log anyone out.
-          Use after you deploy new code from your host.
-        </p>
-        <Field label="Version note (optional)">
-          <input className={inputClass} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="e.g. 1.1.0 or deploy-2026-10-11" />
-        </Field>
-        <button
-          type="button"
-          className={btnClass}
-          disabled={busy}
-          onClick={() =>
-            void run(async () => {
+        <section className={card} aria-labelledby="sys-update">
+          <h3 id="sys-update" className="text-base font-bold text-ink">Update website</h3>
+          <p className="mt-1 text-sm text-mute">
+            Marks a new system version and re-runs health checks. It does <strong className="text-ink">not</strong> wipe data, change rates, or sign anyone out. Use it after you deploy new code.
+          </p>
+          <label className="mt-4 block text-sm font-semibold text-ink">
+            Version note (optional)
+            <input className={inputClass} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="e.g. 1.1.0 or deploy-2026-10-11" />
+          </label>
+          <button type="button" className={btnClass + " mt-4"} disabled={busy}
+            onClick={() => void run(async () => {
               const { safeUpdateFn } = await import("@/lib/news/api-functions");
               return safeUpdateFn({ data: msg });
-            })
-          }
-        >
-          Run safe update
-        </button>
-        {health ? (
-          <p className="text-sm text-mute">
-            Current version stamp: <strong>{health.systemVersion}</strong>
-            {health.nodeVersion ? <> · Runtime: Node {health.nodeVersion}</> : null}
-          </p>
-        ) : null}
+            })}>
+            {busy ? "Working…" : "Run safe update"}
+          </button>
+          {health ? (
+            <p className="mt-3 text-sm text-mute">
+              Version stamp: <strong className="text-ink">{health.systemVersion}</strong>
+              {health.nodeVersion ? <> · Node {health.nodeVersion}</> : null}
+            </p>
+          ) : null}
+        </section>
       </div>
 
-      {/* Troubleshoot */}
-      <div className="rounded border border-line p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-serif text-2xl">Troubleshoot</h3>
-          <button type="button" className={btnLine} disabled={busy} onClick={() => void refresh()}>
-            Re-check
-          </button>
+      <section className={card} aria-labelledby="sys-health">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="sys-health" className="text-base font-bold text-ink">Health checks</h3>
+            {health ? <p className={"mt-0.5 text-sm font-semibold " + (health.ok ? "text-emerald-800" : "text-rose-800")}>{health.ok ? "Everything is healthy." : "Problems detected. See the checks below."}</p> : <p className="mt-0.5 text-sm text-mute">Loading…</p>}
+          </div>
+          <button type="button" className={btnLine} disabled={busy} onClick={() => void refresh()}>Re-check</button>
         </div>
-        {!health ? (
-          <p className="text-sm text-mute">Loading health checks…</p>
-        ) : (
+        {health ? (
           <>
-            <p className={"text-sm font-semibold " + (health.ok ? "text-ink" : "text-claret")}>
-              Overall: {health.ok ? "Healthy" : "Problems detected"}
-            </p>
-            <ul className="divide-y divide-line">
-              {health.checks.map((c) => (
-                <li key={c.name} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-sm">
-                  <span>
-                    <span
-                      className={
-                        "mr-2 inline-block h-2 w-2 rounded-full " +
-                        (c.status === "ok" ? "bg-green-700" : c.status === "warn" ? "bg-amber-500" : "bg-claret")
-                      }
-                    />
-                    <span className="font-medium">{c.name}</span>
+            <ul className="mt-4 divide-y divide-line">
+              {(health.checks || []).map((c: any) => (
+                <li key={c.name} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <span className="flex items-center gap-2 font-medium text-ink">
+                    <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${stateTone(c.status)}`} />
+                    <span className="sr-only">{c.status}:</span>
+                    {c.name}
                   </span>
                   <span className="text-mute">{c.detail}</span>
                 </li>
               ))}
             </ul>
-            <div className="grid gap-3 sm:grid-cols-3 pt-2">
-              <Stat label="Articles" value={String(health.stats.articles)} />
-              <Stat label="Pending review" value={String(health.stats.pending)} />
-              <Stat label="Visits today" value={String(health.stats.visitsToday)} />
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats.articles}</p><p className="text-xs text-mute">Articles</p></div>
+              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats.pending}</p><p className="text-xs text-mute">Pending review</p></div>
+              <div className="rounded-xl bg-paper p-3 text-center"><p className="text-2xl font-bold tabular-nums text-ink">{health.stats.visitsToday}</p><p className="text-xs text-mute">Visits today</p></div>
             </div>
           </>
-        )}
-      </div>
+        ) : null}
+      </section>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-2xl">Errors &amp; code editor</h3>
-        <p className="text-sm text-mute">
-          Open system errors, jump to the related file under <code className="text-xs">src/</code>,{" "}
-          <code className="text-xs">migrations/</code>, or <code className="text-xs">public/</code>, edit in the browser,
-          save as a <strong>draft</strong> (does not change live files) or save to disk, then re-run migrations if needed.
+      <section className={card} aria-labelledby="sys-errors">
+        <h3 id="sys-errors" className="text-base font-bold text-ink">Errors and code editor</h3>
+        <p className="mt-1 text-sm text-mute">
+          Open system errors, jump to the related file under <code className="text-xs">src/</code>, <code className="text-xs">migrations/</code>, or <code className="text-xs">public/</code>.
+          Save a <strong>draft</strong> (live files do not change) or save to disk, then re-run migrations if needed.
         </p>
-        <AdminErrorsAndCodePanel />
-      </div>
-</section>
+        <div className="mt-4"><AdminErrorsAndCodePanel /></div>
+      </section>
+    </div>
   );
 }
-
 
 function GraphicsTab({ data }: { data: DeskData }) {
   const brand = {
@@ -5506,6 +5522,35 @@ function CategoriesAdminField({
 }
 
 
+const SETTINGS_SECTIONS: [string, string][] = [
+  ["ss-email-smtp", "Email (SMTP)"],
+  ["ss-seo", "SEO"],
+  ["ss-google-analytics", "Google Analytics"],
+  ["ss-timezone-date-format", "Timezone & date format"],
+  ["ss-logos-favicon", "Logos & favicon"],
+  ["ss-ad-slots-6-positions", "Ad slots (6 positions)"],
+  ["ss-country-cpm-views", "Country CPM (views)"],
+  ["ss-content-features", "Content features"],
+  ["ss-paid-view-protection", "Paid-view protection"],
+  ["ss-social-login-scripts", "Social login & scripts"],
+  ["ss-receiving-accounts-incoming-money", "Receiving accounts (incoming money)"],
+  ["ss-football-live-scores-api", "Football / live scores API"],
+  ["ss-sources-topics-editors", "Sources, topics & editors"],
+  ["ss-top-navbar-links", "Top navbar links"],
+  ["ss-seo-google-discovery", "SEO & Google discovery"],
+  ["ss-awards-email-topics", "Awards & email topics"],
+  ["ss-ad-auto-rotation", "Ad auto-rotation"],
+  ["ss-contextual-relevant-ads", "Contextual / relevant ads"],
+  ["ss-jobs-monetisation-ads", "Jobs monetisation & ads"],
+  ["ss-employer-premium-job-expiry", "Employer premium & job expiry"],
+  ["ss-article-uniqueness-content-apis", "Article uniqueness & content APIs"],
+  ["ss-jobs-cv-match", "Jobs + CV match"],
+  ["ss-kra-tax-receipts", "KRA tax & receipts"],
+  ["ss-premium-services-payments", "Premium services payments"],
+  ["ss-analytics-codes", "Analytics codes"],
+  ["ss-image-uploads", "Image uploads"],
+];
+
 function SiteSettingsTab() {
   const [form, setForm] = useState<Record<string, string | number | boolean>>({});
   const [cpm, setCpm] = useState<{ countryCode: string; countryName: string; cpmCents: number; tier: number }[]>([]);
@@ -5516,6 +5561,8 @@ function SiteSettingsTab() {
   const [cname, setCname] = useState("");
   const [crate, setCrate] = useState("50");
   const [ctier, setCtier] = useState("3");
+  const [baseline, setBaseline] = useState<Record<string, unknown>>({});
+  const changes = Object.keys(form).filter((k) => form[k] !== baseline[k]).length;
 
   useEffect(() => {
     void (async () => {
@@ -5525,6 +5572,7 @@ function SiteSettingsTab() {
         const s = data.settings as any;
         // Load every saved setting, so a save never resets a field the form did not load.
         setForm({ ...s } as Record<string, string | number | boolean>);
+        setBaseline({ ...s });
         setCpm(data.countryCpm);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not load settings.");
@@ -5544,6 +5592,7 @@ function SiteSettingsTab() {
       // Show what was actually stored (secrets come back masked).
       const fresh = await extraSettingsFn();
       setForm({ ...(fresh.settings as any) } as Record<string, string | number | boolean>);
+      setBaseline({ ...(fresh.settings as any) });
       setNote(typeof res === "string" ? res : "Saved.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed.");
@@ -5553,16 +5602,35 @@ function SiteSettingsTab() {
   }
 
   return (
-    <section className="space-y-8">
+    <div className="space-y-6">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white/95 p-4 shadow-sm backdrop-blur">
+        <p className="text-sm">
+          {changes ? <span className="font-semibold text-amber-800">{changes} unsaved {changes === 1 ? "change" : "changes"}</span> : <span className="text-mute">Everything is saved.</span>}
+        </p>
+        <button type="button" className={btnClass} disabled={busy || !changes} onClick={() => void save()}>
+          {busy ? "Saving…" : "Save all settings"}
+        </button>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
+          <ul className="space-y-1 rounded-2xl border border-line bg-white p-2 text-sm">
+            {SETTINGS_SECTIONS.map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`} className="block rounded-lg px-3 py-2 text-mute transition hover:bg-paper hover:text-ink">{label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="min-w-0 space-y-8">
       <div>
-        <h2 className="font-serif text-3xl">Site settings</h2>
+        <h2 className="font-serif text-3xl text-ink">Site settings</h2>
         <p className="mt-2 text-sm text-mute">Email, SEO, Analytics, logos, timezone, CPM, and ad slots.</p>
       </div>
       {error ? <p className="text-sm text-claret">{error}</p> : null}
       {note ? <p className="text-sm">{note}</p> : null}
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Email (SMTP)</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-email-smtp" className="scroll-mt-28 text-base font-bold text-ink">Email (SMTP)</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="SMTP host"><input className={inputClass} value={String(form.smtpHost ?? "")} onChange={(e) => set("smtpHost", e.target.value)} /></Field>
           <Field label="Port"><input className={inputClass} type="number" value={Number(form.smtpPort ?? 587)} onChange={(e) => set("smtpPort", Number(e.target.value))} /></Field>
@@ -5573,8 +5641,8 @@ function SiteSettingsTab() {
         </div>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">SEO</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-seo" className="scroll-mt-28 text-base font-bold text-ink">SEO</h3>
         <Field label="Default title"><input className={inputClass} value={String(form.seoDefaultTitle ?? "")} onChange={(e) => set("seoDefaultTitle", e.target.value)} /></Field>
         <Field label="Title suffix (e.g. · Ledgerline)"><input className={inputClass} value={String(form.seoTitleSuffix ?? "")} onChange={(e) => set("seoTitleSuffix", e.target.value)} /></Field>
         <Field label="Default description"><textarea className={areaClass} rows={2} value={String(form.seoDefaultDescription ?? "")} onChange={(e) => set("seoDefaultDescription", e.target.value)} /></Field>
@@ -5583,14 +5651,14 @@ function SiteSettingsTab() {
         <Field label="Twitter / X handle"><input className={inputClass} value={String(form.twitterHandle ?? "")} onChange={(e) => set("twitterHandle", e.target.value)} placeholder="@yoursite" /></Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Google Analytics</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-google-analytics" className="scroll-mt-28 text-base font-bold text-ink">Google Analytics</h3>
         <Field label="GA4 Measurement ID (G-XXXX)"><input className={inputClass} value={String(form.googleAnalyticsId ?? "")} onChange={(e) => set("googleAnalyticsId", e.target.value)} /></Field>
         <Field label="Tag Manager ID (GTM-XXXX)"><input className={inputClass} value={String(form.googleTagManagerId ?? "")} onChange={(e) => set("googleTagManagerId", e.target.value)} /></Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Timezone & date format</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-timezone-date-format" className="scroll-mt-28 text-base font-bold text-ink">Timezone & date format</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Timezone">
             <select className={inputClass} value={String(form.timezone ?? "Africa/Nairobi")} onChange={(e) => set("timezone", e.target.value)}>
@@ -5604,8 +5672,8 @@ function SiteSettingsTab() {
         </div>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Logos & favicon</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-logos-favicon" className="scroll-mt-28 text-base font-bold text-ink">Logos & favicon</h3>
         <p className="text-xs text-mute">
           Upload JPG, PNG, WebP, GIF from your phone or computer, or paste a URL. Changes apply after you save settings.
         </p>
@@ -5657,8 +5725,8 @@ function SiteSettingsTab() {
         </div>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Ad slots (6 positions)</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-ad-slots-6-positions" className="scroll-mt-28 text-base font-bold text-ink">Ad slots (6 positions)</h3>
         {[
           ["adHeader", "Header"],
           ["adInArticle", "In-article"],
@@ -5680,8 +5748,8 @@ function SiteSettingsTab() {
         </Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Country CPM (views)</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-country-cpm-views" className="scroll-mt-28 text-base font-bold text-ink">Country CPM (views)</h3>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={Boolean(form.cpmEnabled)} onChange={(e) => set("cpmEnabled", e.target.checked)} />
           Enable country CPM earnings
@@ -5723,7 +5791,7 @@ function SiteSettingsTab() {
       </div>
 
       <div className="rounded border border-line p-4 space-y-2">
-        <h3 className="font-serif text-xl">Content features</h3>
+        <h3 id="ss-content-features" className="scroll-mt-28 text-base font-bold text-ink">Content features</h3>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={Boolean(form.enableToc)} onChange={(e) => set("enableToc", e.target.checked)} />
           Auto Table of Contents
@@ -5738,8 +5806,8 @@ function SiteSettingsTab() {
         </label>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Paid-view protection</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-paid-view-protection" className="scroll-mt-28 text-base font-bold text-ink">Paid-view protection</h3>
         <p className="text-sm text-mute">Views only pay after dwell time, unique visitor, IP limits, and anti-fraud checks.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Min seconds on page">
@@ -5760,8 +5828,8 @@ function SiteSettingsTab() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.recaptchaOnView)} onChange={(e) => set("recaptchaOnView", e.target.checked)} /> Captcha on paid views</label>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Social login & scripts</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-social-login-scripts" className="scroll-mt-28 text-base font-bold text-ink">Social login & scripts</h3>
         <Field label="Google OAuth client ID"><input className={inputClass} value={String(form.googleOauthClientId ?? "")} onChange={(e) => set("googleOauthClientId", e.target.value)} /></Field>
         <Field label="Google OAuth secret"><input className={inputClass} type="password" value={String(form.googleOauthClientSecret ?? "")} onChange={(e) => set("googleOauthClientSecret", e.target.value)} /></Field>
         <Field label="Facebook App ID"><input className={inputClass} value={String(form.facebookAppId ?? "")} onChange={(e) => set("facebookAppId", e.target.value)} /></Field>
@@ -5772,8 +5840,8 @@ function SiteSettingsTab() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.cookieBarEnabled ?? true)} onChange={(e) => set("cookieBarEnabled", e.target.checked)} /> Cookie consent bar</label>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Receiving accounts (incoming money)</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-receiving-accounts-incoming-money" className="scroll-mt-28 text-base font-bold text-ink">Receiving accounts (incoming money)</h3>
         <p className="text-sm text-mute">Shown to sponsors and used as the newsroom float / Till / Paybill / bank for withdrawals and claims.</p>
         <Field label="M-Pesa Till number"><input className={inputClass} value={String(form.receivingMpesaTill ?? "")} onChange={(e) => set("receivingMpesaTill", e.target.value)} placeholder="e.g. 123456" /></Field>
         <Field label="M-Pesa Paybill number"><input className={inputClass} value={String(form.receivingMpesaPaybill ?? "")} onChange={(e) => set("receivingMpesaPaybill", e.target.value)} /></Field>
@@ -5798,8 +5866,8 @@ function SiteSettingsTab() {
         </Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Football / live scores API</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-football-live-scores-api" className="scroll-mt-28 text-base font-bold text-ink">Football / live scores API</h3>
         <p className="text-sm text-mute">
           No hard-coded scores. Connect API-Football, football-data.org, or any custom JSON endpoint. Keys are stored in the database.
         </p>
@@ -5832,8 +5900,8 @@ function SiteSettingsTab() {
         })()}>Test live scores API</button>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Sources, topics &amp; editors</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-sources-topics-editors" className="scroll-mt-28 text-base font-bold text-ink">Sources, topics &amp; editors</h3>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.sourcesEnabled ?? true)} onChange={(e) => set("sourcesEnabled", e.target.checked)} /> Show article sources at bottom of posts</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.tagsEnabled ?? true)} onChange={(e) => set("tagsEnabled", e.target.checked)} /> Allow tags on posts</label>
         <Field label="Max topics per author"><input className={inputClass} type="number" value={String(form.maxAuthorTopics ?? 4)} onChange={(e) => set("maxAuthorTopics", Number(e.target.value))} /></Field>
@@ -5843,7 +5911,7 @@ function SiteSettingsTab() {
           onChange={(json) => set("allowedCategories", json)}
         />
         <div className="rounded border border-line p-4 space-y-2">
-          <h3 className="font-serif text-xl">Top navbar links</h3>
+          <h3 id="ss-top-navbar-links" className="scroll-mt-28 text-base font-bold text-ink">Top navbar links</h3>
           <p className="text-xs text-mute">Add, rename, reorder, enable, disable or delete the links in the top navbar.</p>
           <AdminNavLayoutPanel />
         </div>
@@ -5899,8 +5967,8 @@ function SiteSettingsTab() {
         </div>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">SEO &amp; Google discovery</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-seo-google-discovery" className="scroll-mt-28 text-base font-bold text-ink">SEO &amp; Google discovery</h3>
         <p className="text-sm text-mute">
           Verification codes from Google Search Console / Bing Webmaster. Organization schema helps Google understand the brand.
           After go-live, submit <code>/sitemap.xml</code> in Search Console.
@@ -5932,8 +6000,8 @@ function SiteSettingsTab() {
         </Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Awards &amp; email topics</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-awards-email-topics" className="scroll-mt-28 text-base font-bold text-ink">Awards &amp; email topics</h3>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.awardPerApprovedPost)} onChange={(e) => set("awardPerApprovedPost", e.target.checked)} /> Award authors on each approved post</label>
         <Field label="Award per approved post (cents, site currency)"><input className={inputClass} type="number" value={String(form.awardPerPostCents ?? 0)} onChange={(e) => set("awardPerPostCents", Number(e.target.value))} /></Field>
         <Field label="Email topics JSON"><textarea className={areaClass} rows={3} value={String(form.emailTopicsJson ?? "[]")} onChange={(e) => set("emailTopicsJson", e.target.value)}
@@ -5942,8 +6010,8 @@ function SiteSettingsTab() {
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.authorMessageEmail ?? true)} onChange={(e) => set("authorMessageEmail", e.target.checked)} /> Notify authors in-app for messages</label>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Ad auto-rotation</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-ad-auto-rotation" className="scroll-mt-28 text-base font-bold text-ink">Ad auto-rotation</h3>
         <p className="text-sm text-mute">Cycle through multiple networks (AdSense, Adsterra, house) on the same placement so inventory is not stuck on one creative.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.adRotationEnabled ?? true)} onChange={(e) => set("adRotationEnabled", e.target.checked)} /> Enable auto-rotation</label>
         <Field label="Rotate every (seconds)"><input className={inputClass} type="number" value={String(form.adRotationIntervalSec ?? 30)} onChange={(e) => set("adRotationIntervalSec", Number(e.target.value))} /></Field>
@@ -5963,8 +6031,8 @@ function SiteSettingsTab() {
         <p className="text-xs text-mute">If pool is empty, all enabled networks that have code for that placement are rotated. Network ids must match Advertising → Networks JSON.</p>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Contextual / relevant ads</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-contextual-relevant-ads" className="scroll-mt-28 text-base font-bold text-ink">Contextual / relevant ads</h3>
         <p className="text-sm text-mute">
           Match article category or keywords to ad networks (e.g. health story → health Adsterra zone).
           Job pages can show more openings in the same field (e.g. ICT → more ICT jobs).
@@ -5983,8 +6051,8 @@ function SiteSettingsTab() {
         <p className="text-xs text-mute">networkId must match an id in Desk → Advertising → Networks JSON. Keywords are matched against the article title and body.</p>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Jobs monetisation &amp; ads</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-jobs-monetisation-ads" className="scroll-mt-28 text-base font-bold text-ink">Jobs monetisation &amp; ads</h3>
         <p className="text-sm text-mute">Charge for job posts / premium placement, and show ads between listings on the jobs board.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.jobsAdsEnabled)} onChange={(e) => set("jobsAdsEnabled", e.target.checked)} /> Show ads between job listings</label>
         <Field label="Insert ad every N jobs"><input className={inputClass} type="number" value={String(form.jobsAdsEveryN ?? 3)} onChange={(e) => set("jobsAdsEveryN", Number(e.target.value))} /></Field>
@@ -5997,8 +6065,8 @@ function SiteSettingsTab() {
         <p className="text-xs text-mute">Premium jobs sort first on the board. Enable site-wide AdSense under Advertising settings for AdSense slots to render.</p>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Employer premium &amp; job expiry</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-employer-premium-job-expiry" className="scroll-mt-28 text-base font-bold text-ink">Employer premium &amp; job expiry</h3>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.employerPremiumEnabled ?? true)} onChange={(e) => set("employerPremiumEnabled", e.target.checked)} /> Employer premium dashboard</label>
         <Field label="Premium plans (JSON)"><textarea className={areaClass} rows={3} value={String(form.employerPremiumPlans ?? "")} onChange={(e) => set("employerPremiumPlans", e.target.value)}
           placeholder='[{"id":"month","label":"1 month","days":30,"priceCents":500000}]' /></Field>
@@ -6013,8 +6081,8 @@ function SiteSettingsTab() {
         <Field label="Reject email template ({jobTitle})"><textarea className={areaClass} rows={2} value={String(form.rejectEmailTemplate ?? "")} onChange={(e) => set("rejectEmailTemplate", e.target.value)} /></Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Article uniqueness &amp; content APIs</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-article-uniqueness-content-apis" className="scroll-mt-28 text-base font-bold text-ink">Article uniqueness &amp; content APIs</h3>
         <p className="text-sm text-mute">Check plagiarism, AI content and uniqueness via admin-configured APIs. Auto-approve only when all gates pass (including required images and spelling limits).</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.contentCheckEnabled ?? true)} onChange={(e) => set("contentCheckEnabled", e.target.checked)} /> Enable content checks on submit</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.contentCheckOnSubmit ?? true)} onChange={(e) => set("contentCheckOnSubmit", e.target.checked)} /> Run external API on submit</label>
@@ -6043,8 +6111,8 @@ function SiteSettingsTab() {
         <p className="text-xs text-mute">Keys are stored in the database and never hardcoded. Test credentials with your provider’s dashboard. Custom provider must return JSON with plagiarism_pct, uniqueness_pct and/or ai_pct.</p>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Jobs + CV match</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-jobs-cv-match" className="scroll-mt-28 text-base font-bold text-ink">Jobs + CV match</h3>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.jobCvPopupEnabled ?? true)} onChange={(e) => set("jobCvPopupEnabled", e.target.checked)} /> Show CV popup on job pages</label>
         <Field label="Popup message"><textarea className={areaClass} rows={2} value={String(form.jobCvPopupText ?? "")} onChange={(e) => set("jobCvPopupText", e.target.value)} /></Field>
         <Field label="Apply recommended at score %"><input className={inputClass} type="number" value={String(form.cvMatchApplyMin ?? 70)} onChange={(e) => set("cvMatchApplyMin", Number(e.target.value))} /></Field>
@@ -6114,8 +6182,8 @@ function SiteSettingsTab() {
           placeholder='{"KE":["mpesa","paypal","bank"],"DEFAULT":["paypal","bank"]}' /></Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">KRA tax &amp; receipts</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-kra-tax-receipts" className="scroll-mt-28 text-base font-bold text-ink">KRA tax &amp; receipts</h3>
         <p className="text-sm text-mute">Kenya VAT (standard 16%) on payments. Tax invoices emailed with logo and stamp. Optional eTIMS submission when you have KRA credentials.</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.taxEnabled ?? true)} onChange={(e) => set("taxEnabled", e.target.checked)} /> Enable tax invoices on paid orders</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.taxPricesIncludeVat ?? true)} onChange={(e) => set("taxPricesIncludeVat", e.target.checked)} /> Listed prices include VAT</label>
@@ -6137,8 +6205,8 @@ function SiteSettingsTab() {
         <p className="text-xs text-mute">SMTP must be configured for email receipts. eTIMS requires official KRA OSCU/VSCU onboarding — use sandbox URL until certified. Consult your tax advisor for registration thresholds and filing.</p>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Premium services payments</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-premium-services-payments" className="scroll-mt-28 text-base font-bold text-ink">Premium services payments</h3>
         <p className="text-sm text-mute">When M-Pesa STK confirms payment, unlock service downloads without manual admin approval.</p>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={Boolean(form.servicesAutoConfirm ?? true)} onChange={(e) => set("servicesAutoConfirm", e.target.checked)} />
@@ -6164,8 +6232,8 @@ function SiteSettingsTab() {
         <p className="text-xs text-mute">Keys: header, summary, skillsProfile, experience, competence, education, languages, certifications, referees. Remove a key to hide that block from the template; reorder to change sequence.</p>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Analytics codes</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-analytics-codes" className="scroll-mt-28 text-base font-bold text-ink">Analytics codes</h3>
         <p className="text-sm text-mute">Google Analytics and GTM are above. Add extra scripts or pixels here.</p>
         <Field label="Facebook Pixel ID"><input className={inputClass} value={String(form.facebookPixelId ?? "")} onChange={(e) => set("facebookPixelId", e.target.value)} /></Field>
         <Field label="Microsoft Clarity project ID"><input className={inputClass} value={String(form.clarityProjectId ?? "")} onChange={(e) => set("clarityProjectId", e.target.value)} /></Field>
@@ -6173,8 +6241,8 @@ function SiteSettingsTab() {
         <Field label="Custom body HTML / scripts"><textarea className={areaClass} rows={3} value={String(form.analyticsCustomBody ?? "")} onChange={(e) => set("analyticsCustomBody", e.target.value)} placeholder="Scripts to inject before &lt;/body&gt;" /></Field>
       </div>
 
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Image uploads</h3>
+      <div className="rounded-2xl border border-line bg-white p-5 shadow-sm space-y-4">
+        <h3 id="ss-image-uploads" className="scroll-mt-28 text-base font-bold text-ink">Image uploads</h3>
         <p className="text-sm text-mute">
           Authors can attach photos to stories. Enable URL paste, direct file upload (S3-compatible), or both.
         </p>
@@ -6213,7 +6281,9 @@ function SiteSettingsTab() {
       <button type="button" className={btnClass} disabled={busy} onClick={() => void save()}>
         Save all settings
       </button>
-    </section>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -10414,6 +10484,7 @@ function OneClickSetupTab() {
   const [includeArticles, setIncludeArticles] = useState(true);
   const [includeServices, setIncludeServices] = useState(true);
   const [maxArticles, setMaxArticles] = useState(180);
+  const [askLoad, setAskLoad] = useState(false);
 
   async function refresh() {
     try {
@@ -10428,6 +10499,7 @@ function OneClickSetupTab() {
 
   useEffect(() => {
     void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function runMigrations() {
@@ -10447,18 +10519,14 @@ function OneClickSetupTab() {
 
   async function runSetup() {
     setBusy(true);
-    setLog("Running setup… this can take a minute for full article load.");
+    setAskLoad(false);
+    setLog("Loading content… this can take a minute for a full article load.");
     try {
       const { runOneClickSetupFn } = await import("@/lib/news/one-click-setup");
       const report = await runOneClickSetupFn({
         data: { includeArticles, includeServices, maxArticles },
       });
-      setLog(
-        report.message +
-          (report.errors?.length
-            ? "\n\nWarnings:\n" + report.errors.slice(0, 15).join("\n")
-            : ""),
-      );
+      setLog(report.message + (report.errors?.length ? "\n\nWarnings:\n" + report.errors.slice(0, 15).join("\n") : ""));
       await refresh();
     } catch (e) {
       setLog((e as Error).message);
@@ -10467,109 +10535,108 @@ function OneClickSetupTab() {
     }
   }
 
+  const nothingSelected = !includeArticles && !includeServices;
+  const card = "rounded-2xl border border-line bg-white p-5 shadow-sm";
+  const pendingCount = mig?.pendingCount ?? 0;
+
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div>
-        <h2 className="font-serif text-2xl">One-click site content</h2>
-        <p className="mt-2 text-sm text-mute">
-          Fill the public site with demo articles and live service listings. No terminal commands.
-          Run once after migrate. Safe to re-run (updates existing slugs).
+        <h2 className="font-serif text-3xl text-ink">Setup</h2>
+        <p className="mt-2 max-w-3xl text-sm text-mute">
+          Fill the public site with demo articles and live service listings, and apply database migrations. No terminal commands.
+          Safe to re-run: existing slugs are updated, not duplicated. You must be signed in as an admin.
         </p>
-        <p className="mt-2 text-sm text-mute">
-          If a migration fails, open <strong>System</strong> → Errors &amp; code editor →{" "}
-          <strong>Browse migrations/</strong>, fix the SQL, use <strong>Save draft</strong> or{" "}
-          <strong>Save to disk</strong>, then return here and run migrations again.
+        <p className="mt-2 max-w-3xl text-sm text-mute">
+          If a migration fails, open <strong className="text-ink">System → Errors and code editor</strong>, fix the SQL, save it, then run migrations again.
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 text-center">
-        <div className="border border-ink/20 bg-card p-4">
-          <div className="text-2xl font-bold">{status?.articles ?? "—"}</div>
-          <div className="text-xs text-mute">Approved articles</div>
-        </div>
-        <div className="border border-ink/20 bg-card p-4">
-          <div className="text-2xl font-bold">{status?.spaces ?? "—"}</div>
-          <div className="text-xs text-mute">Provider spaces</div>
-        </div>
-        <div className="border border-ink/20 bg-card p-4">
-          <div className="text-2xl font-bold">{status?.services ?? "—"}</div>
-          <div className="text-xs text-mute">Live services</div>
-        </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          { label: "Approved articles", value: status?.articles },
+          { label: "Provider spaces", value: status?.spaces },
+          { label: "Live services", value: status?.services },
+        ].map((t) => (
+          <div key={t.label} className="rounded-2xl border border-line bg-white p-4 text-center shadow-sm">
+            <p className="text-2xl font-bold tabular-nums text-ink">{t.value ?? "—"}</p>
+            <p className="mt-0.5 text-xs text-mute">{t.label}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="space-y-3 border border-ink/20 bg-card p-4 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={includeArticles} onChange={(e) => setIncludeArticles(e.target.checked)} />
-          Seed editorial articles (up to {maxArticles} from catalog — money, tech, health, dating, etc.)
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={includeServices} onChange={(e) => setIncludeServices(e.target.checked)} />
-          Seed marketplace: provider spaces + live services (repair, tutoring, plumbing, design, fitness, cleaning)
-        </label>
-        <label className="flex items-center gap-2">
-          Max articles
-          <input
-            type="number"
-            min={12}
-            max={180}
-            value={maxArticles}
-            onChange={(e) => setMaxArticles(Number(e.target.value) || 60)}
-            className="w-20 border border-ink/30 px-2 py-1"
-          />
-        </label>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className={card} aria-labelledby="setup-migrations">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 id="setup-migrations" className="text-base font-bold text-ink">Database migrations</h3>
+              <p className="mt-1 text-sm text-mute">Applies pending SQL files from <code className="text-xs">migrations/</code>. Already-applied files are skipped.</p>
+            </div>
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${pendingCount ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800"}`}>
+              {mig ? (pendingCount ? `${pendingCount} pending` : "Up to date") : "Checking"}
+            </span>
+          </div>
+          <p className="mt-3 text-sm text-mute">Applied: <strong className="text-ink">{mig?.appliedCount ?? "—"}</strong></p>
+          {mig?.pending && mig.pending.length > 0 ? (
+            <ul className="mt-2 max-h-32 overflow-auto rounded-lg bg-paper p-3 text-xs text-mute">
+              {mig.pending.map((n) => <li key={n}>{n}</li>)}
+            </ul>
+          ) : null}
+          <button type="button" disabled={busy} onClick={() => void runMigrations()} className={btnClass + " mt-4 w-full"}>
+            {busy ? "Working…" : "Run database migrations"}
+          </button>
+        </section>
+
+        <section className={card} aria-labelledby="setup-content">
+          <h3 id="setup-content" className="text-base font-bold text-ink">Load demo content</h3>
+          <p className="mt-1 text-sm text-mute">Adds sample stories and marketplace listings so the public pages are not empty. Use it on a new site.</p>
+          <div className="mt-4 space-y-3 text-sm text-ink">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1 h-4 w-4 rounded border-line text-claret" checked={includeArticles} onChange={(e) => setIncludeArticles(e.target.checked)} />
+              <span>Editorial articles (money, tech, health, and more)</span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1 h-4 w-4 rounded border-line text-claret" checked={includeServices} onChange={(e) => setIncludeServices(e.target.checked)} />
+              <span>Marketplace: provider spaces and live services (repair, tutoring, design, fitness, cleaning)</span>
+            </label>
+            <label className="flex items-center gap-2">
+              Maximum articles
+              <input type="number" min={12} max={180} value={maxArticles} disabled={!includeArticles}
+                onChange={(e) => setMaxArticles(Math.min(180, Math.max(12, Math.round(Number(e.target.value) || 12))))}
+                className="w-24 rounded-lg border border-line px-2 py-1.5 text-sm disabled:opacity-50" />
+              <span className="text-xs text-mute">12 to 180</span>
+            </label>
+          </div>
+
+          {nothingSelected ? <p className="mt-3 text-sm text-amber-800">Choose at least one kind of content.</p> : null}
+
+          {!askLoad ? (
+            <button type="button" disabled={busy || nothingSelected} onClick={() => setAskLoad(true)} className={btnClass + " mt-4 w-full"}>
+              Load content onto the website…
+            </button>
+          ) : (
+            <div className="mt-4 rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200">
+              <p className="text-sm text-amber-900">This adds demo content to the live site. Existing content with the same web address is updated.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={busy} onClick={() => void runSetup()} className="rounded-lg bg-claret px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                  {busy ? "Loading…" : "Yes, load the content"}
+                </button>
+                <button type="button" className={btnLine} onClick={() => setAskLoad(false)}>Cancel</button>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
-
-      <div className="space-y-3 border border-ink/20 bg-card p-4">
-        <h3 className="font-semibold">Database migrations</h3>
-        <p className="text-sm text-mute">
-          Applies pending SQL files from <code className="text-xs">migrations/</code>. Safe to re-run:
-          already-applied files are skipped. Admin only.
-        </p>
-        <p className="text-sm">
-          Applied: <strong>{mig?.appliedCount ?? "—"}</strong>
-          {" · "}
-          Pending: <strong>{mig?.pendingCount ?? "—"}</strong>
-        </p>
-        {mig?.pending && mig.pending.length > 0 ? (
-          <ul className="max-h-32 overflow-auto text-xs text-mute">
-            {mig.pending.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-xs text-mute">No pending migrations (or status not loaded yet).</p>
-        )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void runMigrations()}
-          className="w-full border-2 border-ink px-6 py-3 text-base font-semibold disabled:opacity-60"
-        >
-          {busy ? "Working…" : "Run database migrations"}
-        </button>
-      </div>
-
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void runSetup()}
-        className="w-full bg-claret px-6 py-4 text-lg font-semibold text-white disabled:opacity-60"
-      >
-        {busy ? "Setting up content…" : "Load content onto the website"}
-      </button>
-
-      <p className="text-xs text-mute">
-        After it finishes, open <strong>Home</strong>, <strong>/categories</strong>, <strong>/services</strong>, and
-        story pages. You must be signed in as admin or super admin.
-      </p>
 
       {log ? (
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap border border-ink/20 bg-paper p-3 text-xs">{log}</pre>
+        <section className={card} aria-label="Setup log">
+          <h3 className="text-sm font-bold text-ink">Last result</h3>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-paper p-3 text-xs text-ink">{log}</pre>
+        </section>
       ) : null}
     </div>
   );
 }
-
 
 function TypographyTab() {
   const [form, setForm] = useState({

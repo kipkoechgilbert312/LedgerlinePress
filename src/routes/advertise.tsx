@@ -165,9 +165,6 @@ function AdvertisePage() {
           <h1 className="mt-3 max-w-2xl font-serif text-4xl font-semibold leading-tight sm:text-5xl">
             Reach LedgerlinePress audiences
           </h1>
-          <a href="/advertiser" className="mt-4 inline-block rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900 no-underline">
-            Register and submit a campaign
-          </a>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-200">
             Self-serve placements across homepage, categories, sponsored articles and more. Pick dates, pay securely,
             and track performance — terms and prices are managed by administrators.

@@ -388,7 +388,6 @@ function MobileBottomNav() {
         {item("/explore-services", "Explore", "☰", "/explore-services")}
         {item("/search", "Search", "⌕", "/search")}
         {item(mySpaceTarget(spaceRoles), "My Space", "◉", "/my-space")}
-        {item("/me", "Me pages", "▤", "/me")}
       </div>
     </nav>
   );

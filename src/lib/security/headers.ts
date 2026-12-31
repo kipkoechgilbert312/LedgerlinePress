@@ -28,7 +28,6 @@ export function contentSecurityPolicy(opts?: { reportOnly?: boolean }): HeaderMa
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
-    "frame-src 'self' https:",
     "frame-ancestors 'self'",
     "form-action 'self'",
     "img-src 'self' data: blob: https:",
