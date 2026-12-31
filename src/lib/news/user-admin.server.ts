@@ -76,7 +76,7 @@ export function buildSenderLabel(profile: {
 
 async function requireStaff(userId: string) {
   const p = await q1(
-    `select role, display_name, public_email from profiles where user_id = $1 or id = $1 limit 1`,
+    `select role, display_name, public_email from profiles where user_id = $1 limit 1`,
     [userId],
   );
   if (!p || !isStaffRole(p.role)) throw new Error("Staff access required.");
@@ -92,7 +92,7 @@ export const searchUsersFn = createServerFn({ method: "GET" })
     const actorId = (context as any)?.user?.id;
     if (!actorId) throw new Error("Sign in required");
     const actor = await q1(
-      `select role from profiles where user_id = $1 or id = $1 limit 1`,
+      `select role from profiles where user_id = $1 limit 1`,
       [actorId],
     );
     const staff = actor && isStaffRole(actor.role);
@@ -159,7 +159,7 @@ export const adminGetUserDetailFn = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     await requireStaff((context as any)?.user?.id);
     const user = await q1(
-      `select * from profiles where user_id = $1 or id = $1 or handle = $1 limit 1`,
+      `select * from profiles where user_id = $1 or handle = $1 limit 1`,
       [data.userId],
     );
     if (!user) throw new Error("User not found");
@@ -218,7 +218,7 @@ export const adminBanUserFn = createServerFn({ method: "POST" })
         ban_reason = coalesce($3, ban_reason),
         banned_at = case when $2 then now() else null end,
         status = case when $2 then 'banned' else coalesce(nullif(status,'banned'), 'active') end
-       where user_id = $1 or id = $1`,
+       where user_id = $1`,
       [data.userId, data.banned, data.reason ?? null],
     );
     return { ok: true, banned: data.banned };
@@ -235,7 +235,7 @@ export const adminResendPasswordResetFn = createServerFn({ method: "POST" })
     let userId = data.userId || "";
     if (userId && !email) {
       const p = await q1(
-        `select email, user_id from profiles where user_id = $1 or id = $1 limit 1`,
+        `select email, user_id from profiles where user_id = $1 limit 1`,
         [userId],
       );
       email = p?.email || "";

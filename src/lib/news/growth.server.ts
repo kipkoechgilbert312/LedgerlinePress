@@ -42,7 +42,7 @@ async function originOf(): Promise<string> {
 
 export async function getUserRole(userId: string): Promise<string> {
   const rows = await q<{ role: string }>(
-    `select role from profiles where user_id = $1 or id = $1 limit 1`,
+    `select role from profiles where user_id = $1 limit 1`,
     [userId]
   );
   return text(rows[0]?.role) || "subscriber";
@@ -149,7 +149,7 @@ export const assignStaffRoleFn = createServerFn({ method: "POST" })
     if (role === "super_admin" && actorRole !== "super_admin") {
       throw new Error("Only super admin can create another super admin.");
     }
-    await q(`update profiles set role = $2 where user_id = $1 or id = $1`, [
+    await q(`update profiles set role = $2 where user_id = $1`, [
       clean(text(data.targetUserId), 80),
       role,
     ]);

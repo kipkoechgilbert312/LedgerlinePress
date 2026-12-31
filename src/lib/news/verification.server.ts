@@ -36,7 +36,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "support", "moderator"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -101,7 +101,7 @@ export async function myVerificationStatusFn(opts?: { data?: any; context?: any 
     const rows = await q(
       `select coalesce(ledgerline_verified, false) as verified,
               ledgerline_verified_at, avatar_url, avatar_style, display_name, handle
-       from profiles where user_id = $1 or id = $1 limit 1`,
+       from profiles where user_id = $1 limit 1`,
       [userId],
     );
     const p = rows[0] || {};
@@ -201,7 +201,7 @@ export async function markVerificationPaidFn(opts?: { data?: any; context?: any 
     if (!rows[0]) throw new Error("Request not found");
     const owner = text(rows[0].user_id);
     // Owner or staff
-    const me = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+    const me = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
     const isStaff = STAFF.has(text(me[0]?.role));
     if (owner !== userId && !isStaff) throw new Error("Not allowed");
 
@@ -213,7 +213,7 @@ export async function markVerificationPaidFn(opts?: { data?: any; context?: any 
       [text(data.requestId), text(data.method), text(data.ref)],
     );
     await q(
-      `update profiles set verification_paid_at = now() where user_id = $1 or id = $1`,
+      `update profiles set verification_paid_at = now() where user_id = $1`,
       [owner],
     );
     return { ok: true };
@@ -227,7 +227,7 @@ export async function setMyAvatarStyleFn(opts?: { data?: any; context?: any }) {
 
     const userId = requireUser(context);
     const style = data.style === "full" ? "full" : "half";
-    await q(`update profiles set avatar_style = $2 where user_id = $1 or id = $1`, [userId, style]);
+    await q(`update profiles set avatar_style = $2 where user_id = $1`, [userId, style]);
     return { ok: true, style };
   
 }
@@ -254,7 +254,7 @@ export async function adminReviewVerificationFn(opts?: { data?: any; context?: a
     if (data.action === "approve") {
       await q(
         `update profiles set ledgerline_verified = true, ledgerline_verified_at = now()
-         where user_id = $1 or id = $1`,
+         where user_id = $1`,
         [target],
       );
     }

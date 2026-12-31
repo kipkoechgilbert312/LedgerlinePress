@@ -5,6 +5,7 @@ import { getHome } from "@/lib/news/api-functions";
 import { myAdCampaignsFn } from "@/lib/news/self-serve-ads-function";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { btnClass } from "@/components/ui";
+import { RequireAuth } from "@/lib/auth/gates";
 
 export const Route = createFileRoute("/advertise/dashboard")({
   loader: async () => {
@@ -17,10 +18,11 @@ export const Route = createFileRoute("/advertise/dashboard")({
       { name: "description", content: "Track impressions, clicks and spend for your Ledgerline advertising campaigns." },
     ],
   }),
-  component: AdvertiserDashboard,
+  component: AdvertiserDashboardPage,
 });
 
 type Campaign = {
+  adminNotes?: string;
   id: string;
   businessName: string;
   title: string;
@@ -45,6 +47,28 @@ function statusStyle(status: string) {
   if (s === "rejected" || s === "cancelled") return "bg-red-100 text-red-900";
   if (s === "completed") return "bg-blue-100 text-blue-900";
   return "bg-slate-100 text-slate-700";
+}
+
+/** What each status means to the advertiser, in plain words. */
+function statusExplanation(c: { status: string; startDate?: string; adminNotes?: string }) {
+  switch (c.status) {
+    case "pending_review": return "Waiting for our team to review this campaign.";
+    case "awaiting_payment": return "Approved. It goes live once payment is confirmed. Contact support if you have already paid.";
+    case "scheduled": return `Approved and scheduled${c.startDate ? ` to start ${c.startDate}` : ""}.`;
+    case "live": return "Live now.";
+    case "paused": return "Paused. It is not being shown.";
+    case "rejected": return "Not approved. See the reason below.";
+    case "completed": return "Finished.";
+    default: return "";
+  }
+}
+
+function AdvertiserDashboardPage() {
+  return (
+    <RequireAuth>
+      <AdvertiserDashboard />
+    </RequireAuth>
+  );
 }
 
 function AdvertiserDashboard() {
@@ -164,6 +188,12 @@ function AdvertiserDashboard() {
                             {c.status.replace(/_/g, " ")}
                           </span>
                         </div>
+                        <p className="mt-1 text-sm text-ink">{statusExplanation(c)}</p>
+                        {c.adminNotes ? (
+                          <p className="mt-1 rounded-lg bg-paper px-3 py-2 text-xs text-ink">
+                            <span className="font-semibold">From our team:</span> {c.adminNotes}
+                          </p>
+                        ) : null}
                         <p className="mt-1 text-xs text-mute">
                           {c.businessName} · {c.placementName || c.placementType}
                           {c.startDate && c.endDate

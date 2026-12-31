@@ -527,7 +527,7 @@ export const buyerOptInEarnFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
-    const profile = await q(`select email from profiles where user_id = $1 or id = $1 limit 1`, [userId]).catch(() => []);
+    const profile = await q(`select email from profiles where user_id = $1 limit 1`, [userId]).catch(() => []);
     const email = String((profile as any[])?.[0]?.email || "").trim();
     if (email) {
       await q(
@@ -624,7 +624,7 @@ export const requestSecurityOtpFn = createServerFn({ method: "POST" })
         expires.toISOString(),
       ],
     );
-    const profileRows = await q(`select email, phone from profiles where user_id = $1 or id = $1 limit 1`, [userId]).catch(() => []);
+    const profileRows = await q(`select email, phone from profiles where user_id = $1 limit 1`, [userId]).catch(() => []);
     const email = String((profileRows as any[])?.[0]?.email || "").trim();
     const phone = String((profileRows as any[])?.[0]?.phone || "").trim();
     if ((data.channel || "email") === "email" && email) {

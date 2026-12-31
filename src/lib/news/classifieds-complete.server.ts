@@ -412,7 +412,7 @@ export const createOrUpdateClassifiedFn = createServerFn({ method: "POST" })
     if (!userId) throw new Error("Sign in required");
     const settings = await q1(`select * from classified_settings where id = 1`);
     const prof = await q1(
-      `select market_verified, email from profiles where user_id = $1 or id = $1`,
+      `select market_verified, email from profiles where user_id = $1`,
       [userId],
     );
     if ((settings as any)?.require_verification && !(prof as any)?.market_verified && !isAdmin(context)) {

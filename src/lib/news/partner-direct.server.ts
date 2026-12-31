@@ -24,7 +24,7 @@ function isAdmin(ctx: any) {
 /** Active paid partner subscription within validity */
 export async function hasActivePartnerDirect(userId: string): Promise<boolean> {
   const p = await q1(
-    `select partner_direct_until, allow_direct_receive from profiles where user_id = $1 or id = $1`,
+    `select partner_direct_until, allow_direct_receive from profiles where user_id = $1`,
     [userId],
   );
   if (!(p as any)?.allow_direct_receive) return false;
@@ -195,7 +195,7 @@ async function activateDirectReceive(userId: string, days: number, agreementId: 
        direct_receive_terms_accepted_at = now(),
        partner_direct_until = now() + ($2 || ' days')::interval,
        partner_agreement_id = coalesce(nullif($3,''), partner_agreement_id)
-     where user_id = $1 or id = $1`,
+     where user_id = $1`,
     [userId, String(days), agreementId],
   );
   await q(
@@ -273,7 +273,7 @@ export async function savePublicPayDetailsFn(opts?: { data?: any; context?: any 
          public_pay_paybill = coalesce($5, public_pay_paybill),
          public_pay_account = coalesce($6, public_pay_account),
          public_pay_note = coalesce($7, public_pay_note)
-       where user_id = $1 or id = $1`,
+       where user_id = $1`,
       [
         userId,
         data.method,

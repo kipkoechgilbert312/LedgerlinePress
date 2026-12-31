@@ -37,7 +37,7 @@ function requireUser(context: unknown) {
 
 const STAFF = new Set(["admin", "super_admin", "editor"]);
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -195,7 +195,7 @@ export const listProductSourcesFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
-    const role = await q(`select role from profiles where user_id = $1 or id = $1`, [userId]);
+    const role = await q(`select role from profiles where user_id = $1`, [userId]);
     const isStaff = STAFF.has(text(role[0]?.role));
     const rows = isStaff
       ? await q(`select * from product_sources order by created_at desc limit 50`)
@@ -1210,7 +1210,7 @@ export const productAnalyticsFn = createServerFn({ method: "GET" })
       params.push(text(data.sourceId));
     } else {
       // owner's products only unless staff
-      const role = await q(`select role from profiles where user_id = $1 or id = $1`, [userId]);
+      const role = await q(`select role from profiles where user_id = $1`, [userId]);
       if (!STAFF.has(text(role[0]?.role))) {
         sourceFilter = ` and p.source_id in (select id from product_sources where owner_id = $2)`;
         params.push(userId);
@@ -1364,7 +1364,7 @@ export const subscribeProductSyncPlanFn = createServerFn({ method: "POST" })
     if (status === "active") {
       await q(
         `update profiles set product_sync_plan_id = $2, product_sync_until = $3
-         where user_id = $1 or id = $1`,
+         where user_id = $1`,
         [userId, text(plan.id), ends.toISOString()],
       );
       await recordPlatformSale({

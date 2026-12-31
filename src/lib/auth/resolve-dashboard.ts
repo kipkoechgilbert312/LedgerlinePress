@@ -137,6 +137,24 @@ export function resolveDashboardDestination(input: RoleResolveInput): {
   return { role: r || "subscriber", path: dashboardPathForRole(r || "subscriber"), isStaff: false };
 }
 
+/**
+ * Stops redirect loops. Dashboards send people to their home on load, so a mismatch could bounce
+ * the browser between pages. More than three automatic redirects within 15 seconds stop here, and
+ * the person stays on the page with the message the page shows.
+ */
+function allowAutomaticRedirect(): boolean {
+  try {
+    const now = Date.now();
+    const raw = JSON.parse(sessionStorage.getItem("ll-redirect-hops") || "{}");
+    const windowStart = raw.t && now - raw.t < 15000 ? raw.t : now;
+    const hops = raw.t && now - raw.t < 15000 ? (raw.n || 0) + 1 : 1;
+    sessionStorage.setItem("ll-redirect-hops", JSON.stringify({ t: windowStart, n: hops }));
+    return hops <= 3;
+  } catch {
+    return true;
+  }
+}
+
 /** Client helper: ensureProfile then hard-navigate once. */
 export async function navigateToResolvedDashboard(opts?: {
   preferredRole?: string;
@@ -198,7 +216,7 @@ export async function navigateToResolvedDashboard(opts?: {
     /* keep fallback */
   }
   if (typeof window !== "undefined" && !(opts?.stayIfThere && window.location.pathname === path)) {
-    window.location.replace(path);
+    if (allowAutomaticRedirect()) window.location.replace(path);
   }
   return path;
 }

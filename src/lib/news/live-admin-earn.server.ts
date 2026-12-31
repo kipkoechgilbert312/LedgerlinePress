@@ -36,7 +36,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "editor", "support", "moderator"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   const role = text(rows[0]?.role);
   if (!STAFF.has(role)) throw new Error("Staff only");
   return role;
@@ -122,7 +122,7 @@ export async function assertCanGoLive(userId: string) {
             coalesce(social_followers, 0) as social_followers,
             coalesce(email_verified, false) as email_verified,
             coalesce(verified, false) as verified
-     from profiles where user_id = $1 or id = $1 limit 1`,
+     from profiles where user_id = $1 limit 1`,
     [userId],
   );
   const p = prof[0];
@@ -216,7 +216,7 @@ export async function adminBanLiveHostFn(opts?: { data?: any; context?: any }) {
          live_ban_reason = case when $2 then coalesce(nullif($3,''), live_ban_reason) else '' end,
          live_banned_at = case when $2 then now() else null end,
          live_banned_by = case when $2 then $4 else '' end
-       where user_id = $1 or id = $1`,
+       where user_id = $1`,
       [target, !!data.banned, text(data.reason).slice(0, 500), staffId],
     );
     // If banning, end any active lives they host

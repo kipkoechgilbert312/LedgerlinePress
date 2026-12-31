@@ -37,7 +37,7 @@ function requireUser(context: unknown) {
 const STAFF = new Set(["admin", "super_admin", "accountant", "editor"]);
 
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 

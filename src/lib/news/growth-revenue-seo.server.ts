@@ -38,7 +38,7 @@ async function requireUserId(context: unknown): Promise<string> {
 async function requireAdmin(context: unknown): Promise<string> {
   const userId = await requireUserId(context);
   const rows = await q<{ role: string }>(
-    `select coalesce(role, '') as role from profiles where user_id = $1 or id = $1 limit 1`,
+    `select coalesce(role, '') as role from profiles where user_id = $1 limit 1`,
     [userId],
   );
   const role = text(rows[0]?.role);

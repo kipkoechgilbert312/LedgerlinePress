@@ -38,7 +38,7 @@ async function requireEmployer(ctx: any) {
     `select user_id, role, job_role, account_type, company_name, company_logo,
             employer_premium_until, employer_premium_plan, status,
             application_status
-     from profiles where user_id = $1 or id = $1`,
+     from profiles where user_id = $1`,
     [userId],
   );
   const admin = await isAdminUser(userId);
@@ -56,7 +56,7 @@ async function requireEmployer(ctx: any) {
         `select user_id, role, job_role, account_type, company_name, company_logo,
                 employer_premium_until, employer_premium_plan, status,
                 application_status
-         from profiles where user_id = $1 or id = $1`,
+         from profiles where user_id = $1`,
         [userId],
       );
     } catch (e) {
@@ -91,14 +91,14 @@ async function requireEmployer(ctx: any) {
            else 'approved'
          end,
          updated_at = coalesce(updated_at, now())
-       where user_id = $1 or id = $1`,
+       where user_id = $1`,
       [userId],
     );
     p = await q1(
       `select user_id, role, job_role, account_type, company_name, company_logo,
               employer_premium_until, employer_premium_plan, status,
               application_status
-       from profiles where user_id = $1 or id = $1`,
+       from profiles where user_id = $1`,
       [userId],
     );
   } catch (e) {
@@ -148,7 +148,7 @@ export async function getEmployerProfileFn({ context }: any) {
               company_email, company_phone, company_social_json, offers_cv_services, cv_services_desc,
               employer_premium_until, employer_premium_plan, job_role, account_type, city, country, headline, status,
               application_status
-       from profiles where user_id = $1 or id = $1`,
+       from profiles where user_id = $1`,
       [userId],
     );
     if (!row) {

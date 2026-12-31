@@ -75,7 +75,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "super_admin":
       return [
         ...writer,
-        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
+        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Campaign approvals", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Finance", "Activity", "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
         "Super admin",
@@ -83,7 +83,7 @@ export function deskTabsForRole(role: string, opts?: { authorsCanPostJobs?: bool
     case "admin":
       return [
         ...writer,
-        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Payroll",
+        "CMS", "Entertainment", "Discovery", "Intelligence", "Editorial", "Recipes kitchen", "Ranking", "Social networks", "Queue", "Graphics", "People", "Employers", "Contributors", "Breaking", "Polls", "Magazine", "Staff", "Rates", "Pages", "Advertising", "Campaign approvals", "Payroll",
         "Competitions", "Sample CVs", "Analytics", "Float", "Services", "Claims", "Affiliates", "Social",
         "Finance", "Activity", "Setup", "Wealth / Savings", "Support", "Reader earn", "Community", "Typography", "Profile", "Settings", "Security", "System",
       ];

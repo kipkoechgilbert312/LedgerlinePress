@@ -140,7 +140,7 @@ export const resolvePublishAttributionFn = createServerFn({ method: "GET" })
     if (mode.startsWith("user:")) {
       const uid = mode.slice(5);
       const p = await q1(
-        `select user_id, display_name, handle from profiles where user_id = $1 or id = $1 or handle = $1 limit 1`,
+        `select user_id, display_name, handle from profiles where user_id = $1 or handle = $1 limit 1`,
         [uid],
       );
       if (p) {
@@ -154,7 +154,7 @@ export const resolvePublishAttributionFn = createServerFn({ method: "GET" })
     }
     if (mode === "self" && data?.actorUserId) {
       const p = await q1(
-        `select user_id, display_name, handle from profiles where user_id = $1 or id = $1 limit 1`,
+        `select user_id, display_name, handle from profiles where user_id = $1 limit 1`,
         [data.actorUserId],
       );
       return {

@@ -167,7 +167,7 @@ export const tagFriendsOnPostFn = async ({ data, context }: { data: any; context
     const postId = text(data.postId);
     const ids = (data.userIds || []).map((u: unknown) => text(u)).filter(Boolean).slice(0, 20);
     const poster = await q(
-      `select display_name, handle from profiles where user_id = $1 or id = $1 limit 1`,
+      `select display_name, handle from profiles where user_id = $1 limit 1`,
       [userId],
     );
     const name = text(poster[0]?.display_name) || text(poster[0]?.handle) || "Someone";
@@ -205,7 +205,7 @@ export const friendRequestWithNotifyFn = async ({ data, context }: { data: any; 
       /* table shape may vary */
     }
     const meProf = await q(
-      `select display_name, handle from profiles where user_id = $1 or id = $1 limit 1`,
+      `select display_name, handle from profiles where user_id = $1 limit 1`,
       [me],
     );
     const name = text(meProf[0]?.display_name) || text(meProf[0]?.handle) || "Someone";

@@ -5,6 +5,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
+import { requireAdminUserId, userIdFromContext } from "@/lib/auth/admin-gate.server";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const db = await getDb();
@@ -323,13 +324,14 @@ export const myAdCampaignsFn = createServerFn({ method: "GET" })
       createdAt: r.created_at,
       paidAt: r.paid_at,
       liveAt: r.live_at,
+      adminNotes: r.admin_notes || "",
     }));
 
     const totals = campaigns.reduce(
       (acc, c) => {
         acc.impressions += c.impressions;
         acc.clicks += c.clicks;
-        if (c.status === "paid" || c.status === "live" || c.status === "completed") {
+        if (c.status === "live" || c.status === "scheduled" || c.status === "completed") {
           acc.spendCents += c.amountCents;
         }
         return acc;
@@ -382,22 +384,29 @@ export const markCampaignPaidFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { campaignId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
-    const isStaff = !!(context as any)?.user?.isStaff || !!(context as any)?.user?.role;
+    // Only an admin may confirm payment, and only after checking the provider reference.
+    // An advertiser cannot mark their own campaign paid.
+    const adminId = await requireAdminUserId(userIdFromContext(context));
 
     const campaign = await q1(`select * from ad_campaigns where id = $1`, [data.campaignId]);
     if (!campaign) throw new Error("Campaign not found");
-    if ((campaign as any).user_id !== userId && !isStaff) throw new Error("Not allowed");
 
+    const startDay = String((campaign as any).start_date || "").slice(0, 10);
+    const todayDay = new Date().toISOString().slice(0, 10);
+    const paidStatus = !startDay || startDay <= todayDay ? "live" : "scheduled";
     await q(
-      `update ad_campaigns set status = 'paid', paid_at = now(), payment_method = $2,
+      `update ad_campaigns set status = $4, paid_at = now(), payment_method = $2,
         payment_ref = coalesce(nullif($3,''), payment_ref), updated_at = now()
        where id = $1`,
-      [data.campaignId, data.method || "manual", data.paymentRef || ""],
+      [data.campaignId, data.method || "manual", data.paymentRef || "", paidStatus],
     );
     await q(`update ad_orders set status = 'paid', paid_at = now() where id = $1`, [
       data.campaignId,
     ]).catch(() => null);
+    await q(
+      `insert into fin_audit_log (actor_id, action, entity_type, entity_id, reason) values ($1,'confirm_ad_payment','ad_campaign',$2,$3)`,
+      [adminId, data.campaignId, String(data.paymentRef || data.method || "").slice(0, 300)],
+    ).catch(() => null);
 
     const start = (campaign as any).start_date;
     const end = (campaign as any).end_date;
@@ -455,7 +464,8 @@ export const markCampaignPaidFn = createServerFn({ method: "POST" })
 export const adminListAdCampaignsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d?: { status?: string }) => d || {})
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAdminUserId(userIdFromContext(context));
     const status = (data as any)?.status;
     const rows = status
       ? await q(
@@ -472,18 +482,23 @@ export const adminListAdCampaignsFn = createServerFn({ method: "GET" })
     return { campaigns: rows };
   });
 
+/** True when a campaign's start date is after today (UTC day, matching the rest of the ad system). */
+function startDayIsFuture(start: unknown): boolean {
+  const day = String(start || "").slice(0, 10);
+  return !!day && day > new Date().toISOString().slice(0, 10);
+}
+
 export const adminReviewAdCampaignFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
       campaignId: string;
-      action: "approve" | "reject" | "pause" | "complete";
+      action: "approve" | "reject" | "pause" | "resume" | "complete";
       notes?: string;
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    const staffId =
-      (context as any)?.user?.id || (context as any)?.session?.userId || "admin";
+    const staffId = await requireAdminUserId(userIdFromContext(context));
     const campaign = await q1(`select * from ad_campaigns where id = $1`, [data.campaignId]);
     if (!campaign) throw new Error("Campaign not found");
 
@@ -526,9 +541,17 @@ export const adminReviewAdCampaignFn = createServerFn({ method: "POST" })
       return { ok: true, message: "Campaign completed" };
     }
 
+    if (data.action === "resume") {
+      if ((campaign as any).status !== "paused") throw new Error("Only a paused campaign can be resumed");
+      const paid = !!(campaign as any).paid_at || Number((campaign as any).amount_cents || 0) <= 0;
+      const resumeStatus = !paid ? "awaiting_payment" : startDayIsFuture((campaign as any).start_date) ? "scheduled" : "live";
+      await q(`update ad_campaigns set status = $2, updated_at = now() where id = $1`, [data.campaignId, resumeStatus]);
+      return { ok: true, message: `Campaign resumed (${resumeStatus.replace("_", " ")})` };
+    }
+
     // approve
     const amount = Number((campaign as any).amount_cents || 0);
-    const nextStatus = amount > 0 ? "awaiting_payment" : "live";
+    const nextStatus = amount > 0 ? "awaiting_payment" : startDayIsFuture((campaign as any).start_date) ? "scheduled" : "live";
     await q(
       `update ad_campaigns set status = $2, admin_notes = $3, updated_at = now() where id = $1`,
       [data.campaignId, nextStatus, data.notes || ""],
@@ -590,7 +613,8 @@ export const adminUpsertAdPlacementFn = createServerFn({ method: "POST" })
       features?: string[];
     }) => d,
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAdminUserId(userIdFromContext(context));
     await q(
       `insert into ad_placements
        (id, name, description, placement_keys, placement_type, base_price_cents, price_per_day_cents,

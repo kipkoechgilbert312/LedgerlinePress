@@ -286,7 +286,7 @@ async function userKycStatus(userId: string): Promise<{
     const prof = await sql`
       select coalesce(ledgerline_verified, false) as lv,
              coalesce(admin_verified, false) as av
-      from profiles where user_id = ${userId} or id = ${userId} limit 1
+      from profiles where user_id = ${userId} limit 1
     `;
     const verified = flag(prof[0]?.lv) || flag(prof[0]?.av);
     if (verified) return { verified: true, pending: false, requestStatus: "approved" };

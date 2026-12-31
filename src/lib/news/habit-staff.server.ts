@@ -24,7 +24,7 @@ function isAdmin(ctx: any) {
 
 async function hasPermission(userId: string, key: string): Promise<boolean> {
   if (!userId) return false;
-  const prof = await q1(`select role, is_staff from profiles where user_id = $1 or id = $1`, [userId]);
+  const prof = await q1(`select role, is_staff from profiles where user_id = $1`, [userId]);
   if (prof && ["admin", "super_admin"].includes(String((prof as any).role))) return true;
   const row = await q1(
     `select 1 from staff_user_permissions where user_id = $1 and permission_key = $2`,
@@ -150,7 +150,7 @@ export const adminAssignStaffFn = createServerFn({ method: "POST" })
            staff_title = coalesce(nullif($2,''), staff_title),
            staff_department = coalesce(nullif($3,''), staff_department),
            desk_tabs_json = $4
-         where user_id = $1 or id = $1`,
+         where user_id = $1`,
         [userId, data.title || "", data.department || "", JSON.stringify(tabs)],
       ).catch(() => null);
     }
@@ -194,7 +194,7 @@ export const adminRevokeStaffFn = createServerFn({ method: "POST" })
     );
     await q(
       `update profiles set is_staff = false, desk_tabs_json = '[]'
-       where (user_id = $1 or id = $1) and role not in ('admin','super_admin')`,
+       where (user_id = $1) and role not in ('admin','super_admin')`,
       [data.userId],
     ).catch(() => null);
     return { ok: true };

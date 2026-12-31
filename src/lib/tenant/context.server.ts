@@ -179,7 +179,7 @@ export async function isPlatformSuperAdmin(userId: string | null | undefined): P
   try {
     const sql = await getSql();
     const rows = await sql`
-      select role from profiles where user_id = ${userId} or id = ${userId} limit 1
+      select role from profiles where user_id = ${userId} limit 1
     `;
     const role = String((rows[0] as any)?.role || "");
     return role === "super_admin" || role === "admin";
@@ -202,7 +202,7 @@ export async function userBelongsToTenant(userId: string, tenantId: string): Pro
     // Fallback: profile home/tenant_id
     const p = await sql`
       select 1 from profiles
-      where (user_id = ${userId} or id = ${userId})
+      where (user_id = ${userId})
         and (tenant_id = ${tenantId} or home_tenant_id = ${tenantId})
       limit 1
     `;

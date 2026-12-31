@@ -4,6 +4,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
+import { requireAdminUserId, userIdFromContext } from "@/lib/auth/admin-gate.server";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const db = await getDb();
@@ -19,7 +20,7 @@ async function isAdminUser(userId: string | null | undefined): Promise<boolean> 
   if (!userId) return false;
   try {
     const row = await q1<{ role: string }>(
-      `select role from profiles where user_id = $1 or id = $1 limit 1`,
+      `select role from profiles where user_id = $1 limit 1`,
       [userId],
     );
     return ["admin", "super_admin"].includes(String(row?.role || ""));
@@ -129,7 +130,8 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
     endAt?: string;
     sortOrder?: number;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await requireAdminUserId(userIdFromContext(context));
     const id = data.id || crypto.randomUUID();
     const placements = JSON.stringify(data.placements || ["home", "story"]);
     if (data.id) {
@@ -187,7 +189,8 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
 
 export const adminListHouseAdsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    await requireAdminUserId(userIdFromContext(context));
     const ads = await q(`select * from house_ads order by updated_at desc limit 200`);
     return { ads };
   });

@@ -42,7 +42,7 @@ export const socialCommentReplyFn = createServerFn({ method: "POST" })
       );
     }
     const profile = await q1(
-      `select display_name, handle from profiles where user_id = $1 or id = $1 limit 1`,
+      `select display_name, handle from profiles where user_id = $1 limit 1`,
       [userId],
     );
     return {

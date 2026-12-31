@@ -1,6 +1,7 @@
 import { FranchiseRates } from "@/components/franchise-rates";
 import { FranchiseDeskPanel } from "@/components/franchise-desk-panel";
 import { WebsiteSettingsPanel } from "@/components/website-settings-panel";
+import { AdCampaignApprovalsPanel } from "@/components/ad-campaign-approvals-panel";
 import { useFranchisePolicy } from "@/components/franchise-policy";
 import { adminRead } from "@/lib/news/admin-read";
 import { ContentMonitorPanel } from "@/components/content-monitor-panel";
@@ -591,6 +592,7 @@ export function DeskApp() {
         ) : null}
         {tab === "Pages" ? <Pages data={desk} busy={busy} act={act} /> : null}
         {tab === "Advertising" ? <Advertising data={desk} busy={busy} act={act} /> : null}
+        {tab === "Campaign approvals" ? <AdCampaignApprovalsPanel /> : null}
         {tab === "Payroll" ? <Payroll data={desk} busy={busy} act={act} /> : null}
         {tab === "Competitions" ? <CompetitionsTab data={desk} busy={busy} act={act} /> : null}
         {tab === "CMS" ? (

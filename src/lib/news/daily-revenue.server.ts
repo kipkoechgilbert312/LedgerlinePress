@@ -475,7 +475,7 @@ export const fulfillJobseekerBoostFn = createServerFn({ method: "POST" })
     await q(
       `update profiles set jobseeker_boosted_until =
          greatest(coalesce(jobseeker_boosted_until, now()), now()) + ($2 || ' days')::interval
-       where user_id = $1 or id = $1`,
+       where user_id = $1`,
       [(row as any).user_id, String(days)],
     ).catch(() => null);
     await markRevenue("jobseeker_boost", data.orderId, Number((row as any).amount_cents), "Jobseeker boost");
@@ -811,7 +811,7 @@ export const fulfillDailyRevenuePaymentFn = createServerFn({ method: "POST" })
         const days = Number((row as any).days || 7);
         await q(`update jobseeker_boosts set status='active', payment_ref=$2, starts_at=now(), ends_at=now()+($3||' days')::interval where id=$1`, [id, ref, String(days)]);
         await q(
-          `update profiles set jobseeker_boosted_until = greatest(coalesce(jobseeker_boosted_until, now()), now()) + ($2 || ' days')::interval where user_id=$1 or id=$1`,
+          `update profiles set jobseeker_boosted_until = greatest(coalesce(jobseeker_boosted_until, now()), now()) + ($2 || ' days')::interval where user_id = $1`,
           [(row as any).user_id, String(days)],
         ).catch(() => null);
         await markRevenue("jobseeker_boost", id, Number((row as any).amount_cents), "Jobseeker boost");

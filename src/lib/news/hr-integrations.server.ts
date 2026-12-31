@@ -454,7 +454,7 @@ export const setup2faFn = createServerFn({ method: "POST" })
     if (!userId) throw new Error("Sign in required");
     const secret = base32Encode(randomBytes(20));
     await q(
-      `update profiles set totp_secret = $2, totp_enabled = false where user_id = $1 or id = $1`,
+      `update profiles set totp_secret = $2, totp_enabled = false where user_id = $1`,
       [userId, secret],
     );
     const email = userId || "user";
@@ -473,7 +473,7 @@ export const enable2faFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
-    const p = await q1(`select totp_secret from profiles where user_id = $1 or id = $1`, [userId]);
+    const p = await q1(`select totp_secret from profiles where user_id = $1`, [userId]);
     const secret = String((p as any)?.totp_secret || "");
     if (!secret) throw new Error("Run setup first");
     // Lightweight check: accept 6-digit code format; full TOTP verify needs crypto HOTP
@@ -499,7 +499,7 @@ export const enable2faFn = createServerFn({ method: "POST" })
     }
     const backups = Array.from({ length: 5 }, () => randomBytes(4).toString("hex"));
     await q(
-      `update profiles set totp_enabled = true, totp_backup_codes = $2 where user_id = $1 or id = $1`,
+      `update profiles set totp_enabled = true, totp_backup_codes = $2 where user_id = $1`,
       [userId, JSON.stringify(backups)],
     );
     return {

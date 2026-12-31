@@ -203,7 +203,7 @@ export async function getStaffDashboardFn({ context }: { context?: any } = {}) {
       await q(`select capability from staff_capabilities where user_id = $1`, [userId])
     ).map((r: any) => r.capability);
     const profile = await q1(
-      `select role, display_name, handle from profiles where user_id = $1 or id = $1 limit 1`,
+      `select role, display_name, handle from profiles where user_id = $1 limit 1`,
       [userId],
     );
     const isAdmin = profile?.role === "admin" || profile?.role === "super_admin";

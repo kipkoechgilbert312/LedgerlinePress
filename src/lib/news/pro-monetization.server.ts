@@ -38,7 +38,7 @@ function requireUser(context: unknown) {
 
 const STAFF = new Set(["admin", "super_admin", "editor", "accountant"]);
 async function requireStaff(userId: string) {
-  const rows = await q(`select role from profiles where user_id = $1 or id = $1 limit 1`, [userId]);
+  const rows = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   if (!STAFF.has(text(rows[0]?.role))) throw new Error("Staff only");
 }
 
@@ -103,7 +103,7 @@ export const subscribeInvoicePlanFn = createServerFn({ method: "POST" })
     );
     if (status === "active") {
       await q(
-        `update profiles set invoice_sub_until = $2, invoice_plan_id = $3 where user_id = $1 or id = $1`,
+        `update profiles set invoice_sub_until = $2, invoice_plan_id = $3 where user_id = $1`,
         [userId, ends.toISOString(), text(plan.id)],
       );
       await recordPlatformSale({
@@ -145,7 +145,7 @@ export const createFreelancerInvoiceFn = createServerFn({ method: "POST" })
       [userId],
     ).catch(() => []);
     const prof = await q(
-      `select invoice_sub_until, invoice_plan_id from profiles where user_id = $1 or id = $1`,
+      `select invoice_sub_until, invoice_plan_id from profiles where user_id = $1`,
       [userId],
     ).catch(() => []);
     const active =
@@ -208,7 +208,7 @@ export const myInvoicesFn = createServerFn({ method: "GET" })
       [userId],
     ).catch(() => []);
     const prof = await q(
-      `select invoice_sub_until, invoice_plan_id from profiles where user_id = $1 or id = $1`,
+      `select invoice_sub_until, invoice_plan_id from profiles where user_id = $1`,
       [userId],
     ).catch(() => []);
     return {
@@ -319,7 +319,7 @@ export const setPaidDmSettingsFn = createServerFn({ method: "POST" })
     const userId = requireUser(context);
     await q(
       `update profiles set paid_dm_enabled = $2, paid_dm_price_cents = coalesce($3, paid_dm_price_cents)
-       where user_id = $1 or id = $1`,
+       where user_id = $1`,
       [userId, !!data.enabled, data.priceCents != null ? Math.max(0, num(data.priceCents)) : null],
     );
     return { ok: true };
@@ -339,7 +339,7 @@ export const unlockPaidDmFn = createServerFn({ method: "POST" })
     if (existing[0]) return { unlocked: true, already: true };
     const prof = await q(
       `select coalesce(paid_dm_enabled,false) as en, coalesce(paid_dm_price_cents,10000) as price
-       from profiles where user_id = $1 or id = $1 limit 1`,
+       from profiles where user_id = $1 limit 1`,
       [toUserId],
     );
     if (!flag(prof[0]?.en)) throw new Error("This creator does not require paid DMs.");
@@ -399,7 +399,7 @@ export const canMessageUserFn = createServerFn({ method: "GET" })
     const prof = await q(
       `select coalesce(paid_dm_enabled,false) as en, coalesce(paid_dm_price_cents,10000) as price,
               display_name, handle
-       from profiles where user_id = $1 or id = $1 limit 1`,
+       from profiles where user_id = $1 limit 1`,
       [toUserId],
     );
     if (!flag(prof[0]?.en)) return { required: false, unlocked: true };

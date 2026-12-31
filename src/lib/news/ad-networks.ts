@@ -543,11 +543,11 @@ export const rotatingAdsFn = createServerFn({ method: "GET" })
 
 // ── Partner catalog (admin enable different ad partners) ─────────
 
-const STAFF = new Set(["admin", "super_admin", "editor", "marketer"]);
+const STAFF = new Set(["admin", "super_admin", "editor", "marketer", "support", "accountant"]);
 
 async function requireStaffUser(userId: string) {
   const sql = await getSql();
-  const rows = await sql`select role from profiles where user_id = ${userId} or id = ${userId} limit 1`;
+  const rows = await sql`select role from profiles where user_id = ${userId} limit 1`;
   if (!rows[0] || !STAFF.has(String(rows[0].role || ""))) throw new Error("Staff only");
 }
 
