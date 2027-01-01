@@ -9,7 +9,7 @@ function FormWording() {
   const [find, setFind] = useState("");
   const [msg, setMsg] = useState("");
   useEffect(() => {
-    authTextFn().then(setSaved).catch(() => setMsg("Could not load the form wording."));
+    authTextFn().then((r) => setSaved(r || {})).catch(() => setMsg("Could not load the form wording."));
   }, []);
   if (!saved) return <p className="text-sm">{msg || "Loading…"}</p>;
   const rows = AUTH_TEXT.filter((k) => `${k} ${saved[k] || ""}`.toLowerCase().includes(find.toLowerCase()));
@@ -36,7 +36,7 @@ export function AuthScreenSettings() {
   const [data, setData] = useState<AuthScreen | null>(null);
   const [msg, setMsg] = useState("");
   useEffect(() => {
-    authScreenFn().then(setData).catch(() => setMsg("Could not load the popup settings."));
+    authScreenFn().then((r) => setData(r || {})).catch(() => setMsg("Could not load the popup settings."));
   }, []);
   if (!data) return <p className="text-sm">{msg || "Loading…"}</p>;
   return (

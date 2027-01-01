@@ -14,6 +14,6 @@ export function useAuthText() {
   useEffect(() => {
     if (loading) return;
     loading = true;
-    authTextFn().then((m) => { map = m; listeners.forEach((f) => f()); }).catch(() => { loading = false; });
+    authTextFn().then((m) => { map = m || {}; listeners.forEach((f) => f()); }).catch(() => { loading = false; });
   }, []);
 }

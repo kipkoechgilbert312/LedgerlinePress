@@ -10,7 +10,7 @@ export function AdRefunds({ all = false }: { all?: boolean }) {
   const [busy, setBusy] = useState(false);
   const fail = (e: unknown) => setMsg(e instanceof Error ? e.message : "Something went wrong.");
   const load = useCallback(() => {
-    listRefundsFn({ data: { all } }).then((r) => setData(r as unknown as typeof data)).catch(fail);
+    listRefundsFn({ data: { all } }).then((r) => setData((r || { refunds: [], eligible: [] }) as unknown as typeof data)).catch(fail);
   }, [all]);
   useEffect(load, [load]);
   const run = (p: Promise<unknown>) => {

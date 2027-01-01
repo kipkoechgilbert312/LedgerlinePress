@@ -1,14 +1,17 @@
+import { PATHWAY_DEFAULTS } from "@/lib/account-pathway-defaults";
 import { useEffect, useState } from "react";
 import { accountPathwaysFn } from "@/lib/news/account-pathways-function";
 import type { Pathway } from "@/lib/news/account-pathways.server";
 
+// shown when the server sends nothing, so a screen is never blank
+const defaults = () => PATHWAY_DEFAULTS.map((p) => ({ registrationOpen: true, ...p })) as Pathway[];
 let cache: Promise<Pathway[]> | null = null;
 
 /** One request per page load, shared by every screen that needs it. */
 export function loadPathways(): Promise<Pathway[]> {
   if (cache) return cache;
   const pending: Promise<Pathway[]> = accountPathwaysFn()
-    .then((r: any) => (Array.isArray(r) ? (r as Pathway[]) : []))
+    .then((r: any) => (Array.isArray(r) && r.length ? (r as Pathway[]) : defaults()))
     .catch(() => {
       cache = null;
       return [] as Pathway[];

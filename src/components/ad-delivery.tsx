@@ -13,7 +13,7 @@ export function AdDelivery({ all = false }: { all?: boolean }) {
   const fail = (e: unknown) => setMsg(e instanceof Error ? e.message : "Something went wrong.");
   const load = useCallback(() => {
     setMsg("");
-    adReportFn({ data: { from, to, all } }).then((r) => setRows(r as unknown as Row[])).catch(fail);
+    adReportFn({ data: { from, to, all } }).then((r) => setRows((r || []) as unknown as Row[])).catch(fail);
   }, [from, to, all]);
   useEffect(load, [load]);
 

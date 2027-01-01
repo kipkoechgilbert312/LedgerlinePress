@@ -6,7 +6,7 @@ export function EmailWording() {
   const [data, setData] = useState<Record<string, string> | null>(null);
   const [msg, setMsg] = useState("");
   useEffect(() => {
-    emailTextFn().then(setData).catch((e) => setMsg(e.message));
+    emailTextFn().then((r) => setData(r || {})).catch((e) => setMsg(e.message));
   }, []);
   if (!data) return <p className="text-sm">{msg || "Loading…"}</p>;
   const box = "mt-1 w-full rounded border border-line bg-card px-2 py-1 text-sm";

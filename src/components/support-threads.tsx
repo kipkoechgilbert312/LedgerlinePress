@@ -12,13 +12,13 @@ export function SupportThreads() {
   const [busy, setBusy] = useState(false);
   const fail = (e: unknown) => setMsg(e instanceof Error ? e.message : "Something went wrong.");
   const load = useCallback(() => {
-    myThreadsFn().then((r) => setList(r as unknown as Ticket[])).catch(fail);
+    myThreadsFn().then((r) => setList((r || []) as unknown as Ticket[])).catch(fail);
   }, []);
   useEffect(load, [load]);
   const show = (id: string) => {
     setOpen(id);
     setThread([]);
-    if (id) myThreadFn({ data: { id } }).then(setThread).catch(fail);
+    if (id) myThreadFn({ data: { id } }).then((r) => setThread(r || [])).catch(fail);
   };
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
