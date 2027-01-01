@@ -40,7 +40,7 @@ export async function getCareerPositionFn({ data }: { data: { slug: string } }) 
 }
 
 export async function submitCareerApplicationFn({ data, context }: { data: any; context?: any }) {
-    const userId = (context as any)?.user?.id || "";
+    const userId = (context as any)?.userId || "";
     const id = crypto.randomUUID();
     await q(
       `insert into career_applications
@@ -135,7 +135,7 @@ export async function adminListCareerApplicationsFn(_args?: { context?: any }) {
 
 /** Hire applicant: set profile role + grant capabilities → desk dashboard tabs appear by role */
 export async function adminHireApplicantFn({ data, context }: { data: any; context?: any }) {
-    const adminId = (context as any)?.user?.id || "";
+    const adminId = (context as any)?.userId || "";
     const app = await q1(`select * from career_applications where id = $1`, [data.applicationId]);
     if (!app) throw new Error("Application not found");
     const position = app.position_id
@@ -183,13 +183,13 @@ export async function adminGrantCapabilityFn({ data, context }: { data: any; con
     await q(
       `insert into staff_capabilities (id, user_id, capability, granted_by)
        values ($1,$2,$3,$4) on conflict (user_id, capability) do nothing`,
-      [crypto.randomUUID(), data.userId, data.capability, (context as any)?.user?.id || ""],
+      [crypto.randomUUID(), data.userId, data.capability, (context as any)?.userId || ""],
     );
     return { ok: true };
 }
 
 export async function getMyCapabilitiesFn({ context }: { context?: any } = {}) {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) return { capabilities: [] };
     const rows = await q(`select capability from staff_capabilities where user_id = $1`, [userId]);
     return { capabilities: rows.map((r: any) => r.capability) };
@@ -197,7 +197,7 @@ export async function getMyCapabilitiesFn({ context }: { context?: any } = {}) {
 
 /** Scoped dashboard metrics for staff */
 export async function getStaffDashboardFn({ context }: { context?: any } = {}) {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const caps = (
       await q(`select capability from staff_capabilities where user_id = $1`, [userId])
@@ -271,7 +271,7 @@ export async function getStaffDashboardFn({ context }: { context?: any } = {}) {
 // ─── Payment verification (foreign / non-M-Pesa) ────────────────────────────
 
 export async function submitPaymentVerificationFn({ data, context }: { data: any; context?: any }) {
-    const userId = (context as any)?.user?.id || "";
+    const userId = (context as any)?.userId || "";
     const id = crypto.randomUUID();
     await q(
       `insert into payment_verifications

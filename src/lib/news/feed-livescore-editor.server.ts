@@ -23,7 +23,7 @@ export const socialCommentReplyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; body: string; parentId?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in to reply.");
     const body = (data.body || "").trim().slice(0, 2000);
     if (!body) throw new Error("Empty reply.");
@@ -93,7 +93,7 @@ export const reactRoomMessageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { messageId: string; reaction?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in to react.");
     const reaction = (data.reaction || "like").slice(0, 20);
     try {
@@ -123,7 +123,7 @@ export const replyRoomMessageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { roomKind: string; body: string; parentId: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in to reply.");
     const room = await q1(`select id from rooms where kind = $1 limit 1`, [data.roomKind]);
     if (!room) throw new Error("Room not found");
@@ -325,7 +325,7 @@ export const adminSaveCodeFileFn = createLocalFn({ method: "POST" })
     if (!/\.(tsx?|jsx?|css|sql|md|json|svg|txt|html)$/i.test(data.path)) {
       throw new Error("Extension not editable.");
     }
-    const adminId = String((context as any)?.userId || (context as any)?.user?.id || "");
+    const adminId = String((context as any)?.userId || (context as any)?.userId || "");
     const backupId = await backupFileBeforeWrite(
       data.path,
       abs,
@@ -517,7 +517,7 @@ export const adminRestoreCodeBackupFn = createLocalFn({ method: "POST" })
     const relPath = String(rows[0].file_path);
     const abs = safePath(relPath);
     if (!abs) throw new Error("Path not allowed.");
-    const adminId = String((context as any)?.userId || (context as any)?.user?.id || "");
+    const adminId = String((context as any)?.userId || (context as any)?.userId || "");
     await backupFileBeforeWrite(
       relPath,
       abs,

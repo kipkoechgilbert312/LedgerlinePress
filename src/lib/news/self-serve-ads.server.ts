@@ -61,7 +61,7 @@ function priceForPlacement(
 export const adFreeTrialEligibilityFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
+    const userId = (context as any)?.userId || (context as any)?.session?.userId;
     if (!userId) return { eligible: false, reason: "sign_in" as const, maxDays: 3 };
     try {
       const prior = await q(
@@ -150,7 +150,7 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
+    const userId = (context as any)?.userId || (context as any)?.session?.userId;
     if (!userId) throw new Error("Sign in required");
     if (!data.businessName?.trim()) throw new Error("Business name required");
     if (!data.title?.trim()) throw new Error("Headline required");
@@ -289,7 +289,7 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
 export const myAdCampaignsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
+    const userId = (context as any)?.userId || (context as any)?.session?.userId;
     if (!userId) return { campaigns: [], totals: { impressions: 0, clicks: 0, spendCents: 0 } };
 
     const rows = await q(
@@ -344,7 +344,7 @@ export const getAdCampaignFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
+    const userId = (context as any)?.userId || (context as any)?.session?.userId;
     const row = await q1(
       `select c.*, p.name as placement_name, p.features as placement_features,
               h.impressions as ad_impressions, h.clicks as ad_clicks, h.status as ad_status
@@ -382,7 +382,7 @@ export const markCampaignPaidFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { campaignId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
+    const userId = (context as any)?.userId || (context as any)?.session?.userId;
     const isStaff = !!(context as any)?.user?.isStaff || !!(context as any)?.user?.role;
 
     const campaign = await q1(`select * from ad_campaigns where id = $1`, [data.campaignId]);
@@ -483,7 +483,7 @@ export const adminReviewAdCampaignFn = createLocalFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const staffId =
-      (context as any)?.user?.id || (context as any)?.session?.userId || "admin";
+      (context as any)?.userId || (context as any)?.session?.userId || "admin";
     const campaign = await q1(`select * from ad_campaigns where id = $1`, [data.campaignId]);
     if (!campaign) throw new Error("Campaign not found");
 

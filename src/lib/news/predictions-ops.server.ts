@@ -63,7 +63,7 @@ export const getPredictionDetailFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     const row = await q1(`select * from football_predictions where id = $1`, [data.id]);
     if (!row) return { prediction: null, unlocked: false };
     let unlocked = !row.is_premium;
@@ -143,7 +143,7 @@ export const adminSavePredictionFn = createLocalFn({ method: "POST" })
     authorName?: string;
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || "";
+    const userId = (context as any)?.userId || "";
     const id = data.id || crypto.randomUUID();
     const placements = JSON.stringify(
       data.placements || ["football", "home", "community"],

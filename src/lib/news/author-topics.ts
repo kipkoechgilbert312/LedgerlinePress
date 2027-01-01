@@ -47,6 +47,16 @@ export async function getTopicEditorSettings() {
   } catch {
     /* table missing: built-in list only */
   }
+  // Custom topics added from the desk (People → My topics) are selectable too.
+  try {
+    const custom = await sql`select slug from admin_topics where active = true`;
+    for (const c of custom as any[]) {
+      const slug = String(c.slug || "");
+      if (slug && !allowed.includes(slug)) allowed.push(slug);
+    }
+  } catch {
+    /* table missing on this install: built-in list only */
+  }
   try {
     editors = JSON.parse(String(r.enabled_editors || "[]"));
   } catch {

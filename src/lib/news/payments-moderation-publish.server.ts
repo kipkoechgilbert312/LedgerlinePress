@@ -26,7 +26,7 @@ export const getPaymentGatesFn = createLocalFn({ method: "GET" })
       `select payments_enabled, deposits_enabled, withdrawals_enabled from site_settings limit 1`,
     ).catch(() => ({ payments_enabled: true, deposits_enabled: true, withdrawals_enabled: true }));
 
-    const userId = data?.userId || (context as any)?.user?.id;
+    const userId = data?.userId || (context as any)?.userId;
     let user: any = null;
     if (userId) {
       user = await q1(`select * from user_payment_gates where user_id = $1`, [userId]).catch(
@@ -335,7 +335,7 @@ export const submitForVerificationFn = createLocalFn({ method: "POST" })
     isStaffPublisher?: boolean;
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || "";
+    const userId = (context as any)?.userId || "";
     // Staff-published content can skip queue when attributed to LedgerlinePress
     if (data.isStaffPublisher) {
       return { status: "live" as const, message: "Published under staff attribution." };
@@ -425,7 +425,7 @@ export const adminResolveVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: "approved" | "rejected"; note?: string }) => d)
   .handler(async ({ data, context }) => {
-    const reviewer = (context as any)?.user?.id || "";
+    const reviewer = (context as any)?.userId || "";
     await q(
       `update content_verification_queue set
         status = $2, review_note = coalesce($3, review_note), reviewer_id = $4, reviewed_at = now()

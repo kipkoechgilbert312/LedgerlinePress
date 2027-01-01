@@ -84,7 +84,7 @@ export const getStory = createServerFn({ method: "GET" })
     try {
       const userId =
         (context as any)?.userId ||
-        (context as any)?.user?.id ||
+        (context as any)?.userId ||
         (context as any)?.session?.userId ||
         null;
       return await fetchStory(data, await originOf(), userId);

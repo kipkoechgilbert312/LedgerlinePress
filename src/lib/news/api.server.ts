@@ -70,7 +70,7 @@ export const getStory = createLocalFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const userId =
       (context as any)?.userId ||
-      (context as any)?.user?.id ||
+      (context as any)?.userId ||
       (context as any)?.session?.userId ||
       null;
     return fetchStory(data, await originOf(), userId);

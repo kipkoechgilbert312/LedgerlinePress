@@ -397,6 +397,260 @@ export const promptMpesaStkFn = createLocalFn({ method: "POST" })
   });
 
 /**
+ * Fulfils one STK intent by feature. Shared by the Safaricom callback (which runs it inside a
+ * system context, after its secret check) and by the admin manual confirm. Returns the list of
+ * steps that failed; an empty list means every step ran. Steps that fail are left for reconciliation.
+ */
+export async function fulfillStkIntentRecord(intent: any): Promise<string[]> {
+  const failures: string[] = [];
+  const fail = (label: string, e: unknown) => {
+    failures.push(`${label}: ${String((e as any)?.message || e).slice(0, 200)}`);
+    console.error(label, e);
+  };
+  // Fulfill by feature
+  if (intent.feature_key === "ads" && intent.ref_id) {
+    await q(
+      `update ad_orders set status = 'paid', paid_at = now() where id = $1`,
+      [intent.ref_id],
+    );
+    // Self-serve campaign (0100) — ref_id is campaign id
+    const campaign = await q1(`select * from ad_campaigns where id = $1`, [intent.ref_id]).catch(() => null);
+    if (campaign) {
+      await q(
+        `update ad_campaigns set status = 'paid', paid_at = now(), payment_method = 'mpesa',
+          payment_ref = $2, updated_at = now() where id = $1`,
+        [intent.ref_id, intent.checkout_request_id || ""],
+      );
+      const today = new Date().toISOString().slice(0, 10);
+      const start = campaign.start_date;
+      const end = campaign.end_date;
+      const goLive = !start || String(start).slice(0, 10) <= today;
+      if (campaign.house_ad_id) {
+        await q(
+          `update house_ads set status = $2,
+            start_at = coalesce($3::timestamptz, start_at, now()),
+            end_at = coalesce($4::timestamptz, end_at),
+            updated_at = now()
+           where id = $1`,
+          [
+            campaign.house_ad_id,
+            goLive ? "live" : "pending",
+            start ? String(start).slice(0, 10) + "T00:00:00Z" : null,
+            end ? String(end).slice(0, 10) + "T23:59:59Z" : null,
+          ],
+        );
+      }
+      if (goLive) {
+        await q(
+          `update ad_campaigns set status = 'live', live_at = now() where id = $1`,
+          [intent.ref_id],
+        );
+      }
+    } else {
+      const order = await q1(`select * from ad_orders where id = $1`, [intent.ref_id]);
+      if (order?.house_ad_id) {
+        const pkg = order.package_id
+          ? await q1(`select * from ad_packages where id = $1`, [order.package_id])
+          : null;
+        const days = pkg?.duration_days || 7;
+        await q(
+          `update house_ads set status = 'live',
+            start_at = coalesce(start_at, now()),
+            end_at = now() + ($2 || ' days')::interval,
+            updated_at = now()
+           where id = $1`,
+          [order.house_ad_id, String(days)],
+        );
+      }
+    }
+  }
+  // New complete revenue features
+          // Self-serve catalog products (auto-fulfill)
+  try {
+    const prod = await (await import("./self-serve-revenue.server")).listSelfServeProductsFn({ data: { enabledOnly: false } } as any).catch(() => []);
+    const keys = new Set((prod as any[]).map((p: any) => p.product_key));
+    if (keys.has(intent.feature_key) && intent.ref_id) {
+      const { fulfillSelfServeOrderFn } = await import("./self-serve-revenue.server");
+      await fulfillSelfServeOrderFn({
+        data: {
+          orderId: intent.ref_id,
+          paymentRef: intent.checkout_request_id || "",
+          paymentMethod: "mpesa_stk",
+        },
+      } as any);
+    }
+  } catch (e) {
+    fail("self-serve fulfill", e);
+  }
+
+
+  if (intent.feature_key === "cv_boost" && intent.ref_id) {
+    try {
+      const { fulfillCvBoostFn } = await import("./cv-seeker-employer-earn.server");
+      await fulfillCvBoostFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "" } } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+  if (intent.feature_key === "top_cv_review" && intent.ref_id) {
+    try {
+      const { fulfillTopCvReviewFn } = await import("./cv-seeker-employer-earn.server");
+      await fulfillTopCvReviewFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "" } } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+
+  if (intent.feature_key === "partner_direct_sub" && intent.ref_id) {
+    try {
+      const { fulfillPartnerDirectSubFn } = await import("./partner-direct.server");
+      await fulfillPartnerDirectSubFn({
+        data: { subscriptionId: intent.ref_id, paymentRef: intent.checkout_request_id || "" },
+      } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+  if (intent.feature_key === "wallet_deposit" && intent.ref_id) {
+    try {
+      const { fulfillWalletDepositFn } = await import("./platform-payments.server");
+      await fulfillWalletDepositFn({
+        data: { depositId: intent.ref_id, paymentRef: intent.checkout_request_id || "" },
+      } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+  if (intent.feature_key === "market_order" && intent.ref_id) {
+    try {
+      const { fulfillMarketOrderPaymentFn } = await import("./minishop-complete.server");
+      await fulfillMarketOrderPaymentFn({
+        data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" },
+      } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+  if (intent.feature_key === "classified_package" && intent.ref_id) {
+    try {
+      const { fulfillClassifiedPackageFn } = await import("./classifieds-complete.server");
+      await fulfillClassifiedPackageFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" } } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+  if (intent.feature_key === "classified_featured" && intent.ref_id) {
+    try {
+      const { fulfillFeaturedListingFn } = await import("./classifieds-complete.server");
+      await fulfillFeaturedListingFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" } } as any);
+    } catch (e) { fail("stk fulfil", e); }
+  }
+const empKeys = ["job_premium","employer_cv_services","employer_career_advice","employer_pro","resume_search"];
+  if (empKeys.includes(intent.feature_key) && intent.ref_id) {
+    try {
+      const { fulfillEmployerPremiumOrderInternal } = await import("./employer-dashboard.server");
+      await fulfillEmployerPremiumOrderInternal(
+        String(intent.ref_id),
+        String(intent.checkout_request_id || ""),
+      );
+    } catch (e) { fail("employer premium fulfill", e); }
+  }
+const habitKeys = ["question_results","contest_entry","news_tip_priority","homepage_slot","briefing_premium"];
+  if (habitKeys.includes(intent.feature_key) && intent.ref_id) {
+    try {
+      const { fulfillHabitPaymentFn } = await import("./habit-staff.server");
+      await fulfillHabitPaymentFn({
+        data: {
+          featureKey: intent.feature_key,
+          orderId: intent.ref_id,
+          paymentRef: intent.checkout_request_id || "",
+        },
+      } as any);
+    } catch (e) {
+      fail("habit fulfill", e);
+    }
+  }
+const allRevKeys = ["homepage_takeover","directory_verified","newsletter_sponsor","tender_alerts","author_membership","application_boost","cv_upsell","api_license","data_reports","prediction_contest","live_gifts"];
+  if (allRevKeys.includes(intent.feature_key) && intent.ref_id) {
+    try {
+      const { fulfillAllRevenueFn } = await import("./revenue-all-complete.server");
+      await fulfillAllRevenueFn({
+        data: {
+          featureKey: intent.feature_key,
+          orderId: intent.ref_id,
+          paymentRef: intent.checkout_request_id || intent.merchant_request_id || "",
+        },
+      } as any);
+    } catch (e) {
+      fail("all-revenue fulfill", e);
+    }
+  }
+  if (intent.feature_key === "premium" && intent.ref_id) {
+    try {
+      const { activatePremiumFromOrder } = await import("./premium");
+      await activatePremiumFromOrder({
+        orderId: intent.ref_id,
+        paymentRef: intent.checkout_request_id || intent.merchant_request_id || "",
+        paymentMethod: "mpesa",
+      });
+    } catch (e) {
+      fail("premium fulfill", e);
+    }
+  }
+  const dailyKeys = ["classified_bump","promoted_post","news_alerts","lead_credits","jobseeker_boost","live_pin","daily_quiz"];
+  if (dailyKeys.includes(intent.feature_key) && intent.ref_id) {
+    try {
+      const { fulfillDailyRevenuePaymentFn } = await import("./daily-revenue.server");
+      await fulfillDailyRevenuePaymentFn({
+        data: {
+          featureKey: intent.feature_key,
+          orderId: intent.ref_id,
+          paymentRef: intent.checkout_request_id || "",
+        },
+      } as any);
+    } catch (e) {
+      fail("daily revenue fulfill", e);
+    }
+  }
+  if (intent.feature_key === "polls" && intent.ref_id) {
+    try {
+      await q(
+        `update election_poll_unlocks set status = 'paid', paid_at = now(),
+          payment_method = 'mpesa', payment_ref = $2, checkout_request_id = $2
+         where id = $1`,
+        [intent.ref_id, intent.checkout_request_id || ""],
+      );
+      // Also match by poll+user if unlock row stores poll_id
+      await q(
+        `update election_poll_unlocks set status = 'paid', paid_at = now(),
+          payment_method = 'mpesa', payment_ref = $2
+         where id = $1 or (user_id = $3 and status = 'pending' and amount_cents = $4)`,
+        [intent.ref_id, intent.checkout_request_id || "", intent.user_id, intent.amount_cents],
+      ).catch(() => null);
+    } catch {
+      /* */
+    }
+  }
+
+  const phase2Keys = ["courses","newsletter","tips","premium","events","saved_search_alerts"];
+  if (phase2Keys.includes(intent.feature_key) && intent.ref_id) {
+    try {
+      const { fulfillPhase2PaymentFn } = await import("./phase2-completion.server");
+      await fulfillPhase2PaymentFn({
+        data: {
+          featureKey: intent.feature_key,
+          orderId: intent.ref_id,
+          paymentRef: intent.checkout_request_id || "",
+        },
+      } as any);
+    } catch (e) {
+      fail("phase2 fulfill", e);
+    }
+  }
+  if (intent.feature_key === "courses" && intent.ref_id) {
+    try {
+      await q(
+        `update course_enrollments set access_granted = true, paid_cents = $3,
+          payment_method = 'mpesa', payment_ref = $4, status = 'active'
+         where course_id = $1 and user_id = $2`,
+        [intent.ref_id, intent.user_id, intent.amount_cents, intent.checkout_request_id],
+      );
+    } catch {
+      /* */
+    }
+  }
+  return failures;
+}
+
+/**
  * Admin-only manual STK confirm.
  * Legitimate payment confirmation must come from /api/mpesa/stk-callback (Safaricom).
  * Ordinary authenticated users cannot mark payments as paid.
@@ -423,245 +677,6 @@ export const confirmStkPaidFn = createLocalFn({ method: "POST" })
       `update stk_payment_intents set status = 'paid', paid_at = now() where id = $1 and status <> 'paid'`,
       [intent.id],
     );
-    // Fulfill by feature
-    if (intent.feature_key === "ads" && intent.ref_id) {
-      await q(
-        `update ad_orders set status = 'paid', paid_at = now() where id = $1`,
-        [intent.ref_id],
-      );
-      // Self-serve campaign (0100) — ref_id is campaign id
-      const campaign = await q1(`select * from ad_campaigns where id = $1`, [intent.ref_id]).catch(() => null);
-      if (campaign) {
-        await q(
-          `update ad_campaigns set status = 'paid', paid_at = now(), payment_method = 'mpesa',
-            payment_ref = $2, updated_at = now() where id = $1`,
-          [intent.ref_id, intent.checkout_request_id || ""],
-        );
-        const today = new Date().toISOString().slice(0, 10);
-        const start = campaign.start_date;
-        const end = campaign.end_date;
-        const goLive = !start || String(start).slice(0, 10) <= today;
-        if (campaign.house_ad_id) {
-          await q(
-            `update house_ads set status = $2,
-              start_at = coalesce($3::timestamptz, start_at, now()),
-              end_at = coalesce($4::timestamptz, end_at),
-              updated_at = now()
-             where id = $1`,
-            [
-              campaign.house_ad_id,
-              goLive ? "live" : "pending",
-              start ? String(start).slice(0, 10) + "T00:00:00Z" : null,
-              end ? String(end).slice(0, 10) + "T23:59:59Z" : null,
-            ],
-          );
-        }
-        if (goLive) {
-          await q(
-            `update ad_campaigns set status = 'live', live_at = now() where id = $1`,
-            [intent.ref_id],
-          );
-        }
-      } else {
-        const order = await q1(`select * from ad_orders where id = $1`, [intent.ref_id]);
-        if (order?.house_ad_id) {
-          const pkg = order.package_id
-            ? await q1(`select * from ad_packages where id = $1`, [order.package_id])
-            : null;
-          const days = pkg?.duration_days || 7;
-          await q(
-            `update house_ads set status = 'live',
-              start_at = coalesce(start_at, now()),
-              end_at = now() + ($2 || ' days')::interval,
-              updated_at = now()
-             where id = $1`,
-            [order.house_ad_id, String(days)],
-          );
-        }
-      }
-    }
-    // New complete revenue features
-            // Self-serve catalog products (auto-fulfill)
-    try {
-      const prod = await (await import("./self-serve-revenue.server")).listSelfServeProductsFn({ data: { enabledOnly: false } } as any).catch(() => []);
-      const keys = new Set((prod as any[]).map((p: any) => p.product_key));
-      if (keys.has(intent.feature_key) && intent.ref_id) {
-        const { fulfillSelfServeOrderFn } = await import("./self-serve-revenue.server");
-        await fulfillSelfServeOrderFn({
-          data: {
-            orderId: intent.ref_id,
-            paymentRef: intent.checkout_request_id || "",
-            paymentMethod: "mpesa_stk",
-          },
-        } as any);
-      }
-    } catch (e) {
-      console.error("self-serve fulfill", e);
-    }
-
-
-    if (intent.feature_key === "cv_boost" && intent.ref_id) {
-      try {
-        const { fulfillCvBoostFn } = await import("./cv-seeker-employer-earn.server");
-        await fulfillCvBoostFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "" } } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "top_cv_review" && intent.ref_id) {
-      try {
-        const { fulfillTopCvReviewFn } = await import("./cv-seeker-employer-earn.server");
-        await fulfillTopCvReviewFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "" } } as any);
-      } catch (e) { console.error(e); }
-    }
-
-    if (intent.feature_key === "partner_direct_sub" && intent.ref_id) {
-      try {
-        const { fulfillPartnerDirectSubFn } = await import("./partner-direct.server");
-        await fulfillPartnerDirectSubFn({
-          data: { subscriptionId: intent.ref_id, paymentRef: intent.checkout_request_id || "" },
-        } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "wallet_deposit" && intent.ref_id) {
-      try {
-        const { fulfillWalletDepositFn } = await import("./platform-payments.server");
-        await fulfillWalletDepositFn({
-          data: { depositId: intent.ref_id, paymentRef: intent.checkout_request_id || "" },
-        } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "market_order" && intent.ref_id) {
-      try {
-        const { fulfillMarketOrderPaymentFn } = await import("./minishop-complete.server");
-        await fulfillMarketOrderPaymentFn({
-          data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" },
-        } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "classified_package" && intent.ref_id) {
-      try {
-        const { fulfillClassifiedPackageFn } = await import("./classifieds-complete.server");
-        await fulfillClassifiedPackageFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" } } as any);
-      } catch (e) { console.error(e); }
-    }
-    if (intent.feature_key === "classified_featured" && intent.ref_id) {
-      try {
-        const { fulfillFeaturedListingFn } = await import("./classifieds-complete.server");
-        await fulfillFeaturedListingFn({ data: { orderId: intent.ref_id, paymentRef: intent.checkout_request_id || "", method: "mpesa_stk" } } as any);
-      } catch (e) { console.error(e); }
-    }
-const empKeys = ["job_premium","employer_cv_services","employer_career_advice","employer_pro","resume_search"];
-    if (empKeys.includes(intent.feature_key) && intent.ref_id) {
-      try {
-        const { fulfillEmployerPremiumOrderInternal } = await import("./employer-dashboard.server");
-        await fulfillEmployerPremiumOrderInternal(
-          String(intent.ref_id),
-          String(intent.checkout_request_id || ""),
-        );
-      } catch (e) { console.error("employer premium fulfill", e); }
-    }
-const habitKeys = ["question_results","contest_entry","news_tip_priority","homepage_slot","briefing_premium"];
-    if (habitKeys.includes(intent.feature_key) && intent.ref_id) {
-      try {
-        const { fulfillHabitPaymentFn } = await import("./habit-staff.server");
-        await fulfillHabitPaymentFn({
-          data: {
-            featureKey: intent.feature_key,
-            orderId: intent.ref_id,
-            paymentRef: intent.checkout_request_id || "",
-          },
-        } as any);
-      } catch (e) {
-        console.error("habit fulfill", e);
-      }
-    }
-const allRevKeys = ["homepage_takeover","directory_verified","newsletter_sponsor","tender_alerts","author_membership","application_boost","cv_upsell","api_license","data_reports","prediction_contest","live_gifts"];
-    if (allRevKeys.includes(intent.feature_key) && intent.ref_id) {
-      try {
-        const { fulfillAllRevenueFn } = await import("./revenue-all-complete.server");
-        await fulfillAllRevenueFn({
-          data: {
-            featureKey: intent.feature_key,
-            orderId: intent.ref_id,
-            paymentRef: intent.checkout_request_id || intent.merchant_request_id || "",
-          },
-        } as any);
-      } catch (e) {
-        console.error("all-revenue fulfill", e);
-      }
-    }
-    if (intent.feature_key === "premium" && intent.ref_id) {
-      try {
-        const { activatePremiumFromOrder } = await import("./premium");
-        await activatePremiumFromOrder({
-          orderId: intent.ref_id,
-          paymentRef: intent.checkout_request_id || intent.merchant_request_id || "",
-          paymentMethod: "mpesa",
-        });
-      } catch (e) {
-        console.error("premium fulfill", e);
-      }
-    }
-    const dailyKeys = ["classified_bump","promoted_post","news_alerts","lead_credits","jobseeker_boost","live_pin","daily_quiz"];
-    if (dailyKeys.includes(intent.feature_key) && intent.ref_id) {
-      try {
-        const { fulfillDailyRevenuePaymentFn } = await import("./daily-revenue.server");
-        await fulfillDailyRevenuePaymentFn({
-          data: {
-            featureKey: intent.feature_key,
-            orderId: intent.ref_id,
-            paymentRef: intent.checkout_request_id || "",
-          },
-        } as any);
-      } catch (e) {
-        console.error("daily revenue fulfill", e);
-      }
-    }
-    if (intent.feature_key === "polls" && intent.ref_id) {
-      try {
-        await q(
-          `update election_poll_unlocks set status = 'paid', paid_at = now(),
-            payment_method = 'mpesa', payment_ref = $2, checkout_request_id = $2
-           where id = $1`,
-          [intent.ref_id, intent.checkout_request_id || ""],
-        );
-        // Also match by poll+user if unlock row stores poll_id
-        await q(
-          `update election_poll_unlocks set status = 'paid', paid_at = now(),
-            payment_method = 'mpesa', payment_ref = $2
-           where id = $1 or (user_id = $3 and status = 'pending' and amount_cents = $4)`,
-          [intent.ref_id, intent.checkout_request_id || "", intent.user_id, intent.amount_cents],
-        ).catch(() => null);
-      } catch {
-        /* */
-      }
-    }
-
-    const phase2Keys = ["courses","newsletter","tips","premium","events","saved_search_alerts"];
-    if (phase2Keys.includes(intent.feature_key) && intent.ref_id) {
-      try {
-        const { fulfillPhase2PaymentFn } = await import("./phase2-completion.server");
-        await fulfillPhase2PaymentFn({
-          data: {
-            featureKey: intent.feature_key,
-            orderId: intent.ref_id,
-            paymentRef: intent.checkout_request_id || "",
-          },
-        } as any);
-      } catch (e) {
-        console.error("phase2 fulfill", e);
-      }
-    }
-    if (intent.feature_key === "courses" && intent.ref_id) {
-      try {
-        await q(
-          `update course_enrollments set access_granted = true, paid_cents = $3,
-            payment_method = 'mpesa', payment_ref = $4, status = 'active'
-           where course_id = $1 and user_id = $2`,
-          [intent.ref_id, intent.user_id, intent.amount_cents, intent.checkout_request_id],
-        );
-      } catch {
-        /* */
-      }
-    }
-    return { ok: true };
+    const failures = await fulfillStkIntentRecord(intent);
+    return { ok: true, failures };
   });

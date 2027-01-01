@@ -73,7 +73,7 @@ export async function getCourseLearningFn(opts?: { data?: any; context?: any }) 
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id || null;
+    const userId = (context as any)?.userId || null;
     const course = await getCourseBySlug(data.slug);
     if (!course) return { course: null };
 
@@ -173,7 +173,7 @@ export async function getCourseNoteFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const note = await q1(`select * from course_notes where id = $1 and published = true`, [
       data.noteId,
@@ -194,7 +194,7 @@ export async function markNoteCompleteFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const note = await q1(`select * from course_notes where id = $1`, [data.noteId]);
     if (!note) throw new Error("Note not found");
@@ -227,7 +227,7 @@ export async function startExamFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const exam = await q1(`select * from course_exams where id = $1 and published = true`, [
       data.examId,
@@ -342,7 +342,7 @@ export async function submitExamFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const attempt = await q1(`select * from course_exam_attempts where id = $1 and user_id = $2`, [
       data.attemptId,
@@ -469,7 +469,7 @@ export async function issueCertificateFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const course = await q1(`select * from courses where id = $1`, [data.courseId]);
     if (!course) throw new Error("Course not found");
@@ -618,7 +618,7 @@ export async function getExamAttemptFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const attempt = await q1(
       `select * from course_exam_attempts where id = $1 and user_id = $2`,
@@ -882,7 +882,7 @@ async function notify(userId: string, kind: string, title: string, body: string,
 export async function listMyNotificationsFn(opts?: { data?: any; context?: any }) {
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) return { notifications: [] };
     try {
       const notifications = await q(
@@ -901,7 +901,7 @@ export async function markNotificationReadFn(opts?: { data?: any; context?: any 
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     if (data.all) {
       await q(`update user_notifications set read = true where user_id = $1`, [userId]);

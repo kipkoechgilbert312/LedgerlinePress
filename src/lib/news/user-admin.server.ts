@@ -89,7 +89,7 @@ export const searchUsersFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { q: string; limit?: number }) => d)
   .handler(async ({ data, context }) => {
-    const actorId = (context as any)?.user?.id;
+    const actorId = (context as any)?.userId;
     if (!actorId) throw new Error("Sign in required");
     const actor = await q1(
       `select role from profiles where user_id = $1 or id = $1 limit 1`,
@@ -157,7 +157,7 @@ export const adminGetUserDetailFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { userId: string }) => d)
   .handler(async ({ data, context }) => {
-    await requireStaff((context as any)?.user?.id);
+    await requireStaff((context as any)?.userId);
     const user = await q1(
       `select * from profiles where user_id = $1 or id = $1 or handle = $1 limit 1`,
       [data.userId],
@@ -178,7 +178,7 @@ export const adminListUsersByRoleFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { audience?: string; limit?: number } = {}) => d)
   .handler(async ({ data, context }) => {
-    await requireStaff((context as any)?.user?.id);
+    await requireStaff((context as any)?.userId);
     const limit = Math.min(200, data?.limit || 100);
     const audience = data?.audience || "all";
     let where = "true";
@@ -211,7 +211,7 @@ export const adminBanUserFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; banned: boolean; reason?: string }) => d)
   .handler(async ({ data, context }) => {
-    await requireStaff((context as any)?.user?.id);
+    await requireStaff((context as any)?.userId);
     await q(
       `update profiles set
         banned = $2,
@@ -230,7 +230,7 @@ export const adminResendPasswordResetFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId?: string; email?: string }) => d)
   .handler(async ({ data, context }) => {
-    await requireStaff((context as any)?.user?.id);
+    await requireStaff((context as any)?.userId);
     let email = data.email || "";
     let userId = data.userId || "";
     if (userId && !email) {
@@ -272,7 +272,7 @@ export const adminSendMessageFn = createLocalFn({ method: "POST" })
     confirmAudience?: boolean;
   }) => d)
   .handler(async ({ data, context }) => {
-    const actorId = (context as any)?.user?.id;
+    const actorId = (context as any)?.userId;
     const actor = await requireStaff(actorId);
     const actorEmail = (context as any)?.user?.email || "";
     const sender = buildSenderLabel({
@@ -416,7 +416,7 @@ export const adminSaveSiteLocationFn = createLocalFn({ method: "POST" })
     publicUserSearchEnabled?: boolean;
   }) => d)
   .handler(async ({ data, context }) => {
-    await requireStaff((context as any)?.user?.id);
+    await requireStaff((context as any)?.userId);
     await q(
       `update site_settings set
         contact_email = coalesce($1, contact_email),

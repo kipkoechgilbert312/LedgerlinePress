@@ -41,7 +41,7 @@ export const getServiceVerificationRuleFn = createLocalFn({ method: "GET" })
 export const getMyVerificationStatusFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) return null;
     const p = await q1(
       `select email_verified, phone_verified, admin_verified, verification_level,
@@ -56,7 +56,7 @@ export const requestEmailVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { email?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const email = data.email || (context as any)?.user?.email || "";
     if (!email) throw new Error("Email required");
@@ -124,7 +124,7 @@ export const canAccessServiceFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     const rule = await q1(
       `select * from service_verification_rules where feature_key = $1`,
       [data.featureKey],
@@ -229,7 +229,7 @@ export const submitContactMessageFn = createLocalFn({ method: "POST" })
   }) => d)
   .handler(async ({ data, context }) => {
     if (data.trap) return { ok: true, message: "Sent." }; // honeypot
-    const userId = (context as any)?.user?.id || "";
+    const userId = (context as any)?.userId || "";
     const id = crypto.randomUUID();
     const source = data.source || data.featureKey || "contact_form";
     const subject = data.subject || (data.featureKey ? `Inquiry · ${data.featureKey}` : "Inquiry");

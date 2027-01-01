@@ -439,7 +439,7 @@ export const uploadImageFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { fileName: string; contentType: string; base64Data: string; keepName?: boolean }) => input)
   .handler(async ({ data, context }) => {
-    const userId = ((context as any)?.userId || (context as any)?.user?.id) as string | undefined;
+    const userId = ((context as any)?.userId || (context as any)?.userId) as string | undefined;
     if (!userId) throw new Error("Sign in required to upload images.");
     const rl = await checkRateLimit({ kind: "upload", identity: userId });
     if (!rl.allowed) throw new Error("Upload rate limit exceeded. Try again shortly.");

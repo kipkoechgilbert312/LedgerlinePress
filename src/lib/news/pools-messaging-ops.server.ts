@@ -205,7 +205,7 @@ export const placePredictionBetFn = createLocalFn({ method: "POST" })
     markPaid?: boolean;
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required to predict.");
     const market = await q1(
       `select * from prediction_markets where id = $1 and status = 'open'`,
@@ -330,7 +330,7 @@ export const buySharesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { productId: string; shares: number; markPaid?: boolean }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const p = await q1(
       `select * from savings_products where id = $1 and enabled = true and product_type = 'shares'`,
@@ -415,7 +415,7 @@ export const adminSaveSavingsProductFn = createLocalFn({ method: "POST" })
 export const listMyThreadsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    const userId = String((context as any)?.userId || (context as any)?.user?.id || "");
+    const userId = String((context as any)?.userId || (context as any)?.userId || "");
     if (!userId) return { threads: [], allowed: false };
     // Role gate: subscribers cannot use the message box
     let role = "";
@@ -453,7 +453,7 @@ export const sendMessageFn = createLocalFn({ method: "POST" })
     phoneDest?: string;
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = String((context as any)?.userId || (context as any)?.user?.id || "");
+    const userId = String((context as any)?.userId || (context as any)?.userId || "");
     if (!userId) throw new Error("Sign in required");
     let role = "";
     try {
@@ -470,6 +470,13 @@ export const sendMessageFn = createLocalFn({ method: "POST" })
     }
 
     const isStaff = ["admin", "super_admin", "editor", "support", "moderator"].includes(role);
+    if (data.threadId && !isStaff) {
+      const member = await q(
+        `select 1 from message_participants where thread_id = $1 and user_id = $2 limit 1`,
+        [data.threadId, userId],
+      );
+      if (!member.length) throw new Error("Thread not found.");
+    }
     // Authors and other non-staff may only message desk admin — never other authors.
     let recipientId = data.toUserId ? String(data.toUserId) : "";
     if (!isStaff) {
@@ -578,7 +585,7 @@ export const logSiteErrorFn = createLocalFn({ method: "POST" })
         data.message.slice(0, 2000),
         (data.stack || "").slice(0, 4000),
         data.path || "",
-        (context as any)?.user?.id || "",
+        (context as any)?.userId || "",
       ],
     ).catch(() => null);
     return { ok: true };

@@ -18,7 +18,7 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
 function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
+  return ctx?.userId || ctx?.user?.id || ctx?.session?.userId || null;
 }
 function staff(ctx: any) {
   const u = ctx?.user;

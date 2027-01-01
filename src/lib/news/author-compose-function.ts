@@ -196,7 +196,7 @@ export const authorSubmitArticleFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    const userId = text((context as any)?.userId || (context as any)?.user?.id);
+    const userId = text((context as any)?.userId || (context as any)?.userId);
     if (!userId) throw new Error("Sign in required");
     if (text(data.franchiseId)) {
       return franchiseFromArticle(userId, data, text(data.status) === "draft" ? "draft" : "publish");
@@ -305,7 +305,7 @@ export const adminSaveArticleFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    const userId = text((context as any)?.userId || (context as any)?.user?.id);
+    const userId = text((context as any)?.userId || (context as any)?.userId);
     if (!userId) throw new Error("Sign in required");
     if (text(data.franchiseId)) {
       return franchiseFromArticle(userId, data, text(data.status) === "draft" ? "draft" : "publish");
@@ -413,7 +413,7 @@ export const authorLoadStoryFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = text((context as any)?.userId || (context as any)?.user?.id);
+    const userId = text((context as any)?.userId || (context as any)?.userId);
     if (!userId) throw new Error("Sign in required");
     const sql = await getSql();
     const rows = await sql`select * from articles where id = ${text(data.id)} limit 1`;
@@ -427,7 +427,7 @@ export const adminLoadArticleFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = text((context as any)?.userId || (context as any)?.user?.id);
+    const userId = text((context as any)?.userId || (context as any)?.userId);
     if (!userId) throw new Error("Sign in required");
     const sql = await getSql();
     const roleRows = await sql`select role from profiles where user_id = ${userId} limit 1`;

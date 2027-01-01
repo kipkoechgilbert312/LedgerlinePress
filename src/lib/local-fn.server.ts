@@ -5,6 +5,9 @@
  * "Server function info not found". This keeps the same chain, as a plain call.
  */
 async function requireCaller() {
+  const { inSystemContext } = await import("@/lib/system-context.server");
+  // Trusted server work (the token-checked M-Pesa callback) has no signed-in user.
+  if (inSystemContext()) return "";
   const { assertSameSiteRequest } = await import("@/lib/auth/isolation.server");
   const { requireUserId } = await import("@/lib/auth/verify.server");
   assertSameSiteRequest();

@@ -75,7 +75,7 @@ export async function reportSystemErrorFn(opts?: { data?: any; context?: any }) 
           String(data.message || "").slice(0, 4000),
           stack.slice(0, 8000),
           data.path || "",
-          (context as any)?.user?.id || "",
+          (context as any)?.userId || "",
           JSON.stringify(data.meta || {}),
           located.file,
           located.line,
@@ -94,7 +94,7 @@ export async function reportSystemErrorFn(opts?: { data?: any; context?: any }) 
           String(data.message || "").slice(0, 4000),
           stack.slice(0, 8000),
           data.path || "",
-          (context as any)?.user?.id || "",
+          (context as any)?.userId || "",
         ],
       ).catch(() => null);
     }
@@ -263,7 +263,7 @@ export async function reportSqlErrorFn(opts?: { data?: any; context?: any }) {
           message.slice(0, 4000),
           `${stack}\n--- SQL ---\n${(data.sql || "").slice(0, 2000)}`.slice(0, 8000),
           data.path || "",
-          (context as any)?.user?.id || "",
+          (context as any)?.userId || "",
           JSON.stringify(meta),
           file,
           line,

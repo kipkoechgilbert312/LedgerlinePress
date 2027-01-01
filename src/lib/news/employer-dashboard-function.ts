@@ -141,7 +141,7 @@ export const adminListEmployersWithPaymentsFn = createServerFn({ method: "GET" }
     const mod = await server();
     const actorId =
       (context as any)?.userId ||
-      (context as any)?.user?.id ||
+      (context as any)?.userId ||
       (context as any)?.session?.userId ||
       null;
     return (mod as any).adminListEmployersWithPayments(actorId);

@@ -251,7 +251,7 @@ export const createClassifiedFn = createLocalFn({ method: "POST" })
     imageUrls?: string[];
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const slug = slugify(data.title) + "-" + Date.now().toString(36);
     const id = crypto.randomUUID();
@@ -455,7 +455,7 @@ export const requestAuthorVerifyBoostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { paymentMethod?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const s = await q1(
       `select author_verify_boost_cents, author_verify_boost_enabled from site_settings limit 1`,
@@ -490,7 +490,7 @@ export const tagUsersInPostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; handles: string[] }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     const tagged: string[] = [];
     for (const handle of data.handles || []) {

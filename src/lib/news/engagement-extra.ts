@@ -362,7 +362,7 @@ export const adminPublishBreakingStoryFn = createServerFn({ method: "POST" })
     monetized?: boolean;
   }) => input)
   .handler(async ({ context, data }) => {
-    const userId = (context as any)?.user?.id || (context as any)?.userId;
+    const userId = (context as any)?.userId || (context as any)?.userId;
     if (!userId) throw new Error("Sign in required");
     // desk only
     const sql = await getSql();

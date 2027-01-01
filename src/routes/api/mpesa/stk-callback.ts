@@ -15,6 +15,17 @@ function num(v: unknown) {
   return Number.isFinite(n) ? n : 0;
 }
 
+// Feature keys completed by their own blocks in this callback; the intent dispatcher skips them.
+const CALLBACK_SELF_FULFILLED = new Set([
+  "premium",
+  "events",
+  "job_premium",
+  "employer_cv_services",
+  "employer_career_advice",
+  "employer_pro",
+  "resume_search",
+]);
+
 export const Route = createFileRoute("/api/mpesa/stk-callback")({
   server: {
     handlers: {
@@ -247,35 +258,59 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
       }
 
 
-      // Complete revenue suite auto-fulfill via stk_payment_intents
+      // Paid STK intents are fulfilled by feature, through the same dispatcher the admin confirm uses.
+      // Each intent is claimed in one statement, so a repeated callback cannot fulfil it twice.
+      // Premium, employer and EventsHub bookings are completed by their own blocks above, so those
+      // intents are only marked paid here. A failed step leaves the intent as 'fulfil_failed' and
+      // logs a security event, so the admin can reconcile it.
       if (resultCode === 0 && checkoutId) {
         try {
           const intents = await sql`
-            select feature_key, ref_id, checkout_request_id
+            select id, feature_key, ref_id, user_id, amount_cents, checkout_request_id, merchant_request_id
             from stk_payment_intents
-            where checkout_request_id = ${checkoutId} and status in ('prompted','pending')
+            where checkout_request_id = ${checkoutId}
+              and status in ('prompted', 'pending')
+              and feature_key <> ''
+              and ref_id <> ''
           `;
           for (const it of intents) {
-            const fk = String(it.feature_key || "");
-            const rid = String(it.ref_id || "");
-            if (!fk || !rid) continue;
-            if (fk === "predictions") {
-              // the reader's unlock checks for this paid record
-              await sql`update stk_payment_intents set status = 'paid', paid_at = now()
-                where checkout_request_id = ${checkoutId}`;
-              continue;
+            const claimed = await sql`
+              update stk_payment_intents set status = 'fulfilling'
+              where id = ${it.id} and status in ('prompted', 'pending')
+              returning id
+            `;
+            if (!claimed.length) continue;
+            const fk = String(it.feature_key);
+            let failures: string[] = [];
+            if (!CALLBACK_SELF_FULFILLED.has(fk)) {
+              try {
+                const { runAsSystem } = await import("@/lib/system-context.server");
+                const { fulfillStkIntentRecord } = await import("@/lib/news/house-ads-stk.server");
+                failures = await runAsSystem(() => fulfillStkIntentRecord(it));
+              } catch (fe) {
+                failures = [String((fe as any)?.message || fe).slice(0, 300)];
+              }
             }
-            try {
-              const { fulfillAllRevenueFn } = await import("@/lib/news/revenue-all-complete.server");
-              await fulfillAllRevenueFn({
-                data: { featureKey: fk, orderId: rid, paymentRef: mpesaReceipt || checkoutId },
-              } as any);
-              await sql`
-                update stk_payment_intents set status = 'paid', paid_at = now()
-                where checkout_request_id = ${checkoutId}
-              `;
-            } catch (re) {
-              console.error("[stk-callback] revenue", fk, re);
+            await sql`
+              update stk_payment_intents
+              set status = ${failures.length ? "fulfil_failed" : "paid"}, paid_at = now()
+              where id = ${it.id}
+            `;
+            if (failures.length) {
+              console.error("[stk-callback] fulfil failed", fk, it.ref_id, failures);
+              try {
+                await sql`
+                  insert into security_events (id, event_type, detail, created_at)
+                  values (
+                    ${crypto.randomUUID()},
+                    ${"mpesa_fulfil_failed"},
+                    ${JSON.stringify({ intentId: it.id, featureKey: fk, refId: it.ref_id, failures }).slice(0, 2000)},
+                    now()
+                  )
+                `;
+              } catch {
+                /* security_events may not exist on older schemas */
+              }
             }
           }
         } catch (ie) {

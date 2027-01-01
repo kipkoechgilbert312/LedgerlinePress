@@ -193,7 +193,7 @@ export async function getDiscoverySettings() {
 }
 
 export async function adminSaveDiscoverySettings(data: any, context: any) {
-  const userId = text((context as any)?.userId || (context as any)?.user?.id);
+  const userId = text((context as any)?.userId || (context as any)?.userId);
   if (!userId) throw new Error("Sign in required");
   const roles = await q(`select role from profiles where user_id = $1 limit 1`, [userId]);
   if (!["admin", "super_admin", "editor"].includes(text(roles[0]?.role))) throw new Error("Staff only");
@@ -662,7 +662,7 @@ export async function trackDiscoveryEvent(data: {
 }
 
 export async function getDiscoveryAnalytics(context: any) {
-  const userId = text((context as any)?.userId || (context as any)?.user?.id);
+  const userId = text((context as any)?.userId || (context as any)?.userId);
   if (!userId) throw new Error("Sign in required");
   await ensureDiscoverySchema();
   const byPlacement = await q(
