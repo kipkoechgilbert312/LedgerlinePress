@@ -1,7 +1,7 @@
 /**
  * Invoice tool, article tips, paid DMs, virtual shop, paid groups.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import {
@@ -44,7 +44,7 @@ async function requireStaff(userId: string) {
 
 // ── Invoice tool ─────────────────────────────────────────────────
 
-export const listInvoicePlansFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listInvoicePlansFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select * from freelancer_invoice_plans where active = true order by sort_order`,
   ).catch(() => []);
@@ -61,7 +61,7 @@ export const listInvoicePlansFn = createServerFn({ method: "GET" }).handler(asyn
   };
 });
 
-export const subscribeInvoicePlanFn = createServerFn({ method: "POST" })
+export const subscribeInvoicePlanFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { planId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -123,7 +123,7 @@ export const subscribeInvoicePlanFn = createServerFn({ method: "POST" })
     };
   });
 
-export const createFreelancerInvoiceFn = createServerFn({ method: "POST" })
+export const createFreelancerInvoiceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -198,7 +198,7 @@ export const createFreelancerInvoiceFn = createServerFn({ method: "POST" })
     return { id: invId, number, totalCents: total };
   });
 
-export const myInvoicesFn = createServerFn({ method: "GET" })
+export const myInvoicesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -228,7 +228,7 @@ export const myInvoicesFn = createServerFn({ method: "GET" })
 
 // ── Article tips ─────────────────────────────────────────────────
 
-export const sendArticleTipFn = createServerFn({ method: "POST" })
+export const sendArticleTipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -289,7 +289,7 @@ export const sendArticleTipFn = createServerFn({ method: "POST" })
     return { tipId, status: pay.status, message: pay.message, payment: pay, split };
   });
 
-export const confirmArticleTipFn = createServerFn({ method: "POST" })
+export const confirmArticleTipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { tipId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -312,7 +312,7 @@ export const confirmArticleTipFn = createServerFn({ method: "POST" })
 
 // ── Paid DMs ─────────────────────────────────────────────────────
 
-export const setPaidDmSettingsFn = createServerFn({ method: "POST" })
+export const setPaidDmSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { enabled: boolean; priceCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -325,7 +325,7 @@ export const setPaidDmSettingsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const unlockPaidDmFn = createServerFn({ method: "POST" })
+export const unlockPaidDmFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { toUserId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -390,7 +390,7 @@ export const unlockPaidDmFn = createServerFn({ method: "POST" })
     };
   });
 
-export const canMessageUserFn = createServerFn({ method: "GET" })
+export const canMessageUserFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { toUserId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -417,7 +417,7 @@ export const canMessageUserFn = createServerFn({ method: "GET" })
 
 // ── Virtual shop ─────────────────────────────────────────────────
 
-export const listVirtualGoodsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listVirtualGoodsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select * from virtual_goods where active = true order by sort_order, price_cents`,
   ).catch(() => []);
@@ -435,7 +435,7 @@ export const listVirtualGoodsFn = createServerFn({ method: "GET" }).handler(asyn
   };
 });
 
-export const buyVirtualGoodFn = createServerFn({ method: "POST" })
+export const buyVirtualGoodFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { goodId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -479,7 +479,7 @@ export const buyVirtualGoodFn = createServerFn({ method: "POST" })
     return { orderId, status: pay.status, message: pay.message, payment: pay };
   });
 
-export const myInventoryFn = createServerFn({ method: "GET" })
+export const myInventoryFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -501,7 +501,7 @@ export const myInventoryFn = createServerFn({ method: "GET" })
     };
   });
 
-export const equipVirtualGoodFn = createServerFn({ method: "POST" })
+export const equipVirtualGoodFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { goodId: string; equipped: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -525,7 +525,7 @@ export const equipVirtualGoodFn = createServerFn({ method: "POST" })
 
 // ── Paid groups ──────────────────────────────────────────────────
 
-export const setGroupPricingFn = createServerFn({ method: "POST" })
+export const setGroupPricingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -555,7 +555,7 @@ export const setGroupPricingFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const joinPaidGroupFn = createServerFn({ method: "POST" })
+export const joinPaidGroupFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { groupId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -629,7 +629,7 @@ export const joinPaidGroupFn = createServerFn({ method: "POST" })
 
 // ── Admin marketplace fee ────────────────────────────────────────
 
-export const adminSetMarketplaceFeeFn = createServerFn({ method: "POST" })
+export const adminSetMarketplaceFeeFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { enabled?: boolean; bps?: number }) => d)
   .handler(async ({ data, context }) => {

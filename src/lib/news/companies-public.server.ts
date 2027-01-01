@@ -1,7 +1,7 @@
 /**
  * Public verified employer directory — admin verification only (employer_verified_at).
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 
 function text(v: unknown) {
@@ -11,7 +11,7 @@ function flag(v: unknown) {
   return v === true || v === "t" || v === "true" || v === 1;
 }
 
-export const listVerifiedCompaniesFn = createServerFn({ method: "GET" })
+export const listVerifiedCompaniesFn = createLocalFn({ method: "GET" })
   .validator((d: { q?: string; industry?: string; limit?: number } = {}) => d)
   .handler(async ({ data }) => {
     const sql = await getSql();
@@ -70,7 +70,7 @@ export const listVerifiedCompaniesFn = createServerFn({ method: "GET" })
     }
   });
 
-export const getVerifiedCompanyFn = createServerFn({ method: "GET" })
+export const getVerifiedCompanyFn = createLocalFn({ method: "GET" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
     const sql = await getSql();

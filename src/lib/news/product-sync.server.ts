@@ -3,7 +3,7 @@
  * Sources: Shopify · WooCommerce · XML feed · Manual/CSV
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { collectPayment, recordPlatformSale } from "./marketplace-pay.server";
@@ -191,7 +191,7 @@ async function getUserProductPlan(userId: string) {
 
 // ── Sources ──────────────────────────────────────────────────────
 
-export const listProductSourcesFn = createServerFn({ method: "GET" })
+export const listProductSourcesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -222,7 +222,7 @@ export const listProductSourcesFn = createServerFn({ method: "GET" })
     };
   });
 
-export const connectProductSourceFn = createServerFn({ method: "POST" })
+export const connectProductSourceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -298,7 +298,7 @@ export const connectProductSourceFn = createServerFn({ method: "POST" })
     return { id: sid, message: "Source connected. Run a sync to import products." };
   });
 
-export const disconnectProductSourceFn = createServerFn({ method: "POST" })
+export const disconnectProductSourceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { sourceId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -408,7 +408,7 @@ async function upsertProduct(
 
 // ── Manual / CSV ─────────────────────────────────────────────────
 
-export const createManualProductFn = createServerFn({ method: "POST" })
+export const createManualProductFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -484,7 +484,7 @@ export const createManualProductFn = createServerFn({ method: "POST" })
     return { ok: true, result };
   });
 
-export const importCsvProductsFn = createServerFn({ method: "POST" })
+export const importCsvProductsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -610,7 +610,7 @@ function parseCsvLine(line: string): string[] {
 
 // ── XML feed sync ────────────────────────────────────────────────
 
-export const syncXmlFeedFn = createServerFn({ method: "POST" })
+export const syncXmlFeedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { sourceId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -739,7 +739,7 @@ function parseSimpleProductXml(xml: string): {
 
 // ── Shopify / WooCommerce (API fetch with stored credentials) ────
 
-export const syncStoreSourceFn = createServerFn({ method: "POST" })
+export const syncStoreSourceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { sourceId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -866,7 +866,7 @@ async function fetchWooProducts(storeUrl: string, creds: Record<string, string>)
 
 // ── Catalogue list ───────────────────────────────────────────────
 
-export const listProductsFn = createServerFn({ method: "GET" })
+export const listProductsFn = createLocalFn({ method: "GET" })
   .validator(
     (d: {
       q?: string;
@@ -943,7 +943,7 @@ export function scoreProductRelevance(
   return Math.min(1, nameScore * 0.6 + overlap * 0.4);
 }
 
-export const recommendProductsForArticleFn = createServerFn({ method: "POST" })
+export const recommendProductsForArticleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1002,7 +1002,7 @@ export const recommendProductsForArticleFn = createServerFn({ method: "POST" })
 
 // ── Article placements ───────────────────────────────────────────
 
-export const setArticleProductLinkFn = createServerFn({ method: "POST" })
+export const setArticleProductLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1063,7 +1063,7 @@ export const setArticleProductLinkFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listArticleProductLinksFn = createServerFn({ method: "GET" })
+export const listArticleProductLinksFn = createLocalFn({ method: "GET" })
   .validator((d: { articleId: string; publicOnly?: boolean }) => d)
   .handler(async ({ data }) => {
     const publicOnly = data.publicOnly !== false;
@@ -1106,7 +1106,7 @@ export const listArticleProductLinksFn = createServerFn({ method: "GET" })
     };
   });
 
-export const removeArticleProductLinkFn = createServerFn({ method: "POST" })
+export const removeArticleProductLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { linkId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -1116,7 +1116,7 @@ export const removeArticleProductLinkFn = createServerFn({ method: "POST" })
   });
 
 /** Apply auto recommendations as suggested placements (editor approves) */
-export const applyAutoProductRecommendationsFn = createServerFn({ method: "POST" })
+export const applyAutoProductRecommendationsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { articleId: string; approve?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -1166,7 +1166,7 @@ export const applyAutoProductRecommendationsFn = createServerFn({ method: "POST"
 
 // ── Click / impression tracking ──────────────────────────────────
 
-export const trackProductClickFn = createServerFn({ method: "POST" })
+export const trackProductClickFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       productId: string;
@@ -1186,7 +1186,7 @@ export const trackProductClickFn = createServerFn({ method: "POST" })
     return { ok: true, url: text(rows[0]?.product_url) };
   });
 
-export const trackProductImpressionFn = createServerFn({ method: "POST" })
+export const trackProductImpressionFn = createLocalFn({ method: "POST" })
   .validator((d: { productId: string; articleId?: string; linkId?: string }) => d)
   .handler(async ({ data }) => {
     await q(
@@ -1197,7 +1197,7 @@ export const trackProductImpressionFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const productAnalyticsFn = createServerFn({ method: "GET" })
+export const productAnalyticsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { sourceId?: string; days?: number } = {}) => d)
   .handler(async ({ data, context }) => {
@@ -1245,7 +1245,7 @@ export const productAnalyticsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const listSyncRunsFn = createServerFn({ method: "GET" })
+export const listSyncRunsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { sourceId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -1272,7 +1272,7 @@ export const listSyncRunsFn = createServerFn({ method: "GET" })
 
 // ── Billing: plans, subscribe, paid placement, admin ─────────────
 
-export const listProductSyncPlansFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listProductSyncPlansFn = createLocalFn({ method: "GET" }).handler(async () => {
   const settings = await getProductSyncSettings();
   const rows = await q(
     `select * from product_sync_plans where active = true order by sort_order`,
@@ -1297,7 +1297,7 @@ export const listProductSyncPlansFn = createServerFn({ method: "GET" }).handler(
   };
 });
 
-export const myProductSyncBillingFn = createServerFn({ method: "GET" })
+export const myProductSyncBillingFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -1306,7 +1306,7 @@ export const myProductSyncBillingFn = createServerFn({ method: "GET" })
     return { plan, settings };
   });
 
-export const subscribeProductSyncPlanFn = createServerFn({ method: "POST" })
+export const subscribeProductSyncPlanFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { planId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -1385,7 +1385,7 @@ export const subscribeProductSyncPlanFn = createServerFn({ method: "POST" })
   });
 
 /** Pay per article placement when over plan limit or as sponsored slot */
-export const buyProductPlacementFn = createServerFn({ method: "POST" })
+export const buyProductPlacementFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1458,7 +1458,7 @@ export const buyProductPlacementFn = createServerFn({ method: "POST" })
     return { orderId, status: "paid", message: "Product placed on article." };
   });
 
-export const adminSetProductSyncSettingsFn = createServerFn({ method: "POST" })
+export const adminSetProductSyncSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {

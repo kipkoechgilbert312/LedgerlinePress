@@ -2,7 +2,7 @@
  * Admin nav + chrome: reorder, enable/disable, move top↔footer, add items,
  * sticky / hide top & footer bars.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { ensureRuntimeSchema } from "./runtime-schema.server";
@@ -20,7 +20,7 @@ function isAdmin(ctx: any) {
   return r === "admin" || r === "super_admin";
 }
 
-export const getChromeSettingsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getChromeSettingsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const row = await q1(`select * from site_chrome_settings where id = 1`).catch(() => null);
   return (
     row || {
@@ -35,7 +35,7 @@ export const getChromeSettingsFn = createServerFn({ method: "GET" }).handler(asy
   );
 });
 
-export const adminSaveChromeSettingsFn = createServerFn({ method: "POST" })
+export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -77,7 +77,7 @@ export const adminSaveChromeSettingsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminListAllNavLinksFn = createServerFn({ method: "GET" })
+export const adminListAllNavLinksFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!isAdmin(context)) throw new Error("Admins only");
@@ -87,7 +87,7 @@ export const adminListAllNavLinksFn = createServerFn({ method: "GET" })
   });
 
 /** Public: only enabled links for a location (top includes location in top|both). */
-export const listPublicNavFn = createServerFn({ method: "GET" })
+export const listPublicNavFn = createLocalFn({ method: "GET" })
   .validator((d?: { location?: string }) => d || {})
   .handler(async ({ data }) => {
     const loc = data.location || "top";
@@ -129,7 +129,7 @@ export const listPublicNavFn = createServerFn({ method: "GET" })
     ).catch(() => []);
   });
 
-export const adminSaveNavLinkFn = createServerFn({ method: "POST" })
+export const adminSaveNavLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -182,7 +182,7 @@ export const adminSaveNavLinkFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const adminDeleteNavLinkFn = createServerFn({ method: "POST" })
+export const adminDeleteNavLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
@@ -192,7 +192,7 @@ export const adminDeleteNavLinkFn = createServerFn({ method: "POST" })
   });
 
 /** Reorder + optional move location in one shot (drag-and-drop save). */
-export const adminReorderNavLinksFn = createServerFn({ method: "POST" })
+export const adminReorderNavLinksFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -216,7 +216,7 @@ export const adminReorderNavLinksFn = createServerFn({ method: "POST" })
   });
 
 /** Enable/disable a feature_registry category-style entry + matching nav. */
-export const adminToggleFeatureVisibilityFn = createServerFn({ method: "POST" })
+export const adminToggleFeatureVisibilityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string; enabled: boolean; navShow?: boolean; footerShow?: boolean }) => d)
   .handler(async ({ data, context }) => {

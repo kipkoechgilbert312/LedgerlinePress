@@ -1,7 +1,7 @@
 /**
  * Admin & self-serve house ads (Google-like) + M-Pesa STK prompts for enabled services.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -59,7 +59,7 @@ function normalizePhone(phone: string) {
 
 // ─── Public: live house ads for a placement ─────────────────────────────────
 
-export const getHouseAdsForPlacementFn = createServerFn({ method: "GET" })
+export const getHouseAdsForPlacementFn = createLocalFn({ method: "GET" })
   .validator((d: { placement: string }) => d)
   .handler(async ({ data }) => {
     try {
@@ -93,7 +93,7 @@ export const getHouseAdsForPlacementFn = createServerFn({ method: "GET" })
     }
   });
 
-export const recordHouseAdClickFn = createServerFn({ method: "POST" })
+export const recordHouseAdClickFn = createLocalFn({ method: "POST" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
     try {
@@ -104,7 +104,7 @@ export const recordHouseAdClickFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const recordHouseAdImpressionFn = createServerFn({ method: "POST" })
+export const recordHouseAdImpressionFn = createLocalFn({ method: "POST" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
     try {
@@ -117,7 +117,7 @@ export const recordHouseAdImpressionFn = createServerFn({ method: "POST" })
 
 // ─── Admin: create / manage house ads ───────────────────────────────────────
 
-export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
+export const adminSaveHouseAdFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     id?: string;
@@ -195,7 +195,7 @@ export const adminSaveHouseAdFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const adminListHouseAdsFn = createServerFn({ method: "GET" })
+export const adminListHouseAdsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!(await isAdminUser((context as any).userId))) throw new Error("Admins only.");
@@ -203,7 +203,7 @@ export const adminListHouseAdsFn = createServerFn({ method: "GET" })
     return { ads };
   });
 
-export const listAdPackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listAdPackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const packages = await q(
       `select * from ad_packages where enabled = true order by sort_order`,
@@ -215,7 +215,7 @@ export const listAdPackagesFn = createServerFn({ method: "GET" }).handler(async 
 });
 
 /** Public: submit ad creative for review (free or after package intent) */
-export const submitHouseAdFn = createServerFn({ method: "POST" })
+export const submitHouseAdFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     title: string;
@@ -233,7 +233,7 @@ export const submitHouseAdFn = createServerFn({ method: "POST" })
 
 // ─── M-Pesa STK prompt for enabled services ─────────────────────────────────
 
-export const getStkEnabledFeaturesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getStkEnabledFeaturesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const rows = await q(
       `select feature_key, enabled, min_cents, label from feature_stk_enabled where enabled = true`,
@@ -244,7 +244,7 @@ export const getStkEnabledFeaturesFn = createServerFn({ method: "GET" }).handler
   }
 });
 
-export const adminSetStkFeatureFn = createServerFn({ method: "POST" })
+export const adminSetStkFeatureFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string; enabled: boolean; minCents?: number; label?: string }) => d)
   .handler(async ({ data }) => {
@@ -264,7 +264,7 @@ export const adminSetStkFeatureFn = createServerFn({ method: "POST" })
  * Prompt M-Pesa STK: user enters phone, system pushes payment request
  * only if feature_key is enabled by LedgerlinePress.
  */
-export const promptMpesaStkFn = createServerFn({ method: "POST" })
+export const promptMpesaStkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     featureKey: string;
@@ -274,7 +274,7 @@ export const promptMpesaStkFn = createServerFn({ method: "POST" })
     description?: string;
   }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || "";
+    const userId = String((context as any)?.userId || "");
     try {
       const { assertPaymentAllowed } = await import("./payments-moderation-publish.server");
       await assertPaymentAllowed("payment", userId);
@@ -291,7 +291,8 @@ export const promptMpesaStkFn = createServerFn({ method: "POST" })
         "M-Pesa prompt is not enabled for this service. Choose another payment method or contact admin.",
       );
     }
-    const amountCents = Math.max(feat.min_cents || 100, Math.round(data.amountCents));
+    const { serverPriceCents } = await import("./stk-price.server");
+    const amountCents = await serverPriceCents(q1, data.featureKey, data.refId || "", userId);
     const amountKes = Math.max(1, Math.round(amountCents / 100));
     const phone = normalizePhone(data.phone);
     if (phone.length < 12) throw new Error("Enter a valid M-Pesa number (e.g. 07… or 2547…).");
@@ -400,7 +401,7 @@ export const promptMpesaStkFn = createServerFn({ method: "POST" })
  * Legitimate payment confirmation must come from /api/mpesa/stk-callback (Safaricom).
  * Ordinary authenticated users cannot mark payments as paid.
  */
-export const confirmStkPaidFn = createServerFn({ method: "POST" })
+export const confirmStkPaidFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { intentId?: string; checkoutRequestId?: string }) => d)
   .handler(async ({ data, context }) => {

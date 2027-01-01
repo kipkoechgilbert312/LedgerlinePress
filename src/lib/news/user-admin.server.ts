@@ -1,7 +1,7 @@
 /**
  * User search, admin messaging (LedgerlinePress labels), ban, password reset resend, site location.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { randomBytes } from "node:crypto";
@@ -85,7 +85,7 @@ async function requireStaff(userId: string) {
 
 // ─── Search ─────────────────────────────────────────────────────────────────
 
-export const searchUsersFn = createServerFn({ method: "GET" })
+export const searchUsersFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { q: string; limit?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -153,7 +153,7 @@ export const searchUsersFn = createServerFn({ method: "GET" })
     return { users, staffView: false };
   });
 
-export const adminGetUserDetailFn = createServerFn({ method: "GET" })
+export const adminGetUserDetailFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { userId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -174,7 +174,7 @@ export const adminGetUserDetailFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminListUsersByRoleFn = createServerFn({ method: "GET" })
+export const adminListUsersByRoleFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { audience?: string; limit?: number } = {}) => d)
   .handler(async ({ data, context }) => {
@@ -207,7 +207,7 @@ export const adminListUsersByRoleFn = createServerFn({ method: "GET" })
 
 // ─── Ban / block ────────────────────────────────────────────────────────────
 
-export const adminBanUserFn = createServerFn({ method: "POST" })
+export const adminBanUserFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; banned: boolean; reason?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -226,7 +226,7 @@ export const adminBanUserFn = createServerFn({ method: "POST" })
 
 // ─── Password reset resend ──────────────────────────────────────────────────
 
-export const adminResendPasswordResetFn = createServerFn({ method: "POST" })
+export const adminResendPasswordResetFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId?: string; email?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -262,7 +262,7 @@ export const adminResendPasswordResetFn = createServerFn({ method: "POST" })
 
 // ─── Messaging ──────────────────────────────────────────────────────────────
 
-export const adminSendMessageFn = createServerFn({ method: "POST" })
+export const adminSendMessageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     audience: string; // one | all | authors | employers | editors | subscribers | feed_users | staff
@@ -370,7 +370,7 @@ export const adminSendMessageFn = createServerFn({ method: "POST" })
 
 // ─── Site location / contact chrome ─────────────────────────────────────────
 
-export const getSiteLocationFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getSiteLocationFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const s = await q1(
       `select contact_email, contact_phone, contact_address, contact_map_embed_url,
@@ -403,7 +403,7 @@ export const getSiteLocationFn = createServerFn({ method: "GET" }).handler(async
   }
 });
 
-export const adminSaveSiteLocationFn = createServerFn({ method: "POST" })
+export const adminSaveSiteLocationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     email?: string;

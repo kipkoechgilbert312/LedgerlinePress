@@ -3,7 +3,7 @@
  * Users: set payment / account details; request withdraw with frequency limits.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 // platform-first: see platform-payments.server;
@@ -143,14 +143,14 @@ export async function getEarningsWithdrawAdsSettings(): Promise<EarningsWithdraw
   }
 }
 
-export const adminGetEarningsAdsFn = createServerFn({ method: "GET" })
+export const adminGetEarningsAdsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireStaff(requireUser(context));
     return getEarningsWithdrawAdsSettings();
   });
 
-export const adminSetEarningsAdsFn = createServerFn({ method: "POST" })
+export const adminSetEarningsAdsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Partial<EarningsWithdrawAdsSettings> & { enableAllAds?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -240,7 +240,7 @@ export const adminSetEarningsAdsFn = createServerFn({ method: "POST" })
     return getEarningsWithdrawAdsSettings();
   });
 
-export const adminSetUserEarningsFn = createServerFn({ method: "POST" })
+export const adminSetUserEarningsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; disabled: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -265,7 +265,7 @@ export type PaymentProfile = {
   updatedAt: string;
 };
 
-export const getMyPaymentProfileFn = createServerFn({ method: "GET" })
+export const getMyPaymentProfileFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -304,7 +304,7 @@ export const getMyPaymentProfileFn = createServerFn({ method: "GET" })
     };
   });
 
-export const saveMyPaymentProfileFn = createServerFn({ method: "POST" })
+export const saveMyPaymentProfileFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -402,7 +402,7 @@ function nextWithdrawAllowed(
   return { ok: true };
 }
 
-export const requestWithdrawFn = createServerFn({ method: "POST" })
+export const requestWithdrawFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { amountCents: number }) => d)
   .handler(async ({ data, context }) => {
@@ -527,7 +527,7 @@ export const requestWithdrawFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminListWithdrawRequestsFn = createServerFn({ method: "GET" })
+export const adminListWithdrawRequestsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { status?: string; limit?: number } = {}) => d)
   .handler(async ({ data, context }) => {
@@ -565,7 +565,7 @@ export const adminListWithdrawRequestsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminProcessWithdrawFn = createServerFn({ method: "POST" })
+export const adminProcessWithdrawFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { requestId: string; status: "approved" | "paid" | "rejected"; note?: string }) => d)
   .handler(async ({ data, context }) => {

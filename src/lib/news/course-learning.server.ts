@@ -587,8 +587,8 @@ export async function markCoursePaidFn(opts?: { data?: any; context?: any }) {
   const context = opts?.context as any;
 
     // Called after successful payment webhook or admin grant; also allows manual mark for testing
-    const userId = (context as any)?.user?.id;
-    if (!userId) throw new Error("Sign in required");
+    const { requireRole } = await import("@/lib/auth/staff-guard.server");
+    const userId = await requireRole(context);
     const course = await q1(`select * from courses where id = $1`, [data.courseId]);
     if (!course) throw new Error("Course not found");
     await ensureEnrollment(course.id, userId, course);

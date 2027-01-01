@@ -1,7 +1,7 @@
 /**
  * Account verification, onboarding intents, contact inbox, support online/offline, SEO hub.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { randomBytes } from "node:crypto";
@@ -18,7 +18,7 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
 
 // ─── Verification ───────────────────────────────────────────────────────────
 
-export const getServiceVerificationRuleFn = createServerFn({ method: "GET" })
+export const getServiceVerificationRuleFn = createLocalFn({ method: "GET" })
   .validator((d: { featureKey: string }) => d)
   .handler(async ({ data }) => {
     const row = await q1(
@@ -38,7 +38,7 @@ export const getServiceVerificationRuleFn = createServerFn({ method: "GET" })
     };
   });
 
-export const getMyVerificationStatusFn = createServerFn({ method: "GET" })
+export const getMyVerificationStatusFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = (context as any)?.user?.id;
@@ -52,7 +52,7 @@ export const getMyVerificationStatusFn = createServerFn({ method: "GET" })
     return p;
   });
 
-export const requestEmailVerificationFn = createServerFn({ method: "POST" })
+export const requestEmailVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { email?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -75,7 +75,7 @@ export const requestEmailVerificationFn = createServerFn({ method: "POST" })
     };
   });
 
-export const confirmEmailVerificationFn = createServerFn({ method: "POST" })
+export const confirmEmailVerificationFn = createLocalFn({ method: "POST" })
   .validator((d: { token: string }) => d)
   .handler(async ({ data }) => {
     const row = await q1(
@@ -102,7 +102,7 @@ export const confirmEmailVerificationFn = createServerFn({ method: "POST" })
     return { ok: true, message: "Email verified. Employers can open CareerBridge; other services are unlocked." };
   });
 
-export const adminSetUserVerifiedFn = createServerFn({ method: "POST" })
+export const adminSetUserVerifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; adminVerified?: boolean; emailVerified?: boolean }) => d)
   .handler(async ({ data }) => {
@@ -120,7 +120,7 @@ export const adminSetUserVerifiedFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const canAccessServiceFn = createServerFn({ method: "GET" })
+export const canAccessServiceFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string }) => d)
   .handler(async ({ data, context }) => {
@@ -194,7 +194,7 @@ export const saveOnboardingIntent = async (
 
 // ─── Contact & support online/offline ───────────────────────────────────────
 
-export const getSupportStatusFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getSupportStatusFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const s = await q1(
       `select support_online, support_offline_message, support_notify_email, contact_email
@@ -216,7 +216,7 @@ export const getSupportStatusFn = createServerFn({ method: "GET" }).handler(asyn
   }
 });
 
-export const submitContactMessageFn = createServerFn({ method: "POST" })
+export const submitContactMessageFn = createLocalFn({ method: "POST" })
   .validator((d: {
     name: string;
     email: string;
@@ -255,7 +255,7 @@ export const submitContactMessageFn = createServerFn({ method: "POST" })
     return { ok: true, id, message: msg, online: status.online };
   });
 
-export const adminListContactMessagesFn = createServerFn({ method: "GET" })
+export const adminListContactMessagesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { source?: string } = {}) => d)
   .handler(async ({ data }) => {
@@ -272,7 +272,7 @@ export const adminListContactMessagesFn = createServerFn({ method: "GET" })
     return { messages, sources };
   });
 
-export const adminReplyContactFn = createServerFn({ method: "POST" })
+export const adminReplyContactFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; reply: string; status?: string }) => d)
   .handler(async ({ data }) => {
@@ -284,7 +284,7 @@ export const adminReplyContactFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSetSupportOnlineFn = createServerFn({ method: "POST" })
+export const adminSetSupportOnlineFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { online: boolean; offlineMessage?: string }) => d)
   .handler(async ({ data }) => {
@@ -298,7 +298,7 @@ export const adminSetSupportOnlineFn = createServerFn({ method: "POST" })
 
 // ─── SEO hub ────────────────────────────────────────────────────────────────
 
-export const getSeoHubFn = createServerFn({ method: "GET" })
+export const getSeoHubFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const s = await q1(
@@ -335,7 +335,7 @@ export const getSeoHubFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSaveSeoSettingsFn = createServerFn({ method: "POST" })
+export const adminSaveSeoSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, any>) => d)
   .handler(async ({ data }) => {
@@ -370,7 +370,7 @@ export const adminSaveSeoSettingsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSaveSeoPageOverrideFn = createServerFn({ method: "POST" })
+export const adminSaveSeoPageOverrideFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     path: string;
@@ -406,7 +406,7 @@ export const adminSaveSeoPageOverrideFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const pingSitemapFn = createServerFn({ method: "POST" })
+export const pingSitemapFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async () => {
     const origin =
@@ -434,7 +434,7 @@ export const pingSitemapFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminLogCrawlIssueFn = createServerFn({ method: "POST" })
+export const adminLogCrawlIssueFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { path: string; issueType: string; detail?: string }) => d)
   .handler(async ({ data }) => {
@@ -445,7 +445,7 @@ export const adminLogCrawlIssueFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSaveBacklinkNoteFn = createServerFn({ method: "POST" })
+export const adminSaveBacklinkNoteFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { sourceUrl: string; targetUrl?: string; note?: string; status?: string }) => d)
   .handler(async ({ data }) => {
@@ -463,7 +463,7 @@ export const adminSaveBacklinkNoteFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSetVerificationRuleFn = createServerFn({ method: "POST" })
+export const adminSetVerificationRuleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     featureKey: string;

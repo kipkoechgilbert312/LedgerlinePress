@@ -2,7 +2,7 @@
  * CV builder + storage, seeker dashboard, CV boost, top-CV review (no download),
  * employer name/logo on public cards, employer engagement earnings (LedgerlinePress toggle).
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -32,7 +32,7 @@ async function markRevenue(source: string, ref: string, amount: number) {
 
 // ─── Public jobs/advice with employer branding ───────────────────────────────
 
-export const listPublicJobsBrandedFn = createServerFn({ method: "GET" })
+export const listPublicJobsBrandedFn = createLocalFn({ method: "GET" })
   .validator((d?: { limit?: number }) => d || {})
   .handler(async ({ data }) => {
     const limit = Math.min(24, data.limit || 12);
@@ -50,7 +50,7 @@ export const listPublicJobsBrandedFn = createServerFn({ method: "GET" })
 
 // ─── Employer earn settings (LedgerlinePress) ────────────────────────────────
 
-export const getEmployerEarnSettingsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getEmployerEarnSettingsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return (
     (await q1(`select * from employer_earn_settings where id = 1`).catch(() => null)) || {
       enabled: false,
@@ -58,7 +58,7 @@ export const getEmployerEarnSettingsFn = createServerFn({ method: "GET" }).handl
   );
 });
 
-export const adminSaveEmployerEarnSettingsFn = createServerFn({ method: "POST" })
+export const adminSaveEmployerEarnSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -93,7 +93,7 @@ export const adminSaveEmployerEarnSettingsFn = createServerFn({ method: "POST" }
     return { ok: true };
   });
 
-export const creditEmployerEngagementFn = createServerFn({ method: "POST" })
+export const creditEmployerEngagementFn = createLocalFn({ method: "POST" })
   .validator((d: { companyId: string; kind: string; refKey: string }) => d)
   .handler(async ({ data }) => {
     const settings = await q1(`select * from employer_earn_settings where id = 1`);
@@ -137,11 +137,11 @@ export const creditEmployerEngagementFn = createServerFn({ method: "POST" })
 
 // ─── CV templates & builder ──────────────────────────────────────────────────
 
-export const listCvTemplatesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listCvTemplatesFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from cv_templates where enabled = true order by sort_order`).catch(() => []);
 });
 
-export const saveUserCvFn = createServerFn({ method: "POST" })
+export const saveUserCvFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -213,7 +213,7 @@ export const saveUserCvFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const myCvsFn = createServerFn({ method: "GET" })
+export const myCvsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -225,7 +225,7 @@ export const myCvsFn = createServerFn({ method: "GET" })
   });
 
 /** Employer resume search — boosted first, non-boosted still listed */
-export const searchCvsFn = createServerFn({ method: "GET" })
+export const searchCvsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d?: { label?: string; q?: string; limit?: number; cursor?: number }) => d || {})
   .handler(async ({ data, context }) => {
@@ -252,7 +252,7 @@ export const searchCvsFn = createServerFn({ method: "GET" })
     return { items: rows, nextCursor: rows.length === limit ? offset + limit : null };
   });
 
-export const startCvBoostFn = createServerFn({ method: "POST" })
+export const startCvBoostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { cvId: string; days?: number; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -271,7 +271,7 @@ export const startCvBoostFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "cv_boost" };
   });
 
-export const fulfillCvBoostFn = createServerFn({ method: "POST" })
+export const fulfillCvBoostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -297,14 +297,14 @@ export const fulfillCvBoostFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listTopCvReviewsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listTopCvReviewsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(
     `select id, title, label, body_preview, hires_helped, price_cents from top_cv_reviews
      where enabled = true order by sort_order`,
   ).catch(() => []);
 });
 
-export const startTopCvReviewOrderFn = createServerFn({ method: "POST" })
+export const startTopCvReviewOrderFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { reviewId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -322,7 +322,7 @@ export const startTopCvReviewOrderFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "top_cv_review" };
   });
 
-export const fulfillTopCvReviewFn = createServerFn({ method: "POST" })
+export const fulfillTopCvReviewFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -350,7 +350,7 @@ export const fulfillTopCvReviewFn = createServerFn({ method: "POST" })
     };
   });
 
-export const seekerDashboardStatsFn = createServerFn({ method: "GET" })
+export const seekerDashboardStatsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);

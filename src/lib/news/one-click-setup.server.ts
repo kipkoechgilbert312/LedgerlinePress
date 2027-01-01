@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 function text(v: unknown) {
@@ -599,7 +599,7 @@ export async function runMigrations(adminId: string) {
 }
 
 
-export const listMigrationErrorsFn = createServerFn({ method: "GET" })
+export const listMigrationErrorsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -612,7 +612,7 @@ export const listMigrationErrorsFn = createServerFn({ method: "GET" })
     }
   });
 
-export const resolveMigrationErrorFn = createServerFn({ method: "POST" })
+export const resolveMigrationErrorFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {

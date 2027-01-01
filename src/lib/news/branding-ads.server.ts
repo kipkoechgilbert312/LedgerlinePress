@@ -1,7 +1,7 @@
 /**
  * Publisher byline branding + per-page ad enable/disable.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -15,7 +15,7 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return rows[0] ?? null;
 }
 
-export const getPublisherBrandingFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getPublisherBrandingFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const s = await q1(
       `select publisher_display_name, publisher_display_handle, replace_admin_byline, admin_byline_aliases
@@ -65,7 +65,7 @@ export function applyPublisherByline(
   return { authorName, handle };
 }
 
-export const adminSavePublisherBrandingFn = createServerFn({ method: "POST" })
+export const adminSavePublisherBrandingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     displayName?: string;
@@ -90,7 +90,7 @@ export const adminSavePublisherBrandingFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getPageAdSettingsFn = createServerFn({ method: "GET" })
+export const getPageAdSettingsFn = createLocalFn({ method: "GET" })
   .validator((d: { pageKey?: string }) => d)
   .handler(async ({ data }) => {
     try {
@@ -108,7 +108,7 @@ export const getPageAdSettingsFn = createServerFn({ method: "GET" })
     }
   });
 
-export const adminSetPageAdsFn = createServerFn({ method: "POST" })
+export const adminSetPageAdsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { pageKey: string; adsEnabled: boolean; label?: string }) => d)
   .handler(async ({ data }) => {
@@ -124,7 +124,7 @@ export const adminSetPageAdsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminListPageAdsFn = createServerFn({ method: "GET" })
+export const adminListPageAdsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const rows = await q(`select * from page_ad_settings order by page_key`);

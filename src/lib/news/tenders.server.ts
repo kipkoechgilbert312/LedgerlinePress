@@ -2,7 +2,7 @@
  * Tender / RFP board — listings + bidder subscriptions (M-Pesa / wallet / pending).
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -128,9 +128,9 @@ function mapTender(r: Record<string, any>) {
   };
 }
 
-export const tenderSettingsFn = createServerFn({ method: "GET" }).handler(async () => getTenderSettings());
+export const tenderSettingsFn = createLocalFn({ method: "GET" }).handler(async () => getTenderSettings());
 
-export const listTenderPlansFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listTenderPlansFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select * from tender_subscription_plans where active = true order by sort_order, price_cents`,
   ).catch(() => []);
@@ -148,7 +148,7 @@ export const listTenderPlansFn = createServerFn({ method: "GET" }).handler(async
   };
 });
 
-export const listTendersFn = createServerFn({ method: "GET" })
+export const listTendersFn = createLocalFn({ method: "GET" })
   .validator(
     (d: { q?: string; category?: string; orgType?: string; limit?: number; offset?: number } = {}) => d,
   )
@@ -190,7 +190,7 @@ export const listTendersFn = createServerFn({ method: "GET" })
     };
   });
 
-export const getTenderFn = createServerFn({ method: "GET" })
+export const getTenderFn = createLocalFn({ method: "GET" })
   .validator((d: { idOrSlug: string }) => d)
   .handler(async ({ data }) => {
     const key = text(data.idOrSlug);
@@ -205,7 +205,7 @@ export const getTenderFn = createServerFn({ method: "GET" })
     return { tender: mapTender(rows[0]), settings: await getTenderSettings() };
   });
 
-export const createTenderFn = createServerFn({ method: "POST" })
+export const createTenderFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -271,7 +271,7 @@ export const createTenderFn = createServerFn({ method: "POST" })
     return { id: tid, slug, status };
   });
 
-export const subscribeTenderPlanFn = createServerFn({ method: "POST" })
+export const subscribeTenderPlanFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -415,7 +415,7 @@ export const subscribeTenderPlanFn = createServerFn({ method: "POST" })
     };
   });
 
-export const confirmTenderSubscriptionFn = createServerFn({ method: "POST" })
+export const confirmTenderSubscriptionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { subscriptionId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -446,7 +446,7 @@ export const confirmTenderSubscriptionFn = createServerFn({ method: "POST" })
     return { ok: true, endsAt: ends.toISOString() };
   });
 
-export const submitTenderBidFn = createServerFn({ method: "POST" })
+export const submitTenderBidFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -508,7 +508,7 @@ export const submitTenderBidFn = createServerFn({ method: "POST" })
     return { id: bidId, message: "Bid submitted." };
   });
 
-export const myTenderAccountFn = createServerFn({ method: "GET" })
+export const myTenderAccountFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -540,7 +540,7 @@ export const myTenderAccountFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSetTenderSettingsFn = createServerFn({ method: "POST" })
+export const adminSetTenderSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {

@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { DeskError } from "./store.server";
 import type { PaymentDetails, Result } from "./types";
@@ -63,9 +63,9 @@ async function guard(fn: () => Promise<unknown>): Promise<Result> {
   }
 }
 
-export const getHome = createServerFn({ method: "GET" }).handler(() => fetchHome());
+export const getHome = createLocalFn({ method: "GET" }).handler(() => fetchHome());
 
-export const getStory = createServerFn({ method: "GET" })
+export const getStory = createLocalFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data, context }) => {
     const userId =
@@ -76,25 +76,25 @@ export const getStory = createServerFn({ method: "GET" })
     return fetchStory(data, await originOf(), userId);
   });
 
-export const getSection = createServerFn({ method: "GET" })
+export const getSection = createLocalFn({ method: "GET" })
   .validator((category: string) => category)
   .handler(({ data }) => fetchSection(data));
 
-export const getWriter = createServerFn({ method: "GET" })
+export const getWriter = createLocalFn({ method: "GET" })
   .validator((handle: string) => handle)
   .handler(({ data }) => fetchWriter(data));
 
-export const getSearch = createServerFn({ method: "GET" })
+export const getSearch = createLocalFn({ method: "GET" })
   .validator((query: string) => query)
   .handler(({ data }) => fetchSearch(data));
 
-export const getPage = createServerFn({ method: "GET" })
+export const getPage = createLocalFn({ method: "GET" })
   .validator((key: string) => key)
   .handler(({ data }) => fetchPage(data));
 
-export const getSitemap = createServerFn({ method: "GET" }).handler(() => fetchSitemap());
+export const getSitemap = createLocalFn({ method: "GET" }).handler(() => fetchSitemap());
 
-export const subscribeFn = createServerFn({ method: "POST" })
+export const subscribeFn = createLocalFn({ method: "POST" })
   .validator((input: { email: string; name: string; trap: string }) => input)
   .handler(async ({ data }) => {
     try {
@@ -106,7 +106,7 @@ export const subscribeFn = createServerFn({ method: "POST" })
     }
   });
 
-export const messageFn = createServerFn({ method: "POST" })
+export const messageFn = createLocalFn({ method: "POST" })
   .validator((input: { name: string; email: string; body: string; trap: string }) => input)
   .handler(async ({ data }) => {
     try {
@@ -118,7 +118,7 @@ export const messageFn = createServerFn({ method: "POST" })
     }
   });
 
-export const anonViewFn = createServerFn({ method: "POST" })
+export const anonViewFn = createLocalFn({ method: "POST" })
   .validator((slug: string) => slug)
   .handler(async ({ data }) => {
     try {
@@ -132,7 +132,7 @@ export const anonViewFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const ensureProfileFn = createServerFn({ method: "POST" })
+export const ensureProfileFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { referralCode: string; inviteCode: string }) => ({
     referralCode: String(input?.referralCode ?? "").slice(0, 32),
@@ -140,11 +140,11 @@ export const ensureProfileFn = createServerFn({ method: "POST" })
   }))
   .handler(({ context, data }) => ensureProfile(context.userId, data.referralCode, data.inviteCode));
 
-export const loadDeskFn = createServerFn({ method: "GET" })
+export const loadDeskFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => loadDesk(context.userId));
 
-export const authedViewFn = createServerFn({ method: "POST" })
+export const authedViewFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((slug: string) => slug)
   .handler(async ({ context, data }) => {
@@ -152,12 +152,12 @@ export const authedViewFn = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-export const myLikeFn = createServerFn({ method: "GET" })
+export const myLikeFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((slug: string) => slug)
   .handler(({ context, data }) => myLike(context.userId, data));
 
-export const toggleLikeFn = createServerFn({ method: "POST" })
+export const toggleLikeFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((slug: string) => slug)
   .handler(async ({ context, data }) => {
@@ -171,22 +171,22 @@ export const toggleLikeFn = createServerFn({ method: "POST" })
     }
   });
 
-export const commentFn = createServerFn({ method: "POST" })
+export const commentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { slug: string; body: string }) => input)
   .handler(({ context, data }) => guard(() => addComment(context.userId, data.slug, data.body)));
 
-export const replyFn = createServerFn({ method: "POST" })
+export const replyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { commentId: string; body: string }) => input)
   .handler(({ context, data }) => guard(() => replyComment(context.userId, data.commentId, data.body)));
 
-export const shareFn = createServerFn({ method: "POST" })
+export const shareFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((slug: string) => slug)
   .handler(({ context, data }) => guard(() => recordShare(context.userId, data).then(() => "Shared.")));
 
-export const saveStoryFn = createServerFn({ method: "POST" })
+export const saveStoryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (input: {
@@ -197,32 +197,32 @@ export const saveStoryFn = createServerFn({ method: "POST" })
   )
   .handler(({ context, data }) => guard(() => saveStory(context.userId, data)));
 
-export const applyFn = createServerFn({ method: "POST" })
+export const applyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((pitch: string) => pitch)
   .handler(({ context, data }) => guard(() => applyAuthor(context.userId, data)));
 
-export const paymentFn = createServerFn({ method: "POST" })
+export const paymentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: PaymentDetails) => input)
   .handler(({ context, data }) => guard(() => savePayment(context.userId, data)));
 
-export const reviewFn = createServerFn({ method: "POST" })
+export const reviewFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { id: string; decision: string; note: string; monetized: boolean }) => input)
   .handler(({ context, data }) => guard(() => reviewStory(context.userId, data)));
 
-export const featureFn = createServerFn({ method: "POST" })
+export const featureFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((id: string) => id)
   .handler(({ context, data }) => guard(() => featureStory(context.userId, data)));
 
-export const hideCommentFn = createServerFn({ method: "POST" })
+export const hideCommentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { id: string; hide: boolean }) => input)
   .handler(({ context, data }) => guard(() => hideComment(context.userId, data.id, data.hide)));
 
-export const inviteFn = createServerFn({ method: "POST" })
+export const inviteFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((role: string) => role)
   .handler(async ({ context, data }) => {
@@ -236,24 +236,24 @@ export const inviteFn = createServerFn({ method: "POST" })
     }
   });
 
-export const promoteFn = createServerFn({ method: "POST" })
+export const promoteFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((email: string) => email)
   .handler(({ context, data }) => guard(() => promoteByEmail(context.userId, data)));
 
-export const applicationFn = createServerFn({ method: "POST" })
+export const applicationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { targetId: string; approve: boolean }) => input)
   .handler(({ context, data }) =>
     guard(() => decideApplication(context.userId, data.targetId, data.approve)),
   );
 
-export const memberFn = createServerFn({ method: "POST" })
+export const memberFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { targetId: string; role: string; status: string }) => input)
   .handler(({ context, data }) => guard(() => setMember(context.userId, data)));
 
-export const ratesFn = createServerFn({ method: "POST" })
+export const ratesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (input: {
@@ -272,12 +272,12 @@ export const ratesFn = createServerFn({ method: "POST" })
   )
   .handler(({ context, data }) => guard(() => saveRates(context.userId, data)));
 
-export const bioFn = createServerFn({ method: "POST" })
+export const bioFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((bio: string) => bio)
   .handler(({ context, data }) => guard(() => saveBio(context.userId, data)));
 
-export const pagesFn = createServerFn({ method: "POST" })
+export const pagesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (input: {
@@ -295,22 +295,22 @@ export const pagesFn = createServerFn({ method: "POST" })
   )
   .handler(({ context, data }) => guard(() => savePages(context.userId, data)));
 
-export const adsFn = createServerFn({ method: "POST" })
+export const adsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { enabled: boolean; client: string; home: string; story: string; rail: string }) => input)
   .handler(({ context, data }) => guard(() => saveAds(context.userId, data)));
 
-export const subscriberFn = createServerFn({ method: "POST" })
+export const subscriberFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { id: string; status: string }) => input)
   .handler(({ context, data }) => guard(() => setSubscriber(context.userId, data.id, data.status)));
 
-export const payrollFn = createServerFn({ method: "POST" })
+export const payrollFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((force: boolean) => force)
   .handler(({ context, data }) => guard(() => runPayroll(context.userId, data)));
 
-export const settleNoteFn = createServerFn({ method: "GET" })
+export const settleNoteFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => maybeSettle(context.userId, false));
 
@@ -323,7 +323,7 @@ import { dailyReport, indexedArticles, recordVisit, adminSiteSnapshot, adminList
 import { logSecurityEvent, recentSecurityEvents } from "./security";
 import { submitClaim, listClaims, searchClaimByCode, resolveClaim } from "./claims";
 
-export const competitionsFn = createServerFn({ method: "GET" })
+export const competitionsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     // Authors see only visible ones; admins see all
@@ -333,7 +333,7 @@ export const competitionsFn = createServerFn({ method: "GET" })
     return listCompetitions(!isAdmin);
   });
 
-export const createCompetitionFn = createServerFn({ method: "POST" })
+export const createCompetitionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: {
     title: string; description: string; topic: string; rewardCents: number;
@@ -344,7 +344,7 @@ export const createCompetitionFn = createServerFn({ method: "POST" })
     return `Competition created (${id}).`;
   }));
 
-export const toggleCompetitionFn = createServerFn({ method: "POST" })
+export const toggleCompetitionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { id: string; visible: boolean }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -352,16 +352,16 @@ export const toggleCompetitionFn = createServerFn({ method: "POST" })
     return data.visible ? "Visible to authors." : "Hidden from authors.";
   }));
 
-export const enterCompetitionFn = createServerFn({ method: "POST" })
+export const enterCompetitionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { competitionId: string; articleId: string }) => input)
   .handler(({ context, data }) => guard(() => enterCompetition(context.userId, data.competitionId, data.articleId)));
 
-export const analyticsFn = createServerFn({ method: "GET" })
+export const analyticsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => ({ days: await dailyReport(14), indexed: await indexedArticles() }));
 
-export const securityEventsFn = createServerFn({ method: "GET" })
+export const securityEventsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await (await import("@/lib/db")).getSql();
@@ -372,7 +372,7 @@ export const securityEventsFn = createServerFn({ method: "GET" })
     return recentSecurityEvents(50);
   });
 
-export const claimsFn = createServerFn({ method: "GET" })
+export const claimsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await (await import("@/lib/db")).getSql();
@@ -383,7 +383,7 @@ export const claimsFn = createServerFn({ method: "GET" })
     return listClaims();
   });
 
-export const resolveClaimFn = createServerFn({ method: "POST" })
+export const resolveClaimFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { id: string; status: "verified" | "rejected" | "funded"; note: string }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -396,7 +396,7 @@ export const resolveClaimFn = createServerFn({ method: "POST" })
     return "Claim updated.";
   }));
 
-export const searchClaimFn = createServerFn({ method: "POST" })
+export const searchClaimFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((code: string) => code)
   .handler(async ({ context, data }) => {
@@ -408,7 +408,7 @@ export const searchClaimFn = createServerFn({ method: "POST" })
     return searchClaimByCode(data);
   });
 
-export const recordVisitFn = createServerFn({ method: "POST" })
+export const recordVisitFn = createLocalFn({ method: "POST" })
   .validator((input: { visitorKey: string; path: string; country?: string; region?: string; city?: string; userAgent?: string }) => input)
   .handler(async ({ data }) => {
     await recordVisit(data);
@@ -418,11 +418,11 @@ export const recordVisitFn = createServerFn({ method: "POST" })
 // ── System / maintenance / troubleshoot ──
 import { getSystemHealth, setMaintenance, runSafeUpdate, isMaintenanceMode } from "./system";
 
-export const systemHealthFn = createServerFn({ method: "GET" })
+export const systemHealthFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => getSystemHealth());
 
-export const maintenanceFn = createServerFn({ method: "POST" })
+export const maintenanceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { enabled: boolean; message?: string }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -434,7 +434,7 @@ export const maintenanceFn = createServerFn({ method: "POST" })
     return setMaintenance(data.enabled, data.message);
   }));
 
-export const safeUpdateFn = createServerFn({ method: "POST" })
+export const safeUpdateFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((note?: string) => note ?? "")
   .handler(({ context, data }) => guard(async () => {
@@ -446,7 +446,7 @@ export const safeUpdateFn = createServerFn({ method: "POST" })
     return result.message;
   }));
 
-export const maintenanceStatusFn = createServerFn({ method: "GET" })
+export const maintenanceStatusFn = createLocalFn({ method: "GET" })
   .handler(async () => isMaintenanceMode());
 
 // ── Reader personalization + premium ──
@@ -454,28 +454,28 @@ import { toggleBookmark, listBookmarks, toggleFollow, listNotifications, createN
 import { getPremiumSettings, savePremiumSettings, markArticlePremium, userHasPremium, activatePremiumSubscription, listPremiumSubs } from "./premium";
 import { listFraudFlags } from "./fraud";
 
-export const bookmarksFn = createServerFn({ method: "GET" })
+export const bookmarksFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => listBookmarks(context.userId));
 
-export const toggleBookmarkFn = createServerFn({ method: "POST" })
+export const toggleBookmarkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((articleId: string) => articleId)
   .handler(({ context, data }) => toggleBookmark(context.userId, data));
 
-export const toggleFollowFn = createServerFn({ method: "POST" })
+export const toggleFollowFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { type: "author" | "category"; key: string }) => input)
   .handler(({ context, data }) => toggleFollow(context.userId, data.type, data.key));
 
-export const notificationsFn = createServerFn({ method: "GET" })
+export const notificationsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => listNotifications(context.userId));
 
-export const premiumSettingsFn = createServerFn({ method: "GET" })
+export const premiumSettingsFn = createLocalFn({ method: "GET" })
   .handler(() => getPremiumSettings());
 
-export const savePremiumSettingsFn = createServerFn({ method: "POST" })
+export const savePremiumSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { enabled: boolean; dayCents: number; weekCents: number; monthCents: number; currency: string }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -486,12 +486,12 @@ export const savePremiumSettingsFn = createServerFn({ method: "POST" })
     return "Premium settings saved.";
   }));
 
-export const markPremiumFn = createServerFn({ method: "POST" })
+export const markPremiumFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { articleId: string; isPremium: boolean }) => input)
   .handler(({ context, data }) => guard(() => markArticlePremium(context.userId, data.articleId, data.isPremium)));
 
-export const activatePremiumFn = createServerFn({ method: "POST" })
+export const activatePremiumFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { plan: "day" | "week" | "month"; paymentRef?: string; paymentMethod?: string }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -542,7 +542,7 @@ export const activatePremiumFn = createServerFn({ method: "POST" })
     return `Premium ${data.plan} plan activated (${id}).`;
   }));
 
-export const fraudFlagsFn = createServerFn({ method: "GET" })
+export const fraudFlagsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await (await import("@/lib/db")).getSql();
@@ -558,14 +558,14 @@ import {
   readExtraSettings, saveExtraSettings, listCountryCpm, saveCountryCpm, type ExtraSettings,
 } from "./settings-extra";
 
-export const extraSettingsFn = createServerFn({ method: "GET" })
+export const extraSettingsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => ({
     settings: await readExtraSettings(),
     countryCpm: await listCountryCpm(),
   }));
 
-export const saveExtraSettingsFn = createServerFn({ method: "POST" })
+export const saveExtraSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: ExtraSettings) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -578,7 +578,7 @@ export const saveExtraSettingsFn = createServerFn({ method: "POST" })
     return "Settings saved.";
   }));
 
-export const saveCountryCpmFn = createServerFn({ method: "POST" })
+export const saveCountryCpmFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { code: string; name: string; cpmCents: number; tier: number }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -595,7 +595,7 @@ export const saveCountryCpmFn = createServerFn({ method: "POST" })
 import { registerPaidView, looksLikeProxy } from "./paid-views";
 import { listWithdrawalMethods, upsertWithdrawalMethod, setPayoutStatus, setUserEarningsDisabled } from "./withdrawals";
 
-export const paidViewFn = createServerFn({ method: "POST" })
+export const paidViewFn = createLocalFn({ method: "POST" })
   .validator((input: {
     articleId: string; visitorKey: string; dwellSeconds: number;
     jsEnabled: boolean; cookiesEnabled: boolean; adblockDetected: boolean;
@@ -631,10 +631,10 @@ export const paidViewFn = createServerFn({ method: "POST" })
     }
   });
 
-export const withdrawalMethodsFn = createServerFn({ method: "GET" })
+export const withdrawalMethodsFn = createLocalFn({ method: "GET" })
   .handler(async () => listWithdrawalMethods(false));
 
-export const saveWithdrawalMethodFn = createServerFn({ method: "POST" })
+export const saveWithdrawalMethodFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: {
     id?: string; name: string; code: string; minCents: number;
@@ -653,10 +653,10 @@ export const saveWithdrawalMethodFn = createServerFn({ method: "POST" })
 // ── Social media links (admin-managed: Telegram, X, Facebook, …) ──
 import { listSocialLinks, saveSocialLink, deleteSocialLink, SOCIAL_ICON_OPTIONS } from "./social";
 
-export const socialLinksFn = createServerFn({ method: "GET" })
+export const socialLinksFn = createLocalFn({ method: "GET" })
   .handler(async () => listSocialLinks(true));
 
-export const adminSocialLinksFn = createServerFn({ method: "GET" })
+export const adminSocialLinksFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await (await import("@/lib/db")).getSql();
@@ -667,7 +667,7 @@ export const adminSocialLinksFn = createServerFn({ method: "GET" })
     return { links: await listSocialLinks(false), icons: SOCIAL_ICON_OPTIONS };
   });
 
-export const saveSocialLinkFn = createServerFn({ method: "POST" })
+export const saveSocialLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: {
     id?: string; name: string; url: string; icon: string; sortOrder?: number; enabled?: boolean;
@@ -682,7 +682,7 @@ export const saveSocialLinkFn = createServerFn({ method: "POST" })
     return { message: "Social link saved.", link };
   }));
 
-export const deleteSocialLinkFn = createServerFn({ method: "POST" })
+export const deleteSocialLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((id: string) => id)
   .handler(({ context, data }) => guard(async () => {
@@ -695,12 +695,12 @@ export const deleteSocialLinkFn = createServerFn({ method: "POST" })
     return "Social link deleted.";
   }));
 
-export const setPayoutStatusFn = createServerFn({ method: "POST" })
+export const setPayoutStatusFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { payoutId: string; status: string; note: string }) => input)
   .handler(({ context, data }) => guard(() => setPayoutStatus(context.userId, data.payoutId, data.status, data.note)));
 
-export const setEarningsDisabledFn = createServerFn({ method: "POST" })
+export const setEarningsDisabledFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { userId: string; disabled: boolean }) => input)
   .handler(({ context, data }) => guard(() => setUserEarningsDisabled(context.userId, data.userId, data.disabled)));
@@ -708,11 +708,11 @@ export const setEarningsDisabledFn = createServerFn({ method: "POST" })
 // ── Affiliates ──
 import { listAffiliateLinks, saveAffiliateLink, deleteAffiliateLink } from "./affiliates";
 
-export const affiliateLinksFn = createServerFn({ method: "GET" })
+export const affiliateLinksFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => listAffiliateLinks());
 
-export const saveAffiliateLinkFn = createServerFn({ method: "POST" })
+export const saveAffiliateLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: {
     id?: string; code?: string; title: string; destinationUrl: string;
@@ -728,7 +728,7 @@ export const saveAffiliateLinkFn = createServerFn({ method: "POST" })
     return { message: "Affiliate link saved.", link };
   }));
 
-export const deleteAffiliateLinkFn = createServerFn({ method: "POST" })
+export const deleteAffiliateLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((id: string) => id)
   .handler(({ context, data }) => guard(async () => {
@@ -750,7 +750,7 @@ import {
   listJobCategories, listJobCities, saveJobCategory, saveJobCity,
 } from "./jobs";
 
-export const jobsSearchFn = createServerFn({ method: "GET" })
+export const jobsSearchFn = createLocalFn({ method: "GET" })
   .validator((input: { q?: string; category?: string; city?: string; type?: string; tenantId?: string } = {}) => input)
   .handler(async ({ data }) => {
     try {
@@ -764,14 +764,14 @@ export const jobsSearchFn = createServerFn({ method: "GET" })
     }
   });
 
-export const jobBySlugFn = createServerFn({ method: "GET" })
+export const jobBySlugFn = createLocalFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data }) => {
     const { withResolvedTenant } = await import("@/lib/tenant/bootstrap.server");
     return withResolvedTenant({}, async () => getJobBySlug(data));
   });
 
-export const jobMetaFn = createServerFn({ method: "GET" })
+export const jobMetaFn = createLocalFn({ method: "GET" })
   .handler(async () => {
     try {
       const { getJobsBoardMonetization } = await import("./jobs");
@@ -786,63 +786,63 @@ export const jobMetaFn = createServerFn({ method: "GET" })
     }
   });
 
-export const saveJobFn = createServerFn({ method: "POST" })
+export const saveJobFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Record<string, any>) => input)
   .handler(({ context, data }) => guard(() => saveJob(context.userId, data as any)));
 
-export const myJobsFn = createServerFn({ method: "GET" })
+export const myJobsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => listMyJobs(context.userId));
 
-export const adminJobsFn = createServerFn({ method: "GET" })
+export const adminJobsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => listAllJobsAdmin());
 
-export const applyJobFn = createServerFn({ method: "POST" })
+export const applyJobFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { jobId: string; coverLetter?: string; resumeUrl?: string; resumeText?: string }) => input)
   .handler(({ context, data }) => guard(() => applyToJob(context.userId, data)));
 
-export const companyApplicationsFn = createServerFn({ method: "GET" })
+export const companyApplicationsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => listApplicationsForCompany(context.userId));
 
-export const myApplicationsFn = createServerFn({ method: "GET" })
+export const myApplicationsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(({ context }) => listMyApplications(context.userId));
 
-export const setAppStatusFn = createServerFn({ method: "POST" })
+export const setAppStatusFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { applicationId: string; status: string; notes?: string }) => input)
   .handler(({ context, data }) => guard(() => setApplicationStatus(context.userId, data.applicationId, data.status, data.notes)));
 
-export const scheduleInterviewFn = createServerFn({ method: "POST" })
+export const scheduleInterviewFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { applicationId: string; scheduledAt: string; location?: string; meetingUrl?: string; notes?: string }) => input)
   .handler(({ context, data }) => guard(() => scheduleInterview(context.userId, data)));
 
-export const interviewsFn = createServerFn({ method: "GET" })
+export const interviewsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((as: "company" | "seeker" | "admin" = "company") => as)
   .handler(({ context, data }) => listInterviews(context.userId, data || "company"));
 
-export const companyProfileFn = createServerFn({ method: "POST" })
+export const companyProfileFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { companyName: string; companyWebsite?: string; companyLogo?: string; companyAbout?: string; city?: string; headline?: string }) => input)
   .handler(({ context, data }) => guard(() => updateCompanyProfile(context.userId, data)));
 
-export const seekerProfileFn = createServerFn({ method: "POST" })
+export const seekerProfileFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { headline?: string; city?: string; skills?: string; resumeUrl?: string; resumeText?: string }) => input)
   .handler(({ context, data }) => guard(() => updateSeekerProfile(context.userId, data)));
 
-export const resumeSearchFn = createServerFn({ method: "GET" })
+export const resumeSearchFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((q: string) => q)
   .handler(({ context, data }) => searchResumes(context.userId, data || ""));
 
-export const saveJobCategoryFn = createServerFn({ method: "POST" })
+export const saveJobCategoryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { name: string; slug?: string }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -852,7 +852,7 @@ export const saveJobCategoryFn = createServerFn({ method: "POST" })
     return saveJobCategory(data.name, data.slug);
   }));
 
-export const saveJobCityFn = createServerFn({ method: "POST" })
+export const saveJobCityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { name: string; country?: string }) => input)
   .handler(({ context, data }) => guard(async () => {
@@ -866,14 +866,14 @@ export const saveJobCityFn = createServerFn({ method: "POST" })
 export { imageUploadSettingsFn, uploadImageFn } from "./image-upload";
 
 // Global writers & country analytics
-export const countryStatsFn = createServerFn({ method: "GET" })
+export const countryStatsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const { countryStats } = await import("./store.server");
     return countryStats();
   });
 
-export const saveCountryFn = createServerFn({ method: "POST" })
+export const saveCountryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { countryCode: string; countryName: string }) => input)
   .handler(async ({ context, data }) => {
@@ -1793,7 +1793,7 @@ export * from "./seo-revenue-suite.server";
 export * from "./content-monitor.server";
 
 import { deleteStory as deleteStoryImpl } from "./store.server";
-export const deleteStoryFn = createServerFn({ method: "POST" })
+export const deleteStoryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }: any) => {
@@ -1803,7 +1803,7 @@ export const deleteStoryFn = createServerFn({ method: "POST" })
   });
 
 
-export const adminSiteSnapshotFn = createServerFn({ method: "GET" })
+export const adminSiteSnapshotFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const role = String((context as any).role || "");
@@ -1811,7 +1811,7 @@ export const adminSiteSnapshotFn = createServerFn({ method: "GET" })
     return adminSiteSnapshot();
   });
 
-export const adminListPostsFn = createServerFn({ method: "POST" })
+export const adminListPostsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { status?: string; q?: string; limit?: number }) => d)
   .handler(async ({ data }) => adminListPosts(data || {}));

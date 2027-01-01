@@ -2,7 +2,7 @@
  * Sitewide payment collection: always LedgerlinePress accounts unless the account is labelled a LedgerlinePress partner.
  * Import this from tips, gifts, jobs, classifieds, courses, self-serve, etc.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import {
   getCollectAccountsForCheckout,
   canShowDirectReceive,
@@ -13,7 +13,7 @@ import {
 export { getCollectAccountsForCheckout, canShowDirectReceive, getPaymentPolicy, creditWallet };
 
 /** Any feature that needs "where does the customer pay?" must call this — never raw profile payment_phone of another user. */
-export const getSitewidePayInstructionsFn = createServerFn({ method: "GET" })
+export const getSitewidePayInstructionsFn = createLocalFn({ method: "GET" })
   .validator((d?: { payeeUserId?: string; featureKey?: string }) => d || {})
   .handler(async ({ data }) => {
     const result = await getCollectAccountsForCheckout(data.payeeUserId);

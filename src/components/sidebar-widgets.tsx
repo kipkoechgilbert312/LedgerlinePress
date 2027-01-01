@@ -31,7 +31,7 @@ export function SidebarWidgets({ placement = "sidebar" }: { placement?: string }
   );
 }
 
-function WidgetCard({ widget }: { widget: SiteWidget }) {
+export function WidgetCard({ widget }: { widget: SiteWidget }) {
   if (widget.widgetType === "html" || widget.widgetType === "custom") {
     return (
       <div className="rounded-xl border border-line bg-card p-4">

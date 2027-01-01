@@ -259,6 +259,12 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
             const fk = String(it.feature_key || "");
             const rid = String(it.ref_id || "");
             if (!fk || !rid) continue;
+            if (fk === "predictions") {
+              // the reader's unlock checks for this paid record
+              await sql`update stk_payment_intents set status = 'paid', paid_at = now()
+                where checkout_request_id = ${checkoutId}`;
+              continue;
+            }
             try {
               const { fulfillAllRevenueFn } = await import("@/lib/news/revenue-all-complete.server");
               await fulfillAllRevenueFn({

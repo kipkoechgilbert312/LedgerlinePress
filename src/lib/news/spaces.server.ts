@@ -2,7 +2,7 @@
  * Provider Spaces — paid dashboards, discovery, M-Pesa provision.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { randomBytes, createHash } from "node:crypto";
 import { stkPush, type MpesaConfig } from "@/lib/news/mpesa";
@@ -206,7 +206,7 @@ export const searchServices = async (data: { q?: string; category?: string; city
     };
 };
 
-export const getServiceBySlugFn = createServerFn({ method: "GET" })
+export const getServiceBySlugFn = createLocalFn({ method: "GET" })
   .validator((d: { spaceSlug: string; serviceSlug: string }) => d)
   .handler(async ({ data }) => {
     const rows = await q(`select s.*, sp.display_name as space_name, sp.slug as space_slug, sp.phone as space_phone, sp.email as space_email, sp.city as space_city, sp.logo_url as space_logo, sp.social_json, c.name as category_name from provider_services s join provider_spaces sp on sp.id = s.space_id left join space_categories c on c.id = s.category_id where sp.slug = $1 and s.slug = $2 and s.status = 'live' and sp.status = 'active'`, [clean(text(data.spaceSlug), 80), clean(text(data.serviceSlug), 80)]);
@@ -219,7 +219,7 @@ export const getServiceBySlugFn = createServerFn({ method: "GET" })
     return { service: svc, media: [], space: { phone: text(rows[0].space_phone), email: text(rows[0].space_email), city: text(rows[0].space_city), logoUrl: text(rows[0].space_logo), social } };
   });
 
-export const getSpacePublicFn = createServerFn({ method: "GET" })
+export const getSpacePublicFn = createLocalFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data }) => {
     const rows = await q(`select * from provider_spaces where slug = $1 and status = 'active'`, [clean(text(data), 80)]);
@@ -316,7 +316,7 @@ export async function provisionSpaceFromRequest(requestId: string) {
   return { spaceId, slug, email };
 }
 
-export const adminConfirmSpacePaymentFn = createServerFn({ method: "POST" })
+export const adminConfirmSpacePaymentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { requestId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -335,7 +335,7 @@ export async function handleSpacesStkPaid(checkoutRequestId: string, rawCallback
   await provisionSpaceFromRequest(requestId);
 }
 
-export const mySpaceFn = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(async ({ context }) => {
+export const mySpaceFn = createLocalFn({ method: "GET" }).middleware([authMiddleware]).handler(async ({ context }) => {
   const userId = text((context as { userId?: string }).userId);
   if (!userId) return null;
   const rows = await q(`select * from provider_spaces where user_id = $1 order by created_at desc limit 1`, [userId]);
@@ -352,7 +352,7 @@ export const mySpaceFn = createServerFn({ method: "GET" }).middleware([authMiddl
   return { space, services: services.map(mapService), plan, stats, serviceCount: services.length, maxServices: plan?.maxServices || 20 };
 });
 
-export const updateMySpaceFn = createServerFn({ method: "POST" }).middleware([authMiddleware])
+export const updateMySpaceFn = createLocalFn({ method: "POST" }).middleware([authMiddleware])
   .validator((d: { displayName?: string; tagline?: string; aboutMd?: string; city?: string; phone?: string; email?: string; website?: string; social?: Record<string, string>; logoUrl?: string; coverUrl?: string; categoryId?: string }) => d)
   .handler(async ({ data, context }) => {
     const userId = text((context as { userId?: string }).userId);
@@ -363,7 +363,7 @@ export const updateMySpaceFn = createServerFn({ method: "POST" }).middleware([au
     return { ok: true };
   });
 
-export const acceptSpaceTermsFn = createServerFn({ method: "POST" }).middleware([authMiddleware]).handler(async ({ context }) => {
+export const acceptSpaceTermsFn = createLocalFn({ method: "POST" }).middleware([authMiddleware]).handler(async ({ context }) => {
   const userId = text((context as { userId?: string }).userId);
   const rows = await q(`select id from provider_spaces where user_id = $1 limit 1`, [userId]);
   if (!rows[0]) throw new Error("No space found.");
@@ -372,7 +372,7 @@ export const acceptSpaceTermsFn = createServerFn({ method: "POST" }).middleware(
   return { ok: true };
 });
 
-export const saveServiceFn = createServerFn({ method: "POST" }).middleware([authMiddleware])
+export const saveServiceFn = createLocalFn({ method: "POST" }).middleware([authMiddleware])
   .validator((d: { id?: string; title: string; summary?: string; bodyMd?: string; categoryId?: string; priceCents?: number; priceLabel?: string; location?: string; availability?: string; tags?: string; externalLinks?: { label: string; url: string }[]; coverUrl?: string; status?: string }) => d)
   .handler(async ({ data, context }) => {
     const userId = text((context as { userId?: string }).userId);
@@ -408,12 +408,12 @@ export const saveServiceFn = createServerFn({ method: "POST" }).middleware([auth
     return { ok: true, id, status, slug };
   });
 
-export const deleteServiceFn = createServerFn({ method: "POST" }).middleware([authMiddleware]).validator((id: string) => id).handler(async ({ data, context }) => {
+export const deleteServiceFn = createLocalFn({ method: "POST" }).middleware([authMiddleware]).validator((id: string) => id).handler(async ({ data, context }) => {
   await q(`update provider_services set status = 'archived', updated_at = now() where id = $1 and user_id = $2`, [clean(text(data), 40), text((context as { userId?: string }).userId)]);
   return { ok: true };
 });
 
-export const recordServiceClickFn = createServerFn({ method: "POST" }).validator((d: { serviceId: string; type?: string }) => d).handler(async ({ data }) => {
+export const recordServiceClickFn = createLocalFn({ method: "POST" }).validator((d: { serviceId: string; type?: string }) => d).handler(async ({ data }) => {
   const serviceId = clean(text(data.serviceId), 40);
   const type = clean(text(data.type), 20) || "click";
   const rows = await q(`select space_id from provider_services where id = $1`, [serviceId]);
@@ -424,16 +424,16 @@ export const recordServiceClickFn = createServerFn({ method: "POST" }).validator
   return { ok: true };
 });
 
-export const adminListSpaceRequestsFn = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(async () => {
+export const adminListSpaceRequestsFn = createLocalFn({ method: "GET" }).middleware([authMiddleware]).handler(async () => {
   const rows = await q(`select * from space_requests order by created_at desc limit 200`);
   return rows.map((r) => ({ id: text(r.id), contactName: text(r.contact_name), contactEmail: text(r.contact_email), contactPhone: text(r.contact_phone), businessName: text(r.business_name), serviceDescription: text(r.service_description), planKey: text(r.plan_key), categoryName: text(r.category_name), amountCents: num(r.amount_cents), paymentMethod: text(r.payment_method), paymentRef: text(r.payment_ref), status: text(r.status), spaceId: text(r.space_id), adminNote: text(r.admin_note), createdAt: text(r.created_at) }));
 });
 
-export const adminListSpacesFn = createServerFn({ method: "GET" }).middleware([authMiddleware]).handler(async () => {
+export const adminListSpacesFn = createLocalFn({ method: "GET" }).middleware([authMiddleware]).handler(async () => {
   return (await q(`select * from provider_spaces order by created_at desc limit 200`)).map(mapSpace);
 });
 
-export const adminUpdateSpaceFn = createServerFn({ method: "POST" }).middleware([authMiddleware])
+export const adminUpdateSpaceFn = createLocalFn({ method: "POST" }).middleware([authMiddleware])
   .validator((d: { spaceId: string; status?: string; canEarn?: boolean; videosEnabled?: boolean; statsEnabled?: boolean; editorsEnabled?: boolean; expiresAt?: string | null; planKey?: string }) => d)
   .handler(async ({ data }) => {
     await q(`update provider_spaces set status = coalesce(nullif($2,''), status), can_earn = coalesce($3, can_earn), videos_enabled = coalesce($4, videos_enabled), stats_enabled = coalesce($5, stats_enabled), editors_enabled = coalesce($6, editors_enabled), plan_key = coalesce(nullif($7,''), plan_key), updated_at = now() where id = $1`,
@@ -503,7 +503,7 @@ export function parseServiceIntent(raw: string): ParsedIntent {
   return out;
 }
 
-export const intentSearchServicesFn = createServerFn({ method: "GET" })
+export const intentSearchServicesFn = createLocalFn({ method: "GET" })
   .validator((d: { query: string; page?: number; limit?: number; userCity?: string }) => d)
   .handler(async ({ data }) => {
     try { await assertRateLimit("search", text(data.query).slice(0, 40) || "anon"); } catch (e) { throw e; }

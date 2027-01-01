@@ -5,7 +5,7 @@ import { brandEmailFrom, brandSubject, brandBody, BRAND_FROM_NAME } from "./ledg
  * buyer portal + email receipts/performance, OTP for payout changes,
  * Bybit UID verify, AdSense-safe display policy.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { createHash, randomInt } from "node:crypto";
@@ -81,7 +81,7 @@ async function enqueueEmail(
 
 // ─── Catalog ─────────────────────────────────────────────────────────────────
 
-export const listSelfServeProductsFn = createServerFn({ method: "GET" })
+export const listSelfServeProductsFn = createLocalFn({ method: "GET" })
   .validator((d?: { category?: string; enabledOnly?: boolean }) => d || {})
   .handler(async ({ data }) => {
     const enabledOnly = data.enabledOnly !== false;
@@ -94,7 +94,7 @@ export const listSelfServeProductsFn = createServerFn({ method: "GET" })
     ).catch(() => []);
   });
 
-export const adminSaveSelfServeProductFn = createServerFn({ method: "POST" })
+export const adminSaveSelfServeProductFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -135,7 +135,7 @@ export const adminSaveSelfServeProductFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getMonetizationDisplayPolicyFn = createServerFn({ method: "GET" }).handler(
+export const getMonetizationDisplayPolicyFn = createLocalFn({ method: "GET" }).handler(
   async () => {
     return (
       (await q1(`select * from monetization_display_policy where id = 1`).catch(() => null)) || {
@@ -149,7 +149,7 @@ export const getMonetizationDisplayPolicyFn = createServerFn({ method: "GET" }).
   },
 );
 
-export const adminSaveMonetizationDisplayPolicyFn = createServerFn({ method: "POST" })
+export const adminSaveMonetizationDisplayPolicyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, boolean>) => d)
   .handler(async ({ data, context }) => {
@@ -176,7 +176,7 @@ export const adminSaveMonetizationDisplayPolicyFn = createServerFn({ method: "PO
 
 // ─── Checkout (self-serve) ───────────────────────────────────────────────────
 
-export const startSelfServeOrderFn = createServerFn({ method: "POST" })
+export const startSelfServeOrderFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       productKey: string;
@@ -281,7 +281,7 @@ async function createPlacement(order: any, product: any) {
   }
 }
 
-export const fulfillSelfServeOrderFn = createServerFn({ method: "POST" })
+export const fulfillSelfServeOrderFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string; paymentMethod?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -412,7 +412,7 @@ async function applyProductSideEffects(order: any, product: any) {
 
 // ─── Paginated placements (never load millions) ──────────────────────────────
 
-export const listActivePlacementsFn = createServerFn({ method: "GET" })
+export const listActivePlacementsFn = createLocalFn({ method: "GET" })
   .validator(
     (d?: { slot?: string; targetRef?: string; productKey?: string; limit?: number; cursor?: number }) =>
       d || {},
@@ -445,7 +445,7 @@ export const listActivePlacementsFn = createServerFn({ method: "GET" })
     return { items: rows, nextCursor: rows.length === limit ? offset + limit : null };
 });
 
-export const recordPlacementEventFn = createServerFn({ method: "POST" })
+export const recordPlacementEventFn = createLocalFn({ method: "POST" })
   .validator((d: { placementId: string; type: "impression" | "click" }) => d)
   .handler(async ({ data }) => {
     const col = data.type === "click" ? "clicks" : "impressions";
@@ -471,7 +471,7 @@ export const recordPlacementEventFn = createServerFn({ method: "POST" })
 
 // ─── Buyer portal ────────────────────────────────────────────────────────────
 
-export const requestBuyerPortalFn = createServerFn({ method: "POST" })
+export const requestBuyerPortalFn = createLocalFn({ method: "POST" })
   .validator((d: { email: string }) => d)
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
@@ -521,7 +521,7 @@ export const buyerListOrdersFn = async ({ data }: { data: { email: string; code?
     return { items: rows, nextCursor: rows.length === limit ? offset + limit : null };
   };
 
-export const buyerOptInEarnFn = createServerFn({ method: "POST" })
+export const buyerOptInEarnFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { yes: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -543,7 +543,7 @@ export const buyerOptInEarnFn = createServerFn({ method: "POST" })
     };
   });
 
-export const buyerSetNotifyFn = createServerFn({ method: "POST" })
+export const buyerSetNotifyFn = createLocalFn({ method: "POST" })
   .validator((d: { email: string; performance?: boolean; receipts?: boolean; unsubscribeAll?: boolean }) => d)
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
@@ -569,7 +569,7 @@ export const buyerSetNotifyFn = createServerFn({ method: "POST" })
   });
 
 /** Daily performance digest for active orders (call from cron or admin). */
-export const sendPerformanceDigestsFn = createServerFn({ method: "POST" })
+export const sendPerformanceDigestsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!isAdmin(context)) throw new Error("Admins only");
@@ -603,7 +603,7 @@ export const sendPerformanceDigestsFn = createServerFn({ method: "POST" })
 
 // ─── OTP for payout / payment method changes ─────────────────────────────────
 
-export const requestSecurityOtpFn = createServerFn({ method: "POST" })
+export const requestSecurityOtpFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { purpose: string; channel?: "email" | "phone" }) => d)
   .handler(async ({ data, context }) => {
@@ -643,7 +643,7 @@ export const requestSecurityOtpFn = createServerFn({ method: "POST" })
     return { ok: true, message: "Code sent. It expires in 10 minutes." };
   });
 
-export const verifySecurityOtpFn = createServerFn({ method: "POST" })
+export const verifySecurityOtpFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { purpose: string; code: string }) => d)
   .handler(async ({ data, context }) => {
@@ -663,7 +663,7 @@ export const verifySecurityOtpFn = createServerFn({ method: "POST" })
 
 // ─── Bybit UID (no guessing) ─────────────────────────────────────────────────
 
-export const linkBybitUidFn = createServerFn({ method: "POST" })
+export const linkBybitUidFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { bybitUid: string; otpCode: string }) => d)
   .handler(async ({ data, context }) => {
@@ -708,7 +708,7 @@ export const linkBybitUidFn = createServerFn({ method: "POST" })
   });
 
 // Wire STK-style fulfill alias used by payment callbacks
-export const fulfillSelfServeByFeatureFn = createServerFn({ method: "POST" })
+export const fulfillSelfServeByFeatureFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string; orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {

@@ -8,7 +8,6 @@ import {
   markNoteCompleteFn,
   startExamFn,
   issueCertificateFn,
-  markCoursePaidFn,
   getFeaturePaymentMethodsFn,
 } from "@/lib/news/api-functions";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -69,10 +68,6 @@ function LearnPage() {
     }
     setBusy(true);
     try {
-      await markCoursePaidFn({
-        data: { courseId: c.id, method: "manual", paidCents: price },
-      });
-      setNote("Access granted. You can continue learning.");
       await refresh();
     } catch (e: any) {
       setNote(String(e?.message || e));
@@ -175,7 +170,7 @@ function LearnPage() {
               Methods: {(methods || []).map((m: any) => m.method_code).join(", ") || "Contact LedgerlinePress"}
             </p>
             <button type="button" className={btnClass + " mt-3"} disabled={busy} onClick={() => void markPaid()}>
-              Mark paid / unlock (after payment)
+              Check my access
             </button>
             <div className="mt-4">
               <MpesaStkPrompt
@@ -193,7 +188,7 @@ function LearnPage() {
           <div className="mt-4 rounded-lg border border-line bg-card p-3 text-sm text-mute">
             You can study notes free. Pay before the certificate (and exam if LedgerlinePress requires).{" "}
             <button type="button" className="font-semibold text-claret underline" disabled={busy} onClick={() => void markPaid()}>
-              Unlock paid access
+              Check my access
             </button>
           </div>
         ) : null}

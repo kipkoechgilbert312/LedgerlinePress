@@ -6,6 +6,9 @@
 import { getSql } from "@/lib/db";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { requireRole } from "@/lib/auth/staff-guard.server";
+
+const DESK = ["admin", "super_admin", "editor"];
 
 function text(v: unknown) {
   return v == null ? "" : String(v);
@@ -773,7 +776,8 @@ export async function bulkImportArticles(
   createdBy?: string,
 ): Promise<{ jobId: string; success: number; errors: string[] }> {
   const sql = await getSql();
-  const lines = csvText.split(/\r?\n/).filter((l) => l.trim());
+  const lines = splitCsvRows(csvText).filter((l) => l.trim());
+  if (!createdBy) throw new Error("Sign in required.");
   if (lines.length < 2) throw new Error("CSV needs a header row and at least one data row.");
   const header = lines[0].split(",").map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ""));
   const idx = (name: string) => header.indexOf(name);
@@ -799,7 +803,7 @@ export async function bulkImportArticles(
     try {
       const id = crypto.randomUUID();
       const slug = `${slugify(title)}-${id.slice(0, 6)}`;
-      const category = categoryI >= 0 ? (cols[categoryI] || "news").trim().slice(0, 80) : "news";
+      const category = categoryI >= 0 ? (cols[categoryI] || "world").trim().slice(0, 80) : "world";
       const dek = dekI >= 0 ? (cols[dekI] || "").trim().slice(0, 500) : "";
       const tagsRaw = tagsI >= 0 ? (cols[tagsI] || "") : "";
       const tags = tagsRaw
@@ -809,10 +813,10 @@ export async function bulkImportArticles(
         .slice(0, 20);
       await sql`
         insert into articles (
-          id, title, slug, dek, body, category, status, tags, created_at
+          id, author_id, title, slug, dek, body, category, status, tags, created_at
         ) values (
-          ${id}, ${title.slice(0, 200)}, ${slug}, ${dek}, ${body.slice(0, 200000)},
-          ${category}, 'draft', ${JSON.stringify(tags)}::jsonb, now()
+          ${id}, ${createdBy}, ${title.slice(0, 200)}, ${slug}, ${dek}, ${body.slice(0, 200000)},
+          ${category}, 'draft', ${JSON.stringify(tags)}, now()
         )
       `;
       success += 1;
@@ -829,6 +833,21 @@ export async function bulkImportArticles(
     )
   `;
   return { jobId, success, errors: errors.slice(0, 20) };
+}
+
+function splitCsvRows(input: string): string[] {
+  const rows: string[] = [];
+  let cur = "";
+  let quoted = false;
+  for (const c of input.replace(/\r/g, "")) {
+    if (c === '"') quoted = !quoted;
+    if (c === "\n" && !quoted) {
+      rows.push(cur);
+      cur = "";
+    } else cur += c;
+  }
+  rows.push(cur);
+  return rows;
 }
 
 function parseCsvLine(line: string): string[] {
@@ -1056,7 +1075,8 @@ export const getQuizFn = createServerFn({ method: "GET" })
 export const saveQuizFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Parameters<typeof saveQuiz>[0]) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context, DESK);
     try {
       return { ok: true as const, ...(await saveQuiz(data)) };
     } catch (e) {
@@ -1085,7 +1105,8 @@ export const getEventFn = createServerFn({ method: "GET" })
 export const saveEventFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Parameters<typeof saveEvent>[0]) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context, DESK);
     try {
       return { ok: true as const, ...(await saveEvent(data)) };
     } catch (e) {
@@ -1104,7 +1125,8 @@ export const getGalleryFn = createServerFn({ method: "GET" })
 export const saveGalleryFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Parameters<typeof saveGallery>[0]) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context, DESK);
     try {
       return { ok: true as const, ...(await saveGallery(data)) };
     } catch (e) {
@@ -1119,7 +1141,8 @@ export const listWidgetsFn = createServerFn({ method: "GET" })
 export const saveWidgetFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Parameters<typeof saveWidget>[0]) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context);
     try {
       return { ok: true as const, id: await saveWidget(data) };
     } catch (e) {
@@ -1130,7 +1153,8 @@ export const saveWidgetFn = createServerFn({ method: "POST" })
 export const deleteWidgetFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((id: string) => id)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context);
     await deleteWidget(data);
     return { ok: true as const };
   });
@@ -1140,7 +1164,8 @@ export const listNavFn = createServerFn({ method: "GET" }).handler(() => listNav
 export const saveNavFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Parameters<typeof saveNavItem>[0]) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context);
     try {
       return { ok: true as const, id: await saveNavItem(data) };
     } catch (e) {
@@ -1152,6 +1177,7 @@ export const bulkImportFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { csv: string }) => input)
   .handler(async ({ data, context }) => {
+    await requireRole(context, DESK);
     try {
       const userId = (context as { userId?: string })?.userId;
       return { ok: true as const, ...(await bulkImportArticles(data.csv, userId)) };
@@ -1163,7 +1189,8 @@ export const bulkImportFn = createServerFn({ method: "POST" })
 export const aiDraftFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { prompt: string; mode?: "draft" | "rewrite" | "expand" | "headline" }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context, DESK);
     try {
       return { ok: true as const, ...(await generateAiDraft(data)) };
     } catch (e) {
@@ -1173,7 +1200,10 @@ export const aiDraftFn = createServerFn({ method: "POST" })
 
 export const listAuthorAppsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => listAuthorApplications());
+  .handler(async ({ context }) => {
+    await requireRole(context);
+    return listAuthorApplications();
+  });
 
 export const submitAuthorAppFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -1193,6 +1223,7 @@ export const reviewAuthorAppFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { id: string; status: "approved" | "rejected" | "soft_rejected"; adminNote?: string }) => input)
   .handler(async ({ data, context }) => {
+    await requireRole(context);
     try {
       const userId = (context as { userId?: string })?.userId;
       await reviewAuthorApplication({ ...data, reviewedBy: userId });
@@ -1204,12 +1235,16 @@ export const reviewAuthorAppFn = createServerFn({ method: "POST" })
 
 export const listBlacklistFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => listEmailBlacklist());
+  .handler(async ({ context }) => {
+    await requireRole(context);
+    return listEmailBlacklist();
+  });
 
 export const addBlacklistFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { emailOrDomain: string; reason?: string }) => input)
   .handler(async ({ data, context }) => {
+    await requireRole(context);
     try {
       const userId = (context as { userId?: string })?.userId;
       const id = await addEmailBlacklist(data.emailOrDomain, data.reason, userId);
@@ -1222,7 +1257,8 @@ export const addBlacklistFn = createServerFn({ method: "POST" })
 export const saveBadgeFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: Parameters<typeof saveBadge>[0]) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ context, data }) => {
+    await requireRole(context);
     try {
       return { ok: true as const, id: await saveBadge(data) };
     } catch (e) {
@@ -1237,11 +1273,47 @@ export const recordPurchaseFn = createServerFn({ method: "POST" })
   .validator((input: { articleId: string; amount: number; currency?: string; provider?: string }) => input)
   .handler(async ({ data, context }) => {
     try {
-      const userId = (context as { userId?: string })?.userId;
-      if (!userId) return { ok: false as const, error: "Sign in required." };
+      // only an admin may record a purchase, after checking the money arrived
+      const userId = await requireRole(context);
       const id = await recordPostPurchase({ ...data, userId });
       return { ok: true as const, id };
     } catch (e) {
       return { ok: false as const, error: e instanceof Error ? e.message : "Failed" };
     }
   });
+
+/** Delete a Magazine desk item. Table names come only from this list. */
+export const removeMagazineFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { kind: "quiz" | "event" | "gallery" | "nav" | "badge" | "block"; id: string }) => d)
+  .handler(async ({ data, context }) => {
+    await requireRole(context);
+    const sql = await getSql();
+    const { kind, id } = data;
+    // events keep their bookings, so they are unpublished instead of deleted
+    if (kind === "event") await sql`update events set status = 'draft' where id = ${id}`;
+    else if (kind === "quiz") await sql`update quizzes set status = 'draft' where id = ${id}`;
+    else if (kind === "gallery") await sql`update galleries set status = 'draft' where id = ${id}`;
+    else if (kind === "nav") await sql`delete from nav_items where id = ${id}`;
+    else if (kind === "badge") await sql`update badges set active = false where id = ${id}`;
+    else if (kind === "block") await sql`delete from email_blacklist where id = ${id}`;
+    return { ok: true as const };
+  });
+
+/** Everything the homepage shows from the Magazine desk. One failure never hides the rest. */
+export const magazineHomeFn = createServerFn({ method: "GET" }).handler(async () => {
+  const [quizzes, galleries, widgets, links, badges] = await Promise.all([
+    listQuizzes(true).catch(() => []),
+    listGalleries(true).catch(() => []),
+    listWidgets().catch(() => []),
+    listNavItems().catch(() => []),
+    listBadges().catch(() => []),
+  ]);
+  return {
+    quizzes: quizzes.slice(0, 6).map((q) => ({ id: q.id, title: q.title, slug: q.slug, count: q.questions.length })),
+    galleries: galleries.slice(0, 8).map((g) => ({ id: g.id, title: g.title, slug: g.slug, cover: g.coverImage })),
+    widgets: widgets.filter((w) => w.active),
+    links: links.filter((l) => /^(\/(?!\/)|https:\/\/)/.test(l.href)),
+    badges: badges.slice(0, 12).map((b) => ({ id: b.id, name: b.name, icon: b.icon, color: b.color })),
+  };
+});

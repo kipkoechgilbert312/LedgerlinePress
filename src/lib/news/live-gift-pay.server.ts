@@ -3,7 +3,7 @@
  * select gift → choose pay method (points / wallet / M-Pesa) → confirm → deliver.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -147,7 +147,7 @@ async function deliverGift(order: {
   return { giftRowId, gift, split };
 }
 
-export const listLiveGiftsCatalogRichFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listLiveGiftsCatalogRichFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const rows = await q(
       `select id, name, icon, points_cost, host_points, price_cents, category, sort_order
@@ -181,7 +181,7 @@ export const listLiveGiftsCatalogRichFn = createServerFn({ method: "GET" }).hand
  * Start gift checkout — returns order + payment options.
  * Does not deliver until pay confirmed (except points/wallet which settle immediately).
  */
-export const startLiveGiftCheckoutFn = createServerFn({ method: "POST" })
+export const startLiveGiftCheckoutFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -438,7 +438,7 @@ export const startLiveGiftCheckoutFn = createServerFn({ method: "POST" })
   });
 
 /** Confirm gift after external payment (M-Pesa callback or admin) */
-export const confirmLiveGiftOrderFn = createServerFn({ method: "POST" })
+export const confirmLiveGiftOrderFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -481,7 +481,7 @@ export const confirmLiveGiftOrderFn = createServerFn({ method: "POST" })
     };
   });
 
-export const getLiveGiftOrderStatusFn = createServerFn({ method: "GET" })
+export const getLiveGiftOrderStatusFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string }) => d)
   .handler(async ({ data, context }) => {

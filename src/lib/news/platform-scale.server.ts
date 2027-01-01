@@ -11,7 +11,7 @@
  * - Event outbox helpers
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { createHash, randomBytes } from "node:crypto";
 import { assertRateLimit } from "@/lib/news/rate-limit.server";
@@ -92,14 +92,14 @@ export async function isFeatureEnabled(key: string, userId?: string): Promise<bo
   }
 }
 
-export const listFeatureFlagsFn = createServerFn({ method: "GET" })
+export const listFeatureFlagsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
     return q(`select key, description, enabled, rollout_percent, allowlist_json, updated_at from feature_flags order by key`);
   });
 
-export const setFeatureFlagFn = createServerFn({ method: "POST" })
+export const setFeatureFlagFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { key: string; enabled?: boolean; rolloutPercent?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -119,7 +119,7 @@ export const setFeatureFlagFn = createServerFn({ method: "POST" })
 
 // ── Public API keys ─────────────────────────────────────────────────────
 
-export const createApiKeyFn = createServerFn({ method: "POST" })
+export const createApiKeyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { name?: string; scopes?: string[]; quotaPerMinute?: number; quotaPerDay?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -146,7 +146,7 @@ export const createApiKeyFn = createServerFn({ method: "POST" })
     return { id, prefix, key: raw, scopes: JSON.parse(scopes) };
   });
 
-export const listApiKeysFn = createServerFn({ method: "GET" })
+export const listApiKeysFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -170,7 +170,7 @@ export const listApiKeysFn = createServerFn({ method: "GET" })
     }));
   });
 
-export const revokeApiKeyFn = createServerFn({ method: "POST" })
+export const revokeApiKeyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
@@ -228,7 +228,7 @@ export async function authenticateApiKey(authHeader: string | null): Promise<{
 
 // ── Collections / wishlists ─────────────────────────────────────────────
 
-export const listCollectionsFn = createServerFn({ method: "GET" })
+export const listCollectionsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -239,7 +239,7 @@ export const listCollectionsFn = createServerFn({ method: "GET" })
     );
   });
 
-export const createCollectionFn = createServerFn({ method: "POST" })
+export const createCollectionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { title: string; description?: string; visibility?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -265,7 +265,7 @@ export const createCollectionFn = createServerFn({ method: "POST" })
     return { id, shareToken };
   });
 
-export const addToCollectionFn = createServerFn({ method: "POST" })
+export const addToCollectionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { collectionId: string; serviceId: string; note?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -288,7 +288,7 @@ export const addToCollectionFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getPublicCollectionFn = createServerFn({ method: "GET" })
+export const getPublicCollectionFn = createLocalFn({ method: "GET" })
   .validator((d: { id?: string; token?: string }) => d)
   .handler(async ({ data }) => {
     const id = clean(text(data.id), 64);
@@ -325,7 +325,7 @@ export const getPublicCollectionFn = createServerFn({ method: "GET" })
 
 // ── Service comparison ──────────────────────────────────────────────────
 
-export const compareServicesFn = createServerFn({ method: "GET" })
+export const compareServicesFn = createLocalFn({ method: "GET" })
   .validator((d: { ids: string }) => d)
   .handler(async ({ data }) => {
     const ids = text(data.ids)
@@ -370,7 +370,7 @@ export const compareServicesFn = createServerFn({ method: "GET" })
 
 // ── Alerts ──────────────────────────────────────────────────────────────
 
-export const createServiceAlertFn = createServerFn({ method: "POST" })
+export const createServiceAlertFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -404,7 +404,7 @@ export const createServiceAlertFn = createServerFn({ method: "POST" })
     return { id };
   });
 
-export const listServiceAlertsFn = createServerFn({ method: "GET" })
+export const listServiceAlertsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -416,7 +416,7 @@ export const listServiceAlertsFn = createServerFn({ method: "GET" })
 
 // ── Affiliate partners ──────────────────────────────────────────────────
 
-export const applyAffiliatePartnerFn = createServerFn({ method: "POST" })
+export const applyAffiliatePartnerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { name: string; email?: string; website?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -432,7 +432,7 @@ export const applyAffiliatePartnerFn = createServerFn({ method: "POST" })
     return { id, status: "pending" };
   });
 
-export const createPartnerLinkFn = createServerFn({ method: "POST" })
+export const createPartnerLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { partnerId: string; targetPath?: string; label?: string; campaign?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -453,7 +453,7 @@ export const createPartnerLinkFn = createServerFn({ method: "POST" })
     return { id, code, path: `/go/p/${code}` };
   });
 
-export const trackPartnerClickFn = createServerFn({ method: "POST" })
+export const trackPartnerClickFn = createLocalFn({ method: "POST" })
   .validator((d: { code: string; referrer?: string }) => d)
   .handler(async ({ data }) => {
     const code = clean(text(data.code), 32);
@@ -501,7 +501,7 @@ export function scoreServiceListing(input: {
   return { score: Math.min(100, score), flags };
 }
 
-export const recomputeServiceQualityFn = createServerFn({ method: "POST" })
+export const recomputeServiceQualityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { serviceId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -536,7 +536,7 @@ export const recomputeServiceQualityFn = createServerFn({ method: "POST" })
 
 // ── Search gap intel (admin) ────────────────────────────────────────────
 
-export const listSearchGapsFn = createServerFn({ method: "GET" })
+export const listSearchGapsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -558,7 +558,7 @@ export async function enqueueEvent(eventType: string, payload: Record<string, an
   }
 }
 
-export const processOutboxBatchFn = createServerFn({ method: "POST" })
+export const processOutboxBatchFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -592,7 +592,7 @@ export const processOutboxBatchFn = createServerFn({ method: "POST" })
 
 // ── Secure messaging (enquiry threads) ──────────────────────────────────
 
-export const startServiceThreadFn = createServerFn({ method: "POST" })
+export const startServiceThreadFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { serviceId: string; subject?: string; body: string }) => d)
   .handler(async ({ data, context }) => {
@@ -631,7 +631,7 @@ export const startServiceThreadFn = createServerFn({ method: "POST" })
     return { threadId };
   });
 
-export const listMyThreadsFn = createServerFn({ method: "GET" })
+export const listMyThreadsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -646,7 +646,7 @@ export const listMyThreadsFn = createServerFn({ method: "GET" })
     );
   });
 
-export const replyServiceThreadFn = createServerFn({ method: "POST" })
+export const replyServiceThreadFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { threadId: string; body: string }) => d)
   .handler(async ({ data, context }) => {

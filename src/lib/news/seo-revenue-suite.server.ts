@@ -3,7 +3,7 @@
  * email digests, trending widgets, PAA, local/SEO/PR packages, CWV history,
  * hreflang, internal links, Discover desk, daily GSC history.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { createHash, randomBytes } from "node:crypto";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
@@ -62,7 +62,7 @@ function assertSafeUrl(urlStr: string, origin?: string) {
 }
 
 // ── Bing ──────────────────────────────────────────────────────────
-export const saveBingSeoSettingsFn = createServerFn({ method: "POST" })
+export const saveBingSeoSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { apiKey?: string; siteUrl?: string; clear?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -82,7 +82,7 @@ export const saveBingSeoSettingsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const syncBingWebmasterFn = createServerFn({ method: "POST" })
+export const syncBingWebmasterFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -134,7 +134,7 @@ export const syncBingWebmasterFn = createServerFn({ method: "POST" })
   });
 
 // ── Daily GSC history (extend intelligence sync) ──────────────────
-export const recordGscDailyHistoryFn = createServerFn({ method: "POST" })
+export const recordGscDailyHistoryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -162,7 +162,7 @@ export const recordGscDailyHistoryFn = createServerFn({ method: "POST" })
     return { ok: true, days: n };
   });
 
-export const listGscDailyHistoryFn = createServerFn({ method: "GET" })
+export const listGscDailyHistoryFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -172,7 +172,7 @@ export const listGscDailyHistoryFn = createServerFn({ method: "GET" })
   });
 
 // ── Scheduled crawls + fix queue ──────────────────────────────────
-export const runScheduledSeoCrawlFn = createServerFn({ method: "POST" })
+export const runScheduledSeoCrawlFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -262,14 +262,14 @@ export const runScheduledSeoCrawlFn = createServerFn({ method: "POST" })
     return { jobId, pagesChecked: checked, issuesFound: issues };
   });
 
-export const listSeoFixQueueFn = createServerFn({ method: "GET" })
+export const listSeoFixQueueFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
     return q(`select * from seo_fix_queue where status = 'open' order by created_at desc limit 100`);
   });
 
-export const updateSeoFixItemFn = createServerFn({ method: "POST" })
+export const updateSeoFixItemFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: string }) => d)
   .handler(async ({ data, context }) => {
@@ -281,7 +281,7 @@ export const updateSeoFixItemFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const saveCrawlScheduleFn = createServerFn({ method: "POST" })
+export const saveCrawlScheduleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { enabled: boolean; alertEmail?: string; maxPages?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -303,7 +303,7 @@ export const saveCrawlScheduleFn = createServerFn({ method: "POST" })
   });
 
 // ── Programmatic SEO pages ────────────────────────────────────────
-export const saveProgrammaticTemplateFn = createServerFn({ method: "POST" })
+export const saveProgrammaticTemplateFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -328,7 +328,7 @@ export const saveProgrammaticTemplateFn = createServerFn({ method: "POST" })
     return { id: tid };
   });
 
-export const generateProgrammaticPagesFn = createServerFn({ method: "POST" })
+export const generateProgrammaticPagesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { templateId: string; counties: string[]; topics: string[] }) => d)
   .handler(async ({ data, context }) => {
@@ -369,7 +369,7 @@ export const generateProgrammaticPagesFn = createServerFn({ method: "POST" })
     return { ok: true, created };
   });
 
-export const getProgrammaticPageFn = createServerFn({ method: "GET" })
+export const getProgrammaticPageFn = createLocalFn({ method: "GET" })
   .validator((d: { slug: string }) => d)
   .handler(async ({ data }) => {
     const rows = await q(`select * from seo_programmatic_pages where slug = $1 and published = true limit 1`, [
@@ -379,7 +379,7 @@ export const getProgrammaticPageFn = createServerFn({ method: "GET" })
   });
 
 // ── Affiliates ────────────────────────────────────────────────────
-export const listAffiliateOffersFn = createServerFn({ method: "GET" })
+export const listAffiliateOffersFn = createLocalFn({ method: "GET" })
   .validator((d?: { category?: string }) => d || {})
   .handler(async ({ data }) => {
     if (data.category)
@@ -389,7 +389,7 @@ export const listAffiliateOffersFn = createServerFn({ method: "GET" })
     return q(`select * from seo_affiliate_offers where active = true order by name`);
   });
 
-export const saveAffiliateOfferFn = createServerFn({ method: "POST" })
+export const saveAffiliateOfferFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -422,7 +422,7 @@ export const saveAffiliateOfferFn = createServerFn({ method: "POST" })
     return { id: oid };
   });
 
-export const trackAffiliateClickFn = createServerFn({ method: "POST" })
+export const trackAffiliateClickFn = createLocalFn({ method: "POST" })
   .validator((d: { offerId: string; pagePath?: string }) => d)
   .handler(async ({ data }) => {
     await q(`insert into seo_affiliate_clicks (id, offer_id, page_path) values ($1,$2,$3)`, [
@@ -435,7 +435,7 @@ export const trackAffiliateClickFn = createServerFn({ method: "POST" })
   });
 
 // ── Email digests ─────────────────────────────────────────────────
-export const subscribeSeoEmailFn = createServerFn({ method: "POST" })
+export const subscribeSeoEmailFn = createLocalFn({ method: "POST" })
   .validator((d: { email: string; sourcePage?: string; topics?: string }) => d)
   .handler(async ({ data }) => {
     const email = text(data.email).trim().toLowerCase();
@@ -449,7 +449,7 @@ export const subscribeSeoEmailFn = createServerFn({ method: "POST" })
     return { ok: true, message: "Subscribed. You will receive LedgerlinePress digests when enabled." };
   });
 
-export const sendSeoDigestFn = createServerFn({ method: "POST" })
+export const sendSeoDigestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -493,7 +493,7 @@ export const sendSeoDigestFn = createServerFn({ method: "POST" })
     return { ok: true, sent, total: subs.length };
   });
 
-export const saveDigestSettingsFn = createServerFn({ method: "POST" })
+export const saveDigestSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { enabled: boolean; frequency?: string; subjectTemplate?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -507,7 +507,7 @@ export const saveDigestSettingsFn = createServerFn({ method: "POST" })
   });
 
 // ── Trending queries widget (public) ──────────────────────────────
-export const trendingSearchQueriesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const trendingSearchQueriesFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select query, sum(clicks)::int as clicks, sum(impressions)::int as impressions
      from seo_gsc_rows where row_type = 'query' and coalesce(query,'') <> ''
@@ -517,7 +517,7 @@ export const trendingSearchQueriesFn = createServerFn({ method: "GET" }).handler
 });
 
 // ── PAA blocks ────────────────────────────────────────────────────
-export const listPaaForArticleFn = createServerFn({ method: "GET" })
+export const listPaaForArticleFn = createLocalFn({ method: "GET" })
   .validator((d: { slug: string }) => d)
   .handler(async ({ data }) => {
     return q(
@@ -527,7 +527,7 @@ export const listPaaForArticleFn = createServerFn({ method: "GET" })
     );
   });
 
-export const savePaaBlockFn = createServerFn({ method: "POST" })
+export const savePaaBlockFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id?: string; slug: string; question: string; answerHtml: string; approved?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -543,11 +543,11 @@ export const savePaaBlockFn = createServerFn({ method: "POST" })
   });
 
 // ── Local SEO packs + SEO service packages + PR ───────────────────
-export const listLocalSeoPacksFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listLocalSeoPacksFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from seo_local_packs where active = true order by price_cents`);
 });
 
-export const orderLocalSeoPackFn = createServerFn({ method: "POST" })
+export const orderLocalSeoPackFn = createLocalFn({ method: "POST" })
   .validator(
     (d: { packId: string; businessName: string; contactEmail: string; contactPhone?: string; city?: string }) => d,
   )
@@ -571,11 +571,11 @@ export const orderLocalSeoPackFn = createServerFn({ method: "POST" })
     };
   });
 
-export const listSeoServicePackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listSeoServicePackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from seo_service_packages where active = true order by price_cents`);
 });
 
-export const orderSeoServicePackageFn = createServerFn({ method: "POST" })
+export const orderSeoServicePackageFn = createLocalFn({ method: "POST" })
   .validator((d: { packageId: string; clientName: string; clientEmail: string; websiteUrl?: string }) => d)
   .handler(async ({ data }) => {
     const oid = id("spo_");
@@ -587,11 +587,11 @@ export const orderSeoServicePackageFn = createServerFn({ method: "POST" })
     return { orderId: oid, message: "SEO package order received. Pay to activate monthly delivery." };
   });
 
-export const listPrPackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listPrPackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from seo_pr_packages where active = true order by price_cents`);
 });
 
-export const orderPrPackageFn = createServerFn({ method: "POST" })
+export const orderPrPackageFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       packageId: string;
@@ -622,7 +622,7 @@ export const orderPrPackageFn = createServerFn({ method: "POST" })
   });
 
 // ── CWV history ───────────────────────────────────────────────────
-export const recordCwvSampleFn = createServerFn({ method: "POST" })
+export const recordCwvSampleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { url: string; strategy?: "mobile" | "desktop" }) => d)
   .handler(async ({ data, context }) => {
@@ -671,7 +671,7 @@ export const recordCwvSampleFn = createServerFn({ method: "POST" })
     return { id: sid, performance: perf, lcp, cls, inp };
   });
 
-export const listCwvHistoryFn = createServerFn({ method: "GET" })
+export const listCwvHistoryFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d?: { url?: string }) => d || {})
   .handler(async ({ data, context }) => {
@@ -682,11 +682,11 @@ export const listCwvHistoryFn = createServerFn({ method: "GET" })
   });
 
 // ── hreflang ──────────────────────────────────────────────────────
-export const listLocalesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listLocalesFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from seo_locales where active = true order by lang_code`);
 });
 
-export const saveHreflangFn = createServerFn({ method: "POST" })
+export const saveHreflangFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { canonicalPath: string; langCode: string; localizedPath: string }) => d)
   .handler(async ({ data, context }) => {
@@ -700,7 +700,7 @@ export const saveHreflangFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const hreflangForPathFn = createServerFn({ method: "GET" })
+export const hreflangForPathFn = createLocalFn({ method: "GET" })
   .validator((d: { path: string }) => d)
   .handler(async ({ data }) => {
     return q(`select lang_code, localized_path from seo_hreflang_map where canonical_path = $1`, [
@@ -709,7 +709,7 @@ export const hreflangForPathFn = createServerFn({ method: "GET" })
   });
 
 // ── Internal link suggestions ─────────────────────────────────────
-export const generateInternalLinkSuggestionsFn = createServerFn({ method: "POST" })
+export const generateInternalLinkSuggestionsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { sourceSlug: string }) => d)
   .handler(async ({ data, context }) => {
@@ -735,7 +735,7 @@ export const generateInternalLinkSuggestionsFn = createServerFn({ method: "POST"
     return { ok: true, suggestions: n };
   });
 
-export const listInternalLinkSuggestionsFn = createServerFn({ method: "GET" })
+export const listInternalLinkSuggestionsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { sourceSlug: string }) => d)
   .handler(async ({ data, context }) => {
@@ -747,7 +747,7 @@ export const listInternalLinkSuggestionsFn = createServerFn({ method: "GET" })
   });
 
 // ── Discover / news desk ──────────────────────────────────────────
-export const listDiscoverDeskFn = createServerFn({ method: "GET" })
+export const listDiscoverDeskFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -763,7 +763,7 @@ export const listDiscoverDeskFn = createServerFn({ method: "GET" })
     return { topPages: fromGsc, recentArticles: recent };
   });
 
-export const recordDiscoverStatFn = createServerFn({ method: "POST" })
+export const recordDiscoverStatFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { slug: string; clicks?: number; impressions?: number; date?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -777,7 +777,7 @@ export const recordDiscoverStatFn = createServerFn({ method: "POST" })
   });
 
 // ── Admin overview ────────────────────────────────────────────────
-export const seoRevenueSuiteOverviewFn = createServerFn({ method: "GET" })
+export const seoRevenueSuiteOverviewFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);

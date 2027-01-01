@@ -4,7 +4,7 @@
  * internal links, facets, search intel, structured data, authority, SEO revenue.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { createHash, randomBytes } from "node:crypto";
 import { runSeoQualityGate, persistSeoGate, notifyIndexNowUrls } from "@/lib/news/growth-revenue-seo.server";
@@ -78,7 +78,7 @@ function detectBot(ua: string): string {
 
 // ── 1–2 Crawl budget + log analysis ─────────────────────────────────────
 
-export const recordCrawlHitFn = createServerFn({ method: "POST" })
+export const recordCrawlHitFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       url: string;
@@ -122,7 +122,7 @@ export const recordCrawlHitFn = createServerFn({ method: "POST" })
     return { ok: true, bot, valuable };
   });
 
-export const crawlBudgetReportFn = createServerFn({ method: "GET" })
+export const crawlBudgetReportFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -147,7 +147,7 @@ export const crawlBudgetReportFn = createServerFn({ method: "GET" })
     return { daily, topWasted, rarelyCrawled };
   });
 
-export const importBotLogFn = createServerFn({ method: "POST" })
+export const importBotLogFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { lines: string; notes?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -191,7 +191,7 @@ export const importBotLogFn = createServerFn({ method: "POST" })
 
 // ── 3 URL health monitor ────────────────────────────────────────────────
 
-export const reportUrlHealthIssueFn = createServerFn({ method: "POST" })
+export const reportUrlHealthIssueFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       url: string;
@@ -218,7 +218,7 @@ export const reportUrlHealthIssueFn = createServerFn({ method: "POST" })
     return { id };
   });
 
-export const scanInternalLinkHealthFn = createServerFn({ method: "POST" })
+export const scanInternalLinkHealthFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -248,7 +248,7 @@ export const scanInternalLinkHealthFn = createServerFn({ method: "POST" })
     return { issues };
   });
 
-export const listUrlHealthFn = createServerFn({ method: "GET" })
+export const listUrlHealthFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -262,7 +262,7 @@ export const listUrlHealthFn = createServerFn({ method: "GET" })
 
 // ── 4 Indexation intelligence ───────────────────────────────────────────
 
-export const upsertIndexationFn = createServerFn({ method: "POST" })
+export const upsertIndexationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -306,7 +306,7 @@ export const upsertIndexationFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const indexationGapsFn = createServerFn({ method: "GET" })
+export const indexationGapsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -320,7 +320,7 @@ export const indexationGapsFn = createServerFn({ method: "GET" })
 
 // ── 5 Duplicate detector ────────────────────────────────────────────────
 
-export const detectServiceDuplicatesFn = createServerFn({ method: "POST" })
+export const detectServiceDuplicatesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -360,7 +360,7 @@ export const detectServiceDuplicatesFn = createServerFn({ method: "POST" })
     return { clusters: saved };
   });
 
-export const listDuplicateClustersFn = createServerFn({ method: "GET" })
+export const listDuplicateClustersFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -371,7 +371,7 @@ export const listDuplicateClustersFn = createServerFn({ method: "GET" })
 
 // ── 6 Programmatic landing engine ───────────────────────────────────────
 
-export const createProgrammaticLandingFn = createServerFn({ method: "POST" })
+export const createProgrammaticLandingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -438,7 +438,7 @@ export const createProgrammaticLandingFn = createServerFn({ method: "POST" })
     return { id, slug, indexable, gate };
   });
 
-export const listProgrammaticLandingsFn = createServerFn({ method: "GET" })
+export const listProgrammaticLandingsFn = createLocalFn({ method: "GET" })
   .validator((d: { indexableOnly?: boolean }) => d)
   .handler(async ({ data }) => {
     if (data.indexableOnly) {
@@ -451,7 +451,7 @@ export const listProgrammaticLandingsFn = createServerFn({ method: "GET" })
 
 // ── 7 Internal link graph + orphans ─────────────────────────────────────
 
-export const recordInternalLinkFn = createServerFn({ method: "POST" })
+export const recordInternalLinkFn = createLocalFn({ method: "POST" })
   .validator((d: { fromUrl: string; toUrl: string; anchor?: string; linkType?: string }) => d)
   .handler(async ({ data }) => {
     try {
@@ -472,7 +472,7 @@ export const recordInternalLinkFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const rebuildOrphanReportFn = createServerFn({ method: "POST" })
+export const rebuildOrphanReportFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -506,7 +506,7 @@ export const rebuildOrphanReportFn = createServerFn({ method: "POST" })
     return { orphans };
   });
 
-export const listOrphanPagesFn = createServerFn({ method: "GET" })
+export const listOrphanPagesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -536,7 +536,7 @@ export async function autoLinkServiceToCategory(serviceUrl: string, categorySlug
 
 // ── 8 Location pages ────────────────────────────────────────────────────
 
-export const upsertLocationPageFn = createServerFn({ method: "POST" })
+export const upsertLocationPageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -581,7 +581,7 @@ export const upsertLocationPageFn = createServerFn({ method: "POST" })
 
 // ── 9 Faceted navigation controller ─────────────────────────────────────
 
-export const getFacetSeoRulesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getFacetSeoRulesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     return q(`select * from facet_seo_rules order by facet_key`);
   } catch {
@@ -610,7 +610,7 @@ export function evaluateFacetIndexability(
   return { index, follow, canonicalStrategy, robots };
 }
 
-export const resolveFacetSeoFn = createServerFn({ method: "GET" })
+export const resolveFacetSeoFn = createLocalFn({ method: "GET" })
   .validator((d: { facets?: string }) => d)
   .handler(async ({ data }) => {
     const facets = text(data.facets)
@@ -671,7 +671,7 @@ export async function enqueueUrlChange(
   }
 }
 
-export const processUrlChangeQueueFn = createServerFn({ method: "POST" })
+export const processUrlChangeQueueFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -739,7 +739,7 @@ export async function landingsSitemapXml(origin: string): Promise<string> {
 
 // ── 13–20 Search intelligence ───────────────────────────────────────────
 
-export const mapKeywordToPageFn = createServerFn({ method: "POST" })
+export const mapKeywordToPageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: { keyword: string; targetUrl: string; intent?: string; volumeEst?: number }) => d,
@@ -772,7 +772,7 @@ export const mapKeywordToPageFn = createServerFn({ method: "POST" })
     return { cannibalization: cannibal };
   });
 
-export const resolveSearchIntentFn = createServerFn({ method: "GET" })
+export const resolveSearchIntentFn = createLocalFn({ method: "GET" })
   .validator((d: { q: string; city?: string }) => d)
   .handler(async ({ data }) => {
     const qstr = clean(text(data.q), 200).toLowerCase();
@@ -795,7 +795,7 @@ export const resolveSearchIntentFn = createServerFn({ method: "GET" })
     return { intent: "service", path: `/spaces/search?q=${encodeURIComponent(text(data.q))}`, matched: null };
   });
 
-export const recordSerpSnapshotFn = createServerFn({ method: "POST" })
+export const recordSerpSnapshotFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -828,7 +828,7 @@ export const recordSerpSnapshotFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const detectContentDecayFn = createServerFn({ method: "POST" })
+export const detectContentDecayFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -861,7 +861,7 @@ export const detectContentDecayFn = createServerFn({ method: "POST" })
     return { flagged };
   });
 
-export const createSeoExperimentFn = createServerFn({ method: "POST" })
+export const createSeoExperimentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -889,7 +889,7 @@ export const createSeoExperimentFn = createServerFn({ method: "POST" })
     return { id };
   });
 
-export const addCompetitorGapFn = createServerFn({ method: "POST" })
+export const addCompetitorGapFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -954,7 +954,7 @@ export function buildServiceJsonLd(input: {
   return ld;
 }
 
-export const registerStructuredDataFn = createServerFn({ method: "POST" })
+export const registerStructuredDataFn = createLocalFn({ method: "POST" })
   .validator(
     (d: { url: string; schemaType: string; payload: Record<string, any>; valid?: boolean; errors?: string[] }) =>
       d,
@@ -977,7 +977,7 @@ export const registerStructuredDataFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const auditStructuredDataFn = createServerFn({ method: "POST" })
+export const auditStructuredDataFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { url: string; schemaType: string; visibleName?: string; visiblePrice?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -1016,7 +1016,7 @@ export const auditStructuredDataFn = createServerFn({ method: "POST" })
     return { valid, errors };
   });
 
-export const recordAiCitationFn = createServerFn({ method: "POST" })
+export const recordAiCitationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: { topic: string; citedUrl?: string; engine?: string; competitorCited?: boolean; notes?: string }) => d,
@@ -1037,7 +1037,7 @@ export const recordAiCitationFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getCrawlerAccessRulesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getCrawlerAccessRulesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     return q(`select * from crawler_access_rules order by path_prefix`);
   } catch {
@@ -1045,7 +1045,7 @@ export const getCrawlerAccessRulesFn = createServerFn({ method: "GET" }).handler
   }
 });
 
-export const setHreflangFn = createServerFn({ method: "POST" })
+export const setHreflangFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { url: string; lang: string; region?: string; alternateUrl: string }) => d)
   .handler(async ({ data, context }) => {
@@ -1066,7 +1066,7 @@ export const setHreflangFn = createServerFn({ method: "POST" })
 
 // ── 26–30 Authority ─────────────────────────────────────────────────────
 
-export const addBacklinkOpportunityFn = createServerFn({ method: "POST" })
+export const addBacklinkOpportunityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1095,7 +1095,7 @@ export const addBacklinkOpportunityFn = createServerFn({ method: "POST" })
     return { id };
   });
 
-export const publishOriginalDataReportFn = createServerFn({ method: "POST" })
+export const publishOriginalDataReportFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: { title: string; summary?: string; bodyMd: string; data?: Record<string, any>; publish?: boolean }) =>
@@ -1128,7 +1128,7 @@ export const publishOriginalDataReportFn = createServerFn({ method: "POST" })
     return { id, slug };
   });
 
-export const flagReviewSignalFn = createServerFn({ method: "POST" })
+export const flagReviewSignalFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1157,7 +1157,7 @@ export const flagReviewSignalFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const recordBrokenBacklinkFn = createServerFn({ method: "POST" })
+export const recordBrokenBacklinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { brokenPath: string; externalUrl?: string; suggestedUrl?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -1176,7 +1176,7 @@ export const recordBrokenBacklinkFn = createServerFn({ method: "POST" })
 
 // ── 31–35 SEO-to-revenue ────────────────────────────────────────────────
 
-export const recordSeoRevenueFn = createServerFn({ method: "POST" })
+export const recordSeoRevenueFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       landingUrl: string;
@@ -1206,7 +1206,7 @@ export const recordSeoRevenueFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const prioritizeHighIntentPagesFn = createServerFn({ method: "POST" })
+export const prioritizeHighIntentPagesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -1240,7 +1240,7 @@ export const prioritizeHighIntentPagesFn = createServerFn({ method: "POST" })
     return { pages };
   });
 
-export const recordOrganicRetentionFn = createServerFn({ method: "POST" })
+export const recordOrganicRetentionFn = createLocalFn({ method: "POST" })
   .validator((d: { action: string; url?: string; sessionKey?: string; userId?: string }) => d)
   .handler(async ({ data }) => {
     const action = clean(text(data.action), 40);
@@ -1260,7 +1260,7 @@ export const recordOrganicRetentionFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const recordFunnelStepFn = createServerFn({ method: "POST" })
+export const recordFunnelStepFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       landingUrl: string;
@@ -1291,7 +1291,7 @@ export const recordFunnelStepFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const recordTrafficQualityFn = createServerFn({ method: "POST" })
+export const recordTrafficQualityFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       signal: string;
@@ -1327,7 +1327,7 @@ export const recordTrafficQualityFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const seoRevenueDashboardFn = createServerFn({ method: "GET" })
+export const seoRevenueDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);

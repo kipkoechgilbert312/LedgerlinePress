@@ -505,6 +505,8 @@ export const activatePremiumFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((input: { plan: "day" | "week" | "month"; paymentRef?: string; paymentMethod?: string }) => input)
   .handler(({ context, data }) => guard(async () => {
+    // readers are activated by the M-Pesa callback; this manual route is for admins only
+    await (await import("@/lib/auth/staff-guard.server")).requireRole(context);
     const settings = await getPremiumSettings();
     if (!settings.enabled) throw new (await import("./store.server")).DeskError("Premium is disabled.");
     const amount = data.plan === "day" ? settings.dayCents : data.plan === "week" ? settings.weekCents : settings.monthCents;

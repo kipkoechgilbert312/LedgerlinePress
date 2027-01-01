@@ -6,8 +6,9 @@ import { normalizeHumanEmail, toServiceAuthEmail } from "@/lib/auth/service-iden
 import { assertRegistrationAllowedFn, ensureProfileFn } from "@/lib/news/api-functions";
 import { saveBusinessFn } from "@/lib/news/ad-advertiser";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
+import { AuthShell } from "@/components/auth-shell";
 
-const field = "mt-1 w-full rounded-lg border border-line bg-card px-3 py-2";
+const field = "ll-field";
 
 /** Advertiser-only registration and sign-in. */
 export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
@@ -72,20 +73,33 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
   }
 
   const input = (name: string, label: string, type = "text", auto = "off") => (
-    <label className="block text-sm font-semibold">{label}
+    <label className="ll-label">{tx(label)}
       <input name={name} type={type} autoComplete={auto} required minLength={type === "password" ? 8 : undefined} className={field} />
     </label>
   );
 
+  const story = {
+    icon: "📣",
+    kicker: tx("Advertiser desk"),
+    heading: tx("Put your business in front of readers"),
+    blurb: tx("Plan, submit and follow your campaigns on LedgerlinePress from one account."),
+    benefits: [tx("Choose where your advert appears"), tx("Every campaign is reviewed before it runs"), tx("Follow views and clicks on your dashboard")].join("\n"),
+    earnNote: "",
+  };
+
   return (
-    <div className="mx-auto max-w-md space-y-4 rounded-2xl border border-line p-5">
-      <h2 className="font-serif text-2xl">{register ? tx("Create an advertiser account") : tx("Advertiser sign in")}</h2>
-      <form onSubmit={submit} className="space-y-3">
+    <AuthShell pathway={story as any}>
+    <div className="ll-card mx-auto max-w-lg">
+      <header className="ll-masthead">
+        <h1>{register ? tx("Create an advertiser account") : tx("Advertiser sign in")}</h1>
+        <p>{register ? tx("Tell us about your business to get started.") : tx("Welcome back. Sign in to manage your campaigns.")}</p>
+      </header>
+      <form onSubmit={submit} className="space-y-4 px-5 pt-6 sm:px-8">
         {register ? (
           <>
             {input("business", "Business or advertiser name", "text", "organization")}
-            <label className="block text-sm font-semibold">{tx("Account type")}<select name="type" className={field} defaultValue="business">
-                {["individual", "business", "agency", "nonprofit", "institution"].map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
+            <label className="ll-label">{tx("Account type")}<select name="type" className={field} defaultValue="business">
+                {["individual", "business", "agency", "nonprofit", "institution"].map((t) => <option key={t} value={t}>{tx(t[0].toUpperCase() + t.slice(1))}</option>)}
               </select>
             </label>
             {input("person", "Contact person", "text", "name")}
@@ -94,28 +108,29 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
         ) : null}
         {input("email", "Email address", "email", "email")}
         {register ? (
-          <label className="block text-sm font-semibold">{tx("Referral code (optional)")}<input name="referral" className={field} defaultValue={typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("ref") || window.sessionStorage.getItem("ll-ref") || ""} />
+          <label className="ll-label">{tx("Referral code (optional)")}<input name="referral" className={field} defaultValue={typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("ref") || window.sessionStorage.getItem("ll-ref") || ""} />
           </label>
         ) : null}
         {input("password", "Password", "password", register ? "new-password" : "current-password")}
         {register ? input("confirm", "Confirm password", "password", "new-password") : null}
         {register ? (
-          <label className="flex gap-2 text-sm"><input type="checkbox" required />
+          <label className="flex gap-3 text-sm"><input type="checkbox" required />
             <span>{tx("I accept the")}{" "}<a href="/terms" target="_blank" className="underline">{tx("terms")}</a>{" "}{tx("and")}{" "}<a href="/privacy" target="_blank" className="underline">{tx("privacy policy")}</a>.</span>
           </label>
         ) : (
-          <button type="button" className="text-sm underline" onClick={(e) => void reset(e.currentTarget.form)}>{tx("Forgot password?")}</button>
+          <button type="button" className="block text-sm font-semibold underline" onClick={(e) => void reset(e.currentTarget.form)}>{tx("Forgot password?")}</button>
         )}
-        {error ? <p role="alert" className="text-sm text-claret">{tx(error)}</p> : null}
+        {error ? <p role="alert" className="ll-alert">{tx(error)}</p> : null}
         {info ? <p role="status" className="text-sm">{tx(info)}</p> : null}
-        <button disabled={busy} className="w-full rounded-full bg-slate-900 px-4 py-3 font-semibold text-white">
+        <button disabled={busy} type="submit" className="ll-submit">
           {busy ? tx("Please wait…") : register ? tx("Create advertiser account") : tx("Sign in")}
         </button>
       </form>
-      <p className="text-sm">
+      <p className="px-5 py-5 text-center text-sm sm:px-8">
         {register ? <>{tx("Already registered?")}{" "}<Link to="/login/advertiser" className="underline">{tx("Advertiser sign in")}</Link></>
           : <>{tx("New advertiser?")}{" "}<Link to="/register/advertiser" className="underline">{tx("Create an account")}</Link></>}
       </p>
     </div>
+    </AuthShell>
   );
 }

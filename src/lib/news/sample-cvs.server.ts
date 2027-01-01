@@ -3,7 +3,7 @@
  * Rendered with the same premium templates as the paid CV builder.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { renderPremiumCvHtml, type CvTplPayload } from "./cv-templates";
 
@@ -322,7 +322,7 @@ export async function deleteSampleCvCategory(actorId: string, idOrKey: string) {
 }
 
 
-export const listPublishedSampleCvsFn = createServerFn({ method: "GET" })
+export const listPublishedSampleCvsFn = createLocalFn({ method: "GET" })
   .validator((d?: { category?: string }) => d || {})
   .handler(async ({ data }) => {
     const list = await listPublishedSampleCvs(data?.category);
@@ -336,7 +336,7 @@ export const listPublishedSampleCvsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const listManageSampleCvsFn = createServerFn({ method: "GET" })
+export const listManageSampleCvsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const uid = (context as any).userId;
@@ -346,7 +346,7 @@ export const listManageSampleCvsFn = createServerFn({ method: "GET" })
     return { categories: cats.length ? cats : SAMPLE_CV_CATEGORIES, samples: list };
   });
 
-export const saveSampleCvFn = createServerFn({ method: "POST" })
+export const saveSampleCvFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: SampleCvInput) => d)
   .handler(async ({ context, data }) => {
@@ -354,7 +354,7 @@ export const saveSampleCvFn = createServerFn({ method: "POST" })
     return { ok: true as const, sample: row, message: "Sample CV saved." };
   });
 
-export const deleteSampleCvFn = createServerFn({ method: "POST" })
+export const deleteSampleCvFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ context, data }) => {
@@ -362,10 +362,10 @@ export const deleteSampleCvFn = createServerFn({ method: "POST" })
     return { ok: true as const, message: "Deleted." };
   });
 
-export const listSampleCvCategoriesFn = createServerFn({ method: "GET" })
+export const listSampleCvCategoriesFn = createLocalFn({ method: "GET" })
   .handler(async () => listSampleCvCategories(true));
 
-export const saveSampleCvCategoryFn = createServerFn({ method: "POST" })
+export const saveSampleCvCategoryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id?: string; key: string; label: string; sortOrder?: number; active?: boolean }) => d)
   .handler(async ({ context, data }) => {
@@ -373,7 +373,7 @@ export const saveSampleCvCategoryFn = createServerFn({ method: "POST" })
     return { ok: true as const, categories: cats };
   });
 
-export const deleteSampleCvCategoryFn = createServerFn({ method: "POST" })
+export const deleteSampleCvCategoryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ context, data }) => {

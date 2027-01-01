@@ -1,7 +1,7 @@
 /**
  * Admin-managed Career Resources hub links (no hardcoded public items).
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 
@@ -40,7 +40,7 @@ async function isStaff(userId: string) {
   return role === "admin" || role === "super_admin" || role === "editor";
 }
 
-export const listCareerResourcesFn = createServerFn({ method: "GET" })
+export const listCareerResourcesFn = createLocalFn({ method: "GET" })
   .validator((d: { all?: boolean } = {}) => d)
   .handler(async ({ data }) => {
     try {
@@ -66,7 +66,7 @@ export const listCareerResourcesFn = createServerFn({ method: "GET" })
     }
   });
 
-export const adminSaveCareerResourceFn = createServerFn({ method: "POST" })
+export const adminSaveCareerResourceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -109,7 +109,7 @@ export const adminSaveCareerResourceFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const adminDeleteCareerResourceFn = createServerFn({ method: "POST" })
+export const adminDeleteCareerResourceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ context, data }) => {

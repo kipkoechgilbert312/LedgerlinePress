@@ -3,6 +3,7 @@
  * Admin assigns templates/permissions → dashboard tabs appear; invite email optional.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -200,7 +201,7 @@ export const adminRevokeStaffFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const myStaffDeskFn = createServerFn({ method: "GET" })
+export const myStaffDeskFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -278,7 +279,7 @@ export const adminSaveHomepageWidgetFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getHomepageLayoutFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getHomepageLayoutFn = createLocalFn({ method: "GET" }).handler(async () => {
   const widgets = await q(
     `select * from homepage_widgets where enabled = true order by sort_order`,
   ).catch(() => []);
@@ -287,7 +288,7 @@ export const getHomepageLayoutFn = createServerFn({ method: "GET" }).handler(asy
 
 // ─── Daily briefing ──────────────────────────────────────────────────────────
 
-export const getTodayBriefingFn = createServerFn({ method: "GET" })
+export const getTodayBriefingFn = createLocalFn({ method: "GET" })
   .validator((d?: { edition?: string }) => d || {})
   .handler(async ({ data }) => {
     const edition = (data as any)?.edition || "morning";
@@ -300,7 +301,7 @@ export const getTodayBriefingFn = createServerFn({ method: "GET" })
     return row;
   });
 
-export const adminSaveBriefingFn = createServerFn({ method: "POST" })
+export const adminSaveBriefingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -411,13 +412,13 @@ export async function myStreak(userId: string) {
 
 // ─── Debates ─────────────────────────────────────────────────────────────────
 
-export const getDebateOfDayFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getDebateOfDayFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q1(
     `select * from daily_debates where debate_date = current_date and featured = true order by created_at desc limit 1`,
   ).catch(() => null);
 });
 
-export const voteDebateFn = createServerFn({ method: "POST" })
+export const voteDebateFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { debateId: string; side: "a" | "b" }) => d)
   .handler(async ({ data, context }) => {
@@ -438,7 +439,7 @@ export const voteDebateFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSaveDebateFn = createServerFn({ method: "POST" })
+export const adminSaveDebateFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { title: string; sideA?: string; sideB?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -454,11 +455,11 @@ export const adminSaveDebateFn = createServerFn({ method: "POST" })
 
 // ─── Question of the day ─────────────────────────────────────────────────────
 
-export const getQuestionOfDayFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getQuestionOfDayFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q1(`select * from questions_of_day where q_date = current_date limit 1`).catch(() => null);
 });
 
-export const voteQuestionFn = createServerFn({ method: "POST" })
+export const voteQuestionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { questionId: string; optionId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -472,7 +473,7 @@ export const voteQuestionFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const unlockQuestionResultsFn = createServerFn({ method: "POST" })
+export const unlockQuestionResultsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { questionId: string; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -492,7 +493,7 @@ export const unlockQuestionResultsFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: data.questionId + ":" + userId, amountCents: amount, featureKey: "question_results" };
   });
 
-export const fulfillQuestionResultsFn = createServerFn({ method: "POST" })
+export const fulfillQuestionResultsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -509,13 +510,13 @@ export const fulfillQuestionResultsFn = createServerFn({ method: "POST" })
 
 // ─── Utility bar ─────────────────────────────────────────────────────────────
 
-export const getUtilityBarFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getUtilityBarFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q1(
     `select * from utility_bar_snapshots order by snapshot_at desc limit 1`,
   ).catch(() => null);
 });
 
-export const adminSaveUtilityBarFn = createServerFn({ method: "POST" })
+export const adminSaveUtilityBarFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -552,7 +553,7 @@ export const adminSaveUtilityBarFn = createServerFn({ method: "POST" })
 
 // ─── Continue reading ────────────────────────────────────────────────────────
 
-export const saveReadingProgressFn = createServerFn({ method: "POST" })
+export const saveReadingProgressFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { articleId: string; progressPct: number }) => d)
   .handler(async ({ data, context }) => {
@@ -567,7 +568,7 @@ export const saveReadingProgressFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listContinueReadingFn = createServerFn({ method: "GET" })
+export const listContinueReadingFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -583,7 +584,7 @@ export const listContinueReadingFn = createServerFn({ method: "GET" })
 
 // ─── Author of the day / assignments / factcheck / tips ──────────────────────
 
-export const getAuthorOfDayFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getAuthorOfDayFn = createLocalFn({ method: "GET" }).handler(async () => {
   const row = await q1(
     `select a.*, p.display_name, p.handle from author_of_day a
      left join profiles p on p.user_id = a.author_id
@@ -592,7 +593,7 @@ export const getAuthorOfDayFn = createServerFn({ method: "GET" }).handler(async 
   return row;
 });
 
-export const adminSetAuthorOfDayFn = createServerFn({ method: "POST" })
+export const adminSetAuthorOfDayFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { authorId: string; blurb?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -606,13 +607,13 @@ export const adminSetAuthorOfDayFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listOpenAssignmentsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listOpenAssignmentsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(
     `select * from story_assignments where status = 'open' order by deadline_at nulls last limit 20`,
   ).catch(() => []);
 });
 
-export const adminSaveAssignmentFn = createServerFn({ method: "POST" })
+export const adminSaveAssignmentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { title: string; brief?: string; deadlineAt?: string; payCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -626,13 +627,13 @@ export const adminSaveAssignmentFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const getFactcheckTodayFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getFactcheckTodayFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q1(
     `select * from factchecks where feature_date = current_date and status = 'published' limit 1`,
   ).catch(() => null);
 });
 
-export const adminSaveFactcheckFn = createServerFn({ method: "POST" })
+export const adminSaveFactcheckFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { claim: string; verdict: string; explanation?: string; sourcesJson?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -652,7 +653,7 @@ export const adminSaveFactcheckFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const submitNewsTipFn = createServerFn({ method: "POST" })
+export const submitNewsTipFn = createLocalFn({ method: "POST" })
   .validator((d: { body: string; email?: string; priority?: boolean; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
     const userId = uid(context) || "";
@@ -678,7 +679,7 @@ export const submitNewsTipFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id };
   });
 
-export const fulfillNewsTipFn = createServerFn({ method: "POST" })
+export const fulfillNewsTipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -692,7 +693,7 @@ export const fulfillNewsTipFn = createServerFn({ method: "POST" })
 
 // ─── Sponsored homepage slots ────────────────────────────────────────────────
 
-export const startHomepageSlotFn = createServerFn({ method: "POST" })
+export const startHomepageSlotFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -735,7 +736,7 @@ export const startHomepageSlotFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "homepage_slot" };
   });
 
-export const fulfillHomepageSlotFn = createServerFn({ method: "POST" })
+export const fulfillHomepageSlotFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -750,7 +751,7 @@ export const fulfillHomepageSlotFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getLiveSponsoredSlotsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getLiveSponsoredSlotsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(
     `select * from homepage_sponsored_slots
      where status = 'live' and starts_at <= now() and (ends_at is null or ends_at > now())`,
@@ -759,7 +760,7 @@ export const getLiveSponsoredSlotsFn = createServerFn({ method: "GET" }).handler
 
 // ─── Universal fulfill hook for habit payments ───────────────────────────────
 
-export const fulfillHabitPaymentFn = createServerFn({ method: "POST" })
+export const fulfillHabitPaymentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string; orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {

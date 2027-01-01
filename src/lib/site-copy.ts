@@ -236,6 +236,12 @@ export const COPY_DEFAULTS = {
   home_voices_and_columns: "Voices and columns",
   home_good_news_that_lifts_you: "Good news that lifts you",
   home_for_you_across_ledgerline: "For you across Ledgerline",
+  mag_home_quizzes: "Test yourself",
+  mag_home_play: "Play quiz",
+  mag_home_galleries: "In pictures",
+  mag_home_badges: "Reader badges",
+  mag_home_write: "Have a story to tell?",
+  mag_home_apply: "Write for us",
   home_keep_exploring: "Keep exploring",
   // Services listing
   services_eyebrow: "Career and writing services",

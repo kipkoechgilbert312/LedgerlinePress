@@ -1,7 +1,7 @@
 /**
  * Football predictions, cleaner, code-version indicator, payment logos.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { readFileSync, existsSync, readdirSync, statSync, unlinkSync } from "node:fs";
@@ -59,7 +59,7 @@ export async function listPredictionsFn(data: { placement?: string; limit?: numb
     }
   }
 
-export const getPredictionDetailFn = createServerFn({ method: "GET" })
+export const getPredictionDetailFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
@@ -88,17 +88,22 @@ export const getPredictionDetailFn = createServerFn({ method: "GET" })
     return { prediction: row, unlocked: true };
   });
 
-export const unlockPredictionFn = createServerFn({ method: "POST" })
+export const unlockPredictionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { predictionId: string; method?: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id;
+    const userId = String((context as any)?.userId || "");
     if (!userId) throw new Error("Sign in required");
     const row = await q1(`select * from football_predictions where id = $1 and status = 'live'`, [
       data.predictionId,
     ]);
     if (!row) throw new Error("Prediction not found");
     if (!row.is_premium) return { ok: true, unlocked: true };
+    const paid = await q1(
+      `select id from stk_payment_intents where feature_key = 'predictions' and ref_id = $1 and user_id = $2 and status = 'paid' limit 1`,
+      [row.id, userId],
+    );
+    if (!paid) throw new Error("Payment not confirmed yet. Try again after M-Pesa confirms.");
     await q(
       `insert into prediction_unlocks (id, prediction_id, user_id, amount_cents, payment_method, payment_ref)
        values ($1,$2,$3,$4,$5,$6) on conflict (prediction_id, user_id) do nothing`,
@@ -115,7 +120,7 @@ export const unlockPredictionFn = createServerFn({ method: "POST" })
     return { ok: true, unlocked: true };
   });
 
-export const adminSavePredictionFn = createServerFn({ method: "POST" })
+export const adminSavePredictionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     id?: string;
@@ -206,7 +211,7 @@ export const adminSavePredictionFn = createServerFn({ method: "POST" })
 
 // ─── Payment logos ──────────────────────────────────────────────────────────
 
-export const getPaymentLogosFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getPaymentLogosFn = createLocalFn({ method: "GET" }).handler(async () => {
   const defaults = [
     { code: "mpesa", label: "M-Pesa", logo_url: "/payment-logos/mpesa.svg", brand_color: "#00A651" },
     { code: "airtel_money", label: "Airtel Money", logo_url: "/payment-logos/airtel_money.svg", brand_color: "#ED1C24" },
@@ -246,7 +251,7 @@ export const getPaymentLogosFn = createServerFn({ method: "GET" }).handler(async
 
 // ─── Code version / update available ────────────────────────────────────────
 
-export const getUpdateStatusFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getUpdateStatusFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const s = await q1(
       `select deployed_code_version, latest_code_version, update_available, update_notes, system_version
@@ -274,7 +279,7 @@ export const getUpdateStatusFn = createServerFn({ method: "GET" }).handler(async
   }
 });
 
-export const markCodeDeployedFn = createServerFn({ method: "POST" })
+export const markCodeDeployedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { version?: string; notes?: string }) => d)
   .handler(async ({ data }) => {
@@ -290,7 +295,7 @@ export const markCodeDeployedFn = createServerFn({ method: "POST" })
     return { ok: true, version: v };
   });
 
-export const setUpdateAvailableFn = createServerFn({ method: "POST" })
+export const setUpdateAvailableFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { available: boolean; version?: string; notes?: string }) => d)
   .handler(async ({ data }) => {
@@ -306,14 +311,14 @@ export const setUpdateAvailableFn = createServerFn({ method: "POST" })
 
 // ─── Cleaner (temp + expired only; never core content unless configured) ─────
 
-export const getCleanerSettingsFn = createServerFn({ method: "GET" })
+export const getCleanerSettingsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const s = await q1(`select * from cleaner_settings where id = 1`);
     return { settings: s };
   });
 
-export const saveCleanerSettingsFn = createServerFn({ method: "POST" })
+export const saveCleanerSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, any>) => d)
   .handler(async ({ data }) => {
@@ -342,7 +347,7 @@ export const saveCleanerSettingsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const runSiteCleanerFn = createServerFn({ method: "POST" })
+export const runSiteCleanerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async () => {
     const s = await q1(`select * from cleaner_settings where id = 1`);

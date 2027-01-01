@@ -3,7 +3,7 @@
  * Moderated by LedgerlinePress or assigned page managers.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -156,7 +156,7 @@ export async function getServiceAccessSettings(): Promise<ServiceAccessSettings>
   return base;
 }
 
-export const serviceAccessSettingsFn = createServerFn({ method: "GET" }).handler(async () =>
+export const serviceAccessSettingsFn = createLocalFn({ method: "GET" }).handler(async () =>
   getServiceAccessSettings(),
 );
 
@@ -218,7 +218,7 @@ export async function listCommunityReporterPostsInternal(data: { limit?: number;
   }
 }
 
-export const listCommunityReporterPostsFn = createServerFn({ method: "GET" })
+export const listCommunityReporterPostsFn = createLocalFn({ method: "GET" })
   .validator((d: { limit?: number; status?: string }) => d)
   .handler(async ({ data }) => {
     try {
@@ -397,7 +397,7 @@ export async function myReporterDashboardCore(userId: string) {
   };
 }
 
-export const submitCommunityReportFn = createServerFn({ method: "POST" })
+export const submitCommunityReportFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -415,7 +415,7 @@ export const submitCommunityReportFn = createServerFn({ method: "POST" })
     return submitCommunityReportCore(userId, data);
   });
 
-export const myReporterDashboardFn = createServerFn({ method: "GET" })
+export const myReporterDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -488,7 +488,7 @@ export const applyCommunityReporter = async (context: { userId?: string }) => {
   };
 };
 
-export const adminReviewReporterSubmissionFn = createServerFn({ method: "POST" })
+export const adminReviewReporterSubmissionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -531,7 +531,7 @@ export const adminReviewReporterSubmissionFn = createServerFn({ method: "POST" }
     return { ok: true, status };
   });
 
-export const adminAssignPageManagerFn = createServerFn({ method: "POST" })
+export const adminAssignPageManagerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -575,7 +575,7 @@ export const adminAssignPageManagerFn = createServerFn({ method: "POST" })
     return { ok: true, message: `Assigned manager for ${pageKey}.` };
   });
 
-export const adminListPageManagersFn = createServerFn({ method: "GET" })
+export const adminListPageManagersFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { pageKey?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -612,7 +612,7 @@ export const adminListPageManagersFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSetServiceAccessFn = createServerFn({ method: "POST" })
+export const adminSetServiceAccessFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: Partial<{

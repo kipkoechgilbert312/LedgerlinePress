@@ -3,7 +3,7 @@
  * Complete workflows — not schema-only.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { createHash, randomBytes } from "node:crypto";
 import { enqueueEvent } from "@/lib/news/platform-scale.server";
@@ -168,7 +168,7 @@ export async function persistSeoGate(
   }
 }
 
-export const checkSeoGateFn = createServerFn({ method: "POST" })
+export const checkSeoGateFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -215,7 +215,7 @@ async function getIndexNowKey(): Promise<string> {
   }
 }
 
-export const submitIndexNowFn = createServerFn({ method: "POST" })
+export const submitIndexNowFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { urls: string[] }) => d)
   .handler(async ({ data, context }) => {
@@ -358,14 +358,14 @@ function escapeXml(s: string) {
 // 59 — Syndication
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const listSyndicationChannelsFn = createServerFn({ method: "GET" })
+export const listSyndicationChannelsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
     return q(`select * from syndication_channels order by name`);
   });
 
-export const saveSyndicationChannelFn = createServerFn({ method: "POST" })
+export const saveSyndicationChannelFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -399,7 +399,7 @@ export const saveSyndicationChannelFn = createServerFn({ method: "POST" })
     return { id };
   });
 
-export const pushSyndicationFn = createServerFn({ method: "POST" })
+export const pushSyndicationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { entityType: string; entityId: string; channelId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -454,7 +454,7 @@ export const pushSyndicationFn = createServerFn({ method: "POST" })
 // 61 — Search demand intelligence
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const refreshSearchDemandFn = createServerFn({ method: "POST" })
+export const refreshSearchDemandFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -488,7 +488,7 @@ export const refreshSearchDemandFn = createServerFn({ method: "POST" })
     );
   });
 
-export const listSearchDemandFn = createServerFn({ method: "GET" })
+export const listSearchDemandFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -501,7 +501,7 @@ export const listSearchDemandFn = createServerFn({ method: "GET" })
 // 64 — Advertiser portal
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const upsertAdvertiserAccountFn = createServerFn({ method: "POST" })
+export const upsertAdvertiserAccountFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { businessName: string; contactEmail?: string; contactPhone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -523,7 +523,7 @@ export const upsertAdvertiserAccountFn = createServerFn({ method: "POST" })
     return row[0];
   });
 
-export const createAdCampaignFn = createServerFn({ method: "POST" })
+export const createAdCampaignFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -577,7 +577,7 @@ export const createAdCampaignFn = createServerFn({ method: "POST" })
     return { campaignId, creativeId, status: "pending_review" };
   });
 
-export const listMyCampaignsFn = createServerFn({ method: "GET" })
+export const listMyCampaignsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -594,7 +594,7 @@ export const listMyCampaignsFn = createServerFn({ method: "GET" })
 // 65 — Sponsored service placements
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const createSponsoredPlacementFn = createServerFn({ method: "POST" })
+export const createSponsoredPlacementFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -636,7 +636,7 @@ export const createSponsoredPlacementFn = createServerFn({ method: "POST" })
     return { id, status: "pending" };
   });
 
-export const listLiveSponsoredFn = createServerFn({ method: "GET" })
+export const listLiveSponsoredFn = createLocalFn({ method: "GET" })
   .validator((d: { placement?: string; limit?: number }) => d)
   .handler(async ({ data }) => {
     const placement = clean(text(data.placement) || "search_top", 40);
@@ -660,7 +660,7 @@ export const listLiveSponsoredFn = createServerFn({ method: "GET" })
 // 66 — Yield recording
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const recordAdYieldFn = createServerFn({ method: "POST" })
+export const recordAdYieldFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       placement: string;
@@ -697,7 +697,7 @@ export const recordAdYieldFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adYieldReportFn = createServerFn({ method: "GET" })
+export const adYieldReportFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -710,7 +710,7 @@ export const adYieldReportFn = createServerFn({ method: "GET" })
 // 67 — Lead marketplace
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const createLeadOfferFn = createServerFn({ method: "POST" })
+export const createLeadOfferFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       serviceId?: string;
@@ -757,7 +757,7 @@ export const createLeadOfferFn = createServerFn({ method: "POST" })
     return { id, status: "open" };
   });
 
-export const purchaseLeadFn = createServerFn({ method: "POST" })
+export const purchaseLeadFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { leadId: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -796,7 +796,7 @@ export const purchaseLeadFn = createServerFn({ method: "POST" })
     };
   });
 
-export const listOpenLeadsFn = createServerFn({ method: "GET" })
+export const listOpenLeadsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { category?: string; city?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -855,7 +855,7 @@ export async function recordCommission(
   }
 }
 
-export const listCommissionLedgerFn = createServerFn({ method: "GET" })
+export const listCommissionLedgerFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -866,7 +866,7 @@ export const listCommissionLedgerFn = createServerFn({ method: "GET" })
 // 69 — BI reports
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const generateProviderBiReportFn = createServerFn({ method: "POST" })
+export const generateProviderBiReportFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -899,7 +899,7 @@ export const generateProviderBiReportFn = createServerFn({ method: "POST" })
 // 74 — Memberships
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const listMembershipPlansFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listMembershipPlansFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     return q(`select * from membership_plans where enabled = true order by price_cents`);
   } catch {
@@ -907,7 +907,7 @@ export const listMembershipPlansFn = createServerFn({ method: "GET" }).handler(a
   }
 });
 
-export const subscribeMembershipFn = createServerFn({ method: "POST" })
+export const subscribeMembershipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { planKey: string; paymentRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -936,7 +936,7 @@ export const subscribeMembershipFn = createServerFn({ method: "POST" })
 // 71 — Newsletter sponsorships
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const submitNewsletterSponsorshipFn = createServerFn({ method: "POST" })
+export const submitNewsletterSponsorshipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -975,7 +975,7 @@ export const submitNewsletterSponsorshipFn = createServerFn({ method: "POST" })
 // 72 — Job products
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const listJobProductsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listJobProductsFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     return q(`select * from job_products where enabled = true order by price_cents`);
   } catch {
@@ -1012,7 +1012,7 @@ export async function accrueCreatorShare(
 // 75 — Fraud flag on attribution
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const flagRevenueFraudFn = createServerFn({ method: "POST" })
+export const flagRevenueFraudFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { attributionId: string; reason: string }) => d)
   .handler(async ({ data, context }) => {
@@ -1028,7 +1028,7 @@ export const flagRevenueFraudFn = createServerFn({ method: "POST" })
 // 76 — Knowledge graph
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const upsertKgEntityFn = createServerFn({ method: "POST" })
+export const upsertKgEntityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1072,7 +1072,7 @@ export const upsertKgEntityFn = createServerFn({ method: "POST" })
     return row[0];
   });
 
-export const linkKgRelationFn = createServerFn({ method: "POST" })
+export const linkKgRelationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { fromId: string; toId: string; relation: string; weight?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -1093,7 +1093,7 @@ export const linkKgRelationFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const relatedEntitiesFn = createServerFn({ method: "GET" })
+export const relatedEntitiesFn = createLocalFn({ method: "GET" })
   .validator((d: { entityId: string; limit?: number }) => d)
   .handler(async ({ data }) => {
     const limit = Math.min(30, Math.max(1, num(data.limit) || 10));
@@ -1112,7 +1112,7 @@ export const relatedEntitiesFn = createServerFn({ method: "GET" })
 // 77 — Revenue-aware recommendations
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const recommendServicesFn = createServerFn({ method: "GET" })
+export const recommendServicesFn = createLocalFn({ method: "GET" })
   .validator(
     (d: {
       contextType?: string;
@@ -1189,7 +1189,7 @@ export const recommendServicesFn = createServerFn({ method: "GET" })
 // 79 — Growth opportunities
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const scanGrowthOpportunitiesFn = createServerFn({ method: "POST" })
+export const scanGrowthOpportunitiesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -1243,7 +1243,7 @@ export const scanGrowthOpportunitiesFn = createServerFn({ method: "POST" })
     return { created };
   });
 
-export const listMyGrowthOpportunitiesFn = createServerFn({ method: "GET" })
+export const listMyGrowthOpportunitiesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -1257,7 +1257,7 @@ export const listMyGrowthOpportunitiesFn = createServerFn({ method: "GET" })
 // 80 — Revenue forecast / unit economics
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const upsertRevenueForecastFn = createServerFn({ method: "POST" })
+export const upsertRevenueForecastFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: { periodMonth: string; stream: string; forecastCents: number; actualCents?: number; notes?: string }) =>
@@ -1283,7 +1283,7 @@ export const upsertRevenueForecastFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const revenueDashboardFn = createServerFn({ method: "GET" })
+export const revenueDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -1315,7 +1315,7 @@ export const revenueDashboardFn = createServerFn({ method: "GET" })
     return { forecasts, attribution, yield: yieldRows };
   });
 
-export const recordUnitEconomicsFn = createServerFn({ method: "POST" })
+export const recordUnitEconomicsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {

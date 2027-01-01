@@ -3,7 +3,7 @@
  * review flow, payment history. Self-serve when verified + paid/subscribed.
  * Earnings deductions controlled by LedgerlinePress.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -95,14 +95,14 @@ export async function applyEarningsDeduction(input: {
   return { netCents: net, feeCents: fee, taxCents: tax };
 }
 
-export const listDeductionRulesFn = createServerFn({ method: "GET" })
+export const listDeductionRulesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     return q(`select * from earnings_deduction_rules order by source_key`).catch(() => []);
   });
 
-export const saveDeductionRuleFn = createServerFn({ method: "POST" })
+export const saveDeductionRuleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -140,7 +140,7 @@ export const saveDeductionRuleFn = createServerFn({ method: "POST" })
 
 // ─── Public browse ───────────────────────────────────────────────────────────
 
-export const classifiedHomeFn = createServerFn({ method: "GET" }).handler(async () => {
+export const classifiedHomeFn = createLocalFn({ method: "GET" }).handler(async () => {
   const settings = await q1(`select * from classified_settings where id = 1`).catch(() => null);
   const categories = await q(
     `select * from classified_categories where enabled = true order by sort_order`,
@@ -173,7 +173,7 @@ export const classifiedHomeFn = createServerFn({ method: "GET" }).handler(async 
   return { settings, categories, popularCities, featured, latest, homepageRows };
 });
 
-export const searchClassifiedsFn = createServerFn({ method: "GET" })
+export const searchClassifiedsFn = createLocalFn({ method: "GET" })
   .validator(
     (d?: {
       q?: string;
@@ -221,7 +221,7 @@ export const searchClassifiedsFn = createServerFn({ method: "GET" })
     return { items: rows, nextCursor: rows.length === limit ? offset + limit : null, view: data.view || "grid" };
   });
 
-export const locationTypeaheadFn = createServerFn({ method: "GET" })
+export const locationTypeaheadFn = createLocalFn({ method: "GET" })
   .validator((d?: { q?: string }) => d || {})
   .handler(async ({ data }) => {
     const qstr = (data.q || "").trim();
@@ -234,7 +234,7 @@ export const locationTypeaheadFn = createServerFn({ method: "GET" })
     ).catch(() => []);
   });
 
-export const getClassifiedListingFn = createServerFn({ method: "GET" })
+export const getClassifiedListingFn = createLocalFn({ method: "GET" })
   .validator((d: { slug: string }) => d)
   .handler(async ({ data }) => {
     const row = await q1(
@@ -329,7 +329,7 @@ export async function moderateClassifiedContent(input: {
   return { ok, blocked, flags, reasons };
 }
 
-export const getClassifiedTermsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getClassifiedTermsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const s = await q1(
     `select terms_md, terms_version, require_terms_accept, auto_approve, auto_approve_after_verify,
             require_verification, block_on_policy_fail
@@ -346,7 +346,7 @@ export const getClassifiedTermsFn = createServerFn({ method: "GET" }).handler(as
   );
 });
 
-export const adminSaveClassifiedPolicyFn = createServerFn({ method: "POST" })
+export const adminSaveClassifiedPolicyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -389,7 +389,7 @@ export const adminSaveClassifiedPolicyFn = createServerFn({ method: "POST" })
   });
 
 
-export const createOrUpdateClassifiedFn = createServerFn({ method: "POST" })
+export const createOrUpdateClassifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -566,7 +566,7 @@ export const createOrUpdateClassifiedFn = createServerFn({ method: "POST" })
     };
   });
 
-export const toggleSaveClassifiedFn = createServerFn({ method: "POST" })
+export const toggleSaveClassifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { listingId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -590,7 +590,7 @@ export const toggleSaveClassifiedFn = createServerFn({ method: "POST" })
     return { ok: true, saved: true };
   });
 
-export const reportClassifiedFn = createServerFn({ method: "POST" })
+export const reportClassifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { listingId: string; reason: string }) => d)
   .handler(async ({ data, context }) => {
@@ -604,7 +604,7 @@ export const reportClassifiedFn = createServerFn({ method: "POST" })
 
 // ─── Seller dashboard ────────────────────────────────────────────────────────
 
-export const classifiedSellerDashboardFn = createServerFn({ method: "GET" })
+export const classifiedSellerDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -650,7 +650,7 @@ export const classifiedSellerDashboardFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminReviewClassifiedFn = createServerFn({ method: "POST" })
+export const adminReviewClassifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: "active" | "rejected"; reason?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -664,13 +664,13 @@ export const adminReviewClassifiedFn = createServerFn({ method: "POST" })
 
 // ─── Packages & featured ─────────────────────────────────────────────────────
 
-export const listClassifiedPackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listClassifiedPackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(
     `select * from classified_packages where enabled = true order by sort_order`,
   ).catch(() => []);
 });
 
-export const startClassifiedPackageOrderFn = createServerFn({ method: "POST" })
+export const startClassifiedPackageOrderFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { packageId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -713,7 +713,7 @@ export const startClassifiedPackageOrderFn = createServerFn({ method: "POST" })
     };
   });
 
-export const fulfillClassifiedPackageFn = createServerFn({ method: "POST" })
+export const fulfillClassifiedPackageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -753,7 +753,7 @@ export const fulfillClassifiedPackageFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const startFeaturedListingFn = createServerFn({ method: "POST" })
+export const startFeaturedListingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { listingId: string; days?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -779,7 +779,7 @@ export const startFeaturedListingFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "classified_featured" };
   });
 
-export const fulfillFeaturedListingFn = createServerFn({ method: "POST" })
+export const fulfillFeaturedListingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -815,7 +815,7 @@ export const fulfillFeaturedListingFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminClassifiedSettingsFn = createServerFn({ method: "POST" })
+export const adminClassifiedSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {

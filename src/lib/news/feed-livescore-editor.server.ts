@@ -1,7 +1,7 @@
 /**
  * Nested feed replies, room reactions, livescore auto-settle, admin code editor (restricted).
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
@@ -19,7 +19,7 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
 
 // ─── Nested social replies ──────────────────────────────────────────────────
 
-export const socialCommentReplyFn = createServerFn({ method: "POST" })
+export const socialCommentReplyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; body: string; parentId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -58,7 +58,7 @@ export const socialCommentReplyFn = createServerFn({ method: "POST" })
     };
   });
 
-export const listSocialCommentsTreeFn = createServerFn({ method: "GET" })
+export const listSocialCommentsTreeFn = createLocalFn({ method: "GET" })
   .validator((d: { postId: string }) => d)
   .handler(async ({ data }) => {
     let rows: any[] = [];
@@ -89,7 +89,7 @@ export const listSocialCommentsTreeFn = createServerFn({ method: "GET" })
 
 // ─── Room reactions & replies ───────────────────────────────────────────────
 
-export const reactRoomMessageFn = createServerFn({ method: "POST" })
+export const reactRoomMessageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { messageId: string; reaction?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -119,7 +119,7 @@ export const reactRoomMessageFn = createServerFn({ method: "POST" })
     return { ok: true, reactions: count?.c || 0 };
   });
 
-export const replyRoomMessageFn = createServerFn({ method: "POST" })
+export const replyRoomMessageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { roomKind: string; body: string; parentId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -146,7 +146,7 @@ export const replyRoomMessageFn = createServerFn({ method: "POST" })
 
 // ─── Livescore poll + auto settle ───────────────────────────────────────────
 
-export const pollLivescoresAndSettleFn = createServerFn({ method: "POST" })
+export const pollLivescoresAndSettleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async () => {
     const settings = await q1(
@@ -249,7 +249,7 @@ function safePath(rel: string): string | null {
   return abs;
 }
 
-export const adminListEditableFilesFn = createServerFn({ method: "GET" })
+export const adminListEditableFilesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { dir?: string } = {}) => d)
   .handler(async ({ data }) => {
@@ -271,7 +271,7 @@ export const adminListEditableFilesFn = createServerFn({ method: "GET" })
     return { files, dir };
   });
 
-export const adminReadCodeFileFn = createServerFn({ method: "GET" })
+export const adminReadCodeFileFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { path: string }) => d)
   .handler(async ({ data }) => {
@@ -315,7 +315,7 @@ async function backupFileBeforeWrite(
   }
 }
 
-export const adminSaveCodeFileFn = createServerFn({ method: "POST" })
+export const adminSaveCodeFileFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { path: string; content: string; reason?: string; errorLogId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -359,7 +359,7 @@ export const adminSaveCodeFileFn = createServerFn({ method: "POST" })
   });
 
 /** Save a draft that does NOT write to live website files until Apply is used */
-export const adminSaveCodeDraftFn = createServerFn({ method: "POST" })
+export const adminSaveCodeDraftFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { path: string; content: string; reason?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -389,7 +389,7 @@ export const adminSaveCodeDraftFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminListCodeDraftsFn = createServerFn({ method: "GET" })
+export const adminListCodeDraftsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     try {
@@ -402,7 +402,7 @@ export const adminListCodeDraftsFn = createServerFn({ method: "GET" })
     }
   });
 
-export const adminLoadCodeDraftFn = createServerFn({ method: "GET" })
+export const adminLoadCodeDraftFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { path: string }) => d)
   .handler(async ({ data }) => {
@@ -414,7 +414,7 @@ export const adminLoadCodeDraftFn = createServerFn({ method: "GET" })
     return { path: data.path, content: String(rows[0].content), reason: String(rows[0].reason || "") };
   });
 
-export const adminApplyCodeDraftFn = createServerFn({ method: "POST" })
+export const adminApplyCodeDraftFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { path: string }) => d)
   .handler(async ({ data, context }) => {
@@ -456,7 +456,7 @@ export const adminApplyCodeDraftFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminDiscardCodeDraftFn = createServerFn({ method: "POST" })
+export const adminDiscardCodeDraftFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { path: string }) => d)
   .handler(async ({ data }) => {
@@ -468,7 +468,7 @@ export const adminDiscardCodeDraftFn = createServerFn({ method: "POST" })
   });
 
 
-export const adminListCodeBackupsFn = createServerFn({ method: "GET" })
+export const adminListCodeBackupsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { path?: string; limit?: number }) => d)
   .handler(async ({ data }) => {
@@ -492,7 +492,7 @@ export const adminListCodeBackupsFn = createServerFn({ method: "GET" })
     }
   });
 
-export const adminPreviewCodeBackupFn = createServerFn({ method: "GET" })
+export const adminPreviewCodeBackupFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
@@ -508,7 +508,7 @@ export const adminPreviewCodeBackupFn = createServerFn({ method: "GET" })
   });
 
 /** Restore a previous version of a file from backup. Takes a new backup of current file first. */
-export const adminRestoreCodeBackupFn = createServerFn({ method: "POST" })
+export const adminRestoreCodeBackupFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; reason?: string }) => d)
   .handler(async ({ data, context }) => {

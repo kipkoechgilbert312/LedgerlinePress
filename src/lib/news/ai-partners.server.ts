@@ -3,6 +3,7 @@
  * Roles: editor, writer, verifier, etc. Authors see "editorial review" not AI branding.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { AI_EDITOR_SYSTEM_PROMPT, AI_WRITER_SYSTEM_PROMPT } from "./ai-editor-prompt";
@@ -373,7 +374,7 @@ export const adminSaveAiRoleFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const getAuthorEditorialFeedbackFn = createServerFn({ method: "GET" })
+export const getAuthorEditorialFeedbackFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { articleId: string }) => d)
   .handler(async ({ data, context }) => {

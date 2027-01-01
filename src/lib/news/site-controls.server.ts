@@ -2,7 +2,7 @@
  * Site controls: registration lock, dashboard disable (view-only),
  * scheduled maintenance + email notify, admin-only during maintenance.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 
@@ -96,7 +96,7 @@ export async function isDashboardWriteDisabled(key: string): Promise<boolean> {
   return c.disabledDashboards.map((k) => k.toLowerCase()).includes(key.toLowerCase());
 }
 
-export const siteControlsPublicFn = createServerFn({ method: "GET" }).handler(async () => {
+export const siteControlsPublicFn = createLocalFn({ method: "GET" }).handler(async () => {
   const c = await getSiteControls();
   // Never expose internal schedule details beyond what's needed for UX
   return {
@@ -110,14 +110,14 @@ export const siteControlsPublicFn = createServerFn({ method: "GET" }).handler(as
   };
 });
 
-export const siteControlsAdminFn = createServerFn({ method: "GET" })
+export const siteControlsAdminFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
     return { ...(await getSiteControls()), dashboardCatalog: DASHBOARD_KEYS };
   });
 
-export const saveSiteControlsFn = createServerFn({ method: "POST" })
+export const saveSiteControlsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: Partial<{
@@ -171,7 +171,7 @@ export const saveSiteControlsFn = createServerFn({ method: "POST" })
   });
 
 /** Email all known users about scheduled maintenance (best-effort). */
-export const notifyMaintenanceEmailFn = createServerFn({ method: "POST" })
+export const notifyMaintenanceEmailFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -222,7 +222,7 @@ export const notifyMaintenanceEmailFn = createServerFn({ method: "POST" })
     };
   });
 
-export const assertRegistrationAllowedFn = createServerFn({ method: "GET" }).handler(async () => {
+export const assertRegistrationAllowedFn = createLocalFn({ method: "GET" }).handler(async () => {
   const c = await getSiteControls();
   if (c.registrationDisabled) {
     return { allowed: false, message: "New registration is temporarily disabled by LedgerlinePress." };
@@ -239,7 +239,7 @@ export async function assertDashboardWritable(dashboardKey: string) {
   }
 }
 
-export const troubleshootSiteFn = createServerFn({ method: "POST" })
+export const troubleshootSiteFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { action: "health" | "safe_update" | "restart_hint" }) => d)
   .handler(async ({ data, context }) => {

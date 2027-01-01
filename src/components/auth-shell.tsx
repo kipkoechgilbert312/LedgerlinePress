@@ -34,7 +34,7 @@ export function AuthShell({ pathway, children }: { pathway: Pathway | null; chil
           ) : null}
         </div>
       </aside>
-      <div className="min-w-0">{children}</div>
+      <div className="ll-auth min-w-0">{children}</div>
     </div>
   );
 }

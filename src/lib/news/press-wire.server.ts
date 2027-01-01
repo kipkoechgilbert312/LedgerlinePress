@@ -1,7 +1,7 @@
 /**
  * Press release wire — companies pay to distribute releases.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { collectPayment, newId, recordPlatformSale } from "./marketplace-pay.server";
@@ -60,7 +60,7 @@ async function wireEnabled() {
   }
 }
 
-export const listPressPackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listPressPackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   const cfg = await wireEnabled();
   const rows = await q(
     `select * from press_release_packages where active = true order by sort_order, price_cents`,
@@ -80,7 +80,7 @@ export const listPressPackagesFn = createServerFn({ method: "GET" }).handler(asy
   };
 });
 
-export const listPressReleasesFn = createServerFn({ method: "GET" })
+export const listPressReleasesFn = createLocalFn({ method: "GET" })
   .validator((d: { q?: string; limit?: number } = {}) => d)
   .handler(async ({ data }) => {
     const cfg = await wireEnabled();
@@ -117,7 +117,7 @@ export const listPressReleasesFn = createServerFn({ method: "GET" })
     };
   });
 
-export const getPressReleaseFn = createServerFn({ method: "GET" })
+export const getPressReleaseFn = createLocalFn({ method: "GET" })
   .validator((d: { slug: string }) => d)
   .handler(async ({ data }) => {
     const rows = await q(
@@ -149,7 +149,7 @@ export const getPressReleaseFn = createServerFn({ method: "GET" })
     };
   });
 
-export const submitPressReleaseFn = createServerFn({ method: "POST" })
+export const submitPressReleaseFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -256,7 +256,7 @@ export const submitPressReleaseFn = createServerFn({ method: "POST" })
     };
   });
 
-export const confirmPressPaymentFn = createServerFn({ method: "POST" })
+export const confirmPressPaymentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { releaseId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -287,7 +287,7 @@ export const confirmPressPaymentFn = createServerFn({ method: "POST" })
     return { ok: true, status };
   });
 
-export const adminReviewPressReleaseFn = createServerFn({ method: "POST" })
+export const adminReviewPressReleaseFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { releaseId: string; status: "published" | "rejected" }) => d)
   .handler(async ({ data, context }) => {

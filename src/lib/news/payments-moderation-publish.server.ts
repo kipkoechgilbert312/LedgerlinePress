@@ -3,7 +3,7 @@
  * UGC verification queue, moderation rules,
  * admin publish-as LedgerlinePress or selected user.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -19,7 +19,7 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
 
 // ─── Payment gates ──────────────────────────────────────────────────────────
 
-export const getPaymentGatesFn = createServerFn({ method: "GET" })
+export const getPaymentGatesFn = createLocalFn({ method: "GET" })
   .validator((d: { userId?: string } = {}) => d)
   .handler(async ({ data, context }) => {
     const global = await q1(
@@ -56,7 +56,7 @@ export const getPaymentGatesFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSetGlobalPaymentGatesFn = createServerFn({ method: "POST" })
+export const adminSetGlobalPaymentGatesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     paymentsEnabled?: boolean;
@@ -78,7 +78,7 @@ export const adminSetGlobalPaymentGatesFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSetUserPaymentGatesFn = createServerFn({ method: "POST" })
+export const adminSetUserPaymentGatesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     userId: string;
@@ -122,7 +122,7 @@ export async function assertPaymentAllowed(
 
 // ─── Publish-as (LedgerlinePress or selected user) ──────────────────────────
 
-export const resolvePublishAttributionFn = createServerFn({ method: "GET" })
+export const resolvePublishAttributionFn = createLocalFn({ method: "GET" })
   .validator((d: { publishAs?: string; actorUserId?: string } = {}) => d)
   .handler(async ({ data }) => {
     const mode = data?.publishAs || "ledgerlinepress";
@@ -172,7 +172,7 @@ export const resolvePublishAttributionFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSetDefaultPublishAsFn = createServerFn({ method: "POST" })
+export const adminSetDefaultPublishAsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { defaultPublishAs: string }) => d)
   .handler(async ({ data }) => {
@@ -182,7 +182,7 @@ export const adminSetDefaultPublishAsFn = createServerFn({ method: "POST" })
 
 // ─── Moderation rules ───────────────────────────────────────────────────────
 
-export const listModerationRulesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listModerationRulesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const rules = await q(
       `select * from content_moderation_rules where enabled = true order by sort_order`,
@@ -204,7 +204,7 @@ export const listModerationRulesFn = createServerFn({ method: "GET" }).handler(a
   }
 });
 
-export const adminSaveModerationRuleFn = createServerFn({ method: "POST" })
+export const adminSaveModerationRuleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     id?: string;
@@ -253,7 +253,7 @@ export const adminSaveModerationRuleFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSetUgcVerificationFn = createServerFn({ method: "POST" })
+export const adminSetUgcVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { enabled?: boolean; autoApprove?: boolean }) => d)
   .handler(async ({ data }) => {
@@ -266,7 +266,7 @@ export const adminSetUgcVerificationFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminAddBlockedTermFn = createServerFn({ method: "POST" })
+export const adminAddBlockedTermFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { term: string; severity?: string }) => d)
   .handler(async ({ data }) => {
@@ -325,7 +325,7 @@ export async function scanContentForModeration(text: string): Promise<{
  * Submit UGC into verification queue when enabled.
  * Returns { status: 'live' | 'pending' | 'rejected' }
  */
-export const submitForVerificationFn = createServerFn({ method: "POST" })
+export const submitForVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     contentType: string;
@@ -412,7 +412,7 @@ export const submitForVerificationFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminListVerificationQueueFn = createServerFn({ method: "GET" })
+export const adminListVerificationQueueFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const items = await q(
@@ -421,7 +421,7 @@ export const adminListVerificationQueueFn = createServerFn({ method: "GET" })
     return { items };
   });
 
-export const adminResolveVerificationFn = createServerFn({ method: "POST" })
+export const adminResolveVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: "approved" | "rejected"; note?: string }) => d)
   .handler(async ({ data, context }) => {

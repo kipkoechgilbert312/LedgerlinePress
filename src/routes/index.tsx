@@ -28,6 +28,7 @@ import { DistributionPlacement } from "@/components/distribution-placement";
 import { CrossDiscoveryRail } from "@/components/cross-discovery-rail";
 import { FairHomeFeed } from "@/components/fair-home-feed";
 import { HomepageEditorialSections } from "@/components/homepage-editorial-sections";
+import { HomeMagazine } from "@/components/home-magazine";
 import { HomeRecipesStrip } from "@/components/home-recipes-strip";
 import { Band, SectionHeader, SectionBlock, ModulePromo, LeadHero, storyImage, dekOf } from "@/components/home-cards";
 import { SectionFrame, TickerBoard, TimelineFeed, ChipIndex, PodiumLeaderboard, SpotlightMosaic, CardGrid3, MagazineBento, ReelStrip, StackedFeature, VersusBoard, QuoteOpinion, HopeWarm, HeadlineMarquee, LocalBoard, StatTiles, FilmStrip, AgendaList, NewspaperColumns } from "@/components/home-layouts";
@@ -652,6 +653,7 @@ function Home() {
 
   return (
     <SiteFrame chrome={(data as any)?.chrome} today={today}>
+      <HomeMagazine slot="top" />
       <div className="ll-home-premium bg-[#f7f5f2] text-[#0a0a0a]">
         {/* Masthead strip: breaking news only, or the date when there is none */}
         <BreakingMasthead today={today} />
@@ -843,6 +845,7 @@ function Home() {
         </div>
       </div>
       <HomeMePages />
+      <HomeMagazine slot="main" />
     </SiteFrame>
   );
 }

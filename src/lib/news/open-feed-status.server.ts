@@ -1,7 +1,7 @@
 /**
  * Open Feed status stories — Facebook-like: post status, react, comment.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -17,7 +17,7 @@ function uid(ctx: any) {
   return ctx?.user?.id || ctx?.session?.userId || null;
 }
 
-export const listOpenFeedStatusesFn = createServerFn({ method: "GET" })
+export const listOpenFeedStatusesFn = createLocalFn({ method: "GET" })
   .validator((d?: { limit?: number; userId?: string }) => d || {})
   .handler(async ({ data }) => {
     try {
@@ -57,7 +57,7 @@ export const listOpenFeedStatusesFn = createServerFn({ method: "GET" })
     }
   });
 
-export const createOpenFeedStatusFn = createServerFn({ method: "POST" })
+export const createOpenFeedStatusFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { body: string; mediaUrl?: string; mediaType?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -84,7 +84,7 @@ export const createOpenFeedStatusFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const reactOpenFeedStatusFn = createServerFn({ method: "POST" })
+export const reactOpenFeedStatusFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { statusId: string; reaction: string }) => d)
   .handler(async ({ data, context }) => {
@@ -123,7 +123,7 @@ export const reactOpenFeedStatusFn = createServerFn({ method: "POST" })
     return { ok: true, reaction };
   });
 
-export const commentOpenFeedStatusFn = createServerFn({ method: "POST" })
+export const commentOpenFeedStatusFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { statusId: string; body: string; parentId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -151,7 +151,7 @@ export const commentOpenFeedStatusFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const listOpenFeedStatusCommentsFn = createServerFn({ method: "GET" })
+export const listOpenFeedStatusCommentsFn = createLocalFn({ method: "GET" })
   .validator((d: { statusId: string }) => d)
   .handler(async ({ data }) => {
     const rows = await q(
@@ -172,7 +172,7 @@ export const listOpenFeedStatusCommentsFn = createServerFn({ method: "GET" })
   });
 
 /** @mention helper — search users by handle/name for composer autocomplete */
-export const searchMentionUsersFn = createServerFn({ method: "GET" })
+export const searchMentionUsersFn = createLocalFn({ method: "GET" })
   .validator((d: { q: string }) => d)
   .handler(async ({ data }) => {
     const qstr = String(data.q || "").replace(/^@/, "").trim().slice(0, 40);

@@ -2,7 +2,7 @@
  * Facebook-style community feed: posts, friends, interactions, earnings, NSFW gate.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { awardSocial } from "./social-feed-rewards.server";
 
@@ -917,20 +917,20 @@ export async function unfollowSocialUser(followerId: string, followingId: string
   return "Unfollowed.";
 }
 
-export const socialSettingsPublicFn = createServerFn({ method: "GET" }).handler(() => getSocialSettings());
+export const socialSettingsPublicFn = createLocalFn({ method: "GET" }).handler(() => getSocialSettings());
 
-export const socialFeedFn = createServerFn({ method: "GET" })
+export const socialFeedFn = createLocalFn({ method: "GET" })
   .inputValidator((d: { cursor?: string; category?: string } | undefined) => d || {})
   .handler(async ({ data }) => listFeed({ cursor: data?.cursor, category: data?.category }));
 
-export const socialFeedAuthFn = createServerFn({ method: "GET" })
+export const socialFeedAuthFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .inputValidator((d: { cursor?: string; category?: string } | undefined) => d || {})
   .handler(async ({ context, data }) =>
     listFeed({ cursor: data?.cursor, category: data?.category, viewerId: context.userId }),
   );
 
-export const createSocialPostFn = createServerFn({ method: "POST" })
+export const createSocialPostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { body: string; imageUrl: string; category?: string; postKind?: string; quoteBg?: string }) => d)
   .handler(async ({ context, data }) => {
@@ -945,14 +945,14 @@ export const createSocialPostFn = createServerFn({ method: "POST" })
     });
   });
 
-export const socialViewFn = createServerFn({ method: "POST" })
+export const socialViewFn = createLocalFn({ method: "POST" })
   .inputValidator((d: { postId: string; viewerKey: string }) => d)
   .handler(async ({ data }) => {
     await recordPostView(data.postId, data.viewerKey);
     return { ok: true };
   });
 
-export const socialLikeFn = createServerFn({ method: "POST" })
+export const socialLikeFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { postId: string }) => d)
   .handler(async ({ context, data }) => {
@@ -960,7 +960,7 @@ export const socialLikeFn = createServerFn({ method: "POST" })
     return togglePostLike(context.userId, data.postId);
   });
 
-export const socialCommentFn = createServerFn({ method: "POST" })
+export const socialCommentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { postId: string; body: string }) => d)
   .handler(async ({ context, data }) => {
@@ -969,11 +969,11 @@ export const socialCommentFn = createServerFn({ method: "POST" })
     return listPostComments(data.postId);
   });
 
-export const socialCommentsFn = createServerFn({ method: "GET" })
+export const socialCommentsFn = createLocalFn({ method: "GET" })
   .inputValidator((d: { postId: string }) => d)
   .handler(({ data }) => listPostComments(data.postId));
 
-export const socialShareFn = createServerFn({ method: "POST" })
+export const socialShareFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { postId: string }) => d)
   .handler(async ({ context, data }) => {
@@ -982,7 +982,7 @@ export const socialShareFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const friendRequestFn = createServerFn({ method: "POST" })
+export const friendRequestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { toUserId: string }) => d)
   .handler(async ({ context, data }) => {
@@ -990,7 +990,7 @@ export const friendRequestFn = createServerFn({ method: "POST" })
     return sendFriendRequest(context.userId, data.toUserId);
   });
 
-export const friendRespondFn = createServerFn({ method: "POST" })
+export const friendRespondFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { requestId: string; accept: boolean }) => d)
   .handler(async ({ context, data }) => {
@@ -998,28 +998,28 @@ export const friendRespondFn = createServerFn({ method: "POST" })
     return respondFriendRequest(context.userId, data.requestId, data.accept);
   });
 
-export const friendRequestsFn = createServerFn({ method: "GET" })
+export const friendRequestsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!context.userId) return [];
     return listFriendRequests(context.userId);
   });
 
-export const friendsListFn = createServerFn({ method: "GET" })
+export const friendsListFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!context.userId) return [];
     return listFriends(context.userId);
   });
 
-export const mySocialStatsFn = createServerFn({ method: "GET" })
+export const mySocialStatsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!context.userId) throw new Error("Sign in");
     return mySocialStats(context.userId);
   });
 
-export const saveSocialSettingsFn = createServerFn({ method: "POST" })
+export const saveSocialSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: any) => d)
   .handler(async ({ context, data }) => {
@@ -1027,21 +1027,21 @@ export const saveSocialSettingsFn = createServerFn({ method: "POST" })
     return saveSocialSettings(context.userId, data);
   });
 
-export const socialSettingsAdminFn = createServerFn({ method: "GET" })
+export const socialSettingsAdminFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!context.userId) throw new Error("Sign in");
     return getSocialSettings();
   });
 
-export const adminPendingSocialFn = createServerFn({ method: "GET" })
+export const adminPendingSocialFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!context.userId) throw new Error("Sign in");
     return adminListPendingPosts(context.userId);
   });
 
-export const adminModerateSocialFn = createServerFn({ method: "POST" })
+export const adminModerateSocialFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { postId: string; decision: "published" | "rejected" | "hidden" }) => d)
   .handler(async ({ context, data }) => {
@@ -1050,7 +1050,7 @@ export const adminModerateSocialFn = createServerFn({ method: "POST" })
   });
 
 
-export const unfriendFn = createServerFn({ method: "POST" })
+export const unfriendFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { otherUserId: string }) => d)
   .handler(async ({ context, data }) => {
@@ -1058,7 +1058,7 @@ export const unfriendFn = createServerFn({ method: "POST" })
     return unfriend(context.userId, data.otherUserId);
   });
 
-export const unfollowSocialFn = createServerFn({ method: "POST" })
+export const unfollowSocialFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((d: { followingId: string }) => d)
   .handler(async ({ context, data }) => {

@@ -5,7 +5,7 @@
  * prediction contests, live gifts, affiliates.
  * Admin manage + auto-approve flags + STK/PayPal/wallet wiring via fulfillAllRevenueFn.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -65,7 +65,7 @@ function parseExtra(row: any): any {
 
 // ─── Admin: automation flags ─────────────────────────────────────────────────
 
-export const adminGetRevenueAutomationFn = createServerFn({ method: "GET" })
+export const adminGetRevenueAutomationFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!staff(context)) throw new Error("Admins only");
@@ -80,7 +80,7 @@ export const adminGetRevenueAutomationFn = createServerFn({ method: "GET" })
     return { flags, settings };
   });
 
-export const adminSetRevenueAutomationFn = createServerFn({ method: "POST" })
+export const adminSetRevenueAutomationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { flags: Record<string, boolean> }) => d)
   .handler(async ({ data, context }) => {
@@ -94,7 +94,7 @@ export const adminSetRevenueAutomationFn = createServerFn({ method: "POST" })
 
 // ─── 1. Homepage / For You daily takeover ─────────────────────────────────────
 
-export const startHomepageTakeoverFn = createServerFn({ method: "POST" })
+export const startHomepageTakeoverFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -140,7 +140,7 @@ export const startHomepageTakeoverFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "homepage_takeover" };
   });
 
-export const fulfillHomepageTakeoverFn = createServerFn({ method: "POST" })
+export const fulfillHomepageTakeoverFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -160,7 +160,7 @@ export const fulfillHomepageTakeoverFn = createServerFn({ method: "POST" })
     return { ok: true, status };
   });
 
-export const getLiveHomepageTakeoverFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getLiveHomepageTakeoverFn = createLocalFn({ method: "GET" }).handler(async () => {
   const row = await q1(
     `select * from homepage_takeovers
      where status = 'live' and starts_at <= now() and (ends_at is null or ends_at > now())
@@ -169,7 +169,7 @@ export const getLiveHomepageTakeoverFn = createServerFn({ method: "GET" }).handl
   return row;
 });
 
-export const adminScheduleTakeoverFn = createServerFn({ method: "POST" })
+export const adminScheduleTakeoverFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: string; startsAt?: string; endsAt?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -186,7 +186,7 @@ export const adminScheduleTakeoverFn = createServerFn({ method: "POST" })
 
 // ─── 2. Directory verified monthly ───────────────────────────────────────────
 
-export const startDirectoryVerifiedFn = createServerFn({ method: "POST" })
+export const startDirectoryVerifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { listingId: string; tier?: string; amountCents?: number; autoRenew?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -207,7 +207,7 @@ export const startDirectoryVerifiedFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "directory_verified" };
   });
 
-export const fulfillDirectoryVerifiedFn = createServerFn({ method: "POST" })
+export const fulfillDirectoryVerifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -235,7 +235,7 @@ export const fulfillDirectoryVerifiedFn = createServerFn({ method: "POST" })
 
 // ─── 3. Newsletter sponsorship ───────────────────────────────────────────────
 
-export const startNewsletterSponsorFn = createServerFn({ method: "POST" })
+export const startNewsletterSponsorFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -271,7 +271,7 @@ export const startNewsletterSponsorFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "newsletter_sponsor" };
   });
 
-export const fulfillNewsletterSponsorFn = createServerFn({ method: "POST" })
+export const fulfillNewsletterSponsorFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -288,7 +288,7 @@ export const fulfillNewsletterSponsorFn = createServerFn({ method: "POST" })
 
 // ─── 4. Tender alert subscriptions ───────────────────────────────────────────
 
-export const startTenderAlertsFn = createServerFn({ method: "POST" })
+export const startTenderAlertsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -329,7 +329,7 @@ export const startTenderAlertsFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "tender_alerts", days: plan.days || 30 };
   });
 
-export const fulfillTenderAlertsFn = createServerFn({ method: "POST" })
+export const fulfillTenderAlertsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string; days?: number }) => d)
   .handler(async ({ data }) => {
@@ -347,7 +347,7 @@ export const fulfillTenderAlertsFn = createServerFn({ method: "POST" })
 
 // ─── 5. Author memberships ───────────────────────────────────────────────────
 
-export const startAuthorMembershipFn = createServerFn({ method: "POST" })
+export const startAuthorMembershipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { authorId: string; amountCents?: number; autoRenew?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -369,7 +369,7 @@ export const startAuthorMembershipFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "author_membership" };
   });
 
-export const fulfillAuthorMembershipFn = createServerFn({ method: "POST" })
+export const fulfillAuthorMembershipFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -403,7 +403,7 @@ export const fulfillAuthorMembershipFn = createServerFn({ method: "POST" })
 
 // ─── 6. Application boost + CV upsell ─────────────────────────────────────────
 
-export const startApplicationBoostFn = createServerFn({ method: "POST" })
+export const startApplicationBoostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { applicationId: string; jobId?: string; days?: number; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -421,7 +421,7 @@ export const startApplicationBoostFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "application_boost" };
   });
 
-export const fulfillApplicationBoostFn = createServerFn({ method: "POST" })
+export const fulfillApplicationBoostFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -442,7 +442,7 @@ export const fulfillApplicationBoostFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const startCvUpsellFn = createServerFn({ method: "POST" })
+export const startCvUpsellFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { applicationId?: string; jobId?: string; brief?: string; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -459,7 +459,7 @@ export const startCvUpsellFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "cv_upsell" };
   });
 
-export const fulfillCvUpsellFn = createServerFn({ method: "POST" })
+export const fulfillCvUpsellFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -475,7 +475,7 @@ export const fulfillCvUpsellFn = createServerFn({ method: "POST" })
 
 // ─── 7. API / white-label license ────────────────────────────────────────────
 
-export const startApiLicenseFn = createServerFn({ method: "POST" })
+export const startApiLicenseFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orgName: string; tier?: string; amountCents?: number; autoRenew?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -497,7 +497,7 @@ export const startApiLicenseFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "api_license" };
   });
 
-export const fulfillApiLicenseFn = createServerFn({ method: "POST" })
+export const fulfillApiLicenseFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -516,11 +516,11 @@ export const fulfillApiLicenseFn = createServerFn({ method: "POST" })
 
 // ─── 8. Data reports ─────────────────────────────────────────────────────────
 
-export const listDataReportsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listDataReportsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from data_report_products where active = true order by category, title`).catch(() => []);
 });
 
-export const startDataReportPurchaseFn = createServerFn({ method: "POST" })
+export const startDataReportPurchaseFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { productId: string; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -539,7 +539,7 @@ export const startDataReportPurchaseFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "data_reports" };
   });
 
-export const fulfillDataReportPurchaseFn = createServerFn({ method: "POST" })
+export const fulfillDataReportPurchaseFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -556,14 +556,14 @@ export const fulfillDataReportPurchaseFn = createServerFn({ method: "POST" })
 
 // ─── 9. Prediction contests ──────────────────────────────────────────────────
 
-export const listOpenPredictionContestsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listOpenPredictionContestsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(
     `select * from prediction_contests where status = 'open' and (ends_at is null or ends_at > now())
      order by match_at nulls last, created_at desc limit 20`,
   ).catch(() => []);
 });
 
-export const enterPredictionContestFn = createServerFn({ method: "POST" })
+export const enterPredictionContestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { contestId: string; optionId: string; amountCents?: number }) => d)
   .handler(async ({ data, context }) => {
@@ -583,7 +583,7 @@ export const enterPredictionContestFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "prediction_contest" };
   });
 
-export const fulfillPredictionEntryFn = createServerFn({ method: "POST" })
+export const fulfillPredictionEntryFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -609,7 +609,7 @@ export const fulfillPredictionEntryFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminSavePredictionContestFn = createServerFn({ method: "POST" })
+export const adminSavePredictionContestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -648,11 +648,11 @@ export const adminSavePredictionContestFn = createServerFn({ method: "POST" })
 
 // ─── 10. Live gifts ──────────────────────────────────────────────────────────
 
-export const listLiveGiftsCatalogFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listLiveGiftsCatalogFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from live_gift_catalog where active = true order by sort_order`).catch(() => []);
 });
 
-export const sendLiveGiftFn = createServerFn({ method: "POST" })
+export const sendLiveGiftFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -688,7 +688,7 @@ export const sendLiveGiftFn = createServerFn({ method: "POST" })
     return { ok: true, orderId: id, amountCents: amount, featureKey: "live_gifts" };
   });
 
-export const fulfillLiveGiftFn = createServerFn({ method: "POST" })
+export const fulfillLiveGiftFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
@@ -719,7 +719,7 @@ export const fulfillLiveGiftFn = createServerFn({ method: "POST" })
 
 // ─── 11. Affiliates ──────────────────────────────────────────────────────────
 
-export const trackAffiliateClickFn = createServerFn({ method: "POST" })
+export const trackAffiliateClickFn = createLocalFn({ method: "POST" })
   .validator((d: { productId?: string; articleId?: string; url?: string; userId?: string }) => d)
   .handler(async ({ data }) => {
     await q(
@@ -736,7 +736,7 @@ export const trackAffiliateClickFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const recordAffiliateCommissionFn = createServerFn({ method: "POST" })
+export const recordAffiliateCommissionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -767,7 +767,7 @@ export const recordAffiliateCommissionFn = createServerFn({ method: "POST" })
 
 // ─── Universal fulfill (STK / admin verify) ───────────────────────────────────
 
-export const fulfillAllRevenueFn = createServerFn({ method: "POST" })
+export const fulfillAllRevenueFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string; orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {

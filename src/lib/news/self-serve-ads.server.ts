@@ -2,7 +2,7 @@
  * Self-serve advertising for businesses.
  * Register → select placement → upload advert → campaign dates → pay → track performance.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -58,7 +58,7 @@ function priceForPlacement(
 
 
 /** Whether the signed-in user can still claim a 3-day self-serve free trial */
-export const adFreeTrialEligibilityFn = createServerFn({ method: "GET" })
+export const adFreeTrialEligibilityFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
@@ -75,7 +75,7 @@ export const adFreeTrialEligibilityFn = createServerFn({ method: "GET" })
     }
   });
 
-export const listAdPlacementsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listAdPlacementsFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const rows = await q(
       `select * from ad_placements where enabled = true order by sort_order, name`,
@@ -92,7 +92,7 @@ export const listAdPlacementsFn = createServerFn({ method: "GET" }).handler(asyn
   }
 });
 
-export const listAdPackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listAdPackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const rows = await q(
       `select * from ad_packages where enabled = true order by sort_order, price_cents`,
@@ -108,7 +108,7 @@ export const listAdPackagesFn = createServerFn({ method: "GET" }).handler(async 
   }
 });
 
-export const quoteAdCampaignFn = createServerFn({ method: "POST" })
+export const quoteAdCampaignFn = createLocalFn({ method: "POST" })
   .validator((d: { placementId: string; startDate: string; endDate: string }) => d)
   .handler(async ({ data }) => {
     const placement = await q1(`select * from ad_placements where id = $1 and enabled = true`, [
@@ -130,7 +130,7 @@ export const quoteAdCampaignFn = createServerFn({ method: "POST" })
 
 // ─── Business: create campaign ───────────────────────────────────────────────
 
-export const createAdCampaignFn = createServerFn({ method: "POST" })
+export const createAdCampaignFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -286,7 +286,7 @@ export const createAdCampaignFn = createServerFn({ method: "POST" })
 
 // ─── Advertiser dashboard ────────────────────────────────────────────────────
 
-export const myAdCampaignsFn = createServerFn({ method: "GET" })
+export const myAdCampaignsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = (context as any)?.user?.id || (context as any)?.session?.userId;
@@ -340,7 +340,7 @@ export const myAdCampaignsFn = createServerFn({ method: "GET" })
     return { campaigns, totals };
   });
 
-export const getAdCampaignFn = createServerFn({ method: "GET" })
+export const getAdCampaignFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
@@ -378,7 +378,7 @@ export const getAdCampaignFn = createServerFn({ method: "GET" })
     };
   });
 
-export const markCampaignPaidFn = createServerFn({ method: "POST" })
+export const markCampaignPaidFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { campaignId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -452,7 +452,7 @@ export const markCampaignPaidFn = createServerFn({ method: "POST" })
 
 // ─── Admin ───────────────────────────────────────────────────────────────────
 
-export const adminListAdCampaignsFn = createServerFn({ method: "GET" })
+export const adminListAdCampaignsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d?: { status?: string }) => d || {})
   .handler(async ({ data }) => {
@@ -472,7 +472,7 @@ export const adminListAdCampaignsFn = createServerFn({ method: "GET" })
     return { campaigns: rows };
   });
 
-export const adminReviewAdCampaignFn = createServerFn({ method: "POST" })
+export const adminReviewAdCampaignFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -570,7 +570,7 @@ export const adminReviewAdCampaignFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminUpsertAdPlacementFn = createServerFn({ method: "POST" })
+export const adminUpsertAdPlacementFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {

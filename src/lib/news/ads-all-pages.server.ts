@@ -1,7 +1,7 @@
 /**
  * Admin: enable ads on all pages, pick which ad/partner shows, add partners.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import {
@@ -80,7 +80,7 @@ export async function getSiteAdsPolicy(): Promise<SiteAdsPolicy> {
   }
 }
 
-export const adminGetSiteAdsPolicyFn = createServerFn({ method: "GET" })
+export const adminGetSiteAdsPolicyFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireStaff(requireUser(context));
@@ -106,7 +106,7 @@ export const adminGetSiteAdsPolicyFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSetSiteAdsPolicyFn = createServerFn({ method: "POST" })
+export const adminSetSiteAdsPolicyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -153,7 +153,7 @@ export const adminSetSiteAdsPolicyFn = createServerFn({ method: "POST" })
   });
 
 /** Select which partner/ad shows on a page */
-export const adminSetPageAdSelectionFn = createServerFn({ method: "POST" })
+export const adminSetPageAdSelectionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -189,7 +189,7 @@ export const adminSetPageAdSelectionFn = createServerFn({ method: "POST" })
   });
 
 /** Add a new custom ad partner */
-export const adminAddAdPartnerFn = createServerFn({ method: "POST" })
+export const adminAddAdPartnerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -264,7 +264,7 @@ export const adminAddAdPartnerFn = createServerFn({ method: "POST" })
 /**
  * Public: resolve whether a page should show ads and which network to use.
  */
-export const resolvePageAdFn = createServerFn({ method: "GET" })
+export const resolvePageAdFn = createLocalFn({ method: "GET" })
   .validator((d: { pageKey?: string; placement?: string } = {}) => d)
   .handler(async ({ data }) => {
     const pageKey = text(data.pageKey) || "global";

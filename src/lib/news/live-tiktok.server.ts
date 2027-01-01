@@ -2,7 +2,7 @@
  * TikTok-style LIVE: mute/block, comments toggle, flower gifts (points), match game.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -49,7 +49,7 @@ async function isBlockedOrMuted(postId: string, userId: string): Promise<{ block
 
 // ── Host moderation ──────────────────────────────────────────────
 
-export const setLiveCommentsEnabledFn = createServerFn({ method: "POST" })
+export const setLiveCommentsEnabledFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; enabled: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -62,7 +62,7 @@ export const setLiveCommentsEnabledFn = createServerFn({ method: "POST" })
     return { ok: true, commentsEnabled: !!data.enabled };
   });
 
-export const muteLiveViewerFn = createServerFn({ method: "POST" })
+export const muteLiveViewerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string; minutes?: number; reason?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -84,7 +84,7 @@ export const muteLiveViewerFn = createServerFn({ method: "POST" })
     return { ok: true, expiresAt: expires };
   });
 
-export const unmuteLiveViewerFn = createServerFn({ method: "POST" })
+export const unmuteLiveViewerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -97,7 +97,7 @@ export const unmuteLiveViewerFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const blockLiveViewerFn = createServerFn({ method: "POST" })
+export const blockLiveViewerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string; reason?: string; permanent?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -132,7 +132,7 @@ export const blockLiveViewerFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const unblockLiveViewerFn = createServerFn({ method: "POST" })
+export const unblockLiveViewerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -149,7 +149,7 @@ export const unblockLiveViewerFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const hideLiveCommentFn = createServerFn({ method: "POST" })
+export const hideLiveCommentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; commentId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -168,7 +168,7 @@ export const hideLiveCommentFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listLiveModerationFn = createServerFn({ method: "GET" })
+export const listLiveModerationFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { postId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -244,7 +244,7 @@ async function ensurePoints(userId: string) {
   return num(again[0]?.points) || starter;
 }
 
-export const getMyLivePointsFn = createServerFn({ method: "GET" })
+export const getMyLivePointsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -252,7 +252,7 @@ export const getMyLivePointsFn = createServerFn({ method: "GET" })
     return { points };
   });
 
-export const listLiveGiftsCatalogFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listLiveGiftsCatalogFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const rows = await q(
       `select id, name, icon, points_cost, host_points from live_gift_catalog
@@ -278,7 +278,7 @@ export const listLiveGiftsCatalogFn = createServerFn({ method: "GET" }).handler(
   }
 });
 
-export const sendLiveGiftFn = createServerFn({ method: "POST" })
+export const sendLiveGiftFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; giftId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -405,7 +405,7 @@ export const sendLiveGiftFn = createServerFn({ method: "POST" })
     };
   });
 
-export const recentLiveGiftsFn = createServerFn({ method: "GET" })
+export const recentLiveGiftsFn = createLocalFn({ method: "GET" })
   .validator((d: { postId: string }) => d)
   .handler(async ({ data }) => {
     const postId = text(data.postId);
@@ -438,7 +438,7 @@ export const recentLiveGiftsFn = createServerFn({ method: "GET" })
 
 // ── Match game (Red vs Blue) ─────────────────────────────────────
 
-export const startLiveMatchFn = createServerFn({ method: "POST" })
+export const startLiveMatchFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; seconds?: number; teamA?: string; teamB?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -477,7 +477,7 @@ export const startLiveMatchFn = createServerFn({ method: "POST" })
     return { ok: true, roundId, endsAt: ends };
   });
 
-export const joinLiveMatchFn = createServerFn({ method: "POST" })
+export const joinLiveMatchFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; team: "a" | "b" }) => d)
   .handler(async ({ data, context }) => {
@@ -534,7 +534,7 @@ async function finalizeMatch(roundId: string) {
   return { ...rows[0], winner, status: "ended" };
 }
 
-export const endLiveMatchFn = createServerFn({ method: "POST" })
+export const endLiveMatchFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -556,7 +556,7 @@ export const endLiveMatchFn = createServerFn({ method: "POST" })
     };
   });
 
-export const getLiveMatchFn = createServerFn({ method: "GET" })
+export const getLiveMatchFn = createLocalFn({ method: "GET" })
   .validator((d: { postId: string }) => d)
   .handler(async ({ data }) => {
     const postId = text(data.postId);

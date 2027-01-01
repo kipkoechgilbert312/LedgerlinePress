@@ -2,7 +2,7 @@
  * Prediction pools, savings products/shares, messaging, idle/auth gates, error log.
  * Site URL default: https://www.ledgerlinepress.com
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { canUseInAppMessaging } from "@/lib/news/messaging-access";
 import { getDb } from "@/lib/db";
@@ -19,7 +19,7 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
 
 export const SITE_DEFAULT_URL = "https://www.ledgerlinepress.com";
 
-export const getSiteAuthGatesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getSiteAuthGatesFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const s = await q1(
       `select registration_enabled, login_enabled, idle_logout_seconds, idle_logout_enabled,
@@ -50,7 +50,7 @@ export const getSiteAuthGatesFn = createServerFn({ method: "GET" }).handler(asyn
   }
 });
 
-export const adminSetAuthGatesFn = createServerFn({ method: "POST" })
+export const adminSetAuthGatesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     registrationEnabled?: boolean;
@@ -82,7 +82,7 @@ export const adminSetAuthGatesFn = createServerFn({ method: "POST" })
 
 // ─── Fixtures & prediction pools ────────────────────────────────────────────
 
-export const listFixturesFn = createServerFn({ method: "GET" })
+export const listFixturesFn = createLocalFn({ method: "GET" })
   .validator((d: { limit?: number } = {}) => d)
   .handler(async ({ data }) => {
     const fixtures = await q(
@@ -93,7 +93,7 @@ export const listFixturesFn = createServerFn({ method: "GET" })
     return { fixtures };
   });
 
-export const listOpenMarketsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listOpenMarketsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const markets = await q(
     `select m.*, f.home_team, f.away_team, f.league, f.kickoff_at, f.status as fixture_status
      from prediction_markets m
@@ -116,7 +116,7 @@ export const listOpenMarketsFn = createServerFn({ method: "GET" }).handler(async
   };
 });
 
-export const adminSaveFixtureFn = createServerFn({ method: "POST" })
+export const adminSaveFixtureFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     id?: string;
@@ -165,7 +165,7 @@ export const adminSaveFixtureFn = createServerFn({ method: "POST" })
     return { ok: true, id };
   });
 
-export const adminCreateMarketFn = createServerFn({ method: "POST" })
+export const adminCreateMarketFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     fixtureId: string;
@@ -195,7 +195,7 @@ export const adminCreateMarketFn = createServerFn({ method: "POST" })
   });
 
 /** Place a paid prediction — requires login; payment via STK or other methods */
-export const placePredictionBetFn = createServerFn({ method: "POST" })
+export const placePredictionBetFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     marketId: string;
@@ -243,7 +243,7 @@ export const placePredictionBetFn = createServerFn({ method: "POST" })
     };
   });
 
-export const settleMarketFn = createServerFn({ method: "POST" })
+export const settleMarketFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { marketId: string; winningOptionKey: string }) => d)
   .handler(async ({ data }) => {
@@ -265,7 +265,7 @@ export const settleMarketFn = createServerFn({ method: "POST" })
   });
 
 /** Pull free public fixtures (football-data.org style placeholder; admin can also enter manually) */
-export const syncFixturesFromApiFn = createServerFn({ method: "POST" })
+export const syncFixturesFromApiFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async () => {
     // Free demo: use open football-data.org competitions if API key in env; else no-op seed
@@ -315,7 +315,7 @@ export const syncFixturesFromApiFn = createServerFn({ method: "POST" })
 
 // ─── Savings products ───────────────────────────────────────────────────────
 
-export const listSavingsProductsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listSavingsProductsFn = createLocalFn({ method: "GET" }).handler(async () => {
   try {
     const products = await q(
       `select * from savings_products where enabled = true order by sort_order`,
@@ -326,7 +326,7 @@ export const listSavingsProductsFn = createServerFn({ method: "GET" }).handler(a
   }
 });
 
-export const buySharesFn = createServerFn({ method: "POST" })
+export const buySharesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { productId: string; shares: number; markPaid?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -350,7 +350,7 @@ export const buySharesFn = createServerFn({ method: "POST" })
     return { ok: true, amountCents: amount, shares };
   });
 
-export const adminSaveSavingsProductFn = createServerFn({ method: "POST" })
+export const adminSaveSavingsProductFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     id?: string;
@@ -412,7 +412,7 @@ export const adminSaveSavingsProductFn = createServerFn({ method: "POST" })
 
 // ─── Messaging ──────────────────────────────────────────────────────────────
 
-export const listMyThreadsFn = createServerFn({ method: "GET" })
+export const listMyThreadsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = String((context as any)?.userId || (context as any)?.user?.id || "");
@@ -442,7 +442,7 @@ export const listMyThreadsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const sendMessageFn = createServerFn({ method: "POST" })
+export const sendMessageFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: {
     threadId?: string;
@@ -559,7 +559,7 @@ export const sendMessageFn = createServerFn({ method: "POST" })
 
 // ─── Site errors ────────────────────────────────────────────────────────────
 
-export const logSiteErrorFn = createServerFn({ method: "POST" })
+export const logSiteErrorFn = createLocalFn({ method: "POST" })
   .validator((d: {
     level?: string;
     source?: string;
@@ -584,7 +584,7 @@ export const logSiteErrorFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const adminListSiteErrorsFn = createServerFn({ method: "GET" })
+export const adminListSiteErrorsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const errors = await q(
@@ -593,7 +593,7 @@ export const adminListSiteErrorsFn = createServerFn({ method: "GET" })
     return { errors };
   });
 
-export const adminResolveSiteErrorFn = createServerFn({ method: "POST" })
+export const adminResolveSiteErrorFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {

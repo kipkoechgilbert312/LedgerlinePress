@@ -3,7 +3,7 @@
  * dashboard feature flags, super-admin role limits.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -73,7 +73,7 @@ export async function requirePermission(userId: string, permissionKey: string) {
   }
 }
 
-export const listRolePermissionsFn = createServerFn({ method: "GET" })
+export const listRolePermissionsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = text((context as { userId?: string }).userId);
@@ -99,7 +99,7 @@ export const listRolePermissionsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const setRolePermissionFn = createServerFn({ method: "POST" })
+export const setRolePermissionFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { roleId: string; permissionKey: string; allowed: boolean }) => d)
   .handler(async ({ context, data }) => {
@@ -116,7 +116,7 @@ export const setRolePermissionFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const setUserPermissionOverrideFn = createServerFn({ method: "POST" })
+export const setUserPermissionOverrideFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { targetUserId: string; permissionKey: string; allowed: boolean; note?: string }) => d)
   .handler(async ({ context, data }) => {
@@ -134,7 +134,7 @@ export const setUserPermissionOverrideFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const assignStaffRoleFn = createServerFn({ method: "POST" })
+export const assignStaffRoleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { targetUserId: string; role: string }) => d)
   .handler(async ({ context, data }) => {
@@ -158,7 +158,7 @@ export const assignStaffRoleFn = createServerFn({ method: "POST" })
 
 // ── Dashboard feature flags ─────────────────────────────────────────────────
 
-export const listDashboardFeaturesFn = createServerFn({ method: "GET" })
+export const listDashboardFeaturesFn = createLocalFn({ method: "GET" })
   .validator((dashboardKey?: string) => dashboardKey || "")
   .handler(async ({ data }) => {
     const key = clean(text(data), 40);
@@ -178,7 +178,7 @@ export const listDashboardFeaturesFn = createServerFn({ method: "GET" })
     }));
   });
 
-export const setDashboardFeatureFn = createServerFn({ method: "POST" })
+export const setDashboardFeatureFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -213,7 +213,7 @@ export const setDashboardFeatureFn = createServerFn({ method: "POST" })
 
 // ── Viral share engine ──────────────────────────────────────────────────────
 
-export const recordShareEventFn = createServerFn({ method: "POST" })
+export const recordShareEventFn = createLocalFn({ method: "POST" })
   .validator(
     (d: {
       entityType: string;
@@ -278,7 +278,7 @@ async function ensureReferralCode(userId: string): Promise<string> {
   return code;
 }
 
-export const myReferralDashboardFn = createServerFn({ method: "GET" })
+export const myReferralDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = text((context as { userId?: string }).userId);
@@ -362,7 +362,7 @@ export const myReferralDashboardFn = createServerFn({ method: "GET" })
     };
   });
 
-export const trackReferralVisitFn = createServerFn({ method: "POST" })
+export const trackReferralVisitFn = createLocalFn({ method: "POST" })
   .validator((d: { code: string; path?: string; visitorKey?: string }) => d)
   .handler(async ({ data }) => {
     const code = clean(text(data.code), 40).toLowerCase();
@@ -467,7 +467,7 @@ export async function attributeReferralConversion(opts: {
   }
 }
 
-export const attributeReferralFn = createServerFn({ method: "POST" })
+export const attributeReferralFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { code: string; convertType: string }) => d)
   .handler(async ({ context, data }) => {
@@ -482,7 +482,7 @@ export const attributeReferralFn = createServerFn({ method: "POST" })
 
 // ── Programmatic SEO pages ──────────────────────────────────────────────────
 
-export const listSeoLandingsFn = createServerFn({ method: "GET" })
+export const listSeoLandingsFn = createLocalFn({ method: "GET" })
   .validator((d?: { status?: string; limit?: number }) => d || {})
   .handler(async ({ data }) => {
     const status = clean(text(data?.status) || "live", 20);
@@ -507,7 +507,7 @@ export const listSeoLandingsFn = createServerFn({ method: "GET" })
     }));
   });
 
-export const getSeoLandingFn = createServerFn({ method: "GET" })
+export const getSeoLandingFn = createLocalFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data }) => {
     const slug = clean(text(data), 160).replace(/^\/+/, "");
@@ -532,7 +532,7 @@ export const getSeoLandingFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminUpsertSeoLandingFn = createServerFn({ method: "POST" })
+export const adminUpsertSeoLandingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -607,7 +607,7 @@ export const adminUpsertSeoLandingFn = createServerFn({ method: "POST" })
 
 // ── Growth analytics snapshot ───────────────────────────────────────────────
 
-export const growthAnalyticsFn = createServerFn({ method: "GET" })
+export const growthAnalyticsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = text((context as { userId?: string }).userId);

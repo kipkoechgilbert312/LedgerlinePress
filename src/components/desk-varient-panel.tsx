@@ -23,6 +23,7 @@ import {
   addBlacklistFn,
   listBadgesFn,
   saveBadgeFn,
+  removeMagazineFn,
   type Quiz,
   type EventItem,
   type Gallery,
@@ -57,19 +58,24 @@ export function DeskVarientPanel({ initialTab = "quizzes" }: { initialTab?: Tab 
     { id: "blacklist", label: "Email block" },
   ];
 
+  const hints: Record<Tab, [string, string]> = {
+    quizzes: ["❓", "Shown on the homepage"], events: ["📅", "Shown on the homepage"], galleries: ["🖼️", "Shown on the homepage"],
+    widgets: ["🧩", "Blocks for the homepage"], nav: ["🔗", "Homepage quick links"], import: ["📥", "Creates drafts"],
+    ai: ["✨", "Drafting help"], authors: ["✍️", "Review writers"], badges: ["🏅", "Shown on the homepage"], blacklist: ["⛔", "Blocks sign-up"],
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-1 border-b border-line pb-2">
+    <div className="ll-desk space-y-5">
+      <div className="ll-masthead flex items-center justify-between gap-3 rounded-2xl">
+        <div><h2 className="font-serif text-2xl">Magazine studio</h2><p>Publish extras and manage what readers see.</p></div>
+        <a href="/" target="_blank" rel="noreferrer" className="shrink-0 rounded-xl border border-white/30 px-3 py-2 text-sm font-semibold">View homepage</a>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`rounded px-3 py-1.5 text-xs font-medium ${
-              tab === t.id ? "bg-claret text-white" : "bg-card text-mute hover:text-ink"
-            }`}
-          >
-            {t.label}
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className="ll-tile">
+            <span aria-hidden="true">{hints[t.id][0]}</span>
+            <strong>{t.label}</strong>
+            <small>{hints[t.id][1]}</small>
           </button>
         ))}
       </div>
@@ -91,16 +97,18 @@ function QuizzesPanel() {
   const [list, setList] = useState<Quiz[]>([]);
   const [title, setTitle] = useState("");
   const [qText, setQText] = useState("");
-  const [opts, setOpts] = useState("Option A|Option B|Option C");
+  const [opts, setOpts] = useState("");
   const [correct, setCorrect] = useState(0);
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    listQuizzesFn({ data: true }).then(setList).catch(() => setList([]));
+    listQuizzesFn({ data: false }).then(setList).catch(() => setList([]));
   }, []);
 
   async function create() {
-    const options = opts.split("|").map((label, i) => ({
+    const answers = opts.split("\n").map((x) => x.trim()).filter(Boolean);
+    if (!qText.trim() || answers.length < 2) return setMsg("Enter a question and at least two answers.");
+    const options = answers.map((label, i) => ({
       id: `o${i}`,
       label: label.trim(),
       correct: i === correct,
@@ -127,7 +135,7 @@ function QuizzesPanel() {
       },
     });
     setMsg(res.ok ? `Saved · /quiz/${res.slug}` : res.error || "Failed");
-    if (res.ok) listQuizzesFn({ data: true }).then(setList);
+    if (res.ok) listQuizzesFn({ data: false }).then(setList);
   }
 
   return (
@@ -146,21 +154,12 @@ function QuizzesPanel() {
           onChange={(e) => setQText(e.target.value)}
           className="rounded border border-line bg-bg px-2 py-1.5 text-sm"
         />
-        <input
-          placeholder="Options separated by |"
-          value={opts}
-          onChange={(e) => setOpts(e.target.value)}
-          className="rounded border border-line bg-bg px-2 py-1.5 text-sm sm:col-span-2"
-        />
-        <label className="text-xs">
-          Correct option index (0-based)
-          <input
-            type="number"
-            min={0}
-            value={correct}
-            onChange={(e) => setCorrect(Number(e.target.value))}
-            className="ml-2 w-16 rounded border border-line bg-bg px-1"
-          />
+        <textarea placeholder="Answers, one per line" rows={4} value={opts} onChange={(e) => { setOpts(e.target.value); setCorrect(0); }} className="sm:col-span-2" />
+        <label className="text-sm font-semibold sm:col-span-2">
+          Correct answer
+          <select value={correct} onChange={(e) => setCorrect(Number(e.target.value))}>
+            {opts.split("\n").map((x) => x.trim()).filter(Boolean).map((x, i) => <option key={i} value={i}>{x}</option>)}
+          </select>
         </label>
         <button type="button" onClick={create} className="rounded bg-claret px-3 py-1.5 text-sm text-white">
           Create trivia quiz
@@ -173,9 +172,9 @@ function QuizzesPanel() {
             <span>
               {q.title} <span className="text-mute">({q.quizType})</span>
             </span>
-            <a href={`/quiz/${q.slug}`} className="text-claret underline" target="_blank" rel="noreferrer">
+            <span className="flex gap-3"><a href={`/quiz/${q.slug}`} className="text-claret underline" target="_blank" rel="noreferrer">
               Open
-            </a>
+            </a><Remove kind="quiz" id={q.id} done={() => void listQuizzesFn({ data: false }).then(setList)} /></span>
           </li>
         ))}
       </ul>
@@ -192,14 +191,14 @@ function EventsPanel() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    listEventsFn({ data: true }).then(setList).catch(() => setList([]));
+    listEventsFn({ data: false }).then(setList).catch(() => setList([]));
   }, []);
 
   async function create() {
     const res = await saveEventFn({
       data: {
         title: title || "Untitled event",
-        startsAt: startsAt || new Date().toISOString(),
+        startsAt: startsAt ? `${startsAt}:00+03:00` : new Date().toISOString(),
         locationName: location,
         registrationUrl: reg,
         status: "published",
@@ -208,7 +207,7 @@ function EventsPanel() {
       },
     });
     setMsg(res.ok ? `Saved · /event/${res.slug}` : res.error || "Failed");
-    if (res.ok) listEventsFn({ data: true }).then(setList);
+    if (res.ok) listEventsFn({ data: false }).then(setList);
   }
 
   return (
@@ -248,9 +247,9 @@ function EventsPanel() {
         {list.map((e) => (
           <li key={e.id} className="flex justify-between border-b border-line py-1">
             <span>{e.title}</span>
-            <a href={`/event/${e.slug}`} className="text-claret underline" target="_blank" rel="noreferrer">
+            <span className="flex gap-3"><a href={`/event/${e.slug}`} className="text-claret underline" target="_blank" rel="noreferrer">
               Open
-            </a>
+            </a><Remove kind="event" id={e.id} done={() => void listEventsFn({ data: false }).then(setList)} /></span>
           </li>
         ))}
       </ul>
@@ -265,7 +264,7 @@ function GalleriesPanel() {
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    listGalleriesFn({ data: true }).then(setList).catch(() => setList([]));
+    listGalleriesFn({ data: false }).then(setList).catch(() => setList([]));
   }, []);
 
   async function create() {
@@ -283,7 +282,7 @@ function GalleriesPanel() {
       },
     });
     setMsg(res.ok ? `Saved · /gallery/${res.slug}` : res.error || "Failed");
-    if (res.ok) listGalleriesFn({ data: true }).then(setList);
+    if (res.ok) listGalleriesFn({ data: false }).then(setList);
   }
 
   return (
@@ -312,9 +311,9 @@ function GalleriesPanel() {
         {list.map((g) => (
           <li key={g.id} className="flex justify-between border-b border-line py-1">
             <span>{g.title}</span>
-            <a href={`/gallery/${g.slug}`} className="text-claret underline" target="_blank" rel="noreferrer">
+            <span className="flex gap-3"><a href={`/gallery/${g.slug}`} className="text-claret underline" target="_blank" rel="noreferrer">
               Open
-            </a>
+            </a><Remove kind="gallery" id={g.id} done={() => void listGalleriesFn({ data: false }).then(setList)} /></span>
           </li>
         ))}
       </ul>
@@ -326,16 +325,17 @@ function WidgetsPanel() {
   const [list, setList] = useState<SiteWidget[]>([]);
   const [title, setTitle] = useState("");
   const [html, setHtml] = useState("");
-  const [placement, setPlacement] = useState("sidebar");
+  const [placement, setPlacement] = useState("home_top");
 
   useEffect(() => {
     listWidgetsFn({ data: "" }).then(setList).catch(() => setList([]));
   }, []);
 
   async function create() {
-    await saveWidgetFn({
+    const res = await saveWidgetFn({
       data: { title, htmlContent: html, widgetType: "html", placement, active: true },
     });
+    if (!res.ok) return window.alert(res.error || "Could not save.");
     listWidgetsFn({ data: "" }).then(setList);
     setTitle("");
     setHtml("");
@@ -356,11 +356,8 @@ function WidgetsPanel() {
           onChange={(e) => setPlacement(e.target.value)}
           className="rounded border border-line bg-bg px-2 py-1.5 text-sm"
         >
-          <option value="sidebar">Sidebar</option>
           <option value="home_top">Home top</option>
-          <option value="home_bottom">Home bottom</option>
-          <option value="story_bottom">Story bottom</option>
-          <option value="footer">Footer</option>
+          <option value="home_bottom">Home lower section</option>
         </select>
         <textarea
           placeholder="HTML content"
@@ -406,7 +403,8 @@ function NavPanel() {
   }, []);
 
   async function add() {
-    await saveNavFn({ data: { label, href, sortOrder: list.length, active: true } });
+    const res = await saveNavFn({ data: { label, href, sortOrder: list.length, active: true } });
+    if (!res.ok) return window.alert(res.error || "Could not save.");
     listNavFn().then(setList);
     setLabel("");
     setHref("");
@@ -435,7 +433,7 @@ function NavPanel() {
       <ol className="list-decimal space-y-1 pl-5 text-sm">
         {list.map((n) => (
           <li key={n.id}>
-            {n.label} → {n.href}
+            {n.label} → {n.href} <Remove kind="nav" id={n.id} done={() => void listNavFn().then(setList)} />
           </li>
         ))}
       </ol>
@@ -495,7 +493,7 @@ function AiPanel() {
   return (
     <div className="space-y-4">
       <h3 className="font-serif text-xl font-semibold">AI writer</h3>
-      <p className="text-xs text-mute">Requires OpenAI or Gemini API key in LedgerlinePress → Settings (ai_openai_key / ai_gemini_key).</p>
+      <p className="text-xs text-mute">Requires OpenAI or Gemini API key saved as a server secret (OPENAI_API_KEY or GEMINI_API_KEY).</p>
       <select
         value={mode}
         onChange={(e) => setMode(e.target.value as typeof mode)}
@@ -522,6 +520,13 @@ function AiPanel() {
         {busy ? "Generating…" : "Generate"}
       </button>
       {err ? <p className="text-sm text-red-600">{err}</p> : null}
+      {out ? (
+        <button type="button" className="rounded bg-claret px-3 py-1.5 text-sm text-white" onClick={async () => {
+          const cell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+          const res = await bulkImportFn({ data: { csv: `title,body\n${cell(prompt.slice(0, 120))},${cell(out)}` } });
+          setErr(res.ok && res.success ? "Saved as a draft." : "Could not save the draft.");
+        }}>Save as draft</button>
+      ) : null}
       {out ? (
         <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded border border-line bg-bg p-3 text-xs">
           {out}
@@ -596,7 +601,8 @@ function BadgesPanel() {
   }, []);
 
   async function add() {
-    await saveBadgeFn({ data: { name, icon, color: "#8B0000" } });
+    const res = await saveBadgeFn({ data: { name, icon, color: "#8B0000" } });
+    if (!res.ok) return window.alert(res.error || "Could not save.");
     listBadgesFn().then(setList);
     setName("");
   }
@@ -624,7 +630,7 @@ function BadgesPanel() {
       <ul className="flex flex-wrap gap-2 text-sm">
         {list.map((b) => (
           <li key={b.id} className="rounded-full border border-line px-3 py-1" style={{ color: b.color }}>
-            {b.icon} {b.name}
+            {b.icon} {b.name} <Remove kind="badge" id={b.id} done={() => void listBadgesFn().then(setList)} />
           </li>
         ))}
       </ul>
@@ -644,7 +650,8 @@ function BlacklistPanel() {
   }, []);
 
   async function add() {
-    await addBlacklistFn({ data: { emailOrDomain: val, reason } });
+    const res = await addBlacklistFn({ data: { emailOrDomain: val, reason } });
+    if (!res.ok) return window.alert(res.error || "Could not save.");
     listBlacklistFn().then(setList);
     setVal("");
     setReason("");
@@ -673,10 +680,22 @@ function BlacklistPanel() {
       <ul className="space-y-1 text-sm">
         {list.map((b) => (
           <li key={b.id} className="border-b border-line py-1">
-            <code>{b.emailOrDomain}</code> {b.reason ? `— ${b.reason}` : ""}
+            <code>{b.emailOrDomain}</code> {b.reason ? `— ${b.reason}` : ""} <Remove kind="block" id={b.id} done={() => void listBlacklistFn().then(setList)} />
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function Remove({ kind, id, done }: { kind: "quiz" | "event" | "gallery" | "nav" | "badge" | "block"; id: string; done: () => void }) {
+  const [sure, setSure] = useState(false);
+  return (
+    <button type="button" className="text-sm font-semibold text-red-700" onClick={() => {
+      if (!sure) return setSure(true);
+      void removeMagazineFn({ data: { kind, id } }).then(done).catch((e) => window.alert(e.message));
+    }}>
+      {sure ? "Tap again to confirm" : kind === "quiz" || kind === "event" || kind === "gallery" ? "Unpublish" : "Remove"}
+    </button>
   );
 }

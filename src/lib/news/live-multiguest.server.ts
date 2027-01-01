@@ -1,7 +1,7 @@
 /**
  * TikTok-style multi-guest: host enables seats, viewers request (+), host accept/invite/disconnect.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -42,7 +42,7 @@ async function activeGuestCount(postId: string) {
 }
 
 /** Host: turn multi-guest on/off and set policy / max / layout */
-export const setMultiguestSettingsFn = createServerFn({ method: "POST" })
+export const setMultiguestSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -74,7 +74,7 @@ export const setMultiguestSettingsFn = createServerFn({ method: "POST" })
   });
 
 /** Viewer: request to join as guest (TikTok + / Request) */
-export const requestMultiguestFn = createServerFn({ method: "POST" })
+export const requestMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; mode?: "video" | "audio" }) => d)
   .handler(async ({ data, context }) => {
@@ -147,7 +147,7 @@ export const requestMultiguestFn = createServerFn({ method: "POST" })
   });
 
 /** Host: accept a pending request or invite a viewer */
-export const acceptMultiguestFn = createServerFn({ method: "POST" })
+export const acceptMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -189,7 +189,7 @@ export const acceptMultiguestFn = createServerFn({ method: "POST" })
   });
 
 /** Host: invite (same as accept but marks invited first if not pending) */
-export const inviteMultiguestFn = createServerFn({ method: "POST" })
+export const inviteMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -207,7 +207,7 @@ export const inviteMultiguestFn = createServerFn({ method: "POST" })
   });
 
 /** Viewer: accept host invite → become active guest */
-export const acceptInviteMultiguestFn = createServerFn({ method: "POST" })
+export const acceptInviteMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -241,7 +241,7 @@ export const acceptInviteMultiguestFn = createServerFn({ method: "POST" })
     return { ok: true, status: "active", seat };
   });
 
-export const declineMultiguestFn = createServerFn({ method: "POST" })
+export const declineMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -259,7 +259,7 @@ export const declineMultiguestFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const kickMultiguestFn = createServerFn({ method: "POST" })
+export const kickMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string; targetUserId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -279,7 +279,7 @@ export const kickMultiguestFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const leaveMultiguestFn = createServerFn({ method: "POST" })
+export const leaveMultiguestFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { postId: string }) => d)
   .handler(async ({ data, context }) => {
@@ -297,7 +297,7 @@ export const leaveMultiguestFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listMultiguestFn = createServerFn({ method: "GET" })
+export const listMultiguestFn = createLocalFn({ method: "GET" })
   .validator((d: { postId: string }) => d)
   .handler(async ({ data }) => {
     const postId = text(data.postId);

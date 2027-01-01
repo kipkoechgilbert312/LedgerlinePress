@@ -3,7 +3,7 @@
  * LedgerlinePress collects payment → fee → seller payout details,
  * delivery tracking, buyer ack, invoices.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { brandEmailFrom, brandSubject, brandBody, BRAND_NAME } from "./ledgerlinepress-branding";
@@ -77,7 +77,7 @@ async function logEvent(orderId: string, kind: string, message: string) {
 
 // ─── Public terms ────────────────────────────────────────────────────────────
 
-export const getMiniShopTermsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const getMiniShopTermsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const c = await compliance();
   return {
     termsMd: (c as any).terms_md,
@@ -86,7 +86,7 @@ export const getMiniShopTermsFn = createServerFn({ method: "GET" }).handler(asyn
   };
 });
 
-export const adminSaveMiniShopComplianceFn = createServerFn({ method: "POST" })
+export const adminSaveMiniShopComplianceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, any>) => d)
   .handler(async ({ data, context }) => {
@@ -125,7 +125,7 @@ export const adminSaveMiniShopComplianceFn = createServerFn({ method: "POST" })
 
 // ─── Seller verification ─────────────────────────────────────────────────────
 
-export const submitSellerVerificationFn = createServerFn({ method: "POST" })
+export const submitSellerVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -197,7 +197,7 @@ export const submitSellerVerificationFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminReviewSellerVerificationFn = createServerFn({ method: "POST" })
+export const adminReviewSellerVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; approve: boolean; note?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -221,7 +221,7 @@ export const adminReviewSellerVerificationFn = createServerFn({ method: "POST" }
 
 // ─── Seller payout profile (where LedgerlinePress credits seller — not buyer pay-to) ─
 
-export const saveSellerPayoutFn = createServerFn({ method: "POST" })
+export const saveSellerPayoutFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -263,7 +263,7 @@ export const saveSellerPayoutFn = createServerFn({ method: "POST" })
 
 // ─── Products ────────────────────────────────────────────────────────────────
 
-export const sellerSaveProductFn = createServerFn({ method: "POST" })
+export const sellerSaveProductFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -365,7 +365,7 @@ export const sellerSaveProductFn = createServerFn({ method: "POST" })
     return { ok: true, id, slug };
   });
 
-export const trackProductEventFn = createServerFn({ method: "POST" })
+export const trackProductEventFn = createLocalFn({ method: "POST" })
   .validator((d: { listingId: string; kind: "click" | "share" }) => d)
   .handler(async ({ data }) => {
     if (data.kind === "click") {
@@ -382,7 +382,7 @@ export const trackProductEventFn = createServerFn({ method: "POST" })
 
 // ─── Checkout (buyer pays LedgerlinePress) ───────────────────────────────────
 
-export const createMarketOrderFn = createServerFn({ method: "POST" })
+export const createMarketOrderFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -489,7 +489,7 @@ export const createMarketOrderFn = createServerFn({ method: "POST" })
   });
 
 /** Called after STK/payment success — funds held by LedgerlinePress */
-export const fulfillMarketOrderPaymentFn = createServerFn({ method: "POST" })
+export const fulfillMarketOrderPaymentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -564,7 +564,7 @@ Phone: ${(order as any).buyer_phone}
 
 // ─── Tracking (seller) ───────────────────────────────────────────────────────
 
-export const sellerSetTrackingFn = createServerFn({ method: "POST" })
+export const sellerSetTrackingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -637,7 +637,7 @@ ${ackUrl}
     return { ok: true };
   });
 
-export const buyerAcknowledgeFn = createServerFn({ method: "POST" })
+export const buyerAcknowledgeFn = createLocalFn({ method: "POST" })
   .validator((d: { token: string }) => d)
   .handler(async ({ data }) => {
     const order = await q1(
@@ -697,7 +697,7 @@ export const buyerAcknowledgeFn = createServerFn({ method: "POST" })
 
 // ─── Dashboards ──────────────────────────────────────────────────────────────
 
-export const sellerMiniShopDashboardFn = createServerFn({ method: "GET" })
+export const sellerMiniShopDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -728,7 +728,7 @@ export const sellerMiniShopDashboardFn = createServerFn({ method: "GET" })
     return { products, orders, stats, profile };
   });
 
-export const buyerOrdersFn = createServerFn({ method: "GET" })
+export const buyerOrdersFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -742,7 +742,7 @@ export const buyerOrdersFn = createServerFn({ method: "GET" })
     ).catch(() => []);
   });
 
-export const banSellerFn = createServerFn({ method: "POST" })
+export const banSellerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; banned: boolean }) => d)
   .handler(async ({ data, context }) => {

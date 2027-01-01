@@ -3,7 +3,7 @@
  * Lists migrations/*.sql, shows applied vs pending (_migrations table),
  * applies pending (or a single file) from the Desk — same logic as scripts/migrate.mjs.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -158,7 +158,7 @@ async function applyOne(name: string, runBy: string): Promise<{ name: string; ok
 
 // ─── Server functions ────────────────────────────────────────────────────────
 
-export const adminListMigrationsFn = createServerFn({ method: "GET" })
+export const adminListMigrationsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     if (!isAdmin(context)) throw new Error("Admins only");
@@ -193,7 +193,7 @@ export const adminListMigrationsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminRunPendingMigrationsFn = createServerFn({ method: "POST" })
+export const adminRunPendingMigrationsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d?: { stopOnError?: boolean }) => d || {})
   .handler(async ({ data, context }) => {
@@ -227,7 +227,7 @@ export const adminRunPendingMigrationsFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminRunOneMigrationFn = createServerFn({ method: "POST" })
+export const adminRunOneMigrationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { name: string }) => d)
   .handler(async ({ data, context }) => {

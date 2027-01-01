@@ -2,7 +2,7 @@
  * Mini-marketplace: verified shops, listing plans, product sales (split payout),
  * local deals/coupons with placement fees + redemption cut.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import {
@@ -155,11 +155,11 @@ function mapListing(r: Record<string, any>) {
 
 // ── Public ───────────────────────────────────────────────────────
 
-export const marketSettingsFn = createServerFn({ method: "GET" }).handler(async () =>
+export const marketSettingsFn = createLocalFn({ method: "GET" }).handler(async () =>
   getMarketSettings(),
 );
 
-export const listMarketCategoriesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listMarketCategoriesFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select * from market_categories where active = true order by sort_order`,
   ).catch(() => []);
@@ -173,7 +173,7 @@ export const listMarketCategoriesFn = createServerFn({ method: "GET" }).handler(
   };
 });
 
-export const listMarketListingsFn = createServerFn({ method: "GET" })
+export const listMarketListingsFn = createLocalFn({ method: "GET" })
   .validator(
     (d: {
       q?: string;
@@ -239,7 +239,7 @@ export const listMarketListingsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const getMarketListingFn = createServerFn({ method: "GET" })
+export const getMarketListingFn = createLocalFn({ method: "GET" })
   .validator((d: { idOrSlug: string }) => d)
   .handler(async ({ data }) => {
     const key = text(data.idOrSlug);
@@ -264,7 +264,7 @@ export const getMarketListingFn = createServerFn({ method: "GET" })
 
 // ── Seller onboarding ────────────────────────────────────────────
 
-export const submitMarketVerificationFn = createServerFn({ method: "POST" })
+export const submitMarketVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -293,7 +293,7 @@ export const submitMarketVerificationFn = createServerFn({ method: "POST" })
   });
 
 /** Seller pay fields are for LedgerlinePress to credit the seller — never shown as public pay-to for buyers unless the account is a LedgerlinePress partner. */
-export const updateSellerProfileFn = createServerFn({ method: "POST" })
+export const updateSellerProfileFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -332,7 +332,7 @@ export const updateSellerProfileFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const listSellerPlansFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listSellerPlansFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select * from market_listing_plans where active = true order by sort_order`,
   ).catch(() => []);
@@ -350,7 +350,7 @@ export const listSellerPlansFn = createServerFn({ method: "GET" }).handler(async
   };
 });
 
-export const subscribeSellerPlanFn = createServerFn({ method: "POST" })
+export const subscribeSellerPlanFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { planId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -422,7 +422,7 @@ export const subscribeSellerPlanFn = createServerFn({ method: "POST" })
 
 // ── Listings ─────────────────────────────────────────────────────
 
-export const createMarketListingFn = createServerFn({ method: "POST" })
+export const createMarketListingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -547,7 +547,7 @@ export const createMarketListingFn = createServerFn({ method: "POST" })
   });
 
 /** Buyer purchases listing — platform fee, net credited to seller wallet */
-export const buyMarketListingFn = createServerFn({ method: "POST" })
+export const buyMarketListingFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -650,7 +650,7 @@ export const buyMarketListingFn = createServerFn({ method: "POST" })
     };
   });
 
-export const myMarketDashboardFn = createServerFn({ method: "GET" })
+export const myMarketDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = requireUser(context);
@@ -706,7 +706,7 @@ export const myMarketDashboardFn = createServerFn({ method: "GET" })
 
 // ── Deals / coupons ──────────────────────────────────────────────
 
-export const listDealPackagesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listDealPackagesFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select * from market_deal_packages where active = true order by sort_order`,
   ).catch(() => []);
@@ -723,7 +723,7 @@ export const listDealPackagesFn = createServerFn({ method: "GET" }).handler(asyn
   };
 });
 
-export const listMarketDealsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listMarketDealsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const rows = await q(
     `select d.*, coalesce(nullif(p.market_shop_name,''), p.display_name) as shop_name
      from market_deals d
@@ -748,7 +748,7 @@ export const listMarketDealsFn = createServerFn({ method: "GET" }).handler(async
   };
 });
 
-export const createMarketDealFn = createServerFn({ method: "POST" })
+export const createMarketDealFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -842,7 +842,7 @@ export const createMarketDealFn = createServerFn({ method: "POST" })
     };
   });
 
-export const redeemMarketDealFn = createServerFn({ method: "POST" })
+export const redeemMarketDealFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { dealId: string; payMethod?: string; phone?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -914,7 +914,7 @@ export const redeemMarketDealFn = createServerFn({ method: "POST" })
 
 // ── Admin ────────────────────────────────────────────────────────
 
-export const adminReviewMarketVerificationFn = createServerFn({ method: "POST" })
+export const adminReviewMarketVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { requestId: string; status: "approved" | "rejected"; note?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -939,7 +939,7 @@ export const adminReviewMarketVerificationFn = createServerFn({ method: "POST" }
     return { ok: true };
   });
 
-export const adminSetMarketSettingsFn = createServerFn({ method: "POST" })
+export const adminSetMarketSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {

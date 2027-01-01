@@ -5,6 +5,7 @@
  * payout detail validation, admin migration listing.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 
@@ -91,7 +92,7 @@ export const adminSaveAdPolicyFn = createServerFn({ method: "POST" })
 
 // ─── Presence ────────────────────────────────────────────────────────────────
 
-export const heartbeatPresenceFn = createServerFn({ method: "POST" })
+export const heartbeatPresenceFn = createLocalFn({ method: "POST" })
   .validator((d: { sessionId: string; path?: string; userId?: string }) => d)
   .handler(async ({ data }) => {
     const sid = (data.sessionId || "").slice(0, 80);
@@ -109,7 +110,7 @@ export const heartbeatPresenceFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const liveVisitorCountFn = createServerFn({ method: "GET" }).handler(async () => {
+export const liveVisitorCountFn = createLocalFn({ method: "GET" }).handler(async () => {
   const row = await q1(
     `select count(*)::int as n from presence_heartbeats where last_seen > now() - interval '3 minutes'`,
   ).catch(() => ({ n: 0 }));
@@ -118,7 +119,7 @@ export const liveVisitorCountFn = createServerFn({ method: "GET" }).handler(asyn
 
 // ─── Keep-reading / exit offers ──────────────────────────────────────────────
 
-export const getEngagementOfferFn = createServerFn({ method: "POST" })
+export const getEngagementOfferFn = createLocalFn({ method: "POST" })
   .validator((d: { trigger: string; category?: string; articleId?: string; path?: string }) => d)
   .handler(async ({ data }) => {
     const offer = await q1(
@@ -151,7 +152,7 @@ export const getEngagementOfferFn = createServerFn({ method: "POST" })
 
 // ─── Return visitor goodies ──────────────────────────────────────────────────
 
-export const claimReturnVisitFn = createServerFn({ method: "POST" })
+export const claimReturnVisitFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { sessionId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -234,7 +235,7 @@ export const adminSaveActivityRuleFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const creditActivityFn = createServerFn({ method: "POST" })
+export const creditActivityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { activityKey: string; refKey?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -513,7 +514,7 @@ export const listDetectedPaymentsFn = createServerFn({ method: "GET" })
 
 // ─── Payout details validation ───────────────────────────────────────────────
 
-export const validateAndSavePayoutDetailsFn = createServerFn({ method: "POST" })
+export const validateAndSavePayoutDetailsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -583,7 +584,7 @@ export const validateAndSavePayoutDetailsFn = createServerFn({ method: "POST" })
     };
   });
 
-export const requestAutoWithdrawFn = createServerFn({ method: "POST" })
+export const requestAutoWithdrawFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d?: { amountCents?: number }) => d || {})
   .handler(async ({ data, context }) => {
@@ -658,7 +659,7 @@ export {
 } from "./admin-migrations.server";
 
 /** @deprecated use admin dashboard run — kept for log-only calls */
-export const adminLogMigrationRunFn = createServerFn({ method: "POST" })
+export const adminLogMigrationRunFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { filename: string; status?: string; detail?: string }) => d)
   .handler(async ({ data, context }) => {

@@ -2,7 +2,7 @@
  * SEO Intelligence — GSC (optional), PageSpeed Insights, internal audit, recommendations.
  * Admin / super_admin only. Secrets never returned to the client.
  */
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { randomBytes, createSign, createHash } from "node:crypto";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
@@ -92,7 +92,7 @@ function assertSafePublicUrl(urlStr: string, allowedOrigin?: string) {
   return u.toString();
 }
 
-export const getSeoIntelligenceSettingsFn = createServerFn({ method: "GET" })
+export const getSeoIntelligenceSettingsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -110,7 +110,7 @@ export const getSeoIntelligenceSettingsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const saveSeoIntelligenceSettingsFn = createServerFn({ method: "POST" })
+export const saveSeoIntelligenceSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -187,7 +187,7 @@ async function googleAccessToken(saJson: string): Promise<string> {
   return data.access_token;
 }
 
-export const syncGscFn = createServerFn({ method: "POST" })
+export const syncGscFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -265,7 +265,7 @@ export const syncGscFn = createServerFn({ method: "POST" })
     return { ok: true, message: "GSC data synced (28-day snapshot)." };
   });
 
-export const runPageSpeedFn = createServerFn({ method: "POST" })
+export const runPageSpeedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { url: string; strategy?: "mobile" | "desktop" }) => d)
   .handler(async ({ data, context }) => {
@@ -315,7 +315,7 @@ export const runPageSpeedFn = createServerFn({ method: "POST" })
     };
   });
 
-export const runInternalSeoAuditFn = createServerFn({ method: "POST" })
+export const runInternalSeoAuditFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -402,7 +402,7 @@ export const runInternalSeoAuditFn = createServerFn({ method: "POST" })
     return { runId, pagesChecked: checked, issuesFound: issues };
   });
 
-export const listSeoDashboardFn = createServerFn({ method: "GET" })
+export const listSeoDashboardFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -432,7 +432,7 @@ export const listSeoDashboardFn = createServerFn({ method: "GET" })
     };
   });
 
-export const generateSeoRecommendationsFn = createServerFn({ method: "POST" })
+export const generateSeoRecommendationsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);

@@ -3,6 +3,7 @@
  * Twilio/WhatsApp/OpenAI/n8n hooks, theme, 2FA flags, reports.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
 import { createHash, randomBytes } from "node:crypto";
@@ -31,7 +32,7 @@ function renderTemplate(str: string, vars: Record<string, string>) {
 
 const KANBAN_COLS = ["applied", "shortlisted", "interview", "offered", "hired", "rejected"] as const;
 
-export const employerKanbanFn = createServerFn({ method: "GET" })
+export const employerKanbanFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d?: { jobId?: string }) => d || {})
   .handler(async ({ data, context }) => {
@@ -60,7 +61,7 @@ export const employerKanbanFn = createServerFn({ method: "GET" })
     return { columns: [...KANBAN_COLS], board };
   });
 
-export const employerMoveKanbanFn = createServerFn({ method: "POST" })
+export const employerMoveKanbanFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { applicationId: string; column: string; order?: number; notify?: boolean }) => d)
   .handler(async ({ data, context }) => {
@@ -103,15 +104,15 @@ export const employerMoveKanbanFn = createServerFn({ method: "POST" })
 
 // ─── Skills / types ──────────────────────────────────────────────────────────
 
-export const listJobSkillsFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listJobSkillsFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from job_skills where enabled = true order by sort_order`).catch(() => []);
 });
 
-export const listJobTypesFn = createServerFn({ method: "GET" }).handler(async () => {
+export const listJobTypesFn = createLocalFn({ method: "GET" }).handler(async () => {
   return q(`select * from job_types where enabled = true order by sort_order`).catch(() => []);
 });
 
-export const setJobSkillsFn = createServerFn({ method: "POST" })
+export const setJobSkillsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { jobId: string; skillIds: string[] }) => d)
   .handler(async ({ data, context }) => {
@@ -377,7 +378,7 @@ export const saveThemeSettingsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const triggerN8nWebhookFn = createServerFn({ method: "POST" })
+export const triggerN8nWebhookFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { event: string; payload?: any }) => d)
   .handler(async ({ data, context }) => {
@@ -399,7 +400,7 @@ export const triggerN8nWebhookFn = createServerFn({ method: "POST" })
     return { ok: res.ok, status: res.status };
   });
 
-export const openaiAssistFn = createServerFn({ method: "POST" })
+export const openaiAssistFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { prompt: string }) => d)
   .handler(async ({ data, context }) => {
@@ -447,7 +448,7 @@ function base32Encode(buf: Buffer) {
   return out;
 }
 
-export const setup2faFn = createServerFn({ method: "POST" })
+export const setup2faFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);
@@ -467,7 +468,7 @@ export const setup2faFn = createServerFn({ method: "POST" })
     };
   });
 
-export const enable2faFn = createServerFn({ method: "POST" })
+export const enable2faFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { code: string }) => d)
   .handler(async ({ data, context }) => {
@@ -509,7 +510,7 @@ export const enable2faFn = createServerFn({ method: "POST" })
     };
   });
 
-export const employerReportFn = createServerFn({ method: "GET" })
+export const employerReportFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = uid(context);

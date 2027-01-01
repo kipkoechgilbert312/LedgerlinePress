@@ -217,6 +217,12 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user: { email?: string }) => {
+          const { isEmailBlacklisted } = await import("@/lib/news/varient-parity");
+          const { fromServiceAuthEmail } = await import("@/lib/auth/service-identity");
+          const address = String(user?.email || "");
+          if (address && (await isEmailBlacklisted(fromServiceAuthEmail(address) || address).catch(() => false))) {
+            throw new Error("This email address cannot be used to register.");
+          }
           try {
             const { isRegistrationOpen } = await import("@/lib/news/registration-gates.server");
             const key = String(user?.email || "").split("--")[0];

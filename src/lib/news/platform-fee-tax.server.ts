@@ -3,7 +3,7 @@
  * LedgerlinePress sets basis points (bps: 1000 = 10%). Can disable either.
  */
 import { randomBytes } from "node:crypto";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 
@@ -356,14 +356,14 @@ export async function creditWalletWithFee(input: {
 
 // ── Admin APIs ───────────────────────────────────────────────────
 
-export const adminGetFeeTaxPolicyFn = createServerFn({ method: "GET" })
+export const adminGetFeeTaxPolicyFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireStaff(requireUser(context));
     return getFeeTaxPolicy();
   });
 
-export const adminSetFeeTaxPolicyFn = createServerFn({ method: "POST" })
+export const adminSetFeeTaxPolicyFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -413,7 +413,7 @@ export const adminSetFeeTaxPolicyFn = createServerFn({ method: "POST" })
     return getFeeTaxPolicy();
   });
 
-export const adminPlatformRevenueSummaryFn = createServerFn({ method: "GET" })
+export const adminPlatformRevenueSummaryFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireStaff(requireUser(context));
@@ -463,7 +463,7 @@ export const adminPlatformRevenueSummaryFn = createServerFn({ method: "GET" })
 
 // ── Platform revenue destinations + admin withdraw anytime ────────
 
-export const adminListPlatformDestinationsFn = createServerFn({ method: "GET" })
+export const adminListPlatformDestinationsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireStaff(requireUser(context));
@@ -507,7 +507,7 @@ export const adminListPlatformDestinationsFn = createServerFn({ method: "GET" })
     };
   });
 
-export const adminSavePlatformDestinationFn = createServerFn({ method: "POST" })
+export const adminSavePlatformDestinationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -565,7 +565,7 @@ export const adminSavePlatformDestinationFn = createServerFn({ method: "POST" })
     return { ok: true, id: destId };
   });
 
-export const adminSetPlatformDepositSettingsFn = createServerFn({ method: "POST" })
+export const adminSetPlatformDepositSettingsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { autoDeposit?: boolean; revenueAccountId?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -584,7 +584,7 @@ export const adminSetPlatformDepositSettingsFn = createServerFn({ method: "POST"
   });
 
 /** Admin withdraws platform revenue anytime to a configured destination */
-export const adminWithdrawPlatformRevenueFn = createServerFn({ method: "POST" })
+export const adminWithdrawPlatformRevenueFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -680,7 +680,7 @@ export const adminWithdrawPlatformRevenueFn = createServerFn({ method: "POST" })
     };
   });
 
-export const adminListPlatformWithdrawalsFn = createServerFn({ method: "GET" })
+export const adminListPlatformWithdrawalsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireStaff(requireUser(context));

@@ -5,7 +5,7 @@
  * Local readiness scores are NOT partner approval.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { createHash, randomBytes } from "node:crypto";
 
@@ -272,7 +272,7 @@ export async function runPublisherReadinessScan(partnerKey = "global"): Promise<
   return { results, score, pass, fail, warn };
 }
 
-export const runPublisherReadinessFn = createServerFn({ method: "POST" })
+export const runPublisherReadinessFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { partnerKey?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -280,7 +280,7 @@ export const runPublisherReadinessFn = createServerFn({ method: "POST" })
     return runPublisherReadinessScan(clean(text(data.partnerKey) || "global", 40));
   });
 
-export const getPublisherReadinessFn = createServerFn({ method: "GET" })
+export const getPublisherReadinessFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -295,7 +295,7 @@ export const getPublisherReadinessFn = createServerFn({ method: "GET" })
     return { results, runs, partners, partnerStatus };
   });
 
-export const setPartnerApplicationStatusFn = createServerFn({ method: "POST" })
+export const setPartnerApplicationStatusFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -328,7 +328,7 @@ export const setPartnerApplicationStatusFn = createServerFn({ method: "POST" })
     };
   });
 
-export const flagRestrictedContentFn = createServerFn({ method: "POST" })
+export const flagRestrictedContentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { entityType: string; entityId: string; path?: string; reason: string; severity?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -474,7 +474,7 @@ export async function walletCredit(input: {
 }
 
 
-export const getMyWalletFn = createServerFn({ method: "GET" })
+export const getMyWalletFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -491,7 +491,7 @@ export const getMyWalletFn = createServerFn({ method: "GET" })
 // Payment intents + reconciliation (42–44)
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const createPaymentIntentFn = createServerFn({ method: "POST" })
+export const createPaymentIntentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -524,7 +524,7 @@ export const createPaymentIntentFn = createServerFn({ method: "POST" })
     return { id, status: "created" };
   });
 
-export const completePaymentIntentFn = createServerFn({ method: "POST" })
+export const completePaymentIntentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { intentId: string; providerRef: string; status: string; failureReason?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -575,7 +575,7 @@ export const completePaymentIntentFn = createServerFn({ method: "POST" })
     return { id: text(intent.id), status };
   });
 
-export const reconcilePaymentFn = createServerFn({ method: "POST" })
+export const reconcilePaymentFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -626,7 +626,7 @@ export const reconcilePaymentFn = createServerFn({ method: "POST" })
 // Payout risk (47–48)
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const evaluatePayoutRiskFn = createServerFn({ method: "POST" })
+export const evaluatePayoutRiskFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; amountCents: number }) => d)
   .handler(async ({ data, context }) => {
@@ -653,7 +653,7 @@ export const evaluatePayoutRiskFn = createServerFn({ method: "POST" })
     return { allowed: score < 70, riskScore: score, flags };
   });
 
-export const updatePayoutLifecycleFn = createServerFn({ method: "POST" })
+export const updatePayoutLifecycleFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { payoutId: string; status: string; providerRef?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -678,7 +678,7 @@ export const updatePayoutLifecycleFn = createServerFn({ method: "POST" })
 // Refunds / disputes (49)
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const openRefundDisputeFn = createServerFn({ method: "POST" })
+export const openRefundDisputeFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { paymentIntentId?: string; amountCents: number; reason: string }) => d)
   .handler(async ({ data, context }) => {
@@ -698,7 +698,7 @@ export const openRefundDisputeFn = createServerFn({ method: "POST" })
     return { id };
   });
 
-export const decideRefundDisputeFn = createServerFn({ method: "POST" })
+export const decideRefundDisputeFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: string; note?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -734,7 +734,7 @@ export const decideRefundDisputeFn = createServerFn({ method: "POST" })
 // Financial reporting (50) + revenue share already in 0070 (51)
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const financialStatementFn = createServerFn({ method: "GET" })
+export const financialStatementFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d: { from?: string; to?: string }) => d)
   .handler(async ({ data, context }) => {
@@ -759,14 +759,14 @@ export const financialStatementFn = createServerFn({ method: "GET" })
 // Anomalies (52)
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const listFinAnomaliesFn = createServerFn({ method: "GET" })
+export const listFinAnomaliesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
     return q(`select * from fin_anomalies where status = 'open' order by created_at desc limit 100`);
   });
 
-export const scanFinAnomaliesFn = createServerFn({ method: "POST" })
+export const scanFinAnomaliesFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -817,7 +817,7 @@ export async function recordSubscriptionEvent(
 // Provider failover lookup (54)
 // ═══════════════════════════════════════════════════════════════════════════
 
-export const getPaymentRouteFn = createServerFn({ method: "GET" })
+export const getPaymentRouteFn = createLocalFn({ method: "GET" })
   .validator((d: { purpose: string }) => d)
   .handler(async ({ data }) => {
     const rows = await q(
@@ -832,7 +832,7 @@ export const getPaymentRouteFn = createServerFn({ method: "GET" })
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** 36 Intelligent homepage payload */
-export const intelligentHomeFn = createServerFn({ method: "GET" })
+export const intelligentHomeFn = createLocalFn({ method: "GET" })
   .validator((d: { sessionKey?: string; city?: string; userId?: string }) => d)
   .handler(async ({ data }) => {
     const city = clean(text(data.city), 80);
@@ -880,7 +880,7 @@ export const intelligentHomeFn = createServerFn({ method: "GET" })
     return { trending, recommended, recent, verifiedProviders, city };
   });
 
-export const recordRecentViewFn = createServerFn({ method: "POST" })
+export const recordRecentViewFn = createLocalFn({ method: "POST" })
   .validator(
     (d: { userId?: string; sessionKey?: string; entityType: string; entityId: string; path?: string }) => d,
   )
@@ -944,7 +944,7 @@ export const unifiedUserDashboard = async (userId: string) => {
 };
 
 /** 38 Provider BI */
-export const providerBusinessIntelFn = createServerFn({ method: "GET" })
+export const providerBusinessIntelFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const userId = await requireUserId(context);
@@ -969,7 +969,7 @@ export const providerBusinessIntelFn = createServerFn({ method: "GET" })
   });
 
 /** 39 Executive command centre */
-export const executiveCommandCentreFn = createServerFn({ method: "GET" })
+export const executiveCommandCentreFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -1024,7 +1024,7 @@ export const executiveCommandCentreFn = createServerFn({ method: "GET" })
     };
   });
 
-export const upsertExecMetricsFn = createServerFn({ method: "POST" })
+export const upsertExecMetricsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
     (d: {
@@ -1074,7 +1074,7 @@ export const upsertExecMetricsFn = createServerFn({ method: "POST" })
   });
 
 /** 40 Super-admin already has role matrix; expose readiness + flags + anomalies together */
-export const superAdminControlCentreFn = createServerFn({ method: "GET" })
+export const superAdminControlCentreFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await requireAdmin(context);
@@ -1099,7 +1099,7 @@ export const superAdminControlCentreFn = createServerFn({ method: "GET" })
     };
   });
 
-export const openSupportTicketFn = createServerFn({ method: "POST" })
+export const openSupportTicketFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { subject: string; body: string }) => d)
   .handler(async ({ data, context }) => {
