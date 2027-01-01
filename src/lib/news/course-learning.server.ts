@@ -1,3 +1,4 @@
+import { requireRole, ADMIN_ROLES } from "@/lib/auth/staff-guard.server";
 import { brandNotificationTitle, brandNotificationBody } from "./ledgerlinepress-branding";
 /**
  * Course learning: notes, timed exams, certificates.
@@ -648,6 +649,7 @@ export async function getExamAttemptFn(opts?: { data?: any; context?: any }) {
 export async function adminSaveCourseNoteFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     if (data.id) {
@@ -686,6 +688,7 @@ export async function adminSaveCourseNoteFn(opts?: { data?: any; context?: any }
 export async function adminSaveExamFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     if (data.id) {
@@ -724,6 +727,7 @@ export async function adminSaveExamFn(opts?: { data?: any; context?: any }) {
 export async function adminSaveExamQuestionFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     if (data.id) {
@@ -763,6 +767,7 @@ export async function adminSaveExamQuestionFn(opts?: { data?: any; context?: any
 export async function adminGenerateExamFromNotesFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const notes = await q(
       `select title from course_notes where course_id = $1 and published = true order by sort_order`,
@@ -806,6 +811,7 @@ export async function adminGenerateExamFromNotesFn(opts?: { data?: any; context?
 export async function adminUpdateCourseLearningSettingsFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     await q(
       `update courses set
@@ -837,6 +843,7 @@ export async function adminUpdateCourseLearningSettingsFn(opts?: { data?: any; c
 export async function adminSaveCertificateBrandingFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     await q(
       `update site_settings set
@@ -913,6 +920,7 @@ export async function markNotificationReadFn(opts?: { data?: any; context?: any 
 export async function examinerMarkAttemptFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const attempt = await q1(`select * from course_exam_attempts where id = $1`, [data.attemptId]);
     if (!attempt) throw new Error("Attempt not found");
@@ -955,7 +963,9 @@ export async function examinerMarkAttemptFn(opts?: { data?: any; context?: any }
 }
 
 
-export async function listPendingExamReviewsFn() {
+export async function listPendingExamReviewsFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const rows = await q(
       `select a.*, c.title as course_title, c.slug as course_slug

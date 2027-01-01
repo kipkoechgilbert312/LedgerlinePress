@@ -1,3 +1,4 @@
+import { requireRole, ADMIN_ROLES } from "@/lib/auth/staff-guard.server";
 /**
  * Features 56–95 + Quality & Revenue Control Plane.
  */
@@ -1078,6 +1079,7 @@ export async function serviceHealthDashboardFn(opts?: { data?: any; context?: an
 export async function openControlIncidentFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     await requireAdmin(context);
     const id = randomBytes(12).toString("hex");
@@ -1106,6 +1108,7 @@ export async function openControlIncidentFn(opts?: { data?: any; context?: any }
 export async function resolveControlIncidentFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     await requireAdmin(context);
     const status = clean(text(data.status), 20);

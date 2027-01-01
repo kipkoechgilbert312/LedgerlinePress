@@ -54,9 +54,7 @@ function SavingsRegisterPage() {
                   email: email.trim(),
                   password,
                   name: name.trim() || email.split("@")[0],
-                  fetchOptions: previewAuthFetchOptions({
-                    onSuccess: () => {},
-                  }),
+                  fetchOptions: previewAuthFetchOptions(),
                 });
                 if (result.error) {
                   setError(result.error.message || "Could not create account.");

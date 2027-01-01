@@ -1,3 +1,4 @@
+import { requireRole } from "@/lib/auth/staff-guard.server";
 /**
  * Featured Employer branding packs — upsell on the jobs board.
  */
@@ -160,7 +161,7 @@ export async function listFeaturedEmployersFn(opts?: { data?: any; context?: any
 }
 
 
-export const listBrandingPacksFn = async () => {
+export const listBrandingPacksFn = async (_opts?: { data?: any; context?: any }) => {
   const enabled = await brandingEnabled();
   const packs = await listBrandingPacks();
   return { enabled, packs };
@@ -522,6 +523,7 @@ async function activatePackOnCompany(companyId: string, pack: BrandingPack, ends
 export async function adminMarkBrandingPaidFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     await requireStaff(requireUser(context));
     const rows = await q(`select * from employer_branding_orders where id = $1`, [
@@ -548,6 +550,7 @@ export async function adminMarkBrandingPaidFn(opts?: { data?: any; context?: any
 export async function adminSetBrandingEnabledFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     await requireStaff(requireUser(context));
     await q(`update site_settings set employer_branding_enabled = $1 where id = 1`, [
@@ -561,6 +564,7 @@ export async function adminSetBrandingEnabledFn(opts?: { data?: any; context?: a
 export async function adminUpsertBrandingPackFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     await requireStaff(requireUser(context));
     const packId = text(data.id) || `brand_${id().slice(0, 8)}`;

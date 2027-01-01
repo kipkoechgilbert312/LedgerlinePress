@@ -265,7 +265,7 @@ export async function savePaymentGateway(
     mode: input.mode === "live" ? "live" : input.mode === "sandbox" ? "sandbox" : base.mode,
     extra:
       input.extra && typeof input.extra === "object"
-        ? { ...(base.extra || {}), ...(input.extra as Record<string, unknown>) }
+        ? { ...(base.extra || {}), ...(input.extra as Record<string, string>) }
         : base.extra || {},
     instructions: input.instructions !== undefined ? clean(input.instructions, 800) : base.instructions,
     fields: Array.isArray(input.fields) ? input.fields.map(String) : base.fields,

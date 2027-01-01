@@ -26,6 +26,7 @@ export function AuthorPriorityReviewPopup({
         <div className="mt-4">
           <PaymentOptionsPanel
             featureKey="author_verify"
+            refId="author-priority-review"
             amountCents={amountCents}
             description="Priority review"
           />

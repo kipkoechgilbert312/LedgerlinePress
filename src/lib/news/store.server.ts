@@ -2390,6 +2390,9 @@ export async function loadAuthorDashboardFast(userId: string): Promise<DeskData>
       body: "",
       editorNote: text((r as any).editor_note),
       earned: earnByArticle.get(id) || 0,
+      originalityScore: num((r as any).originality_score),
+      qualityScore: num((r as any).quality_score),
+      hasVideo: flag((r as any).has_video),
       status: text((r as any).status),
       updatedOn: text((r as any).updated_on),
     };
@@ -2411,11 +2414,9 @@ export async function loadAuthorDashboardFast(userId: string): Promise<DeskData>
   data.breakdown = [];
   data.threads = [];
   data.referrals = (referralRows || []).map((r: any) => ({
-    userId: text(r.user_id),
-    displayName: text(r.display_name) || "Author",
+    name: text(r.display_name) || "Author",
     handle: text(r.handle),
     joinedOn: text(r.joined_on),
-    applicationStatus: text(r.application_status),
   }));
   data.referralEarned = num((refSum as any)?.[0]?.amount);
   // Expose referral reward amount from admin-configured rates (cents)
@@ -2550,6 +2551,9 @@ export async function loadDesk(userId: string): Promise<DeskData> {
     body: text(r.body),
     editorNote: text(r.editor_note),
     earned: num(r.earned),
+    originalityScore: num((r as any).originality_score),
+    qualityScore: num((r as any).quality_score),
+    hasVideo: flag((r as any).has_video),
   }));
   const ledger: LedgerRow[] = ledgerRows.map((r) => ({
     id: text(r.id),
@@ -2639,6 +2643,9 @@ export async function loadDesk(userId: string): Promise<DeskData> {
       body: text(r.body),
       editorNote: text(r.editor_note),
       earned: 0,
+      originalityScore: num((r as any).originality_score),
+      qualityScore: num((r as any).quality_score),
+      hasVideo: flag((r as any).has_video),
     }));
     // Recent published posts for desk edit (not only own filings)
     try {
@@ -2674,7 +2681,6 @@ export async function loadDesk(userId: string): Promise<DeskData> {
         applicationNote: text(r.application_note),
         joinedOn: text(r.joined_on),
         phone: text(r.phone),
-        // @ts-expect-error extended fields used by Employers admin
         jobRole: text(r.job_role),
         accountType: text(r.account_type),
         companyName: text(r.company_name),

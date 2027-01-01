@@ -1,0 +1,26 @@
+ROUND 25 - ADVERTISER FLOW (v68)
+
+Separated advertiser pages from the homepage.
+- /login/advertiser and /register/advertiser are standalone pages with their own header
+  (View homepage, no homepage navigation). Signed-in advertisers are sent to /advertiser.
+- /advertiser is the advertiser dashboard only. It is no longer rendered inside the homepage
+  frame, and it redirects signed-out visitors to /login/advertiser.
+- Advertisers can open the homepage from "View homepage" and come back to the dashboard.
+- site-frame.tsx treats /advertiser and the advertiser sign-in and register pages as app shells.
+
+Campaign lifecycle (shared in src/lib/news/ad-lifecycle.ts):
+  Submitted -> Placement approved (awaiting payment) -> Active -> Paused -> Completed (final report)
+  Rejected and Cancelled are shown as their own states.
+- Advertiser dashboard: stage label and explanation per campaign, placements chosen,
+  stage counts on Overview, and a final report on completed campaigns.
+- Admin campaign panel: the same stage labels, the placement requested by the advertiser,
+  the payment reference, and a final report on completed campaigns.
+
+Database:
+- migrations/0271_advertiser_profiles_ensure.sql recreates advertiser_profiles and its columns
+  when they are missing. It is idempotent. Fixes "relation advertiser_profiles does not exist".
+
+Not changed in this round:
+- Free-trial option from the old /advertise booking form is not yet in the dashboard.
+- "Server function info not found" errors come from a stale client bundle. Rebuild and redeploy
+  so the client and server builds match.

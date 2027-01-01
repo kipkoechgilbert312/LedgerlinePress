@@ -316,7 +316,7 @@ export async function saveRankingSettings(
 }
 
 export async function saveRankingWeights(weights: Partial<RankingWeights>, actorId?: string) {
-  return (await saveRankingSettings({ weights }, actorId)).weights;
+  return (await saveRankingSettings({ weights: weights as RankingWeights }, actorId)).weights;
 }
 
 function windowInterval(win: string): string {

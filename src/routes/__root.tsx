@@ -1,5 +1,6 @@
 import { RefreshRoot } from "@/components/feed-refresh";
 import { seoRulesFn } from "@/lib/news/seo-manager";
+import { siteBrandingFn } from "@/lib/news/site-branding-function";
 import { useEffect } from "react";
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
@@ -34,11 +35,26 @@ function RootError({ error }: { error: Error }) {
   );
 }
 
+/** Favicon from admin settings; the built-in SVG is the fallback. The type follows the file extension. */
+function faviconLink(favicon: string) {
+  const href = favicon || "/favicon.svg";
+  const type = /\.svg(\?|$)/i.test(href) ? "image/svg+xml"
+    : /\.png(\?|$)/i.test(href) ? "image/png"
+    : /\.(ico)(\?|$)/i.test(href) ? "image/x-icon"
+    : /\.(jpe?g)(\?|$)/i.test(href) ? "image/jpeg"
+    : /\.webp(\?|$)/i.test(href) ? "image/webp"
+    : undefined;
+  return { rel: "icon", type, href };
+}
+
 export const Route = createRootRoute({
   errorComponent: ({ error }) => <RootError error={error as Error} />,
-  loader: async () => ({ seoRules: await seoRulesFn().catch(() => []) }),
+  loader: async () => ({
+    seoRules: await seoRulesFn().catch(() => []),
+    branding: await siteBrandingFn().catch(() => null),
+  }),
   staleTime: 60_000,
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
@@ -61,7 +77,7 @@ export const Route = createRootRoute({
       },
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      faviconLink((loaderData as any)?.branding?.faviconUrl || ""),
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },

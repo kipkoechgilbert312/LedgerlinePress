@@ -241,7 +241,7 @@ export function SuperAdminPanel() {
                           type="checkbox"
                           checked={!!allowed}
                           disabled={busy || roleId === "super_admin"}
-                          onChange={(e) => void toggleRolePerm(roleId, pk, e.target.checked)}
+                          onChange={(e) => void toggleRolePerm(String(roleId), String(pk), e.target.checked)}
                         />
                       </td>
                     );

@@ -371,9 +371,10 @@ export async function resolveContextualPlacement(input: {
     const entry = ctx.map.DEFAULT;
     const placement = entry.placement || fallback;
     const prev = cfg.assignment[placement];
-    cfg.assignment[placement] = entry.networkId;
+    if (entry.networkId) cfg.assignment[placement] = entry.networkId;
     const resolved = resolvePlacement(cfg, placement);
-    cfg.assignment[placement] = prev;
+    if (prev === undefined) delete cfg.assignment[placement];
+    else cfg.assignment[placement] = prev;
     return { ...resolved, matchedKey: "DEFAULT", reason: "default map" };
   }
 

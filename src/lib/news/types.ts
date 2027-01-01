@@ -164,6 +164,7 @@ export type WriterData = {
   name: string;
   handle: string;
   bio: string;
+  avatarUrl?: string;
   stories: StoryCard[];
 };
 
@@ -253,6 +254,8 @@ export type DeskStory = StoryCard & {
   earned: number;
   originalityScore: number;
   qualityScore: number;
+  status?: string;
+  updatedOn?: string;
   wordCount?: number;
   qualityReport?: string;
   hasVideo: boolean;

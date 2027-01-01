@@ -61,8 +61,11 @@ const globalAuthRef = globalThis as typeof globalThis & {
   __ledgerlineAuthPreviewSecret__?: string;
 };
 function previewAuthSecret(): string {
-  globalAuthRef.__ledgerlineAuthPreviewSecret__ ??= randomBytes(32).toString("hex");
-  return globalAuthRef.__ledgerlineAuthPreviewSecret__;
+  const existing = globalAuthRef.__ledgerlineAuthPreviewSecret__;
+  if (existing) return existing;
+  const fresh = randomBytes(32).toString("hex");
+  globalAuthRef.__ledgerlineAuthPreviewSecret__ = fresh;
+  return fresh;
 }
 
 /** Read an env var, treating empty/whitespace as unset. */

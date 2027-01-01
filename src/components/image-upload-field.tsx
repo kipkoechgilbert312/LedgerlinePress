@@ -25,7 +25,7 @@ export function ImageUploadField({
     if (!picked || disabled) return;
     let file: File = picked;
     if (!file.type.startsWith("image/")) {
-      setNote("Only image files are allowed (JPG, PNG, WebP, GIF, …).");
+      setNote("Only image files are allowed (JPG, PNG, WebP, GIF or AVIF). SVG files are not accepted.");
       return;
     }
     setBusy(true);
@@ -101,7 +101,7 @@ export function ImageUploadField({
         <input
           ref={fileRef}
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml,.jpg,.jpeg,.png,.webp,.gif,.svg"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/avif,.jpg,.jpeg,.png,.webp,.gif,.avif"
           className="hidden"
           disabled={disabled || busy}
           onChange={(e) => void onFile(e.target.files?.[0] || null)}

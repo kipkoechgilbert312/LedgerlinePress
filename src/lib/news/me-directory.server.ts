@@ -4,6 +4,29 @@
  */
 import { getDb } from "@/lib/db";
 import { getCmsPage, seedCmsPages } from "@/lib/news/cms-pages";
+import { getRegistrationGates } from "./registration-gates.server";
+
+/** Sign-up pages and the registration gate that controls each one. Sign-in links are never hidden. */
+const REGISTER_GATE_BY_PATH: Record<string, string> = {
+  "/register/reader": "reader",
+  "/register/author": "author",
+  "/register/employer": "employer",
+  "/register/reporter": "reporter",
+  "/register/hope": "hope",
+  "/register/heartbridge": "heartbridge",
+  "/register/soko": "soko",
+  "/register/business": "business",
+  "/register/seeker": "seeker",
+  "/register/open-feed": "openfeed",
+  "/register/savings": "wealth",
+  "/register/advertiser": "advertiser",
+  "/register/community": "community",
+  "/register/entertainment": "entertainment",
+  "/register/events": "events",
+};
+
+/** Bumped when DEFAULT_LINKS changes, so defaults are re-added once without restoring links an admin deleted. */
+const SEED_VERSION = "2";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
   const db = await getDb();
@@ -424,6 +447,15 @@ export async function ensureMeDirectoryTable() {
       updated_at timestamptz not null default now()
     )`);
   await q(`create index if not exists idx_me_dir_group on me_directory_links(group_key, sort_order)`);
+  await q(`create table if not exists me_directory_meta (k text primary key, v text not null default '')`);
+}
+
+async function markSeeded() {
+  await q(
+    `insert into me_directory_meta (k, v) values ('seed_version', $1)
+     on conflict (k) do update set v = excluded.v`,
+    [SEED_VERSION],
+  );
 }
 
 export async function seedMeDirectory(force = false) {
@@ -441,7 +473,10 @@ export async function seedMeDirectory(force = false) {
   const existing = await q(`select count(*)::int as c from me_directory_links`);
   const c = Number(existing[0]?.c || 0);
   if (c > 0 && !force) {
-    // Add missing default links; never overwrite admin edits
+    const done = await q(`select v from me_directory_meta where k = 'seed_version'`);
+    // Already seeded for this version: leave the admin's list exactly as saved, including deleted links.
+    if (String(done[0]?.v || "") === SEED_VERSION) return { seeded: false, count: c, refreshed: false };
+    // First run for this version: add missing default links; never overwrite admin edits
     for (const row of DEFAULT_LINKS) {
       const id = `me_${row.groupKey}_${row.sortOrder}_${row.pageSlug}`.slice(0, 80);
       await q(
@@ -451,6 +486,7 @@ export async function seedMeDirectory(force = false) {
         [id, row.groupKey, row.label, row.href, row.summary, row.pageSlug, row.sortOrder, row.enabled],
       );
     }
+    await markSeeded();
     return { seeded: false, count: c, refreshed: true };
   }
   if (force) await q(`delete from me_directory_links`);
@@ -465,6 +501,7 @@ export async function seedMeDirectory(force = false) {
       [id, row.groupKey, row.label, row.href, row.summary, row.pageSlug, row.sortOrder, row.enabled],
     );
   }
+  await markSeeded();
   return { seeded: true, count: DEFAULT_LINKS.length };
 }
 
@@ -475,16 +512,23 @@ export async function listMeDirectory() {
      from me_directory_links where enabled = true
      order by group_key, sort_order, label`,
   );
-  return rows.map((r: any) => ({
-    id: String(r.id),
-    groupKey: String(r.group_key),
-    label: String(r.label),
-    href: String(r.href),
-    summary: String(r.summary || ""),
-    pageSlug: String(r.page_slug || ""),
-    sortOrder: Number(r.sort_order) || 0,
-    enabled: r.enabled !== false,
-  })) as MeLink[];
+  // Hide sign-up links for account types whose registration is closed.
+  const gates = await getRegistrationGates().catch(() => ({} as Record<string, boolean>));
+  return rows
+    .filter((r: any) => {
+      const gate = REGISTER_GATE_BY_PATH[String(r.href)];
+      return !(gate && gates[gate] === false);
+    })
+    .map((r: any) => ({
+      id: String(r.id),
+      groupKey: String(r.group_key),
+      label: String(r.label),
+      href: String(r.href),
+      summary: String(r.summary || ""),
+      pageSlug: String(r.page_slug || ""),
+      sortOrder: Number(r.sort_order) || 0,
+      enabled: r.enabled !== false,
+    })) as MeLink[];
 }
 
 export async function getMePageDetail(slug: string) {

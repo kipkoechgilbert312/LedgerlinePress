@@ -24,11 +24,12 @@ export function Field({
   );
 }
 
-export function Notice({ error, note }: { error?: string; note?: string }) {
-  if (!error && !note) return null;
+export function Notice({ error, note, children }: { error?: string; note?: string; children?: ReactNode }) {
+  const text = error || note || children;
+  if (!text) return null;
   return (
     <p className={error ? "text-sm font-semibold text-claret" : "text-sm font-semibold text-ink"} role="status">
-      {error || note}
+      {text}
     </p>
   );
 }

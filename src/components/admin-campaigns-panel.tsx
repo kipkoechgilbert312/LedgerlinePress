@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { confirmPaymentFn, listCampaignsFn, rejectCampaignFn, saveCampaignFn } from "@/lib/news/ad-campaigns";
+import { adPlacements, adStage, reportFor } from "@/lib/news/ad-lifecycle";
 
 const box = "w-full border border-line bg-paper p-2 text-sm";
 const PLACES = ["all", "home", "story", "jobs", "community", "polls", "advertise"];
@@ -46,9 +47,18 @@ export function AdCampaignsPanel() {
           <p><strong>{r.advertiser_name || "House"}</strong> · {r.title}{r.advertiser_user_id ? " · submitted by advertiser" : ""}</p>
           {r.image_url ? <img src={r.image_url} alt="" className="max-h-28" /> : null}
           <p className="text-mute">
-            {r.status} · {r.starts || "now"} to {r.ends || "no end"} · {r.impressions}{r.max_impressions ? `/${r.max_impressions}` : ""} views · {r.clicks} clicks
+            {adStage(r.status).label} · {r.starts || "now"} to {r.ends || "no end"} · {r.impressions}{r.max_impressions ? `/${r.max_impressions}` : ""} views · {r.clicks} clicks
             {r.impressions ? ` · ${((r.clicks / r.impressions) * 100).toFixed(2)}% CTR` : ""} · KSh {(r.price_cents / 100).toLocaleString()}
           </p>
+          {r.advertiser_user_id ? (
+            <p className="text-mute">
+              Requested placement: {adPlacements(r.placements).join(", ") || "none"}
+              {r.payment_ref ? ` · Payment ref ${r.payment_ref}` : ""}
+            </p>
+          ) : null}
+          {adStage(r.status).key === "completed" ? (
+            <p className="text-mute">Final report: {reportFor(r).views} views · {reportFor(r).clicks} clicks · {reportFor(r).ctr} click-through</p>
+          ) : null}
           {r.status === "cancelled" ? null : (<>
           <button type="button" className="mr-3 underline" onClick={() => {
             const data = { ...toForm(r), status: r.status === "live" ? "paused" : "live" };

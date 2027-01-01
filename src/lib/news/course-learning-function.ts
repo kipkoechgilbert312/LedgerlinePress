@@ -190,6 +190,7 @@ export const examinerMarkAttemptFn = createServerFn({ method: "POST" })
   });
 
 export const listPendingExamReviewsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
   .handler(async ({ context }: any) => {
     const m = await import("./course-learning.server");
     return m.listPendingExamReviewsFn({ context });

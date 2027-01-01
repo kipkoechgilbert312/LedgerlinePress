@@ -1,3 +1,4 @@
+import { requireRole, ADMIN_ROLES } from "@/lib/auth/staff-guard.server";
 /**
  * Admin discounts, coupons, trials & free grants for premium / deposit services.
  * Quote API returns base, final, percent off — UI shows strikethrough previous price.
@@ -416,7 +417,9 @@ export async function startServiceTrialFn(opts?: { data?: any; context?: any }) 
 
 // ─── Admin CRUD ──────────────────────────────────────────────────────────────
 
-export async function adminListServiceOffersFn() {
+export async function adminListServiceOffersFn(opts?: { data?: any; context?: any }) {
+  const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const catalog = await q(`select * from service_offers_catalog order by sort_order, label`).catch(() => []);
     const discounts = await q(`select * from service_discounts order by created_at desc limit 100`).catch(() => []);
@@ -431,6 +434,7 @@ export async function adminListServiceOffersFn() {
 export async function adminUpsertCatalogPriceFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     await q(
       `insert into service_offers_catalog (service_key, label, base_price_cents, enabled)
@@ -449,6 +453,7 @@ export async function adminUpsertCatalogPriceFn(opts?: { data?: any; context?: a
 export async function adminSaveDiscountFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     const by = uid(context) || "admin";
@@ -483,6 +488,7 @@ export async function adminSaveDiscountFn(opts?: { data?: any; context?: any }) 
 export async function adminSaveCouponFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     const code = String(data.code || "").trim().toUpperCase();
@@ -520,6 +526,7 @@ export async function adminSaveCouponFn(opts?: { data?: any; context?: any }) {
 export async function adminSaveTrialFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     await q(
@@ -549,6 +556,7 @@ export async function adminSaveTrialFn(opts?: { data?: any; context?: any }) {
 export async function adminSaveFreeGrantFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const id = data.id || crypto.randomUUID();
     await q(
@@ -578,6 +586,7 @@ export async function adminSaveFreeGrantFn(opts?: { data?: any; context?: any })
 export async function adminDeactivateOfferFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     const table =
       data.kind === "discount"

@@ -1,3 +1,4 @@
+import { requireRole, ADMIN_ROLES } from "@/lib/auth/staff-guard.server";
 /**
  * Paid partner direct-receive: pay agreed fee + partner agreement approval
  * → may publish personal till/phone on tips, jobs, courses, classifieds, shop.
@@ -43,7 +44,7 @@ export async function hasActivePartnerDirect(userId: string): Promise<boolean> {
   return new Date(until).getTime() > Date.now();
 }
 
-export async function getPartnerTermsFn() {
+export async function getPartnerTermsFn(_opts?: { data?: any; context?: any }) {
 
   const t = await q1(`select * from partner_terms where id = 1`).catch(() => null);
   const policy = await getPaymentPolicy();
@@ -61,7 +62,7 @@ export async function getPartnerTermsFn() {
 }
 
 
-export async function getBuyerCautionFn() {
+export async function getBuyerCautionFn(_opts?: { data?: any; context?: any }) {
 
   const r = await q1(`select buyer_caution_md from platform_payment_policy where id = 1`).catch(
     () => null,
@@ -214,6 +215,7 @@ async function activateDirectReceive(userId: string, days: number, agreementId: 
 export async function adminReviewPartnerAgreementFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const ag = await q1(`select * from partner_agreements where id = $1`, [data.agreementId]);
@@ -295,6 +297,7 @@ export async function savePublicPayDetailsFn(opts?: { data?: any; context?: any 
 
 export async function listPendingPartnerAgreementsFn(opts?: { data?: any; context?: any }) {
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     return q(
@@ -312,6 +315,7 @@ export async function listPendingPartnerAgreementsFn(opts?: { data?: any; contex
 
 export async function adminPlatformWalletFn(opts?: { data?: any; context?: any }) {
   const context: any = opts?.context;
+  await requireRole(context, ADMIN_ROLES);
 
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const bySource = await q(
@@ -355,6 +359,7 @@ export async function adminPlatformWalletFn(opts?: { data?: any; context?: any }
 export async function adminWithdrawPlatformFundsFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, ADMIN_ROLES);
 
     if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
     const amount = Math.floor(Number(data.amountCents) || 0);

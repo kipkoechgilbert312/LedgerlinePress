@@ -78,7 +78,7 @@ async function queryRecipes(orderSql: string, limit = 12): Promise<RecipeCard[]>
        ${orderSql}
        limit ${Math.max(1, Math.min(48, limit))}`,
     );
-    return (rows?.rows ?? rows ?? []).map(mapRow);
+    return (((rows as any)?.rows ?? rows ?? []) as any[]).map(mapRow);
   } catch (e) {
     console.error("[queryRecipes]", e);
     return [];
@@ -104,7 +104,7 @@ async function queryRecipesInCategory(slug: string, limit = 8): Promise<RecipeCa
        limit ${Math.max(1, Math.min(48, limit))}`,
       [slug],
     );
-    return (rows?.rows ?? rows ?? []).map(mapRow);
+    return (((rows as any)?.rows ?? rows ?? []) as any[]).map(mapRow);
   } catch (e) {
     console.error("[queryRecipesInCategory]", e);
     return [];

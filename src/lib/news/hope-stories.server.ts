@@ -1,3 +1,4 @@
+import { requireRole } from "@/lib/auth/staff-guard.server";
 /**
  * Hope Stories — real assistance / survival stories, help requests, monetization.
  */
@@ -97,6 +98,8 @@ export async function getHopeSettings(): Promise<HopeSettings> {
       moderationMode: text(r.hope_moderation_mode) === "open" ? "open" : "review",
       pageTitle: text(r.hope_page_title) || "Hope Stories",
       pageSubtitle: text(r.hope_page_subtitle) || "Real stories of help, survival, and solidarity.",
+      categories: text(r.hope_categories).split(",").map((c) => c.trim()).filter(Boolean),
+      featuredStoryId: text(r.hope_featured_story_id),
       termsMd: text(r.hope_terms_md),
       privacyMd: text(r.hope_privacy_md),
       guidelinesMd: text(r.hope_guidelines_md),
@@ -213,12 +216,12 @@ function mapStory(r: Record<string, any>, images: { url: string; caption: string
 
 // ── Public settings / terms ──────────────────────────────────────
 
-export async function hopeSettingsFn() {
+export async function hopeSettingsFn(_opts?: { data?: any; context?: any }) {
   return getHopeSettings();
 }
 
 
-export async function hopeTermsFn() {
+export async function hopeTermsFn(_opts?: { data?: any; context?: any }) {
 
   const s = await getHopeSettings();
   return { title: s.pageTitle + " Terms", markdown: s.termsMd, slug: "terms" as const };
@@ -748,6 +751,7 @@ export async function myHopeDashboardFn(opts?: { data?: any; context?: any }) {
 export async function adminSetHopeSettingsFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     await requireStaff(requireUser(context));
     await q(
@@ -808,6 +812,7 @@ export async function adminSetHopeSettingsFn(opts?: { data?: any; context?: any 
 export async function adminReviewHopeStoryFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     await requireStaff(requireUser(context));
     await q(
@@ -827,6 +832,7 @@ export async function adminReviewHopeStoryFn(opts?: { data?: any; context?: any 
 export async function adminReviewHopeVerificationFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     const staffId = requireUser(context);
     await requireStaff(staffId);
@@ -854,6 +860,7 @@ export async function adminReviewHopeVerificationFn(opts?: { data?: any; context
 export async function adminHopeBanUserFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     await requireStaff(requireUser(context));
     await q(
@@ -877,6 +884,7 @@ export async function adminHopeBanUserFn(opts?: { data?: any; context?: any }) {
 
 export async function adminListHopeModerationFn(opts?: { data?: any; context?: any }) {
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
   await requireStaff(requireUser(context));
   const pending = await q(
     `select s.*, p.display_name, p.handle from hope_stories s

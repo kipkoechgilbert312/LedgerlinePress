@@ -1,3 +1,4 @@
+import { requireRole } from "@/lib/auth/staff-guard.server";
 /**
  * LedgerlinePress identity verification — required for elegant dashboards when enabled.
  * Optional small fee set by LedgerlinePress. Admin (staff) approves requests.
@@ -88,7 +89,7 @@ export async function getSiteActionSettings(): Promise<SiteActionSettings> {
   }
 }
 
-export async function siteActionSettingsFn() {
+export async function siteActionSettingsFn(_opts?: { data?: any; context?: any }) {
   return getSiteActionSettings();
 }
 
@@ -236,6 +237,7 @@ export async function setMyAvatarStyleFn(opts?: { data?: any; context?: any }) {
 export async function adminReviewVerificationFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     const userId = requireUser(context);
     await requireStaff(userId);
@@ -265,6 +267,7 @@ export async function adminReviewVerificationFn(opts?: { data?: any; context?: a
 
 export async function adminListVerificationFn(opts?: { data?: any; context?: any }) {
   const context: any = opts?.context;
+  await requireRole(context, [...STAFF]);
 
     const userId = requireUser(context);
     await requireStaff(userId);
@@ -298,6 +301,7 @@ export async function adminListVerificationFn(opts?: { data?: any; context?: any
 export async function adminSetSiteActionSettingsFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     const userId = requireUser(context);
     await requireStaff(userId);

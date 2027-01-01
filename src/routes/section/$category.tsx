@@ -37,7 +37,8 @@ function SectionLayout({ slug, label, stories }: { slug: string; label: string; 
   const row = copy.section_styles.split("\n").map((l) => l.split("|").map((x) => x.trim())).find((r) => r[0] === slug);
   const kinds = ["magazine", "grid", "spotlight", "timeline"];
   const kind = kinds.includes(row?.[1] || "") ? row![1] : kinds[slug.length % 4];
-  const wrap = { magazine: "grid gap-4 sm:grid-cols-2", grid: "grid gap-4 sm:grid-cols-3", spotlight: "grid gap-4 sm:grid-cols-2", timeline: "space-y-4 border-l-4 border-amber-400 pl-4" }[kind];
+  const wraps: Record<string, string> = { magazine: "grid gap-4 sm:grid-cols-2", grid: "grid gap-4 sm:grid-cols-3", spotlight: "grid gap-4 sm:grid-cols-2", timeline: "space-y-4 border-l-4 border-amber-400 pl-4" };
+  const wrap = wraps[kind];
   return (
     <>
       <header className="rounded-3xl bg-gradient-to-br from-slate-950 to-blue-900 p-7 text-white">

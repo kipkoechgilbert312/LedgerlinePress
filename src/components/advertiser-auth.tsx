@@ -1,10 +1,11 @@
 import { tx, useAuthText } from "@/lib/auth/auth-text";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { authClient, previewAuthFetchOptions } from "@/lib/auth/client";
 import { normalizeHumanEmail, toServiceAuthEmail } from "@/lib/auth/service-identity";
 import { assertRegistrationAllowedFn, ensureProfileFn } from "@/lib/news/api-functions";
 import { saveBusinessFn } from "@/lib/news/ad-advertiser";
+import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 const field = "mt-1 w-full rounded-lg border border-line bg-card px-3 py-2";
 
@@ -15,6 +16,10 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const register = mode === "register";
+  const { user, isPending } = useCurrentUserState();
+  useEffect(() => {
+    if (!isPending && user) window.location.replace("/advertiser");
+  }, [isPending, user]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

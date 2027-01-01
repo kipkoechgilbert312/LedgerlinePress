@@ -66,7 +66,9 @@ class LazyPGliteDriver implements Driver {
       this.connection = undefined;
       return;
     }
-    next(this.connection);
+    // Hand the live connection to the next waiter; create one if the pool has none yet.
+    const conn = this.connection ?? (this.connection = new PGliteConnection(this.client));
+    next(conn);
   }
 
   async beginTransaction(

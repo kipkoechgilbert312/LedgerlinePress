@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { SiteFrame } from "@/components/site-frame";
+import { AdvertiserShell } from "@/components/advertiser-shell";
 import { AdvertiserAuth } from "@/components/advertiser-auth";
 
 export const Route = createFileRoute("/login/advertiser")({
-  head: () => ({ meta: [{ title: "Advertiser · LedgerlinePress" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Advertiser sign in · LedgerlinePress" }, { name: "robots", content: "noindex" }] }),
   component: () => (
-    <SiteFrame>
-      <div className="px-4 py-8"><AdvertiserAuth mode="login" /></div>
-    </SiteFrame>
+    <AdvertiserShell signedIn={false}>
+      <AdvertiserAuth mode="login" />
+    </AdvertiserShell>
   ),
 });

@@ -1,0 +1,34 @@
+ROUND 27 - ADMIN SETTINGS, REGISTRATION VISIBILITY, EMAIL, UPLOADS, FAVICON (v71)
+
+REGISTRATION AND HOMEPAGE
+- Closed account types are hidden from the Me directory. The directory had hardcoded links to
+  /register/author, /register/employer, /register/heartbridge and others. Sign-in links stay visible.
+  (me-directory.server.ts: REGISTER_GATE_BY_PATH, filtered in listMeDirectory)
+- Deleted Me-directory links came back on every page load, because the defaults were re-inserted
+  each time. Defaults now seed once per SEED_VERSION. Existing installs re-add defaults one time
+  after this deploy, then keep the admin's list as saved.
+
+EMAIL (Settings -> Email)
+- New "Use SSL/TLS from the start (port 465)" option. Port 465 turns it on; 587 and 25 turn it off.
+- New "Send test email" button. It uses the saved settings and shows the real SMTP error.
+  Save first: the test is disabled while there are unsaved changes.
+
+UPLOADS AND LOGOS
+- SVG removed from the picker. The server has always rejected SVG (it can carry scripts), so
+  choosing one used to fail after upload.
+- Default image uploads set to ON in the form, matching the server. Default max size is 8 MB everywhere.
+- Favicon comes from the admin setting (root route loader). Before, it was always /favicon.svg.
+- Footer logo and email logo uploads removed from the form: nothing on the site displayed them.
+  The saved values are kept in the database.
+
+SETTINGS PAGE
+- Sticky top bar: shows "You have unsaved changes", Discard and Save. Status and errors show there,
+  so they are visible while scrolling. Before, the only Save button was at the bottom of a very long page.
+- Country CPM add button shows errors instead of failing silently.
+
+NOT COVERED IN THIS ROUND
+- Ad slots and "configured but not visible on the homepage" items beyond the favicon and Me links.
+  Send one example per item with the URL where it should appear.
+- Long settings page is still one page. Section navigation is a next step.
+- Uploads are stored on local disk first, then in the database. On hosts without writable disk this
+  depends on the database fallback. Confirm with one upload on the live site.

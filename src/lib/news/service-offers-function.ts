@@ -2,6 +2,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 
 export const adminListServiceOffersFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
   .handler(async ({ context }: any) => {
     const m = await import("./service-offers.server");
     return m.adminListServiceOffersFn({ context });

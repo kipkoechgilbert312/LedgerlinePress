@@ -1,0 +1,47 @@
+ROUND 26 - ERROR SWEEP (v69)
+
+Method: full TypeScript pass over src/ and server/ with a temporary config that skips
+packages that are not installed in the sandbox. Every remaining error was checked by hand.
+
+SECURITY (fixed)
+- Admin and examiner server functions had no role check. Any signed-in user could call them
+  (coupons, discounts, free grants, exam settings, branding packs, verification review,
+  manual-payment review, platform wallet, withdrawals, partner agreements).
+  listPendingExamReviewsFn had no check at all and returned pending exam attempts to anyone.
+- Fix: src/lib/auth/staff-guard.server.ts (requireRole). Each admin function now calls it.
+  Files with a STAFF set keep that set. Service offers, course learning and partner-direct
+  use admin and super_admin. Wrappers now carry authMiddleware so the guard sees the user.
+- examinerMarkAttemptFn is admin-only now. If examiners are a separate role, add it to
+  ADMIN_ROLES in course-learning.server.ts.
+
+TYPE ERRORS (fixed)
+- Public functions called with { context } now accept the argument (hope settings and terms,
+  withdrawal policy, partner terms, buyer caution, site action settings, branding packs).
+- hope settings now returns categories and featured story id.
+- Recipe row handling, writer avatar type, DeskStory fields, referrals shape.
+- Auth preview secret, PGlite connection hand-off, ad network restore, payment extra fields,
+  ranking weights, connector readiness, super-admin permission toggle, section style map,
+  heartbridge avatar size, story share buttons, priority review popup refId.
+- Stale @ts-expect-error removed.
+
+UI (fixed)
+- Notice now renders its children. Desk success and error messages were not showing.
+- Td accepts colSpan and className.
+
+HOMEPAGE (fixed)
+- When a refresh failed, the homepage fell back to an empty page. The cache now serves the last
+  good copy instead (home-cache.server.ts). This is the likely cause of content disappearing
+  on refresh. Confirm with the server log line "[cachedHome] refresh failed".
+
+NOT FIXED IN THIS SANDBOX
+- Errors that only appear after `npm install` (React, Node, Vite and package types). They are
+  typing noise, not code faults. Run `npm install && npm run typecheck` to confirm.
+- Runtime errors from the live database. Send the server log for "[getHome]" and the browser
+  console's first red error.
+
+ADDED IN THE CONTINUATION (v70)
+- control-plane.server.ts: openControlIncidentFn and resolveControlIncidentFn now require an
+  admin role. controlPlaneDashboardFn already did.
+- Reviewed and left as they are: recipe admin, registration gates, ranking settings and event admin
+  functions. Their wrappers already check roles, or their actor ID is replaced with the verified
+  user before the call.

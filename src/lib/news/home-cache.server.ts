@@ -14,7 +14,14 @@ export async function cachedHome(key: string, seconds: number, load: () => Promi
     }
     return data;
   };
-  if (!hit || seconds === 0) return refresh();
+  // A failed refresh must not blank the page: fall back to the last good copy.
+  if (!hit || seconds === 0) {
+    return refresh().catch((err) => {
+      console.error("[cachedHome] refresh failed", err);
+      if (hit?.data?.lead) return hit.data;
+      throw err;
+    });
+  }
   if (now - hit.at > seconds * 1000 && now - hit.refreshing > 15_000) {
     hit.refreshing = now;
     // Very old copies are refreshed before answering (serverless hosts may stop background work).

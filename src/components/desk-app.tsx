@@ -3060,8 +3060,8 @@ function Th({ children }: { children?: ReactNode }) {
   return <th className="pb-2 font-semibold">{children}</th>;
 }
 
-function Td({ children }: { children: ReactNode }) {
-  return <td className="py-3 pr-3 align-top">{children}</td>;
+function Td({ children, colSpan, className = "" }: { children?: ReactNode; colSpan?: number; className?: string }) {
+  return <td colSpan={colSpan} className={`py-3 pr-3 align-top ${className}`}>{children}</td>;
 }
 
 /* ── Competitions (admin + authors) ── */
@@ -5522,6 +5522,10 @@ function SiteSettingsTab() {
   const [cname, setCname] = useState("");
   const [crate, setCrate] = useState("50");
   const [ctier, setCtier] = useState("3");
+  const [saved, setSaved] = useState<Record<string, string | number | boolean>>({});
+  const [testTo, setTestTo] = useState("");
+  const [testBusy, setTestBusy] = useState(false);
+  const [testNote, setTestNote] = useState("");
 
   useEffect(() => {
     void (async () => {
@@ -5531,6 +5535,7 @@ function SiteSettingsTab() {
         const s = data.settings as any;
         // Load every saved setting, so a save never resets a field the form did not load.
         setForm({ ...s } as Record<string, string | number | boolean>);
+        setSaved({ ...s } as Record<string, string | number | boolean>);
         setCpm(data.countryCpm);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not load settings.");
@@ -5550,6 +5555,7 @@ function SiteSettingsTab() {
       // Show what was actually stored (secrets come back masked).
       const fresh = await extraSettingsFn();
       setForm({ ...(fresh.settings as any) } as Record<string, string | number | boolean>);
+      setSaved({ ...(fresh.settings as any) } as Record<string, string | number | boolean>);
       setNote(typeof res === "string" ? res : "Saved.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed.");
@@ -5558,25 +5564,103 @@ function SiteSettingsTab() {
     }
   }
 
+  const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+
+  async function sendTest() {
+    setTestBusy(true);
+    setTestNote("");
+    try {
+      const { sendTestEmailFn } = await import("@/lib/news/email-test-function");
+      const r = await sendTestEmailFn({ data: { to: testTo.trim() } });
+      setTestNote(r.message);
+    } catch (e) {
+      setTestNote(e instanceof Error ? e.message : "The test email could not be sent.");
+    } finally {
+      setTestBusy(false);
+    }
+  }
+
   return (
     <section className="space-y-8">
-      <div>
-        <h2 className="font-serif text-3xl">Site settings</h2>
-        <p className="mt-2 text-sm text-mute">Email, SEO, Analytics, logos, timezone, CPM, and ad slots.</p>
+      <div className="sticky top-0 z-20 -mx-4 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl">Site settings</h2>
+            <p className="text-xs text-mute" role="status">
+              {dirty ? "You have unsaved changes." : "All changes are saved."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              className={btnLine}
+              disabled={busy || !dirty}
+              onClick={() => {
+                setForm({ ...saved });
+                setError("");
+                setNote("");
+              }}
+            >
+              Discard changes
+            </button>
+            <button type="button" className={btnClass} disabled={busy || !dirty} onClick={() => void save()}>
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </div>
+        {error ? <p role="alert" className="mt-2 text-sm font-semibold text-claret">{error}</p> : null}
+        {note ? <p role="status" className="mt-2 text-sm font-semibold text-ink">{note}</p> : null}
       </div>
-      {error ? <p className="text-sm text-claret">{error}</p> : null}
-      {note ? <p className="text-sm">{note}</p> : null}
 
       <div className="rounded border border-line p-4 space-y-3">
         <h3 className="font-serif text-xl">Email (SMTP)</h3>
+        <p className="text-sm text-mute">
+          Sign-up, password reset, verification and job emails are sent with these settings. Port 465 needs SSL/TLS turned on.
+          Port 587 uses STARTTLS, so SSL/TLS stays off.
+        </p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="SMTP host"><input className={inputClass} value={String(form.smtpHost ?? "")} onChange={(e) => set("smtpHost", e.target.value)} /></Field>
-          <Field label="Port"><input className={inputClass} type="number" value={Number(form.smtpPort ?? 587)} onChange={(e) => set("smtpPort", Number(e.target.value))} /></Field>
+          <Field label="SMTP host"><input className={inputClass} value={String(form.smtpHost ?? "")} onChange={(e) => set("smtpHost", e.target.value)} placeholder="smtp.example.com" /></Field>
+          <Field label="Port">
+            <input
+              className={inputClass}
+              type="number"
+              value={Number(form.smtpPort ?? 587)}
+              onChange={(e) => {
+                const port = Number(e.target.value);
+                set("smtpPort", port);
+                if (port === 465) set("smtpSecure", true);
+                if (port === 587 || port === 25) set("smtpSecure", false);
+              }}
+            />
+          </Field>
           <Field label="Username"><input className={inputClass} value={String(form.smtpUser ?? "")} onChange={(e) => set("smtpUser", e.target.value)} /></Field>
-          <Field label="Password"><input className={inputClass} type="password" value={String(form.smtpPassword ?? "")} onChange={(e) => set("smtpPassword", e.target.value)} /></Field>
+          <Field label="Password"><input className={inputClass} type="password" value={String(form.smtpPassword ?? "")} onChange={(e) => set("smtpPassword", e.target.value)} placeholder={form.smtpPassword ? "Saved. Type to replace." : ""} /></Field>
           <Field label="From email"><input className={inputClass} value={String(form.smtpFromEmail ?? "")} onChange={(e) => set("smtpFromEmail", e.target.value)} /></Field>
           <Field label="From name"><input className={inputClass} value={String(form.smtpFromName ?? "")} onChange={(e) => set("smtpFromName", e.target.value)} /></Field>
         </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={Boolean(form.smtpSecure)} onChange={(e) => set("smtpSecure", e.target.checked)} />
+          Use SSL/TLS from the start (port 465)
+        </label>
+        <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
+          <div className="min-w-64 flex-1">
+            <Field label="Send a test email to">
+              <input className={inputClass} type="email" value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="you@example.com" />
+            </Field>
+          </div>
+          <button
+            type="button"
+            className={btnLine}
+            disabled={busy || testBusy || dirty || !testTo.trim()}
+            onClick={() => void sendTest()}
+          >
+            {testBusy ? "Sending…" : "Send test email"}
+          </button>
+        </div>
+        <p className="text-xs text-mute">
+          {dirty ? "Save changes first. The test uses the saved settings." : "The test uses the saved settings and reports the real SMTP result."}
+        </p>
+        {testNote ? <p role="status" className="text-sm">{testNote}</p> : null}
       </div>
 
       <div className="rounded border border-line p-4 space-y-3">
@@ -5628,17 +5712,6 @@ function SiteSettingsTab() {
             />
           </div>
           <div className="space-y-2">
-            {form.footerLogoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={String(form.footerLogoUrl)} alt="" className="h-12 max-w-full object-contain" />
-            ) : null}
-            <ImageUploadField
-              label="Footer logo"
-              value={String(form.footerLogoUrl ?? "")}
-              onChange={(url) => set("footerLogoUrl", url)}
-            />
-          </div>
-          <div className="space-y-2">
             {form.faviconUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img loading="lazy" decoding="async" src={String(form.faviconUrl)} alt="" className="h-10 w-10 object-contain" />
@@ -5647,17 +5720,6 @@ function SiteSettingsTab() {
               label="Favicon"
               value={String(form.faviconUrl ?? "")}
               onChange={(url) => set("faviconUrl", url)}
-            />
-          </div>
-          <div className="space-y-2">
-            {form.emailLogoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={String(form.emailLogoUrl)} alt="" className="h-12 max-w-full object-contain" />
-            ) : null}
-            <ImageUploadField
-              label="Email logo"
-              value={String(form.emailLogoUrl ?? "")}
-              onChange={(url) => set("emailLogoUrl", url)}
             />
           </div>
         </div>
@@ -5715,12 +5777,16 @@ function SiteSettingsTab() {
           disabled={busy}
           onClick={() =>
             void (async () => {
-              const { saveCountryCpmFn } = await import("@/lib/news/api-functions");
-              await saveCountryCpmFn({ data: { code, name: cname, cpmCents: Number(crate) || 0, tier: Number(ctier) || 3 } });
-              setNote("Country CPM saved.");
-              const { extraSettingsFn } = await import("@/lib/news/api-functions");
-              const data = await extraSettingsFn();
-              setCpm(data.countryCpm);
+              try {
+                const { saveCountryCpmFn } = await import("@/lib/news/api-functions");
+                await saveCountryCpmFn({ data: { code, name: cname, cpmCents: Number(crate) || 0, tier: Number(ctier) || 3 } });
+                setNote("Country CPM saved.");
+                const { extraSettingsFn } = await import("@/lib/news/api-functions");
+                const data = await extraSettingsFn();
+                setCpm(data.countryCpm);
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Could not save the country CPM.");
+              }
             })()
           }
         >
@@ -6189,11 +6255,11 @@ function SiteSettingsTab() {
           Allow image URLs (paste external links)
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={Boolean(form.allowImageUploads)} onChange={(e) => set("allowImageUploads", e.target.checked)} />
+          <input type="checkbox" checked={form.allowImageUploads !== false} onChange={(e) => set("allowImageUploads", e.target.checked)} />
           Allow image uploads from phone/computer for posts, logos, and profile photos (stored on this server)
         </label>
         <Field label="Max upload size (MB)">
-          <input className={inputClass} type="number" min={1} max={20} value={Number(form.maxUploadMb ?? 4)} onChange={(e) => set("maxUploadMb", Number(e.target.value))} />
+          <input className={inputClass} type="number" min={1} max={20} value={Number(form.maxUploadMb ?? 8)} onChange={(e) => set("maxUploadMb", Number(e.target.value))} />
         </Field>
         <p className="text-xs text-mute pt-1">S3-compatible storage (AWS S3, Cloudflare R2, DigitalOcean Spaces, MinIO…)</p>
         <Field label="S3 endpoint URL">

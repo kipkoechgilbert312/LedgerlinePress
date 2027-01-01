@@ -52,6 +52,7 @@ export const adminReviewVerificationFn = createServerFn({ method: "POST" })
   });
 
 export const adminListVerificationFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
   .handler(async ({ context }: any) => {
     const m = await import("./verification.server");
     return m.adminListVerificationFn({ context });

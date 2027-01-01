@@ -1,3 +1,4 @@
+import { requireRole } from "@/lib/auth/staff-guard.server";
 /**
  * Manual payment methods (Till, Paybill, PayPal, bank, Pochi, Bybit, Cashia, …)
  * + hardened proof-of-payment upload validation.
@@ -167,7 +168,7 @@ export async function minWithdrawalForPage(pageKey: string): Promise<number> {
   return pol.minWithdrawalCents;
 }
 
-export async function withdrawalPolicyFn() {
+export async function withdrawalPolicyFn(_opts?: { data?: any; context?: any }) {
   return getWithdrawalPolicy();
 }
 
@@ -269,6 +270,7 @@ export async function submitManualPaymentProofFn(opts?: { data?: any; context?: 
 export async function adminSaveManualPaymentMethodFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     const userId = requireUser(context);
     await requireStaff(userId);
@@ -309,6 +311,7 @@ export async function adminSaveManualPaymentMethodFn(opts?: { data?: any; contex
 export async function adminSetWithdrawalPolicyFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     const userId = requireUser(context);
     await requireStaff(userId);
@@ -334,6 +337,7 @@ export async function adminSetWithdrawalPolicyFn(opts?: { data?: any; context?: 
 export async function adminReviewManualProofFn(opts?: { data?: any; context?: any }) {
   const data = opts?.data as any;
   const context = opts?.context as any;
+  await requireRole(context, [...STAFF]);
 
     const userId = requireUser(context);
     await requireStaff(userId);

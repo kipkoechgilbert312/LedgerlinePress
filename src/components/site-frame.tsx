@@ -64,7 +64,11 @@ export function SiteFrame({
     path.includes("/dashboard") ||
     path.startsWith("/employer") ||
     path.startsWith("/seeker") ||
-    path.startsWith("/staff");
+    path.startsWith("/staff") ||
+    path === "/advertiser" ||
+    path.startsWith("/advertiser/") ||
+    path === "/login/advertiser" ||
+    path === "/register/advertiser";
 
   useEffect(() => {
     if (!user?.id) {

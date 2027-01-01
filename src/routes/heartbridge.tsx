@@ -297,7 +297,7 @@ function HeartBridgePage() {
                   </div>
                   <div className="p-4">
                     <div className="flex items-center gap-2">
-                      <ProfileAvatar src={r.authorAvatar} name={r.authorName} size={28} />
+                      <ProfileAvatar src={r.authorAvatar} name={r.authorName} size="sm" />
                       <div className="min-w-0">
                         <p className="truncate text-xs font-semibold text-ink">{r.authorName || "Member"}</p>
                         <p className="text-[10px] uppercase tracking-wide text-fuchsia-700">

@@ -542,8 +542,8 @@ function StoryView({ data, story, related = [] }: { data: StoryResponse; story: 
           <ShareButtons
             url={referralUrl}
             title={story.title}
-            description={(story as any).shareDescription || (story as any).seoDescription || story.dek || ""}
-            image={(story as any).shareImage || (story as any).heroUrl || ((story as any).photos && (story as any).photos[0]) || ""}
+            entityType="story"
+            entityId={story.id}
           />
           <div className="mt-4"><p className="mb-2 text-xs font-semibold tracking-widest text-mute uppercase">React</p><ReactionBar articleId={story.id} /></div>
           </div>

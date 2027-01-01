@@ -57,12 +57,14 @@ export const adminReviewPartnerAgreementFn = createServerFn({ method: "POST" })
   });
 
 export const listPendingPartnerAgreementsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
   .handler(async ({ context }: any) => {
     const m = await import("./partner-direct.server");
     return m.listPendingPartnerAgreementsFn({ context });
   });
 
 export const adminPlatformWalletFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
   .handler(async ({ context }: any) => {
     const m = await import("./partner-direct.server");
     return m.adminPlatformWalletFn({ context });
