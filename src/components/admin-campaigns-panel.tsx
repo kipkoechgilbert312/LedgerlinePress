@@ -1,3 +1,4 @@
+import { AdBilling } from "@/components/ad-billing";
 import { useEffect, useState } from "react";
 import { confirmPaymentFn, listCampaignsFn, rejectCampaignFn, saveCampaignFn } from "@/lib/news/ad-campaigns";
 import { adPlacements, adStage, reportFor } from "@/lib/news/ad-lifecycle";
@@ -42,6 +43,7 @@ export function AdCampaignsPanel() {
   return (
     <section className="space-y-3 border border-line bg-card p-4">
       <h3 className="font-serif text-xl">Direct advertiser campaigns</h3>
+      <AdBilling admin />
       {rows.map((r) => (
         <div key={r.id} className="border-t border-line pt-2 text-sm">
           <p><strong>{r.advertiser_name || "House"}</strong> · {r.title}{r.advertiser_user_id ? " · submitted by advertiser" : ""}</p>

@@ -89,7 +89,7 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
 
   return (
     <AuthShell pathway={story as any}>
-    <div className="ll-card mx-auto max-w-lg">
+    <div className="ll-card ad-auth mx-auto w-full max-w-lg">
       <header className="ll-masthead">
         <h1>{register ? tx("Create an advertiser account") : tx("Advertiser sign in")}</h1>
         <p>{register ? tx("Tell us about your business to get started.") : tx("Welcome back. Sign in to manage your campaigns.")}</p>

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { getRequest } from "@tanstack/react-start/server";
 import { getSql } from "@/lib/db";
+import { ensureAdBilling } from "./ad-billing.server";
 import { deviceOf, isBot, MAX_DAILY_VIEWS_PER_VISITOR, nairobiDay } from "./ad-rules";
 
 /** Daily-rotating hash: no IP address is stored. */
@@ -29,6 +30,12 @@ export async function trackAd(adId: string, kind: "view" | "click") {
   if (ok.length) {
     if (kind === "view") await sql`update house_ads set impressions = impressions + 1 where id = ${adId}`;
     else await sql`update house_ads set clicks = clicks + 1 where id = ${adId}`;
+    try {
+      await ensureAdBilling();
+      await sql`select ad_bill(${adId}, ${kind})`;
+    } catch (e) {
+      console.error("[ad billing]", e);
+    }
   } else {
     await sql`insert into ad_events (ad_id, visitor, kind, day) select id, ${v.id}, 'invalid', ${v.day}::date from house_ads where id = ${adId}
       on conflict (ad_id, visitor, kind, day) do update set n = ad_events.n + 1`;

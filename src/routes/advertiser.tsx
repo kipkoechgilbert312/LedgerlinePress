@@ -1,3 +1,5 @@
+import { AdBilling } from "@/components/ad-billing";
+import { AdNav, AdOverview } from "@/components/ad-dashboard";
 import { AdRefunds } from "@/components/ad-refunds";
 import { SupportThreads } from "@/components/support-threads";
 import { EmailVerifyBanner } from "@/components/email-verify-banner";
@@ -56,16 +58,25 @@ function AdvertiserPortal() {
     if (!isPending && !user) window.location.replace("/login/advertiser");
   }, [isPending, user]);
 
-  async function load() {
+  async function load(keepForm = false) {
     const r: any = await getMyAdsFn();
+    if (!r?.ads) throw new Error("We could not load your account. Refresh the page, or sign out and sign in again.");
     setAds(r.ads);
     setPackages((await listPackagesFn()).filter((p: any) => p.active));
     setRegistered(Boolean(r.account?.terms_version));
     setNotice(r.account?.suspended ? "Your account is suspended. Your ads are not showing." : r.account?.verified ? "Verified advertiser" : "");
-    if (r.account) setBiz({ name: r.account.business_name, email: r.account.contact_email || "", phone: r.account.contact_phone || "", type: r.account.account_type, person: r.account.contact_person, accept: Boolean(r.account.terms_version) });
+    if (r.account && !keepForm) setBiz({ name: r.account.business_name, email: r.account.contact_email || "", phone: r.account.contact_phone || "", type: r.account.account_type, person: r.account.contact_person, accept: Boolean(r.account.terms_version) });
   }
   useEffect(() => {
     if (user) void load().catch((e) => setMsg(e.message));
+  }, [Boolean(user)]);
+
+  // Pick up admin approvals, rejections and package changes when the advertiser returns.
+  useEffect(() => {
+    if (!user) return;
+    const refresh = () => { if (document.visibilityState === "visible") void load(true).catch(() => {}); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => document.removeEventListener("visibilitychange", refresh);
   }, [Boolean(user)]);
 
   async function run(action: () => Promise<unknown>, done: string) {
@@ -99,6 +110,9 @@ function AdvertiserPortal() {
       <input className={inputClass} type={type} value={value} onChange={(e) => set(e.target.value)} />
     </label>
   );
+  // Places come from the admin's active packages.
+  const adminPlaces = [...new Set<string>(packages.flatMap((p: any) => adPlacements(p.places)))];
+  const openPlaces = adminPlaces.length ? adminPlaces : PLACES;
   const countOf = (statuses: string[]) => ads.filter((a) => statuses.includes(a.status)).length;
   const stages: [string, number][] = [
     ["Submitted", countOf(["pending"])],
@@ -111,18 +125,14 @@ function AdvertiserPortal() {
   return (
     <AdvertiserShell signedIn={Boolean(user)}>
       <div className="space-y-6">
-        <h1 className="font-serif text-3xl">Advertiser dashboard</h1>
+        <header className="ad-head"><div><h1>{TABS.find(([k]) => k === tab)?.[1]}</h1><p>{biz.name || "Advertiser dashboard"}</p></div><a href="#create" className="ad-cta">+ New campaign</a></header>
         {isPending ? <p className="text-sm">Loading…</p> : !user ? (
           <p className="text-sm">Taking you to sign in. <a href="/login/advertiser" className="underline">Sign in</a></p>
         ) : (
-          <div className="gap-6 sm:flex">
-            <nav aria-label="Advertiser dashboard" className="mb-4 flex gap-2 overflow-x-auto sm:w-44 sm:shrink-0 sm:flex-col">
-              {TABS.map(([key, label]) => (
-                <a key={key} href={`#${key}`} aria-current={tab === key ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-md border border-line px-3 py-2 text-sm no-underline ${tab === key ? "bg-card font-semibold" : ""}`}>{label}</a>
-              ))}
-            </nav>
+          <div className="ad-layout">
+            <AdNav tabs={TABS} tab={tab} />
             <div className="min-w-0 flex-1 space-y-6">
+              {tab === "overview" && registered ? <AdOverview ads={ads} /> : null}
               {!registered && tab !== "profile" && tab !== "billing" ? (
                 <p className="text-sm"><a href="#profile" className="underline">Register your business</a> to start advertising.</p>
               ) : null}
@@ -207,7 +217,7 @@ function AdvertiserPortal() {
                   {input(f.starts, (starts) => setF({ ...f, starts }), "Start date", "date")}
                   {f.packageId ? null : input(f.ends, (ends) => setF({ ...f, ends }), "End date", "date")}
                   <div className={f.packageId ? "hidden" : "flex flex-wrap gap-3 text-sm"}>
-                    {PLACES.map((p) => (
+                    {openPlaces.map((p) => (
                       <label key={p} className="flex items-center gap-1">
                         <input type="checkbox" checked={f.places.includes(p)} onChange={(e) => setF({ ...f, places: e.target.checked ? [...f.places, p] : f.places.filter((x: string) => x !== p) })} />
                         {p}
@@ -260,7 +270,7 @@ function AdvertiserPortal() {
                         {a.status === "live" ? "Pause" : "Resume"}
                       </button>
                     ) : null}
-                    {a.status === "awaiting_payment" ? <AdPayBox ad={a} onDone={load} /> : null}
+                    {a.status === "awaiting_payment" ? <AdPayBox ad={a} onDone={() => load()} /> : null}
                     {a.status === "draft" || a.status === "pending" || a.status === "rejected" ? (
                       <button type="button" className="underline" onClick={() => {
                         go("create");
@@ -274,7 +284,7 @@ function AdvertiserPortal() {
               {tab === "analytics" && registered ? <AdDelivery /> : null}
               {tab === "billing" ? (
                 <>
-                  <><AdInvoices /><AdRefunds /></>
+                  <><AdBilling /><AdInvoices /><AdRefunds /></>
                   <AdPaymentHistory />
                   <AdvertiserCampaigns />
                 </>

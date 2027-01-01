@@ -65,11 +65,13 @@ export const getHouseAdsForPlacementFn = createLocalFn({ method: "GET" })
     try {
       const { visitorNow } = await import("./ad-delivery.server");
       const v = visitorNow();
+      await (await import("./ad-billing.server")).ensureAdBilling();
       const rows = await q(
         `select id, title, body, image_url, link_url, link_external, blink, cta_label,
                 advertiser_name, is_premium, placements
          from house_ads
          where status = 'live'
+           and ad_can_serve(house_ads.id)
            and (start_at is null or start_at <= now())
            and (end_at is null or end_at >= now())
            and (max_impressions = 0 or impressions < max_impressions)
