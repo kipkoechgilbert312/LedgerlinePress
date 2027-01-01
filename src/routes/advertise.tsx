@@ -298,9 +298,10 @@ function AdvertisePage() {
 
         {!user ? (
           <p className="mt-8 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
-            <Link to="/join" className="font-medium text-teal-800 underline">
-              Register or sign in
+            <Link to="/register/advertiser" className="font-medium text-teal-800 underline">
+              Register as an advertiser
             </Link>{" "}
+            or <Link to="/login/advertiser" className="font-medium text-teal-800 underline">sign in</Link>{" "}
             to upload an advert and book dates.
           </p>
         ) : (

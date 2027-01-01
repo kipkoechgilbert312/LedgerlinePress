@@ -1,3 +1,4 @@
+import { AdRefunds } from "@/components/ad-refunds";
 import { AdDelivery } from "@/components/ad-delivery";
 import { AdPackagesPanel } from "@/components/admin-packages-panel";
 import { AdInvoices } from "@/components/ad-invoices";
@@ -2730,7 +2731,7 @@ function Advertising({
       <AdCampaignsPanel />
       <AdPackagesPanel />
       <AdvertisersPanel />
-      <><AdInvoices all /><AdDelivery all /></>
+      <><><AdInvoices all /><AdRefunds all /></><AdDelivery all /></>
 
       <form
         className="space-y-3"

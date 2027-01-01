@@ -4,6 +4,7 @@
  * Remember me / Forgot password, social row, success banners.
  * No claret/red form chrome. Pathway only changes kicker + post-login dest.
  */
+import { tx, useAuthText } from "@/lib/auth/auth-text";
 import { useEffect, useMemo, useState } from "react";
 import { usePathway, pathwayText } from "@/lib/account-pathways-client";
 import { AuthShell } from "@/components/auth-shell";
@@ -123,6 +124,7 @@ function RoleAuthPanelInner({
   variant?: "page" | "modal";
   onRequestRegister?: () => void;
 }) {
+  useAuthText();
   const pathway = usePathway(kind);
   const copy = { ...LOGIN_COPY[kind], ...pathwayText(pathway) };
   const { user, isPending } = useCurrentUserState();
@@ -172,16 +174,12 @@ function RoleAuthPanelInner({
       <div className="flex min-h-[70vh] items-center justify-center bg-[#f4f6f8] px-4">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{copy.kicker}</p>
-          <h1 className="mt-2 text-xl font-semibold text-slate-900">You’re signed in</h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Taking you to your workspace.
-          </p>
+          <h1 className="mt-2 text-xl font-semibold text-slate-900">{tx("You’re signed in")}</h1>
+          <p className="mt-2 text-sm text-slate-500">{tx("Taking you to your workspace.")}</p>
           <div className="mx-auto mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
             <div className="h-full w-1/3 animate-pulse rounded-full bg-slate-900" />
           </div>
-          <a href={fallbackDest} className="mt-4 inline-block text-sm font-semibold text-blue-700 underline">
-            Continue to dashboard
-          </a>
+          <a href={fallbackDest} className="mt-4 inline-block text-sm font-semibold text-blue-700 underline">{tx("Continue to dashboard")}</a>
         </div>
       </div>
     );
@@ -208,22 +206,22 @@ function RoleAuthPanelInner({
         } catch {
           /* */
         }
-        let r: any = await authClient.forgetPassword({
+        let r: any = await authClient.requestPasswordReset({
           email: scoped,
           redirectTo: "/reset-password",
           fetchOptions,
         } as any);
         if (r?.error) {
-          r = await authClient.forgetPassword({
+          r = await authClient.requestPasswordReset({
             email: human,
             redirectTo: "/reset-password",
             fetchOptions,
           } as any);
         }
-        if (r?.error) setError(r.error.message || "Could not send reset.");
-        else setInfo("If that email exists, a reset link was sent.");
+        if (r?.error) setError(r.error.message || tx("Could not send reset."));
+        else setInfo(tx("If that email exists, a reset link was sent."));
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Reset failed.");
+        setError(err instanceof Error ? err.message : tx("Reset failed."));
       } finally {
         setBusy(false);
       }
@@ -236,7 +234,7 @@ function RoleAuthPanelInner({
       try {
         authEmail = toServiceAuthEmail(kind, humanEmail);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Enter a valid email address.");
+        setError(err instanceof Error ? err.message : tx("Enter a valid email address."));
         setBusy(false);
         return;
       }
@@ -252,7 +250,7 @@ function RoleAuthPanelInner({
       }
       const r: any = await authClient.signIn.email({ email: loginEmail, password, fetchOptions } as any);
       if (r?.error) {
-        setError(r.error.message || "Email or password is incorrect.");
+        setError(r.error.message || tx("Email or password is incorrect."));
         setBusy(false);
         return;
       }
@@ -275,7 +273,7 @@ function RoleAuthPanelInner({
         fallbackPath: destFor(kind, postLogin),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sign in failed.");
+      setError(err instanceof Error ? err.message : tx("Sign in failed."));
       setBusy(false);
     }
   }
@@ -284,24 +282,22 @@ function RoleAuthPanelInner({
     <div className={variant === "modal" ? "bg-transparent" : "min-h-[85vh] bg-[#eef1f4]"}>
       {/* Soft top band like mockup */}
       <div className={variant === "modal" ? "hidden" : "bg-gradient-to-b from-slate-800 to-slate-700 px-4 pb-16 pt-10 text-center text-white"}>
-        <p className="text-2xl font-semibold tracking-tight sm:text-3xl">Welcome back.</p>
-        <p className="mt-1 text-sm text-white/75">
-          Sign in to continue to your LedgerlinePress account.
-        </p>
+        <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{tx("Welcome back.")}</p>
+        <p className="mt-1 text-sm text-white/75">{tx("Sign in to continue to your LedgerlinePress account.")}</p>
       </div>
 
       <div className={variant === "modal" ? "relative mx-auto w-full max-w-md px-3 pb-4" : "relative mx-auto -mt-10 w-full max-w-md px-4 pb-12"}>
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/60">
-          <div className="px-6 pt-8 text-center sm:px-8">
+          <div className={variant === "modal" && mode !== "forgot" ? "hidden" : "px-6 pt-8 text-center sm:px-8"}>
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
               {copy.kicker}
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">
-              {mode === "forgot" ? "Reset password" : "Sign in to your account"}
+              {mode === "forgot" ? tx("Reset password") : tx("Sign in to your account")}
             </h1>
             <p className="mt-2 text-sm text-slate-500">
               {mode === "forgot"
-                ? "Enter your account email to receive a reset link."
+                ? tx("Enter your account email to receive a reset link.")
                 : copy.loginSubtitle}
             </p>
           </div>
@@ -310,15 +306,15 @@ function RoleAuthPanelInner({
             {justRegistered ? (
               <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
                 {linked
-                  ? "Pathway linked to your existing account. Sign in below to continue to your workspace."
+                  ? tx("Pathway linked to your existing account. Sign in below to continue to your workspace.")
                   : kind === "employer"
-                    ? "Employer account created. Sign in below to open your CareerBridge hiring dashboard."
-                    : "Account created successfully. Sign in below to open your dashboard."}
+                    ? tx("Employer account created. Sign in below to open your CareerBridge hiring dashboard.")
+                    : tx("Account created successfully. Sign in below to open your dashboard.")}
               </p>
             ) : null}
             {success ? (
               <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
-                {success}
+                {tx(success)}
               </p>
             ) : null}
             {error ? (
@@ -326,17 +322,17 @@ function RoleAuthPanelInner({
                 className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800"
                 role="alert"
               >
-                {error}
+                {tx(error)}
               </p>
             ) : null}
             {info ? (
               <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900">
-                {info}
+                {tx(info)}
               </p>
             ) : null}
 
             <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-slate-700">Email address</span>
+              <span className="mb-1.5 block text-sm font-medium text-slate-700">{tx("Email address")}</span>
               <div className="relative">
                 <span
                   className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -352,7 +348,7 @@ function RoleAuthPanelInner({
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder={tx("Enter your email address")}
                   autoComplete="email"
                   required
                 />
@@ -361,7 +357,7 @@ function RoleAuthPanelInner({
 
             {mode === "login" ? (
               <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700">Password</span>
+                <span className="mb-1.5 block text-sm font-medium text-slate-700">{tx("Password")}</span>
                 <div className="relative">
                   <span
                     className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
@@ -377,7 +373,7 @@ function RoleAuthPanelInner({
                     type={showPw ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={tx("Enter your password")}
                     autoComplete="current-password"
                     required
                   />
@@ -385,9 +381,9 @@ function RoleAuthPanelInner({
                     type="button"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                     onClick={() => setShowPw((v) => !v)}
-                    aria-label={showPw ? "Hide password" : "Show password"}
+                    aria-label={showPw ? tx("Hide password") : tx("Show password")}
                   >
-                    {showPw ? "Hide" : (
+                    {showPw ? tx("Hide") : (
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
                         <circle cx="12" cy="12" r="3" />
@@ -406,9 +402,7 @@ function RoleAuthPanelInner({
                     checked={remember}
                     onChange={(e) => setRemember(e.target.checked)}
                     className="h-4 w-4 rounded border-slate-300"
-                  />
-                  Remember me
-                </label>
+                  />{tx("Remember me")}</label>
                 <button
                   type="button"
                   className="font-medium text-blue-600 hover:underline"
@@ -417,9 +411,7 @@ function RoleAuthPanelInner({
                     setError("");
                     setInfo("");
                   }}
-                >
-                  Forgot password?
-                </button>
+                >{tx("Forgot password?")}</button>
               </div>
             ) : null}
 
@@ -430,11 +422,11 @@ function RoleAuthPanelInner({
             >
               {busy
                 ? mode === "forgot"
-                  ? "Sending…"
-                  : "Signing in…"
+                  ? tx("Sending…")
+                  : tx("Signing in…")
                 : mode === "forgot"
-                  ? "Send reset link"
-                  : "Sign in securely"}
+                  ? tx("Send reset link")
+                  : tx("Sign in securely")}
             </button>
 
             {mode === "forgot" ? (
@@ -446,9 +438,7 @@ function RoleAuthPanelInner({
                   setError("");
                   setInfo("");
                 }}
-              >
-                Back to sign in
-              </button>
+              >{tx("Back to sign in")}</button>
             ) : null}
           </form>
 
@@ -456,9 +446,7 @@ function RoleAuthPanelInner({
             <div className="px-6 pb-1 sm:px-8">
               <div className="relative mb-4 text-center">
                 <span className="absolute inset-x-0 top-1/2 h-px bg-slate-200" aria-hidden />
-                <span className="relative bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Or continue with
-                </span>
+                <span className="relative bg-white px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{tx("Or continue with")}</span>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {social.slice(0, 4).map((p) => (
@@ -470,7 +458,7 @@ function RoleAuthPanelInner({
                       void oauthSignIn(p.providerId, {
                         callbackURL: destFor(kind, postLogin),
                       }).catch((err: unknown) =>
-                        setError(err instanceof Error ? err.message : "Social sign-in failed."),
+                        setError(err instanceof Error ? err.message : tx("Social sign-in failed.")),
                       );
                     }}
                   >
@@ -482,73 +470,48 @@ function RoleAuthPanelInner({
           ) : null}
 
           <div className="px-6 py-6 text-center sm:px-8">
-            <p className="text-sm text-slate-600">
-              Don&apos;t have an account?{" "}
+            <p className="text-sm text-slate-600">{tx("Don’t have an account?")}{" "}
               {onRequestRegister ? (
                 <button
                   type="button"
                   className="font-semibold text-blue-600 hover:underline"
                   onClick={onRequestRegister}
-                >
-                  Create account
-                </button>
+                >{tx("Create account")}</button>
               ) : (
                 <Link
                   to={ROLE_REGISTER_PATHS[kind] || "/register"}
                   className="font-semibold text-blue-600 hover:underline"
-                >
-                  Create account
-                </Link>
+                >{tx("Create account")}</Link>
               )}
             </p>
             {kind === "employer" ? (
-              <p className="mt-2 text-xs text-slate-400">
-                Not hiring?{" "}
-                <Link to="/login" className="underline">
-                  Member sign in
-                </Link>
+              <p className="mt-2 text-xs text-slate-400">{tx("Not hiring?")}{" "}
+                <Link to="/login" className="underline">{tx("Member sign in")}</Link>
               </p>
             ) : kind === "admin" ? (
-              <p className="mt-2 text-xs text-slate-400">
-                Not staff?{" "}
-                <Link to="/login" className="underline">
-                  Member sign in
-                </Link>
+              <p className="mt-2 text-xs text-slate-400">{tx("Not staff?")}{" "}
+                <Link to="/login" className="underline">{tx("Member sign in")}</Link>
               </p>
             ) : (
               <p className="mt-2 text-xs text-slate-400">
-                <Link to="/login/employer" className="underline">
-                  Employer sign in
-                </Link>
+                <Link to="/login/employer" className="underline">{tx("Employer sign in")}</Link>
                 {" · "}
-                <Link to="/login/admin" className="underline">
-                  Staff sign in
-                </Link>
+                <Link to="/login/admin" className="underline">{tx("Staff sign in")}</Link>
                 {" · "}
-                <Link to="/login/author" className="underline">
-                  Author sign in
-                </Link>
+                <Link to="/login/author" className="underline">{tx("Author sign in")}</Link>
               </p>
             )}
             <div className="mt-5 border-t border-slate-100 pt-4">
               <p className="flex items-center justify-center gap-1.5 text-[12px] text-slate-500">
                 <span className="text-emerald-600" aria-hidden>
                   ✓
-                </span>
-                Your account security and privacy matter to us.
-              </p>
+                </span>{tx("Your account security and privacy matter to us.")}</p>
               <p className="mt-2 text-[11px] text-slate-400">
-                <Link to="/page/terms" className="hover:underline">
-                  Terms of Service
-                </Link>
+                <Link to="/page/terms" className="hover:underline">{tx("Terms of Service")}</Link>
                 {" · "}
-                <Link to="/page/privacy" className="hover:underline">
-                  Privacy Policy
-                </Link>
+                <Link to="/page/privacy" className="hover:underline">{tx("Privacy Policy")}</Link>
                 {" · "}
-                <Link to="/support" className="hover:underline">
-                  Help Centre
-                </Link>
+                <Link to="/support" className="hover:underline">{tx("Help Centre")}</Link>
               </p>
             </div>
           </div>

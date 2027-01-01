@@ -1,3 +1,5 @@
+import { AdvertiserAuth } from "@/components/advertiser-auth";
+import { AdRefunds } from "@/components/ad-refunds";
 import { SupportThreads } from "@/components/support-threads";
 import { EmailVerifyBanner } from "@/components/email-verify-banner";
 import { AdDelivery } from "@/components/ad-delivery";
@@ -95,9 +97,7 @@ function AdvertiserPortal() {
       <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
         <h1 className="font-serif text-3xl">Advertiser portal</h1>
         {isPending ? <p>Loading…</p> : !user ? (
-          <p className="text-sm">
-            <Link to="/join" className="underline">Create an account</Link> or <Link to="/login" className="underline">sign in</Link>, then come back to this page.
-          </p>
+          <AdvertiserAuth mode="register" />
         ) : (
           <>
             <div className="gap-6 sm:flex">
@@ -214,7 +214,7 @@ function AdvertiserPortal() {
                     }}>Extend</button>
                   ) : null}
                   {a.status !== "cancelled" ? (
-                    <button type="button" className="underline" onClick={() => window.confirm(a.paid ? "Cancel this ad? It stops now and payment is not refunded automatically." : "Cancel this campaign?") && void run(() => campaignOpFn({ data: { id: a.id, op: "cancel" } }), "Campaign cancelled.")}>Cancel</button>
+                    <button type="button" className="underline" onClick={() => window.confirm(a.paid ? "Cancel this ad? It stops now and payment is not refunded automatically (you can request a refund under Billing)." : "Cancel this campaign?") && void run(() => campaignOpFn({ data: { id: a.id, op: "cancel" } }), "Campaign cancelled.")}>Cancel</button>
                   ) : null}
                 </div>
                 {a.status === "live" || a.status === "paused_by_owner" ? (
@@ -237,7 +237,7 @@ function AdvertiserPortal() {
             {tab === "analytics" && registered ? <AdDelivery /> : null}
             {tab === "billing" ? (
               <>
-                <AdInvoices />
+                <><AdInvoices /><AdRefunds /></>
                 <AdPaymentHistory />
                 <AdvertiserCampaigns />
               </>

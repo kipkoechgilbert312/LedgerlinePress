@@ -51,7 +51,7 @@ function TakeoverPage() {
           <input className={inputClass} placeholder="CTA URL" value={ctaUrl} onChange={(e) => setCta(e.target.value)} />
           <button type="submit" className={btnClass + " w-full"}>Continue to payment</button>
         </form>
-        {!user ? <p className="mt-3 text-sm"><Link to="/join" className="underline">Sign in</Link></p> : null}
+        {!user ? <p className="mt-3 text-sm"><Link to="/register/advertiser" className="underline">Sign in</Link></p> : null}
         {msg ? <p className="mt-3 text-sm">{msg}</p> : null}
         {orderId && amount > 0 ? (
           <div className="mt-4">

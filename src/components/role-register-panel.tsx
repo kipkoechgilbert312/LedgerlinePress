@@ -6,6 +6,8 @@
  * Author pathway uses a premium two-column editorial registration design
  * (Join our newsroom hero + clean field card) matching the product mockups.
  */
+import { CountryPicker } from "@/components/country-picker";
+import { tx, useAuthText } from "@/lib/auth/auth-text";
 import { useEffect, useMemo, useState } from "react";
 import { usePathway, pathwayText } from "@/lib/account-pathways-client";
 import { AuthShell } from "@/components/auth-shell";
@@ -153,6 +155,7 @@ function RoleRegisterPanelInner({
   variant?: "page" | "modal";
   onRequestLogin?: () => void;
 }) {
+  useAuthText();
   const pathway = usePathway(kind);
   const copy = { ...COPY[kind], ...pathwayText(pathway) };
   const isAuthor = kind === "author";
@@ -211,17 +214,17 @@ function RoleRegisterPanelInner({
     setError("");
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(tx("Passwords do not match."));
       setBusy(false);
       return;
     }
     if (password.length < 8) {
-      setError("Use a password of at least 8 characters (12+ recommended).");
+      setError(tx("Use a password of at least 8 characters (12+ recommended)."));
       setBusy(false);
       return;
     }
     if (isAuthor && !agreeGuidelines) {
-      setError("Please agree to the author guidelines and publishing terms.");
+      setError(tx("Please agree to the author guidelines and publishing terms."));
       setBusy(false);
       return;
     }
@@ -234,7 +237,7 @@ function RoleRegisterPanelInner({
       try {
         authEmail = toServiceAuthEmail(kind, em);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Enter a valid email address.");
+        setError(err instanceof Error ? err.message : tx("Enter a valid email address."));
         setBusy(false);
         return;
       }
@@ -259,12 +262,12 @@ function RoleRegisterPanelInner({
         if (emailTaken) {
           // Duplicate ONLY within this service — never link other-service accounts.
           setError(
-            `An account with this email already exists for this service. Sign in to your ${copy.title.toLowerCase()} instead, or use a different email for a second ${copy.title.toLowerCase()}.`,
+            tx("An account with this email already exists for this service. Sign in instead, or use a different email."),
           );
           setBusy(false);
           return;
         } else {
-          setError(result.error.message || "Could not create account.");
+          setError(result.error.message || tx("Could not create account."));
           setBusy(false);
           return;
         }
@@ -354,7 +357,7 @@ function RoleRegisterPanelInner({
         window.location.assign(next);
       }, kind === "employer" ? 600 : 800);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed.");
+      setError(err instanceof Error ? err.message : tx("Registration failed."));
     } finally {
       setBusy(false);
     }
@@ -368,18 +371,16 @@ function RoleRegisterPanelInner({
           ✓
         </div>
         <p className="text-xs font-semibold uppercase tracking-wider text-claret">{copy.kicker}</p>
-        <h1 className="mt-2 font-serif text-2xl text-ink">Account created successfully</h1>
+        <h1 className="mt-2 font-serif text-2xl text-ink">{tx("Account created successfully")}</h1>
         <p className="mt-2 text-sm text-mute">
           {copy.readyMessage}
         </p>
-        <p className="mt-4 text-xs font-medium text-ink/70">Redirecting you to sign-in…</p>
+        <p className="mt-4 text-xs font-medium text-ink/70">{tx("Redirecting you to sign-in…")}</p>
         {isEmployer ? (
           <a
             href={copy.loginHref + "?registered=1"}
             className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-teal-700 px-5 text-sm font-semibold text-white"
-          >
-            Continue to Employer sign in
-          </a>
+          >{tx("Continue to Employer sign in")}</a>
         ) : null}
       </div>
     );
@@ -388,69 +389,8 @@ function RoleRegisterPanelInner({
   /* ───────────── Premium author registration (matches product mockups) ───────────── */
   if (isAuthor) {
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:py-12">
-        {/* Hero card */}
-        <div className="mb-8 overflow-hidden rounded-2xl bg-[#0f172a] text-white shadow-lg">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500 text-lg font-bold text-[#0f172a]">
-                L
-              </div>
-              <div>
-                <p className="text-sm font-semibold tracking-wide">LEDGERLINEPRESS</p>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-white/60">
-                  Press · Community · Progress
-                </p>
-              </div>
-            </div>
-            <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-300">
-              Author portal
-            </span>
-          </div>
-          <div className="px-6 py-8 sm:px-10 sm:py-10">
-            <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
-              Join our newsroom.
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
-              Create your professional author account and become part of a growing publishing
-              community.
-            </p>
-            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/55">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="text-emerald-400">✓</span> Secure registration
-              </span>
-              <span className="text-white/30">·</span>
-              <span>Editorial standards</span>
-              <span className="text-white/30">·</span>
-              <span>Professional publishing</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-[1fr_1.15fr] lg:items-start">
-          {/* Left: benefits */}
-          <div className="space-y-5">
-            <h2 className="font-serif text-2xl font-semibold text-ink">{copy.heading}</h2>
-            <p className="text-sm leading-relaxed text-mute">{copy.blurb}</p>
-            <ul className="space-y-3 text-sm text-ink/90">{[...copy.benefits, copy.earnNote].filter(Boolean).map((b) => (<li key={b} className="flex gap-2.5"><span className="mt-0.5 text-claret">✓</span><span>{b}</span></li>))}</ul>
-            <p className="text-sm text-mute">
-              Already registered for this pathway?{" "}
-              {onRequestLogin ? (
-                <button type="button" className="font-semibold text-claret hover:underline" onClick={onRequestLogin}>
-                  Sign in
-                </button>
-              ) : (
-                <Link to={copy.loginHref as any} className="font-semibold text-claret hover:underline">
-                  Sign in
-                </Link>
-              )}
-              {" · "}
-              <Link to="/register" className="font-semibold text-claret hover:underline">
-                All pathways
-              </Link>
-            </p>
-          </div>
-
+      <div className="mx-auto max-w-xl px-4 py-3">
+        <div>
           {/* Right: form card */}
           <form
             onSubmit={onSubmit}
@@ -458,55 +398,55 @@ function RoleRegisterPanelInner({
           >
             {error ? (
               <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-                {error}
+                {tx(error)}
               </p>
             ) : null}
 
-            <Field label="Full legal name">
+            <Field label={tx("Full legal name")}>
               <input
                 className={inputClass + " h-11 rounded-lg"}
                 value={legalName}
                 onChange={(e) => setLegalName(e.target.value)}
                 autoComplete="name"
-                placeholder="Enter your full name"
+                placeholder={tx("Enter your full name")}
                 required
               />
             </Field>
 
-            <Field label="Professional author name">
+            <Field label={tx("Professional author name")}>
               <input
                 className={inputClass + " h-11 rounded-lg"}
                 value={authorName}
                 onChange={(e) => setAuthorName(e.target.value)}
                 autoComplete="nickname"
-                placeholder="Name displayed on published articles"
+                placeholder={tx("Name displayed on published articles")}
                 required
               />
             </Field>
 
-            <Field label="Email address">
+            <Field label={tx("Email address")}>
               <input
                 className={inputClass + " h-11 rounded-lg"}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={tx("you@example.com")}
                 required
               />
             </Field>
 
-            <Field label="Professional specialization">
+            <Field label={tx("Professional specialization")}>
               <select
                 className={inputClass + " h-11 rounded-lg"}
                 value={specialization}
                 onChange={(e) => setSpecialization(e.target.value)}
                 required
               >
-                <option value="">Select your writing category</option>
+                <option value="">{tx("Select your writing category")}</option>
                 {AUTHOR_SPECIALIZATIONS.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {tx(s)}
                   </option>
                 ))}
               </select>
@@ -514,12 +454,10 @@ function RoleRegisterPanelInner({
 
             {/* Account security */}
             <div className="rounded-xl border border-line/80 bg-muted/20 p-4">
-              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-mute">
-                Account security
-              </p>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-mute">{tx("Account security")}</p>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Password">
+                <Field label={tx("Password")}>
                   <div className="relative">
                     <input
                       className={inputClass + " h-11 rounded-lg pr-16"}
@@ -527,7 +465,7 @@ function RoleRegisterPanelInner({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       autoComplete="new-password"
-                      placeholder="Create password"
+                      placeholder={tx("Create password")}
                       minLength={8}
                       required
                     />
@@ -536,18 +474,18 @@ function RoleRegisterPanelInner({
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-mute hover:text-ink"
                       onClick={() => setShowPw((v) => !v)}
                     >
-                      {showPw ? "Hide" : "Show"}
+                      {showPw ? tx("Hide") : tx("Show")}
                     </button>
                   </div>
                 </Field>
-                <Field label="Confirm password">
+                <Field label={tx("Confirm password")}>
                   <input
                     className={inputClass + " h-11 rounded-lg"}
                     type={showPw ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     autoComplete="new-password"
-                    placeholder="Repeat password"
+                    placeholder={tx("Repeat password")}
                     minLength={8}
                     required
                   />
@@ -558,7 +496,7 @@ function RoleRegisterPanelInner({
               {password ? (
                 <div className="mt-3">
                   <div className="mb-1 flex items-center justify-between text-[11px]">
-                    <span className="text-mute">Password strength</span>
+                    <span className="text-mute">{tx("Password strength")}</span>
                     <span className="font-medium text-ink">{strength.label}</span>
                   </div>
                   <div className="flex h-1.5 gap-1">
@@ -571,9 +509,7 @@ function RoleRegisterPanelInner({
                       />
                     ))}
                   </div>
-                  <p className="mt-1.5 text-[11px] text-mute">
-                    Use 12+ characters with mixed case, numbers and a symbol for best protection.
-                  </p>
+                  <p className="mt-1.5 text-[11px] text-mute">{tx("Use 12+ characters with mixed case, numbers and a symbol for best protection.")}</p>
                 </div>
               ) : null}
 
@@ -581,9 +517,7 @@ function RoleRegisterPanelInner({
                 <p className="flex items-start gap-2">
                   <span className="mt-0.5 text-emerald-600">✓</span>
                   <span>
-                    <strong className="text-ink">Email verification</strong> — after registration
-                    you may be asked to confirm your email before full desk access.
-                  </span>
+                    <strong className="text-ink">{tx("Email verification")}</strong>{" "}{tx("— after registration you may be asked to confirm your email before full desk access.")}</span>
                 </p>
                 <label className="flex cursor-pointer items-start gap-2">
                   <input
@@ -593,62 +527,38 @@ function RoleRegisterPanelInner({
                     onChange={(e) => setEnable2fa(e.target.checked)}
                   />
                   <span>
-                    <strong className="text-ink">Optional two-factor authentication</strong> —
-                    prefer stronger sign-in (you can enable authenticator or email OTP later in
-                    Settings).
-                  </span>
+                    <strong className="text-ink">{tx("Optional two-factor authentication")}</strong>{" "}{tx("— prefer stronger sign-in (you can enable authenticator or email OTP later in Settings).")}</span>
                 </label>
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Author invite code (optional)">
+              <Field label={tx("Author invite code (optional)")}>
                 <input
                   className={inputClass + " h-11 rounded-lg font-mono"}
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.trim())}
-                  placeholder="From an author invite link"
+                  placeholder={tx("From an author invite link")}
                   autoComplete="off"
                 />
-                <p className="mt-1 text-[11px] text-mute">
-                  Auto-filled when you open an invite link. Valid codes register you as an author.
-                </p>
+                <p className="mt-1 text-[11px] text-mute">{tx("Auto-filled when you open an invite link. Valid codes register you as an author.")}</p>
               </Field>
-              <Field label="Referral code (optional)">
+              <Field label={tx("Referral code (optional)")}>
                 <input
                   className={inputClass + " h-11 rounded-lg font-mono"}
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.trim())}
-                  placeholder="Friend referral code"
+                  placeholder={tx("Friend referral code")}
                   autoComplete="off"
                 />
               </Field>
             </div>
 
-            <Field label="Country">
-              <select
-                className={inputClass + " h-11 rounded-lg"}
-                value={countryCode}
-                onChange={(e) => setCountryCode(e.target.value)}
-                required
-              >
-                <option value="KE">Kenya (+254)</option>
-                <option value="UG">Uganda (+256)</option>
-                <option value="TZ">Tanzania (+255)</option>
-                <option value="RW">Rwanda (+250)</option>
-                <option value="NG">Nigeria (+234)</option>
-                <option value="GH">Ghana (+233)</option>
-                <option value="ZA">South Africa (+27)</option>
-                <option value="US">United States (+1)</option>
-                <option value="GB">United Kingdom (+44)</option>
-                <option value="CA">Canada (+1)</option>
-                <option value="IN">India (+91)</option>
-                <option value="AE">UAE (+971)</option>
-                <option value="OTHER">Other</option>
-              </select>
+            <Field label={tx("Country")}>
+              <CountryPicker value={countryCode} onChange={setCountryCode} />
             </Field>
 
-            <Field label="Phone number">
+            <Field label={tx("Phone number")}>
               <input
                 className={inputClass + " h-11 rounded-lg"}
                 type="tel"
@@ -660,13 +570,13 @@ function RoleRegisterPanelInner({
               />
             </Field>
 
-            <Field label="Short introduction (optional)">
+            <Field label={tx("Short introduction (optional)")}>
               <textarea
                 className={areaClass + " rounded-lg"}
                 rows={3}
                 value={pitch}
                 onChange={(e) => setPitch(e.target.value)}
-                placeholder="What you want to cover or the beats you specialise in…"
+                placeholder={tx("What you want to cover or the beats you specialise in…")}
               />
             </Field>
 
@@ -678,13 +588,8 @@ function RoleRegisterPanelInner({
                 onChange={(e) => setAgreeGuidelines(e.target.checked)}
                 required
               />
-              <span>
-                I agree to the{" "}
-                <Link to="/hope/guidelines" className="font-medium text-claret hover:underline">
-                  author guidelines
-                </Link>{" "}
-                and publishing terms.
-              </span>
+              <span>{tx("I agree to the")}{" "}
+                <Link to="/hope/guidelines" className="font-medium text-claret hover:underline">{tx("author guidelines")}</Link>{" "}{tx("and publishing terms.")}</span>
             </label>
 
             <button
@@ -695,18 +600,13 @@ function RoleRegisterPanelInner({
               }
               disabled={busy}
             >
-              {busy ? "Creating account…" : "Create Author Account →"}
+              {busy ? tx("Creating account…") : tx("Create Author Account →")}
             </button>
 
-            <p className="text-center text-sm text-mute">
-              Already registered?{" "}
-              <Link to={copy.loginHref as any} className="font-semibold text-claret hover:underline">
-                Sign in
-              </Link>
+            <p className="text-center text-sm text-mute">{tx("Already registered?")}{" "}
+              <Link to={copy.loginHref as any} className="font-semibold text-claret hover:underline">{tx("Sign in")}</Link>
             </p>
-            <p className="text-center text-[11px] text-mute">
-              Protected registration · LedgerlinePress
-            </p>
+            <p className="text-center text-[11px] text-mute">{tx("Protected registration · LedgerlinePress")}</p>
           </form>
         </div>
       </div>
@@ -716,22 +616,17 @@ function RoleRegisterPanelInner({
   /* ───────────── Default pathway form (non-author) ───────────── */
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-      <div className="space-y-4">
+      <div className={variant === "modal" ? "hidden" : "space-y-4"}>
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-claret">{copy.kicker}</p>
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
           {copy.title}
         </h1>
         <p className="max-w-xl text-sm leading-relaxed text-mute">{copy.blurb}</p>
         <ul className="space-y-2 text-sm text-ink/90">{[...copy.benefits, copy.earnNote].filter(Boolean).map((b) => (<li key={b} className="flex gap-2.5"><span className="mt-0.5 text-claret">✓</span><span>{b}</span></li>))}</ul>
-        <p className="text-sm text-mute">
-          Already registered for this pathway?{" "}
-          <Link to={copy.loginHref as any} className="font-semibold text-claret hover:underline">
-            Sign in
-          </Link>
+        <p className="text-sm text-mute">{tx("Already registered for this pathway?")}{" "}
+          <Link to={copy.loginHref as any} className="font-semibold text-claret hover:underline">{tx("Sign in")}</Link>
           {" · "}
-          <Link to="/register" className="font-semibold text-claret hover:underline">
-            All pathways
-          </Link>
+          <Link to="/register" className="font-semibold text-claret hover:underline">{tx("All pathways")}</Link>
         </p>
       </div>
 
@@ -739,13 +634,13 @@ function RoleRegisterPanelInner({
         onSubmit={onSubmit}
         className="space-y-4 rounded-3xl border border-line bg-card p-6 shadow-sm sm:p-8"
       >
-        <p className="text-sm font-semibold text-ink">Create your account</p>
+        <p className="text-sm font-semibold text-ink">{tx("Create your account")}</p>
         {error ? (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            {error}
+            {tx(error)}
           </p>
         ) : null}
-        <Field label="Full name">
+        <Field label={tx("Full name")}>
           <input
             className={inputClass + " h-11"}
             value={name}
@@ -754,7 +649,7 @@ function RoleRegisterPanelInner({
             required
           />
         </Field>
-        <Field label="Email">
+        <Field label={tx("Email")}>
           <input
             className={inputClass + " h-11"}
             type="email"
@@ -767,11 +662,9 @@ function RoleRegisterPanelInner({
 
         {/* Account security block for all pathways */}
         <div className="rounded-xl border border-line/80 bg-muted/15 p-4">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-mute">
-            Account security
-          </p>
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-mute">{tx("Account security")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Password">
+            <Field label={tx("Password")}>
               <input
                 className={inputClass + " h-11"}
                 type={showPw ? "text" : "password"}
@@ -782,7 +675,7 @@ function RoleRegisterPanelInner({
                 required
               />
             </Field>
-            <Field label="Confirm password">
+            <Field label={tx("Confirm password")}>
               <input
                 className={inputClass + " h-11"}
                 type={showPw ? "text" : "password"}
@@ -797,7 +690,7 @@ function RoleRegisterPanelInner({
           {password ? (
             <div className="mt-2">
               <div className="mb-1 flex justify-between text-[11px]">
-                <span className="text-mute">Strength</span>
+                <span className="text-mute">{tx("Strength")}</span>
                 <span className="font-medium">{strength.label}</span>
               </div>
               <div className="flex h-1.5 gap-1">
@@ -810,65 +703,41 @@ function RoleRegisterPanelInner({
               </div>
             </div>
           ) : null}
-          <p className="mt-2 text-[11px] text-mute">
-            Email verification may be required after registration. Optional 2FA can be enabled in
-            Settings after sign-in.
-          </p>
+          <p className="mt-2 text-[11px] text-mute">{tx("Email verification may be required after registration. Optional 2FA can be enabled in Settings after sign-in.")}</p>
           <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs text-mute">
             <input
               type="checkbox"
               className="h-3.5 w-3.5 rounded border-line"
               checked={enable2fa}
               onChange={(e) => setEnable2fa(e.target.checked)}
-            />
-            Prefer stronger sign-in (two-factor) when available
-          </label>
+            />{tx("Prefer stronger sign-in (two-factor) when available")}</label>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Invite code (optional)">
+          <Field label={tx("Invite code (optional)")}>
             <input
               className={inputClass + " h-11 font-mono"}
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value.trim())}
-              placeholder="From an invite link"
+              placeholder={tx("From an invite link")}
               autoComplete="off"
             />
           </Field>
-          <Field label="Referral code (optional)">
+          <Field label={tx("Referral code (optional)")}>
             <input
               className={inputClass + " h-11 font-mono"}
               value={referralCode}
               onChange={(e) => setReferralCode(e.target.value.trim())}
-              placeholder="Friend referral"
+              placeholder={tx("Friend referral")}
               autoComplete="off"
             />
           </Field>
         </div>
 
-        <Field label="Country">
-          <select
-            className={inputClass + " h-11"}
-            value={countryCode}
-            onChange={(e) => setCountryCode(e.target.value)}
-            required
-          >
-            <option value="KE">Kenya (+254)</option>
-            <option value="UG">Uganda (+256)</option>
-            <option value="TZ">Tanzania (+255)</option>
-            <option value="RW">Rwanda (+250)</option>
-            <option value="NG">Nigeria (+234)</option>
-            <option value="GH">Ghana (+233)</option>
-            <option value="ZA">South Africa (+27)</option>
-            <option value="US">United States (+1)</option>
-            <option value="GB">United Kingdom (+44)</option>
-            <option value="CA">Canada (+1)</option>
-            <option value="IN">India (+91)</option>
-            <option value="AE">UAE (+971)</option>
-            <option value="OTHER">Other</option>
-          </select>
+        <Field label={tx("Country")}>
+          <CountryPicker value={countryCode} onChange={setCountryCode} />
         </Field>
-        <Field label="Phone number">
+        <Field label={tx("Phone number")}>
           <input
             className={inputClass + " h-11"}
             type="tel"
@@ -879,22 +748,20 @@ function RoleRegisterPanelInner({
             required
           />
         </Field>
-        <Field label="Short introduction (optional)">
+        <Field label={tx("Short introduction (optional)")}>
           <textarea
             className={areaClass}
             rows={3}
             value={pitch}
             onChange={(e) => setPitch(e.target.value)}
-            placeholder="What you want to cover, sell, hire for, or contribute…"
+            placeholder={tx("What you want to cover, sell, hire for, or contribute…")}
           />
         </Field>
         <button type="submit" className={btnClass + " h-11 w-full rounded-xl"} disabled={busy}>
-          {busy ? "Creating account…" : "Create account"}
+          {busy ? tx("Creating account…") : tx("Create account")}
         </button>
-        <p className="text-[11px] leading-relaxed text-mute">
-          By continuing you agree to the site Terms and Privacy Policy. This form is only for the{" "}
-          {copy.kicker} pathway—other products have their own register and login forms.
-        </p>
+        <p className="text-[11px] leading-relaxed text-mute">{tx("By continuing you agree to the site Terms and Privacy Policy. This form is only for the")}{" "}
+          {copy.kicker}{" "}{tx("pathway—other products have their own register and login forms.")}</p>
       </form>
     </div>
   );
@@ -943,6 +810,7 @@ export function RoleRegisterPanel(props: {
   variant?: "page" | "modal";
   onRequestLogin?: () => void;
 }) {
+  useAuthText();
   const pathway = usePathway(props.kind);
   const [checked, setChecked] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -967,17 +835,14 @@ export function RoleRegisterPanel(props: {
   if (checked && closed) {
     return (
       <div className="mx-auto max-w-md rounded-3xl border border-line bg-card p-8 text-center shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wider text-claret">Registration closed</p>
-        <h1 className="mt-2 font-serif text-2xl text-ink">New sign-ups are paused</h1>
-        <p className="mt-2 text-sm text-mute">
-          Registration for this account type is closed right now. Please check back later.
-        </p>
-        <a href="/" className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white no-underline">
-          Back to homepage
-        </a>
+        <p className="text-xs font-semibold uppercase tracking-wider text-claret">{tx("Registration closed")}</p>
+        <h1 className="mt-2 font-serif text-2xl text-ink">{tx("New sign-ups are paused")}</h1>
+        <p className="mt-2 text-sm text-mute">{tx("Registration for this account type is closed right now. Please check back later.")}</p>
+        <a href="/" className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white no-underline">{tx("Back to homepage")}</a>
       </div>
     );
   }
+  if (props.variant === "modal") return <RoleRegisterPanelInner {...props} />;
   return (
     <AuthShell pathway={pathway}>
       <RoleRegisterPanelInner {...props} />

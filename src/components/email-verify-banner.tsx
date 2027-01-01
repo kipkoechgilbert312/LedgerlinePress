@@ -1,3 +1,4 @@
+import { deliverableAddress } from "@/lib/auth/service-identity";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth/client";
 import { emailStatusFn } from "@/lib/news/email-status";
@@ -20,7 +21,7 @@ export function EmailVerifyBanner() {
   };
   return (
     <div role="status" className="my-3 rounded-lg border border-line bg-card p-3 text-sm">
-      <p>Verify your email address ({s.email}).</p>
+      <p>Verify your email address ({deliverableAddress(s.email)}).</p>
       <button type="button" onClick={send} className="mt-2 rounded border border-line px-3 py-1 font-semibold">Send verification link</button>
       {msg ? <p className="mt-1 text-mute">{msg}</p> : null}
     </div>

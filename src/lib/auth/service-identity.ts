@@ -139,7 +139,15 @@ export function kindFromAuthPath(pathname: string): string {
   if (p.includes("/login/admin")) return "admin";
   if (p.includes("/login/entertainment") || p.includes("/register/entertainment")) return "entertainment";
   if (p.includes("/login/events") || p.includes("/register/events")) return "event_organizer";
+  if (p.includes("/login/advertiser") || p.includes("/register/advertiser")) return "advertiser";
   if (p.includes("/register/reader")) return "subscriber";
   if (p.includes("/login") || p.includes("/register")) return "subscriber";
   return "subscriber";
+}
+
+/** Where mail should go. Empty when a long address was cut short and cannot be recovered safely. */
+export function deliverableAddress(email: string): string {
+  if (!isServiceAuthEmail(email)) return email;
+  const safe = email.split("@")[0]?.split("--").slice(1).join("--") || "";
+  return safe.length >= 64 ? "" : fromServiceAuthEmail(email) || "";
 }

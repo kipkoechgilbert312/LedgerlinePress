@@ -2,6 +2,7 @@
  * Premium site-wide authentication modal.
  * Reuses RoleAuthPanel / RoleRegisterPanel and Better Auth — no parallel auth system.
  */
+import { AuthModalSheet } from "@/components/auth-modal-sheet";
 import {
   createContext,
   useCallback,
@@ -88,6 +89,20 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
   const closeAuth = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      for (const name of ["ref", "invite"]) {
+        const fromUrl = (sp.get(name) || "").trim().slice(0, 64);
+        if (fromUrl) localStorage.setItem(`ll-${name}-link`, JSON.stringify({ code: fromUrl, at: Date.now() }));
+        const saved = JSON.parse(localStorage.getItem(`ll-${name}-link`) || "null");
+        if (saved && Date.now() - saved.at < 30 * 86400000) sessionStorage.setItem(`ll-${name}`, saved.code);
+      }
+    } catch {
+      /* storage blocked: the link still fills the form on the page it opens */
+    }
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -110,100 +125,13 @@ export function AuthModalProvider({ children }: { children: ReactNode }) {
     <AuthModalContext.Provider value={value}>
       {children}
       {open ? (
-        <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center" role="presentation">
-          <button
-            type="button"
-            className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px] transition-opacity"
-            aria-label="Close authentication"
-            onClick={closeAuth}
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            className="relative z-[201] flex max-h-[min(92vh,880px)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-slate-200 bg-white shadow-2xl sm:mx-4 sm:rounded-3xl dark:border-slate-700 dark:bg-slate-900"
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-                  LedgerlinePress
-                </p>
-                <h2 id={titleId} className="font-serif text-xl text-slate-900 dark:text-white">
-                  {mode === "login" ? "Sign in" : "Create account"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
-                onClick={closeAuth}
-                aria-label="Close"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="border-b border-slate-100 px-5 py-3 dark:border-slate-800">
-              <div className="flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-                <button
-                  type="button"
-                  className={
-                    "flex-1 rounded-lg py-2 text-sm font-semibold transition " +
-                    (mode === "login"
-                      ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
-                      : "text-slate-600 dark:text-slate-300")
-                  }
-                  onClick={() => setMode("login")}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  className={
-                    "flex-1 rounded-lg py-2 text-sm font-semibold transition " +
-                    (mode === "register"
-                      ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
-                      : "text-slate-600 dark:text-slate-300")
-                  }
-                  onClick={() => setMode("register")}
-                >
-                  Create account
-                </button>
-              </div>
-                            <div className="mt-3">
-                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Account type
-                </label>
-                <select
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-900 shadow-sm outline-none focus:border-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-white"
-                  value={kind}
-                  onChange={(e) => setKind(e.target.value as ContributorKind)}
-                >
-                  {ROLE_TABS.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-1 pb-6 pt-2">
-              {mode === "login" ? (
-                <RoleAuthPanel
-                  kind={kind}
-                  variant="modal"
-                  onRequestRegister={() => setMode("register")}
-                />
-              ) : (
-                <RoleRegisterPanel
-                  kind={kind}
-                  variant="modal"
-                  onRequestLogin={() => setMode("login")}
-                />
-              )}
-            </div>
-          </div>
-        </div>
+        <AuthModalSheet mode={mode} kind={kind} titleId={titleId} tabs={ROLE_TABS} setMode={setMode} setKind={(k) => setKind(k as ContributorKind)} close={closeAuth}>
+          {mode === "login" ? (
+            <RoleAuthPanel kind={kind} variant="modal" onRequestRegister={() => setMode("register")} />
+          ) : (
+            <RoleRegisterPanel key={kind} kind={kind} variant="modal" onRequestLogin={() => setMode("login")} />
+          )}
+        </AuthModalSheet>
       ) : null}
     </AuthModalContext.Provider>
   );

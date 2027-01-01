@@ -553,6 +553,13 @@ async function requireStaffUser(userId: string) {
   if (!rows[0] || !STAFF.has(String(rows[0].role || ""))) throw new Error("Staff only");
 }
 
+/** Partner records hold scripts that run on every page, so only admins may change them. */
+async function requireAdminUser(userId: string) {
+  const sql = await getSql();
+  const rows = await sql`select role from profiles where user_id = ${userId} or id = ${userId} limit 1`;
+  if (!["admin", "super_admin"].includes(String(rows[0]?.role))) throw new Error("Admins only.");
+}
+
 export type AdPartnerRow = {
   id: string;
   name: string;
@@ -689,7 +696,7 @@ export const saveAdPartnerFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    await requireStaffUser(text((context as { userId?: string }).userId));
+    await requireAdminUser(text((context as { userId?: string }).userId));
     const sql = await getSql();
     const pid = String(data.id).slice(0, 40);
     await sql`

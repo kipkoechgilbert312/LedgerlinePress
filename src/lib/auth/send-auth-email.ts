@@ -1,3 +1,5 @@
+import { fillTemplate } from "./email-templates";
+import { deliverableAddress } from "./service-identity";
 import { brandSubject, brandBody } from "@/lib/news/ledgerlinepress-branding";
 /**
  * Send auth-related email (password reset, verification) via Admin SMTP settings.
@@ -21,7 +23,10 @@ export async function sendAuthEmail(opts: {
   subject: string;
   text?: string;
   html?: string;
+  template?: { key: string; vars: Record<string, string> };
 }): Promise<boolean> {
+  const recipient = deliverableAddress(opts.to);
+  if (!recipient) return false;
   const plainText =
     opts.text ||
     (opts.html ? opts.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "") ||
@@ -45,6 +50,16 @@ export async function sendAuthEmail(opts: {
       console.info("[auth-email] body:\n", plainText);
       return false;
     }
+    // admin wording replaces the built-in subject and message
+    let { subject, html } = opts;
+    let body = plainText;
+    if (opts.template) {
+      const saved = JSON.parse(String((await sql`select data from auth_screen where id = 3`.catch(() => []))[0]?.data || "{}"));
+      const custom = saved[`${opts.template.key}.subject`];
+      const text = saved[`${opts.template.key}.text`];
+      if (custom) subject = fillTemplate(custom, opts.template.vars);
+      if (text) { body = fillTemplate(text, opts.template.vars); html = undefined; }
+    }
     const nodemailer = await import("nodemailer").catch(() => null);
     if (!nodemailer) {
       console.error("[auth-email] nodemailer not available");
@@ -60,10 +75,10 @@ export async function sendAuthEmail(opts: {
     });
     await transport.sendMail({
       from: `"${text(r.smtp_from_name) || "LedgerlinePress"}" <${fromEmail}>`,
-      to: opts.to,
-      subject: brandSubject(opts.subject),
-      text: brandBody(plainText),
-      html: opts.html || undefined,
+      to: recipient,
+      subject: brandSubject(subject),
+      text: brandBody(body),
+      html: html || undefined,
     });
     return true;
   } catch (e) {

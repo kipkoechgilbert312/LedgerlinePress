@@ -247,7 +247,7 @@ export const auth = betterAuth({
           enabled: true,
           sendResetPassword: async ({ user, url }: { user: { email: string; name?: string }; url: string }) => {
             const name = user.name || "there";
-            await sendAuthEmail({
+            await sendAuthEmail({ template: { key: "reset", vars: { name: user.name || "", link: url } },
               to: user.email,
               subject: "LedgerlinePress: Reset your password",
               text: `Hi ${name},\n\nReset your password using this link (valid for a limited time):\n\n${url}\n\nIf you did not request this, ignore this email.\n\n— Ledgerline`,
@@ -262,7 +262,7 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => {
-      await sendAuthEmail({
+      await sendAuthEmail({ template: { key: "verify", vars: { link: url } },
         to: user.email,
         subject: "LedgerlinePress: Verify your email",
         text: `Confirm your email address using this link:\n\n${url}\n\nIf you did not create this account, ignore this email.`,

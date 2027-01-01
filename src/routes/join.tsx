@@ -7,7 +7,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SiteFrame } from "@/components/site-frame";
-import { RoleRegisterPanel } from "@/components/role-register-panel";
+import { AuthorEntry } from "@/components/author-entry";
 import { assertRegistrationAllowedFn } from "@/lib/news/api-functions";
 
 export const Route = createFileRoute("/join")({
@@ -72,21 +72,7 @@ function JoinPage() {
 
   return (
     <SiteFrame>
-      <div className="mx-auto max-w-5xl px-4 pt-6 text-sm text-mute">
-        Looking for another pathway?{" "}
-        <Link to="/register" className="font-semibold text-claret hover:underline">
-          All contributor types
-        </Link>
-        {" · "}
-        <Link to="/register/reader" className="font-semibold text-claret hover:underline">
-          Reader account
-        </Link>
-        {" · "}
-        <Link to="/subscribe" className="font-semibold text-claret hover:underline">
-          Email subscribe only
-        </Link>
-      </div>
-      <RoleRegisterPanel kind="author" />
+      <AuthorEntry />
     </SiteFrame>
   );
 }

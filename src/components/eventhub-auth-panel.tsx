@@ -3,6 +3,7 @@
  * Isolated pathway: organizers only reach /events/dashboard.
  * Design: purple/indigo left brand panel + clean white form card (matches product mock).
  */
+import { tx, useAuthText } from "@/lib/auth/auth-text";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { authClient, previewAuthFetchOptions } from "@/lib/auth/client";
@@ -43,6 +44,7 @@ function passwordStrength(pw: string): { score: number; label: string; color: st
 }
 
 export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mode }) {
+  useAuthText();
     const { user, isPending } = useCurrentUserState();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [email, setEmail] = useState("");
@@ -139,14 +141,14 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
       } as any);
 
       if ((res as any)?.error) {
-        throw new Error((res as any).error.message || "Sign in failed");
+        throw new Error((res as any).error.message || tx("Sign in failed"));
       }
 
       await ensureOrganizerProfile(fullName || human.split("@")[0] || "Organizer");
-      setSuccess("Welcome back — opening EventsHub…");
+      setSuccess(tx("Welcome back — opening EventsHub…"));
       window.location.replace("/events/dashboard");
     } catch (err: any) {
-      setError(err?.message || "Could not sign in. Check email and password.");
+      setError(err?.message || tx("Could not sign in. Check email and password."));
     } finally {
       setBusy(false);
     }
@@ -157,19 +159,19 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
     setError("");
     setSuccess("");
     if (!agree) {
-      setError("Please accept the Terms and Conditions to continue.");
+      setError(tx("Please accept the Terms and Conditions to continue."));
       return;
     }
     if (password !== confirm) {
-      setError("Passwords do not match.");
+      setError(tx("Passwords do not match."));
       return;
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      setError(tx("Password must be at least 8 characters."));
       return;
     }
     if (orgType === "organization" && !orgName.trim()) {
-      setError("Please enter your organization name.");
+      setError(tx("Please enter your organization name."));
       return;
     }
     setBusy(true);
@@ -197,16 +199,16 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
       } as any);
 
       if ((res as any)?.error) {
-        throw new Error((res as any).error.message || "Registration failed");
+        throw new Error((res as any).error.message || tx("Registration failed"));
       }
 
       await ensureOrganizerProfile(name);
-      setSuccess("Registration successful — opening your EventsHub dashboard…");
+      setSuccess(tx("Registration successful — opening your EventsHub dashboard…"));
       window.setTimeout(() => {
         window.location.replace("/events/dashboard");
       }, 400);
     } catch (err: any) {
-      setError(err?.message || "Could not create account. Try a different email.");
+      setError(err?.message || tx("Could not create account. Try a different email."));
     } finally {
       setBusy(false);
     }
@@ -220,13 +222,13 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
     try {
       const human = normalizeHumanEmail(email);
       const service = toServiceAuthEmail("event_organizer", human);
-      await authClient.forgetPassword({
+      await authClient.requestPasswordReset({
         email: service,
         redirectTo: "/login/events",
       } as any);
-      setSuccess("If an account exists, a reset link has been sent.");
+      setSuccess(tx("If an account exists, a reset link has been sent."));
     } catch (err: any) {
-      setError(err?.message || "Could not start password reset.");
+      setError(err?.message || tx("Could not start password reset."));
     } finally {
       setBusy(false);
     }
@@ -265,22 +267,15 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 text-sm font-bold backdrop-blur">
               E
             </span>
-            <span className="text-sm font-bold tracking-wide">EventsHub</span>
+            <span className="text-sm font-bold tracking-wide">{tx("EventsHub")}</span>
           </div>
         </div>
 
         <div className="relative z-10 max-w-md">
           <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider backdrop-blur">
-            <Sparkles className="h-3.5 w-3.5" />
-            Organizer studio
-          </div>
-          <h1 className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">
-            Bring your events to life
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-white/85">
-            Create, promote and sell tickets with a professional studio built for Kenyan organizers.
-            Manage attendees, payouts and analytics in one place.
-          </p>
+            <Sparkles className="h-3.5 w-3.5" />{tx("Organizer studio")}</div>
+          <h1 className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">{tx("Bring your events to life")}</h1>
+          <p className="mt-4 text-base leading-relaxed text-white/85">{tx("Create, promote and sell tickets with a professional studio built for Kenyan organizers. Manage attendees, payouts and analytics in one place.")}</p>
           <ul className="mt-8 space-y-3 text-sm text-white/90">
             {[
               "Ticket categories, pricing & QR check-in",
@@ -297,20 +292,17 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
         </div>
 
         <div className="relative z-10 text-xs text-white/60">
-          © {new Date().getFullYear()} LedgerlinePress · EventsHub
-        </div>
+          © {new Date().getFullYear()}{" "}{tx("LedgerlinePress · EventsHub")}</div>
       </div>
 
       {/* Right form panel */}
       <div className="flex flex-1 flex-col">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 lg:px-12">
-          <Link to="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900">
-            ← LedgerlinePress
-          </Link>
+          <Link to="/" className="text-sm font-semibold text-slate-600 hover:text-slate-900">{tx("← LedgerlinePress")}</Link>
           <div className="flex items-center gap-2 text-sm">
             {mode === "login" ? (
               <>
-                <span className="text-slate-500">Don&apos;t have an account?</span>
+                <span className="text-slate-500">{tx("Don’t have an account?")}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -319,13 +311,11 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                     setSuccess("");
                   }}
                   className="rounded-lg bg-slate-100 px-3 py-1.5 font-semibold text-slate-800 transition hover:bg-slate-200"
-                >
-                  Register →
-                </button>
+                >{tx("Register →")}</button>
               </>
             ) : mode === "register" ? (
               <>
-                <span className="text-slate-500">Already registered?</span>
+                <span className="text-slate-500">{tx("Already registered?")}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -334,18 +324,14 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                     setSuccess("");
                   }}
                   className="rounded-lg bg-slate-100 px-3 py-1.5 font-semibold text-slate-800 transition hover:bg-slate-200"
-                >
-                  Sign in →
-                </button>
+                >{tx("Sign in →")}</button>
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => setMode("login")}
                 className="font-semibold text-indigo-600 hover:underline"
-              >
-                ← Back to sign in
-              </button>
+              >{tx("← Back to sign in")}</button>
             )}
           </div>
         </div>
@@ -357,52 +343,48 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
                   E
                 </span>
-                <span className="text-sm font-bold text-slate-900">EventsHub</span>
+                <span className="text-sm font-bold text-slate-900">{tx("EventsHub")}</span>
               </div>
-              <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">EventsHub organizer</p>
+              <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">{tx("EventsHub organizer")}</p>
               <h2 className="text-2xl font-bold text-slate-900">
-                {mode === "login" ? "EventsHub sign in" : mode === "register" ? "Create EventsHub account" : "Reset EventsHub password"}
+                {mode === "login" ? tx("EventsHub sign in") : mode === "register" ? tx("Create EventsHub account") : tx("Reset EventsHub password")}
               </h2>
             </div>
 
             <div className="hidden lg:block">
               <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-indigo-700">
-                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-600 text-[10px] text-white">E</span>
-                EventsHub · Organizer portal
-              </p>
+                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-600 text-[10px] text-white">E</span>{tx("EventsHub · Organizer portal")}</p>
               <h2 className="text-2xl font-bold tracking-tight text-slate-900">
                 {mode === "login"
-                  ? "EventsHub organizer sign in"
+                  ? tx("EventsHub organizer sign in")
                   : mode === "register"
-                    ? "Create EventsHub organizer account"
-                    : "Reset EventsHub password"}
+                    ? tx("Create EventsHub organizer account")
+                    : tx("Reset EventsHub password")}
               </h2>
               <p className="mt-1.5 text-sm text-slate-500">
                 {mode === "login"
-                  ? "This form is only for EventsHub organizers — not authors, readers or staff."
+                  ? tx("This form is only for EventsHub organizers — not authors, readers or staff.")
                   : mode === "register"
-                    ? "Register an EventsHub organizer account. The same email can be used on other LedgerlinePress services separately."
-                    : "We will email a secure reset link for your EventsHub organizer account only."}
+                    ? tx("Register an EventsHub organizer account. The same email can be used on other LedgerlinePress services separately.")
+                    : tx("We will email a secure reset link for your EventsHub organizer account only.")}
               </p>
             </div>
 
             {error ? (
               <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                {error}
+                {tx(error)}
               </div>
             ) : null}
             {success ? (
               <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                {success}
+                {tx(success)}
               </div>
             ) : null}
 
             {mode === "login" ? (
               <form onSubmit={onLogin} className="mt-6 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    EventsHub email
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("EventsHub email")}</label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -410,16 +392,14 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                       required
                       autoComplete="email"
                       className={inputBase}
-                      placeholder="you@company.com"
+                      placeholder={tx("you@company.com")}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Password
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Password")}</label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -448,9 +428,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                       className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                       checked={remember}
                       onChange={(e) => setRemember(e.target.checked)}
-                    />
-                    Remember me
-                  </label>
+                    />{tx("Remember me")}</label>
                   <button
                     type="button"
                     className="font-medium text-indigo-600 hover:underline"
@@ -459,9 +437,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                       setError("");
                       setSuccess("");
                     }}
-                  >
-                    Forgot password?
-                  </button>
+                  >{tx("Forgot password?")}</button>
                 </div>
                 <button
                   type="submit"
@@ -471,7 +447,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                     BRAND.primary
                   }
                 >
-                  {busy ? "Signing in…" : "Login"}
+                  {busy ? tx("Signing in…") : tx("Login")}
                   {!busy && <ArrowRight className="h-4 w-4" />}
                 </button>
               </form>
@@ -480,25 +456,21 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
             {mode === "register" ? (
               <form onSubmit={onRegister} className="mt-6 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Full name
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Full name")}</label>
                   <div className="relative">
                     <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       required
                       className={inputBase}
-                      placeholder="Jane Wanjiku"
+                      placeholder={tx("Jane Wanjiku")}
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Email address
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Email address")}</label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -506,31 +478,27 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                       required
                       autoComplete="email"
                       className={inputBase}
-                      placeholder="you@company.com"
+                      placeholder={tx("you@company.com")}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Phone (Kenya)
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Phone (Kenya)")}</label>
                   <div className="relative">
                     <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       type="tel"
                       className={inputBase}
-                      placeholder="+254 7XX XXX XXX"
+                      placeholder={tx("+254 7XX XXX XXX")}
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Organizer type
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Organizer type")}</label>
                   <div className="grid grid-cols-2 gap-2">
                     {(
                       [
@@ -556,16 +524,14 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                 </div>
                 {orgType === "organization" ? (
                   <div>
-                    <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Organization name
-                    </label>
+                    <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Organization name")}</label>
                     <div className="relative">
                       <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
                         required
                         className={inputBase}
-                        placeholder="Acme Events Ltd"
+                        placeholder={tx("Acme Events Ltd")}
                         value={orgName}
                         onChange={(e) => setOrgName(e.target.value)}
                       />
@@ -573,9 +539,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                   </div>
                 ) : null}
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Password
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Password")}</label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -583,7 +547,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                       required
                       autoComplete="new-password"
                       className={inputBase + " pr-11"}
-                      placeholder="Min. 8 characters"
+                      placeholder={tx("Min. 8 characters")}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                     />
@@ -609,9 +573,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                   ) : null}
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Confirm password
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Confirm password")}</label>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
@@ -619,7 +581,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                       required
                       autoComplete="new-password"
                       className={inputBase}
-                      placeholder="Repeat password"
+                      placeholder={tx("Repeat password")}
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}
                     />
@@ -632,15 +594,9 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                     checked={agree}
                     onChange={(e) => setAgree(e.target.checked)}
                   />
-                  <span>
-                    I agree to the{" "}
-                    <Link to="/terms" className="font-medium text-indigo-600 hover:underline">
-                      Terms and Conditions
-                    </Link>{" "}
-                    and{" "}
-                    <Link to="/privacy" className="font-medium text-indigo-600 hover:underline">
-                      Privacy Policy
-                    </Link>
+                  <span>{tx("I agree to the")}{" "}
+                    <Link to="/terms" className="font-medium text-indigo-600 hover:underline">{tx("Terms and Conditions")}</Link>{" "}{tx("and")}{" "}
+                    <Link to="/privacy" className="font-medium text-indigo-600 hover:underline">{tx("Privacy Policy")}</Link>
                     .
                   </span>
                 </label>
@@ -652,7 +608,7 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                     BRAND.primary
                   }
                 >
-                  {busy ? "Creating account…" : "Create account"}
+                  {busy ? tx("Creating account…") : tx("Create account")}
                   {!busy && <ArrowRight className="h-4 w-4" />}
                 </button>
               </form>
@@ -661,16 +617,14 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
             {mode === "forgot" ? (
               <form onSubmit={onForgot} className="mt-6 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Email
-                  </label>
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-500">{tx("Email")}</label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       type="email"
                       required
                       className={inputBase}
-                      placeholder="you@company.com"
+                      placeholder={tx("you@company.com")}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                     />
@@ -684,16 +638,12 @@ export function EventHubAuthPanel({ initialMode = "login" }: { initialMode?: Mod
                     BRAND.primary
                   }
                 >
-                  {busy ? "Sending…" : "Send reset link"}
+                  {busy ? tx("Sending…") : tx("Send reset link")}
                 </button>
               </form>
             ) : null}
 
-            <p className="mt-8 text-center text-xs text-slate-400">
-              Organizer accounts are separate from author, reader and staff logins.
-              <br />
-              You will only access the EventsHub studio.
-            </p>
+            <p className="mt-8 text-center text-xs text-slate-400">{tx("Organizer accounts are separate from author, reader and staff logins.")}<br />{tx("You will only access the EventsHub studio.")}</p>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
-import { RoleRegisterPanel } from "@/components/role-register-panel";
+import { AuthorEntry } from "@/components/author-entry";
 
 export const Route = createFileRoute("/register/author")({
   head: () => ({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/register/author")({
 function Page() {
   return (
     <SiteFrame>
-      <RoleRegisterPanel kind="author" />
+      <AuthorEntry />
     </SiteFrame>
   );
 }

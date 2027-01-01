@@ -3,6 +3,7 @@
  * the register, login and chooser screens, and open or close registration for each one.
  * Closed pathways disappear from the chooser and the homepage.
  */
+import { AuthScreenSettings } from "@/components/auth-screen-settings";
 import { useEffect, useState } from "react";
 import { accountPathwaysFn, adminSavePathwayFn } from "@/lib/news/account-pathways-function";
 import { adminSetRegistrationGateFn } from "@/lib/news/registration-gates-function";
@@ -68,6 +69,7 @@ export function AdminAccountPathwaysPanel() {
 
   return (
     <div className="space-y-5">
+      <AuthScreenSettings />
       <div>
         <h3 className="font-serif text-xl text-ink">Account pathways and registration</h3>
         <p className="mt-1 text-xs text-mute">

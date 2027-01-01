@@ -178,6 +178,7 @@ import { Route as LeadsFormIdRouteImport } from './routes/leads/$formId'
 import { Route as LeadsCreditsRouteImport } from './routes/leads/credits'
 import { Route as LocalSlugRouteImport } from './routes/local/$slug'
 import { Route as LoginAdminRouteImport } from './routes/login/admin'
+import { Route as LoginAdvertiserRouteImport } from './routes/login/advertiser'
 import { Route as LoginAuthorRouteImport } from './routes/login/author'
 import { Route as LoginBusinessRouteImport } from './routes/login/business'
 import { Route as LoginEmployerRouteImport } from './routes/login/employer'
@@ -210,6 +211,7 @@ import { Route as PressSubmitRouteImport } from './routes/press/submit'
 import { Route as QuizSlugRouteImport } from './routes/quiz/$slug'
 import { Route as ReferralsIndexRouteImport } from './routes/referrals/index'
 import { Route as RegisterIndexRouteImport } from './routes/register/index'
+import { Route as RegisterAdvertiserRouteImport } from './routes/register/advertiser'
 import { Route as RegisterAuthorRouteImport } from './routes/register/author'
 import { Route as RegisterBusinessRouteImport } from './routes/register/business'
 import { Route as RegisterEmployerRouteImport } from './routes/register/employer'
@@ -1135,6 +1137,11 @@ const LoginAdminRoute = LoginAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LoginRoute,
 } as any)
+const LoginAdvertiserRoute = LoginAdvertiserRouteImport.update({
+  id: '/advertiser',
+  path: '/advertiser',
+  getParentRoute: () => LoginRoute,
+} as any)
 const LoginAuthorRoute = LoginAuthorRouteImport.update({
   id: '/author',
   path: '/author',
@@ -1293,6 +1300,11 @@ const ReferralsIndexRoute = ReferralsIndexRouteImport.update({
 const RegisterIndexRoute = RegisterIndexRouteImport.update({
   id: '/register/',
   path: '/register/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterAdvertiserRoute = RegisterAdvertiserRouteImport.update({
+  id: '/register/advertiser',
+  path: '/register/advertiser',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterAuthorRoute = RegisterAuthorRouteImport.update({
@@ -1840,6 +1852,7 @@ export interface FileRoutesByFullPath {
   '/leads/credits': typeof LeadsCreditsRoute
   '/local/$slug': typeof LocalSlugRoute
   '/login/admin': typeof LoginAdminRoute
+  '/login/advertiser': typeof LoginAdvertiserRoute
   '/login/author': typeof LoginAuthorRoute
   '/login/business': typeof LoginBusinessRoute
   '/login/employer': typeof LoginEmployerRoute
@@ -1866,6 +1879,7 @@ export interface FileRoutesByFullPath {
   '/press/$slug': typeof PressSlugRoute
   '/press/submit': typeof PressSubmitRoute
   '/quiz/$slug': typeof QuizSlugRoute
+  '/register/advertiser': typeof RegisterAdvertiserRoute
   '/register/author': typeof RegisterAuthorRoute
   '/register/business': typeof RegisterBusinessRoute
   '/register/employer': typeof RegisterEmployerRoute
@@ -2119,6 +2133,7 @@ export interface FileRoutesByTo {
   '/leads/credits': typeof LeadsCreditsRoute
   '/local/$slug': typeof LocalSlugRoute
   '/login/admin': typeof LoginAdminRoute
+  '/login/advertiser': typeof LoginAdvertiserRoute
   '/login/author': typeof LoginAuthorRoute
   '/login/business': typeof LoginBusinessRoute
   '/login/employer': typeof LoginEmployerRoute
@@ -2145,6 +2160,7 @@ export interface FileRoutesByTo {
   '/press/$slug': typeof PressSlugRoute
   '/press/submit': typeof PressSubmitRoute
   '/quiz/$slug': typeof QuizSlugRoute
+  '/register/advertiser': typeof RegisterAdvertiserRoute
   '/register/author': typeof RegisterAuthorRoute
   '/register/business': typeof RegisterBusinessRoute
   '/register/employer': typeof RegisterEmployerRoute
@@ -2400,6 +2416,7 @@ export interface FileRoutesById {
   '/leads/credits': typeof LeadsCreditsRoute
   '/local/$slug': typeof LocalSlugRoute
   '/login/admin': typeof LoginAdminRoute
+  '/login/advertiser': typeof LoginAdvertiserRoute
   '/login/author': typeof LoginAuthorRoute
   '/login/business': typeof LoginBusinessRoute
   '/login/employer': typeof LoginEmployerRoute
@@ -2426,6 +2443,7 @@ export interface FileRoutesById {
   '/press/$slug': typeof PressSlugRoute
   '/press/submit': typeof PressSubmitRoute
   '/quiz/$slug': typeof QuizSlugRoute
+  '/register/advertiser': typeof RegisterAdvertiserRoute
   '/register/author': typeof RegisterAuthorRoute
   '/register/business': typeof RegisterBusinessRoute
   '/register/employer': typeof RegisterEmployerRoute
@@ -2682,6 +2700,7 @@ export interface FileRouteTypes {
     | '/leads/credits'
     | '/local/$slug'
     | '/login/admin'
+    | '/login/advertiser'
     | '/login/author'
     | '/login/business'
     | '/login/employer'
@@ -2708,6 +2727,7 @@ export interface FileRouteTypes {
     | '/press/$slug'
     | '/press/submit'
     | '/quiz/$slug'
+    | '/register/advertiser'
     | '/register/author'
     | '/register/business'
     | '/register/employer'
@@ -2961,6 +2981,7 @@ export interface FileRouteTypes {
     | '/leads/credits'
     | '/local/$slug'
     | '/login/admin'
+    | '/login/advertiser'
     | '/login/author'
     | '/login/business'
     | '/login/employer'
@@ -2987,6 +3008,7 @@ export interface FileRouteTypes {
     | '/press/$slug'
     | '/press/submit'
     | '/quiz/$slug'
+    | '/register/advertiser'
     | '/register/author'
     | '/register/business'
     | '/register/employer'
@@ -3241,6 +3263,7 @@ export interface FileRouteTypes {
     | '/leads/credits'
     | '/local/$slug'
     | '/login/admin'
+    | '/login/advertiser'
     | '/login/author'
     | '/login/business'
     | '/login/employer'
@@ -3267,6 +3290,7 @@ export interface FileRouteTypes {
     | '/press/$slug'
     | '/press/submit'
     | '/quiz/$slug'
+    | '/register/advertiser'
     | '/register/author'
     | '/register/business'
     | '/register/employer'
@@ -3482,6 +3506,7 @@ export interface RootRouteChildren {
   PollsIdRoute: typeof PollsIdRoute
   PressSlugRoute: typeof PressSlugRoute
   PressSubmitRoute: typeof PressSubmitRoute
+  RegisterAdvertiserRoute: typeof RegisterAdvertiserRoute
   RegisterAuthorRoute: typeof RegisterAuthorRoute
   RegisterBusinessRoute: typeof RegisterBusinessRoute
   RegisterEmployerRoute: typeof RegisterEmployerRoute
@@ -4737,6 +4762,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginAdminRouteImport
       parentRoute: typeof LoginRoute
     }
+    '/login/advertiser': {
+      id: '/login/advertiser'
+      path: '/advertiser'
+      fullPath: '/login/advertiser'
+      preLoaderRoute: typeof LoginAdvertiserRouteImport
+      parentRoute: typeof LoginRoute
+    }
     '/login/author': {
       id: '/login/author'
       path: '/author'
@@ -4959,6 +4991,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register/'
       preLoaderRoute: typeof RegisterIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register/advertiser': {
+      id: '/register/advertiser'
+      path: '/register/advertiser'
+      fullPath: '/register/advertiser'
+      preLoaderRoute: typeof RegisterAdvertiserRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register/author': {
@@ -5685,6 +5724,7 @@ const LeadsRouteWithChildren = LeadsRoute._addFileChildren(LeadsRouteChildren)
 
 interface LoginRouteChildren {
   LoginAdminRoute: typeof LoginAdminRoute
+  LoginAdvertiserRoute: typeof LoginAdvertiserRoute
   LoginAuthorRoute: typeof LoginAuthorRoute
   LoginBusinessRoute: typeof LoginBusinessRoute
   LoginEmployerRoute: typeof LoginEmployerRoute
@@ -5701,6 +5741,7 @@ interface LoginRouteChildren {
 
 const LoginRouteChildren: LoginRouteChildren = {
   LoginAdminRoute: LoginAdminRoute,
+  LoginAdvertiserRoute: LoginAdvertiserRoute,
   LoginAuthorRoute: LoginAuthorRoute,
   LoginBusinessRoute: LoginBusinessRoute,
   LoginEmployerRoute: LoginEmployerRoute,
@@ -5966,6 +6007,7 @@ const rootRouteChildren: RootRouteChildren = {
   PollsIdRoute: PollsIdRoute,
   PressSlugRoute: PressSlugRoute,
   PressSubmitRoute: PressSubmitRoute,
+  RegisterAdvertiserRoute: RegisterAdvertiserRoute,
   RegisterAuthorRoute: RegisterAuthorRoute,
   RegisterBusinessRoute: RegisterBusinessRoute,
   RegisterEmployerRoute: RegisterEmployerRoute,

@@ -460,7 +460,7 @@ export const supportReplyFn = createServerFn({ method: "POST" })
       const to = (await sql`select u.email, t.subject from support_tickets t join "user" u on u.id = t.user_id where t.id = ${data.ticketId}`)[0];
       if (to?.email) {
         const { sendAuthEmail } = await import("@/lib/auth/send-auth-email");
-        await sendAuthEmail({ to: String(to.email), subject: "Support replied to your ticket", text: `There is a new reply to "${String(to.subject)}". Sign in to read it.` });
+        await sendAuthEmail({ template: { key: "support_reply", vars: { ticket: String(to.subject) } }, to: String(to.email), subject: "Support replied to your ticket", text: `There is a new reply to "${String(to.subject)}". Sign in to read it.` });
       }
     }
     return "Reply saved.";

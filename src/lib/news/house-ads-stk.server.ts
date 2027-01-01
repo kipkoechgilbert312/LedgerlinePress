@@ -226,53 +226,9 @@ export const submitHouseAdFn = createServerFn({ method: "POST" })
     packageId?: string;
     advertiserName?: string;
   }) => d)
-  .handler(async ({ data, context }) => {
-    const userId = (context as any)?.user?.id || "";
-    const pkg = data.packageId
-      ? await q1(`select * from ad_packages where id = $1 and enabled = true`, [data.packageId])
-      : await q1(`select * from ad_packages where price_cents = 0 and enabled = true order by sort_order limit 1`);
-    const id = crypto.randomUUID();
-    const placements = pkg?.placements || '["home"]';
-    const isFree = !pkg || pkg.price_cents <= 0;
-    await q(
-      `insert into house_ads
-       (id, title, body, image_url, link_url, link_external, blink, advertiser_name, advertiser_user_id,
-        status, is_premium, is_free, price_cents, placements)
-       values ($1,$2,$3,$4,$5,true,$6,$7,$8,$9,$10,$11,$12,$13)`,
-      [
-        id,
-        data.title,
-        data.body || "",
-        data.imageUrl || "",
-        data.linkUrl,
-        !!data.blink,
-        data.advertiserName || "",
-        userId,
-        isFree ? "pending" : "pending",
-        !!pkg?.premium,
-        isFree,
-        pkg?.price_cents || 0,
-        typeof placements === "string" ? placements : JSON.stringify(placements),
-      ],
-    );
-    let orderId = "";
-    if (pkg && pkg.price_cents > 0) {
-      orderId = crypto.randomUUID();
-      await q(
-        `insert into ad_orders (id, user_id, package_id, house_ad_id, amount_cents, status)
-         values ($1,$2,$3,$4,$5,'pending')`,
-        [orderId, userId, pkg.id, id, pkg.price_cents],
-      );
-    }
-    return {
-      ok: true,
-      adId: id,
-      orderId,
-      amountCents: pkg?.price_cents || 0,
-      message: isFree
-        ? "Submitted for review. Free ads go live after admin approval."
-        : "Ad saved. Complete M-Pesa payment to activate after approval.",
-    };
+  .handler(async (): Promise<{ id: string; orderId: string; status: string; message: string }> => {
+    // Retired: it skipped terms, suspension, verification and link checks. Use the advertiser dashboard.
+    throw new Error("Submit campaigns from the advertiser dashboard.");
   });
 
 // ─── M-Pesa STK prompt for enabled services ─────────────────────────────────
