@@ -255,3 +255,41 @@ export const campaignOpFn = createServerFn({ method: "POST" })
     await sql`insert into ad_audit (ad_id, actor_id, action) values (${d.id}, ${user}, ${d.op})`;
     return { ok: true };
   });
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Daily views and clicks for the signed-in advertiser, optionally for one campaign. */
+export const myAdTimeseriesFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((d: { from: string; to: string; adId?: string }) => d)
+  .handler(async ({ context, data: d }) => {
+    const user = uid(context);
+    if (!DATE_RE.test(d.from) || !DATE_RE.test(d.to) || d.from > d.to) throw new Error("Choose a valid date range.");
+    const adId = String(d.adId || "").slice(0, 80);
+    const sql = await getSql();
+    return await sql`
+      select to_char(e.day, 'YYYY-MM-DD') as day,
+        coalesce(sum(e.n) filter (where e.kind = 'view'), 0)::int as views,
+        coalesce(sum(e.n) filter (where e.kind = 'click'), 0)::int as clicks
+      from ad_events e
+      join house_ads a on a.id = e.ad_id
+      where a.advertiser_user_id = ${user}
+        and a.status <> 'draft'
+        and (${adId} = '' or a.id = ${adId})
+        and e.day between ${d.from}::date and ${d.to}::date
+      group by e.day
+      order by e.day`;
+  });
+
+/** Adds an image link to the creative library (used after an upload in the Creatives tab). */
+export const addCreativeFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { url: string }) => d)
+  .handler(async ({ context, data }) => {
+    const user = uid(context);
+    const url = String(data.url || "").trim().slice(0, 2000);
+    if (!/^(https:\/\/|\/(?!\/))/.test(url)) throw new Error("Upload an image or paste an https:// image link.");
+    const sql = await getSql();
+    await sql`insert into ad_creatives (user_id, url) values (${user}, ${url}) on conflict do nothing`;
+    return { ok: true };
+  });

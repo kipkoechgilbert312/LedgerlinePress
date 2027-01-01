@@ -261,6 +261,14 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
       ],
     );
 
+    // Keep the advert image in the advertiser's creative library so it can be reused.
+    if (data.imageUrl) {
+      await q(
+        `insert into ad_creatives (user_id, url) values ($1,$2) on conflict do nothing`,
+        [userId, data.imageUrl],
+      ).catch(() => null);
+    }
+
     if (amountCents > 0) {
       await q(
         `insert into ad_orders (id, user_id, package_id, house_ad_id, amount_cents, status)

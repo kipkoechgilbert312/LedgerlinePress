@@ -1,0 +1,49 @@
+ROUND 28 - ADVERTISER DASHBOARD (v81)
+
+Problems fixed
+- Overview, Campaigns, Billing, Business, Support, Analytics and Creatives did not respond.
+  Their content was hidden unless the account had completed business registration, so
+  the tabs appeared dead. Tabs now work for every signed-in advertiser.
+- "+ New campaign" did nothing for the same reason. It now opens the New campaign tab.
+- "Register your business to start advertising" no longer appears inside the dashboard.
+- The placement, advert upload, dates and trial form lived on the public /advertise page.
+  It now lives inside the dashboard under New campaign, with the same four steps:
+  1. Choose a placement  2. Upload your advert  3. Campaign dates (free 3-day trial)  4. Pay.
+  The button reads "Submit & continue to payment" when a payment is due.
+- Billing, invoices and refunds were mixed together. Billing now shows paid / due /
+  awaiting approval totals with a payment filter, then payment history, invoices,
+  refunds and prepaid campaigns. Each section is isolated, so one failing section
+  no longer breaks the tab.
+
+Layout
+- Vertical navigation down the left side: Overview, Campaigns, Billing, Business,
+  Support, Analytics, Creatives.
+- "+ New campaign" button in the page header, on every tab.
+
+Charts and filters
+- Overview: views and clicks per day, campaigns by stage (donut), top campaigns (bars),
+  period filter (7, 30, 90 days).
+- Campaigns: filter by status, by placement, and search by headline.
+- Billing: filter by payment state (all, due now, paid, awaiting approval).
+- Analytics: date range, campaign filter, quick 7/30/90-day presets, views and clicks
+  per day, and the delivery settings table.
+- Creatives: filter by in use / not in use.
+
+Server changes
+- ad-advertiser.ts: new myAdTimeseriesFn (daily views and clicks from ad_events,
+  per advertiser, optional campaign) and addCreativeFn (save an image to the library).
+- self-serve-ads.server.ts: createAdCampaignFn now records the advert image in the
+  creative library, so it can be reused.
+- /advertise/dashboard now redirects to /advertiser#campaigns.
+- /advertise is now an information page with a link into the dashboard. Its booking
+  form was removed.
+
+No new database migrations are needed. The tables used already exist
+(house_ads, ad_placements, ad_campaigns, ad_events, ad_creatives).
+
+After extracting
+1. npm install
+2. npm run build, then redeploy so the client and server bundles match. This clears
+   the "Server function info not found" error noted in ROUND 25.
+3. Sign in as an advertiser and check each sidebar item, then New campaign through to
+   payment. The free trial should still be available once per account.
