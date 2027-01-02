@@ -16,4 +16,3 @@ export const getHomeRecipesFn = createServerFn({ method: "GET" }).handler(async 
   const mod = await import("./recipes.server");
   return mod.listHomeRecipes(8);
 });
-

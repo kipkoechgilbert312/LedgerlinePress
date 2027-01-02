@@ -501,4 +501,3 @@ function defaultIcon(tab: string): string {
   };
   return map[tab] || "•";
 }
-

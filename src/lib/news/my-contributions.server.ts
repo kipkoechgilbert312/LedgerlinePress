@@ -35,4 +35,3 @@ export async function loadMyContributions(userId: string): Promise<MyContributio
     recent: recent.map((r: Record<string, unknown>) => ({ title: String(r.title || ""), slug: String(r.slug || ""), status: String(r.status || "") })),
   };
 }
-

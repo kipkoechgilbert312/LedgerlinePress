@@ -234,4 +234,3 @@ export async function listHomeRecipes(limit = 8): Promise<RecipeCard[]> {
   const rotated = [...pool.slice(start), ...pool.slice(0, start)];
   return rotated.slice(0, Math.max(1, Math.min(12, limit)));
 }
-

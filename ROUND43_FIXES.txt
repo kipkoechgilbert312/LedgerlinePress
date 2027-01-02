@@ -1,0 +1,17 @@
+ROUND 43 - CAMPAIGN ERROR AND GIT COMMIT FIXES (v97)
+
+"relation advertiser_profiles does not exist" when creating a campaign
+- The advertiser profile table is now created by the code before any advertiser request reads it
+  (advertiser-schema.ts). Every statement is idempotent, so it is safe on any database state.
+- Migration 0285_advertiser_schema_ensure.sql does the same for databases that run migrations.
+- Migration 0274 creates the table first, so it cannot fail on a fresh database.
+
+git: "new blank line at EOF"
+- Trailing blank lines are removed from 17 source files, including src/routes/advertiser.tsx.
+  git diff --check rejects those lines and stops the commit.
+
+Routes
+- New route files were added in earlier rounds. Run the project build (npm run build or the dev server once)
+  before committing, so src/routeTree.gen.ts is regenerated. Commit the whole project folder, not only two files.
+
+Migrations to run: 0275 to 0285.

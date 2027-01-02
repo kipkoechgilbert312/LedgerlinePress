@@ -9,4 +9,3 @@ export default {
 	Q : 3,
 	H : 2
 };
-

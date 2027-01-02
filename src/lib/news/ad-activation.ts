@@ -21,6 +21,8 @@ export type AdAccess = {
  * any activation fee the admin set has been paid.
  */
 export async function adAccountStatus(userId: string): Promise<AdAccess> {
+  const { ensureAdvertiserSchema } = await import("./advertiser-schema");
+  await ensureAdvertiserSchema();
   const sql = await getSql();
   const p: any = (await sql`
     select business_name, contact_person, verified, suspended, activation_fee_cents, activation_paid_at

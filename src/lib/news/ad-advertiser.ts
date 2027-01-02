@@ -22,6 +22,8 @@ async function assertNotSuspended(sql: Awaited<ReturnType<typeof getSql>>, user:
 export const getMyAdsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    const { ensureAdvertiserSchema } = await import("./advertiser-schema");
+    await ensureAdvertiserSchema();
     const id = uid(context);
     const sql = await getSql();
     const account = await sql`select business_name, contact_email, contact_phone, account_type, contact_person, terms_version, verified, suspended from advertiser_profiles where user_id = ${id}`;
