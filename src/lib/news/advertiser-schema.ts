@@ -13,7 +13,9 @@ export const ensureAdvertiserSchema = oncePerInstance(async () => {
           business_name text not null default '',
           created_at timestamptz not null default now()
         )`;
-        await sql`alter table advertiser_profiles add column if not exists account_type text not null default 'business'`;
+  await sql`alter table advertiser_profiles alter column business_name set default ''`;
+  await sql`update advertiser_profiles set business_name = '' where business_name is null`;
+  await sql`alter table advertiser_profiles add column if not exists account_type text not null default 'business'`;
         await sql`alter table advertiser_profiles add column if not exists contact_person text not null default ''`;
         await sql`alter table advertiser_profiles add column if not exists contact_email text not null default ''`;
         await sql`alter table advertiser_profiles add column if not exists contact_phone text not null default ''`;

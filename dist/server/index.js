@@ -12,11 +12,11 @@ import { n as routerContext } from "./assets/useRouter-B3-b4d5V.js";
 import { t as Matches } from "./assets/Matches-DgV7aSib.js";
 import { a as getStartOptions, c as MAX_FRAMED_STREAMS, d as TSS_FORMDATA_CONTEXT, f as TSS_SERVER_FUNCTION, h as mergeHeaders, i as safeObjectMerge, l as MAX_FRAME_PAYLOAD_SIZE, m as X_TSS_SERIALIZED, n as flattenMiddlewares, o as getStartContext, p as X_TSS_RAW_RESPONSE, r as createNullProtoObject, s as runWithStartContext, u as TSS_CONTENT_TYPE_FRAMED_VERSIONED } from "./assets/createServerFn-Co30mfp4.js";
 import { a as requestHandler, i as getResponse } from "./assets/server-BEyVq8C3.js";
-import { n as getServerFnById } from "./assets/createSsrRpc-BTE04OBc.js";
-import { r as createMiddleware } from "./assets/middleware-DLGBzIEW.js";
-import { t as loadSeoRules } from "./assets/seo-manager-KaTNtvVU.js";
+import { n as getServerFnById } from "./assets/createSsrRpc-CeUom2Ay.js";
+import { r as createMiddleware } from "./assets/middleware-Cz_v_PmJ.js";
+import { t as loadSeoRules } from "./assets/seo-manager-1ozz7SbZ.js";
 import { n as resolveRedirect, r as trimSlash } from "./assets/seo-redirect-rules-CfJhfAgn.js";
-import { t as loadRedirects } from "./assets/seo-redirects-vrrit9qV.js";
+import { t as loadRedirects } from "./assets/seo-redirects-BDdIwraO.js";
 import { PassThrough, Readable } from "node:stream";
 //#region node_modules/@tanstack/router-core/dist/esm/ssr/ssr-match-id.js
 function dehydrateSsrMatchId(id) {
@@ -14715,7 +14715,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./assets/router-C7IfGeEi.js"),
+		import("./assets/router-DZwqMivl.js"),
 		import("./assets/start-5Z2QO8AU.js"),
 		import("./assets/empty-plugin-adapters-D9UWiqvJ.js")
 	]);
@@ -15219,7 +15219,7 @@ var worker_entry_default = {
 		});
 	} }).fetch,
 	async scheduled(_controller, _env, ctx) {
-		const { runDueJobs } = await import("./assets/cron-runner-D73GtwvR.js");
+		const { runDueJobs } = await import("./assets/cron-runner-kvclt_Gv.js");
 		ctx.waitUntil(runDueJobs("cloudflare").catch((e) => console.error("[cron] tick failed", e)));
 	}
 };

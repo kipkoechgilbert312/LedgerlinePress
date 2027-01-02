@@ -42,7 +42,7 @@ async function adAccountStatusImpl(userId: string): Promise<AdAccess> {
   const active = !suspended && eligible && !feeDue;
 
   // The payment is recorded on the profile row, so it must exist before anyone pays.
-  if (feeDue) await sql`insert into advertiser_profiles (user_id) values (${userId}) on conflict (user_id) do nothing`;
+  if (feeDue) await sql`insert into advertiser_profiles (user_id, business_name) values (${userId}, '') on conflict (user_id) do nothing`;
 
   const stage: AdAccess["stage"] = suspended
     ? "suspended"
