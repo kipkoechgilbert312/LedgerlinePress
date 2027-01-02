@@ -1,3 +1,4 @@
+import { AdminFinance } from "@/components/admin-finance";
 import { AdRefunds } from "@/components/ad-refunds";
 import { AdDelivery } from "@/components/ad-delivery";
 import { AdPackagesPanel } from "@/components/admin-packages-panel";
@@ -494,9 +495,14 @@ export function DeskApp() {
         {tab === "Overview" ? <><div className="mb-6 space-y-4">{["admin","super_admin","editor"].includes(String(desk.profile.role||"")) ? <AdminOverviewStats /> : null}{!["admin","super_admin","editor"].includes(String(desk.profile.role||"")) ? <ContentMonitorPanel title="Your content engagement" /> : null}</div><Overview data={desk} busy={busy} act={act} /></> : null}
         {tab === "Stories" ? <Stories data={desk} busy={busy} act={act} /> : null}
         {tab === "Jobs" ? <JobsDesk /> : null}
-        {tab === "Earnings" ? <Earnings data={desk} /> : null}
+        {tab === "Earnings" ? (["admin", "super_admin"].includes(String(desk.profile.role)) ? <AdminFinance view="earnings" /> : <Earnings data={desk} />) : null}
         {tab === "Comments" ? <Comments data={desk} busy={busy} act={act} /> : null}
-        {tab === "Payouts" ? <Payouts data={desk} busy={busy} act={act} /> : null}
+        {tab === "Payouts" ? (["admin", "super_admin"].includes(String(desk.profile.role)) ? (
+          <div className="space-y-6">
+            <AdminFinance view="payouts" />
+            <details><summary className="cursor-pointer text-sm font-semibold">My own payment details and payout tools</summary><Payouts data={desk} busy={busy} act={act} /></details>
+          </div>
+        ) : <Payouts data={desk} busy={busy} act={act} />) : null}
         {tab === "Referrals" ? <ReferralsCenter data={desk} /> : null}
         {tab === "Notifications" ? <NotificationsCenter /> : null}
         {tab === "Graphics" ? <GraphicsTab data={desk} /> : null}

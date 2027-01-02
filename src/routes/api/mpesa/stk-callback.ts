@@ -141,7 +141,7 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
               // Only match by stored CheckoutRequestID (payment_ref), never by order id.
               // Also require amount_cents / amount to match the callback amount when present.
               const candidates = await sql`
-                select id, amount_cents, amount
+                select id, amount_cents
                 from service_orders
                 where status in ('draft', 'pending_payment')
                   and (
@@ -153,7 +153,7 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
                 const expected =
                   num(row.amount_cents) > 0
                     ? Math.round(num(row.amount_cents) / 100)
-                    : num(row.amount);
+                    : 0;
                 // If we have an expected amount, require it to match (within 1 KES tolerance)
                 if (expected > 0 && Math.abs(expected - amount) > 1) {
                   console.error(
@@ -192,6 +192,16 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
                   }
                 } catch (te) {
                   console.error("[stk-callback] tax", te);
+                }
+                // Email the CV (does nothing for orders that are not CVs).
+                for (const pr of paidRows) {
+                  try {
+                    const { deliverCvAfterPayment } = await import("@/lib/news/services");
+                    const sent = await deliverCvAfterPayment(String(pr.id));
+                    if (!sent.emailed) console.warn("[stk-callback] CV email:", sent.reason);
+                  } catch (ce) {
+                    console.error("[stk-callback] CV email", ce);
+                  }
                 }
               }
             }

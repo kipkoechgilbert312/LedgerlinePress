@@ -4,6 +4,7 @@
  * payment method rotation (Bybit, Cashia, …), bulk verify-and-approve,
  * payout detail validation, admin migration listing.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createServerFn } from "@tanstack/react-start";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -17,16 +18,11 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  const r = ctx?.user?.role;
-  return r === "admin" || r === "super_admin" || ctx?.user?.isStaff;
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 async function staffCanApprovePayments(ctx: any) {
-  if (isAdmin(ctx)) return true;
+  if ((await isAdmin(ctx))) return true;
   const userId = uid(ctx);
   if (!userId) return false;
   const p = await q1(
@@ -55,7 +51,7 @@ export const adminSaveAdPolicyFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, any>) => d)
   .handler(async ({ data, context }) => {
-    if (!(await staffCanApprovePayments(context)) && !isAdmin(context)) {
+    if (!(await staffCanApprovePayments(context)) && !(await isAdmin(context))) {
       // homepage editors may also manage ads
       const userId = uid(context);
       const ok = userId
@@ -64,7 +60,7 @@ export const adminSaveAdPolicyFn = createServerFn({ method: "POST" })
             [userId],
           )
         : null;
-      if (!ok && !isAdmin(context)) throw new Error("Not allowed");
+      if (!ok && !(await isAdmin(context))) throw new Error("Not allowed");
     }
     await q(
       `insert into site_ad_policy (id, ads_enabled, ads_on_homepage, ads_on_articles, ads_on_jobs, ads_on_static,
@@ -215,7 +211,7 @@ export const adminSaveActivityRuleFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `insert into activity_reward_rules (activity_key, label, enabled, reward_cents, daily_cap)
        values ($1, coalesce($2,$1), coalesce($3,true), coalesce($4,0), coalesce($5,10))
@@ -324,7 +320,7 @@ export const adminSavePaymentMethodFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `insert into payment_method_catalog (code, label, enabled, daily_limit_cents, auto_rotate, instructions, config, sort_order, updated_at)
        values ($1,$1,coalesce($2,false),coalesce($3,0),coalesce($4,true),coalesce($5,''),coalesce($6::jsonb,'{}'),coalesce($7,100),now())
@@ -609,18 +605,8 @@ export const requestAutoWithdrawFn = createLocalFn({ method: "POST" })
           "Set valid payout details before withdrawing.",
       );
     }
-    // Balance from earnings minus reserved payouts (simplified)
-    const bal = await q1(
-      `select coalesce(sum(amount_cents),0)::int as n from earnings
-       where user_id = $1 and status in ('available','cleared')`,
-      [userId],
-    ).catch(() => ({ n: 0 }));
-    const reserved = await q1(
-      `select coalesce(sum(amount_cents),0)::int as n from payouts
-       where user_id = $1 and status in ('pending','approved','processing','scheduled')`,
-      [userId],
-    ).catch(() => ({ n: 0 }));
-    const available = Number((bal as any)?.n || 0) - Number((reserved as any)?.n || 0);
+    const bal = await q1(`select ll_earned_balance($1) as n`, [userId]);
+    const available = Number((bal as any)?.n || 0);
     const minW = Number((prof as any)?.min_auto_withdraw_cents || 50000);
     const amount = data.amountCents || available;
     if (amount < minW) throw new Error(`Minimum withdrawal is ${minW / 100} units`);
@@ -663,7 +649,7 @@ export const adminLogMigrationRunFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { filename: string; status?: string; detail?: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `insert into admin_migration_runs (id, filename, status, detail, run_by)
        values ($1,$2,$3,$4,$5)`,

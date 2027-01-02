@@ -522,15 +522,16 @@ async function award(
 }
 
 async function balanceOf(sql: Sql, userId: string): Promise<{ earned: number; paid: number; balance: number }> {
-  const rows = await sql<{ earned: number; paid: number }>`
+  const rows = await sql<{ earned: number; balance: number }>`
     select
       coalesce((select sum(amount_cents)::int from earnings where user_id = ${userId}
-        and coalesce(status, 'available') = 'available' and coalesce(reverse_reason, '') = ''), 0) as earned,
-      coalesce((select sum(amount_cents)::int from payouts where user_id = ${userId} and status in ('approved', 'processing', 'paid', 'complete', 'scheduled')), 0) as paid
+        and coalesce(status, 'available') in ('available', 'paid', 'cleared')
+        and coalesce(reverse_reason, '') = ''), 0) as earned,
+      ll_earned_balance(${userId}) as balance
   `;
   const earned = num(rows[0]?.earned);
-  const paid = num(rows[0]?.paid);
-  return { earned, paid, balance: earned - paid };
+  const balance = num(rows[0]?.balance);
+  return { earned, paid: Math.max(0, earned - balance), balance };
 }
 
 /** Site-wide withdrawal switch (Payroll → Withdrawals). Unset counts as on. */

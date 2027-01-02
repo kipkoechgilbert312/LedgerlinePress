@@ -401,6 +401,7 @@ export async function deliverCvAfterPayment(orderId: string): Promise<{ emailed:
     return { emailed: false, reason: "Not paid" };
   }
   const cv = order.payload as CvPayload;
+  if (!cv?.fullName) return { emailed: false, reason: "Not a CV order" };
   const html = renderCvHtml(cv, {
     locked: false,
     templateId: (cv as any)?.templateId,
@@ -878,7 +879,7 @@ export const previewCvHtmlFn = createServerFn({ method: "POST" })
   .validator((input: { payload: CvPayload; locked?: boolean }) => input)
   .handler(async ({ data }) => {
     const settings = await getServicePaymentSettings();
-    return { html: renderCvHtml(data.payload, { locked: data.locked !== false, sectionOrder: settings.cvSectionOrder }) };
+    return { html: renderCvHtml(data.payload, { locked: true, sectionOrder: settings.cvSectionOrder }) };
   });
 
 export const downloadCvHtmlFn = createServerFn({ method: "POST" })
@@ -977,9 +978,23 @@ export async function getServicePaymentSettings(): Promise<{
   return { autoConfirm, autoDownload, cvSectionOrder: order };
 }
 
+/** Where to send the CV. Only changeable before the order is paid. */
+export async function setOrderEmail(orderId: string, email: string) {
+  const to = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error("Enter a valid email address.");
+  const sql = await getSql();
+  await sql`update service_orders set customer_email = ${to.slice(0, 120)}, updated_at = now()
+    where id = ${orderId} and status in ('draft', 'pending_payment')`;
+}
+
 export const initiateServicePaymentFn = createServerFn({ method: "POST" })
-  .validator((input: { orderId: string; phone: string }) => input)
-  .handler(async ({ data }) => initiateServiceStkPayment(data.orderId, data.phone));
+  .validator((input: { orderId: string; phone: string; email?: string }) => input)
+  .handler(async ({ data }) => {
+    if (data.email !== undefined) await setOrderEmail(data.orderId, data.email);
+    await initiateServiceStkPayment(data.orderId, data.phone);
+    // The checkout id stays on the server so nobody can use it to fake a confirmation.
+    return { ok: true, checkoutRequestId: "" };
+  });
 
 export const serviceOrderStatusFn = createServerFn({ method: "GET" })
   .validator((input: { token: string }) => input)

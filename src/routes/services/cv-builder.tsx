@@ -102,6 +102,7 @@ function CvBuilderPage() {
   const [token, setToken] = useState("");
   const [orderId, setOrderId] = useState("");
   const [payPhone, setPayPhone] = useState("");
+  const [payEmail, setPayEmail] = useState("");
   const [paid, setPaid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
@@ -225,7 +226,7 @@ function CvBuilderPage() {
         data: {
           serviceId: service.id,
           customerName: payload.fullName || "CV customer",
-          customerEmail: payload.email || "customer@example.com",
+          customerEmail: payload.email || "",
           customerPhone: payload.phone,
           brief: "CV builder self-serve",
           payload: payload as unknown as Record<string, any>,
@@ -234,6 +235,7 @@ function CvBuilderPage() {
       setToken(((order as any).downloadToken));
       setOrderId((order as any).id);
       setPayPhone(payload.phone || "");
+      setPayEmail(payload.email || "");
       setStep("pay");
       setMsg(
         `Order ${((order as any).id).slice(0, 8)} created. Pay ${money(((order as any).amountCents), ((order as any).currency))}. After the desk confirms payment, download unlocks — no watermark.`,
@@ -766,7 +768,10 @@ function CvBuilderPage() {
                 onChange={(e) => setCv({ ...cv, referees: e.target.value })} />
             </Field>
 
-            <button type="button" className={btnClass} disabled={busy} onClick={() => void doPreview()}><T k="cvbuilder_preview_cv" />{" "}</button>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={btnLine} disabled={busy} onClick={() => void doPreview()}><T k="cvbuilder_preview_cv" />{" "}</button>
+              <button type="button" className={btnClass} disabled={busy || !service || !cv.fullName.trim()} onClick={() => void createAndPay()}>Next: payment ({priceLabel})</button>
+            </div>
             {err ? <p className="text-sm text-claret">{err}</p> : null}
           </div>
         )}
@@ -799,6 +804,8 @@ function CvBuilderPage() {
             token={token}
             payPhone={payPhone}
             setPayPhone={setPayPhone}
+            payEmail={payEmail}
+            setPayEmail={setPayEmail}
             busy={busy}
             setBusy={setBusy}
             msg={msg}
@@ -823,6 +830,8 @@ function MultiPayStep(props: {
   token: string;
   payPhone: string;
   setPayPhone: (v: string) => void;
+  payEmail: string;
+  setPayEmail: (v: string) => void;
   busy: boolean;
   setBusy: (v: boolean) => void;
   msg: string;
@@ -838,6 +847,24 @@ function MultiPayStep(props: {
   const [method, setMethod] = useState<string>("mpesa");
   const [bankRef, setBankRef] = useState("");
   const [usdtRef, setUsdtRef] = useState("");
+  const [otherRef, setOtherRef] = useState("");
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(props.payEmail.trim());
+
+  async function submitOther(m: string) {
+    props.setBusy(true); props.setErr(""); props.setMsg("");
+    try {
+      const { submitManualPaymentRefFn } = await import("@/lib/news/api-functions");
+      await submitManualPaymentRefFn({
+        data: { orderId: props.orderId, method: m, reference: otherRef, email: props.payEmail },
+      });
+      props.setMsg("Reference submitted. Once it is approved, your CV will be emailed to you.");
+      void pollUntilPaid();
+    } catch (ex) {
+      props.setErr(ex instanceof Error ? ex.message : "Could not save reference.");
+    } finally {
+      props.setBusy(false);
+    }
+  }
 
   useEffect(() => {
     void (async () => {
@@ -905,7 +932,7 @@ function MultiPayStep(props: {
     props.setBusy(true); props.setErr(""); props.setMsg("");
     try {
       const { initiateServicePaymentFn } = await import("@/lib/news/api-functions");
-      await initiateServicePaymentFn({ data: { orderId: props.orderId, phone: props.payPhone } });
+      await initiateServicePaymentFn({ data: { orderId: props.orderId, phone: props.payPhone, email: props.payEmail } });
       props.setMsg("STK push sent. Enter your M-Pesa PIN. Download unlocks when payment is confirmed.");
       void pollUntilPaid();
     } catch (ex) {
@@ -939,7 +966,7 @@ function MultiPayStep(props: {
     try {
       const { submitManualPaymentRefFn } = await import("@/lib/news/api-functions");
       await submitManualPaymentRefFn({
-        data: { orderId: props.orderId, method: "bank", reference: bankRef },
+        data: { orderId: props.orderId, method: "bank", reference: bankRef, email: props.payEmail },
       });
       props.setMsg("Bank reference submitted. The desk will confirm (or auto-confirm if matched). You can poll download.");
       void pollUntilPaid();
@@ -955,7 +982,7 @@ function MultiPayStep(props: {
     try {
       const { submitManualPaymentRefFn } = await import("@/lib/news/api-functions");
       await submitManualPaymentRefFn({
-        data: { orderId: props.orderId, method: "usdt", reference: usdtRef },
+        data: { orderId: props.orderId, method: "usdt", reference: usdtRef, email: props.payEmail },
       });
       props.setMsg("Crypto reference submitted. Waiting for desk confirmation.");
       void pollUntilPaid();
@@ -973,6 +1000,10 @@ function MultiPayStep(props: {
     <div className="mt-8 space-y-4 border border-line p-6">
       <h2 className="font-serif text-2xl"><T k="cvbuilder_payment" /></h2>
       <p className="text-sm text-mute"><T k="cvbuilder_amount" />{" "}<strong>{props.priceLabel}</strong><T k="cvbuilder_after_payment_is_confirmed_your_cv_downl" />{" "}</p>
+      <Field label="Email to receive your CV">
+        <input type="email" className={inputClass} value={props.payEmail} onChange={(e) => props.setPayEmail(e.target.value)} placeholder="you@example.com" />
+      </Field>
+      {!emailOk ? <p className="text-xs text-mute">Enter your email to continue.</p> : null}
       <div className="flex flex-wrap gap-2">
         {methods.map((m) => (
           <button
@@ -981,7 +1012,7 @@ function MultiPayStep(props: {
             className={method === m ? btnClass : btnLine}
             onClick={() => setMethod(m)}
           >
-            {m === "mpesa" ? "M-Pesa" : m === "paypal" ? "PayPal" : m === "bank" ? "Bank" : "USDT"}
+            {m === "mpesa" ? "M-Pesa" : m === "paypal" ? "PayPal" : m === "bank" ? "Bank" : m === "usdt" ? "USDT" : m}
           </button>
         ))}
       </div>
@@ -996,14 +1027,14 @@ function MultiPayStep(props: {
           <Field label="M-Pesa phone (2547XXXXXXXX)">
             <input className={inputClass} value={props.payPhone} onChange={(e) => props.setPayPhone(e.target.value)} />
           </Field>
-          <button type="button" className={btnClass} disabled={props.busy || !props.orderId} onClick={() => void payMpesa()}><T k="cvbuilder_pay_with_m_pesa_stk" />{" "}</button>
+          <button type="button" className={btnClass} disabled={props.busy || !props.orderId || !emailOk} onClick={() => void payMpesa()}><T k="cvbuilder_pay_with_m_pesa_stk" />{" "}</button>
         </div>
       )}
 
       {method === "paypal" && (
         <div className="space-y-3">
           <p className="text-sm text-mute"><T k="cvbuilder_you_will_be_redirected_to_paypal_to_comp" /></p>
-          <button type="button" className={btnClass} disabled={props.busy || !props.orderId || !cfg?.paypalEnabled} onClick={() => void payPaypal()}><T k="cvbuilder_pay_with_paypal" />{" "}</button>
+          <button type="button" className={btnClass} disabled={props.busy || !props.orderId || !cfg?.paypalEnabled || !emailOk} onClick={() => void payPaypal()}><T k="cvbuilder_pay_with_paypal" />{" "}</button>
           {!cfg?.paypalEnabled ? <p className="text-xs text-claret"><T k="cvbuilder_paypal_is_not_configured_by_ledgerlinepr" /></p> : null}
         </div>
       )}
@@ -1021,7 +1052,7 @@ function MultiPayStep(props: {
           <Field label="Bank transfer reference">
             <input className={inputClass} value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Bank ref / transaction code" />
           </Field>
-          <button type="button" className={btnClass} disabled={props.busy || !bankRef} onClick={() => void submitBank()}><T k="cvbuilder_submit_bank_reference" />{" "}</button>
+          <button type="button" className={btnClass} disabled={props.busy || !bankRef || !emailOk} onClick={() => void submitBank()}><T k="cvbuilder_submit_bank_reference" />{" "}</button>
         </div>
       )}
 
@@ -1031,9 +1062,19 @@ function MultiPayStep(props: {
           <Field label="Transaction hash / reference">
             <input className={inputClass} value={usdtRef} onChange={(e) => setUsdtRef(e.target.value)} />
           </Field>
-          <button type="button" className={btnClass} disabled={props.busy || !usdtRef} onClick={() => void submitUsdt()}><T k="cvbuilder_submit_crypto_reference" />{" "}</button>
+          <button type="button" className={btnClass} disabled={props.busy || !usdtRef || !emailOk} onClick={() => void submitUsdt()}><T k="cvbuilder_submit_crypto_reference" />{" "}</button>
         </div>
       )}
+
+      {method === "mpesa" || !["paypal", "bank", "usdt"].includes(method) ? (
+        <div className="space-y-2 border-t border-line pt-3">
+          <p className="text-sm text-mute">
+            {method === "mpesa" ? "No prompt? Pay to the till or paybill yourself and enter the M-Pesa code (needs approval)." : "Enter your payment reference (needs approval)."}
+          </p>
+          <input className={inputClass} value={otherRef} onChange={(e) => setOtherRef(e.target.value)} placeholder="Payment reference" />
+          <button type="button" className={btnLine} disabled={props.busy || otherRef.trim().length < 4 || !emailOk} onClick={() => void submitOther(method === "mpesa" ? "mpesa_manual" : method)}>Submit for approval</button>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         <button type="button" className={btnClass} disabled={props.busy || !props.token} onClick={() => void props.unlockDownload()}>

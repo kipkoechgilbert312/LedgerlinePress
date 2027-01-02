@@ -2,6 +2,7 @@
  * Front-page habit engines + granular staff roles with auto-provisioned desks.
  * Admin assigns templates/permissions → dashboard tabs appear; invite email optional.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createServerFn } from "@tanstack/react-start";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -15,13 +16,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  const r = ctx?.user?.role;
-  return r === "admin" || r === "super_admin";
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 async function hasPermission(userId: string, key: string): Promise<boolean> {
   if (!userId) return false;
@@ -37,7 +33,7 @@ async function hasPermission(userId: string, key: string): Promise<boolean> {
 async function requirePerm(ctx: any, key: string) {
   const userId = uid(ctx);
   if (!userId) throw new Error("Sign in required");
-  if (!(await hasPermission(userId, key)) && !isAdmin(ctx)) {
+  if (!(await hasPermission(userId, key)) && !(await isAdmin(ctx))) {
     throw new Error("You do not have permission: " + key);
   }
   return userId;
@@ -57,7 +53,7 @@ async function markRevenue(source: string, refId: string, amount: number) {
 export const adminListPermissionDefsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const defs = await q(`select * from staff_permission_defs order by category, key`);
     const templates = await q(`select * from staff_role_templates order by name`);
     const assignments = await q(
@@ -83,7 +79,7 @@ export const adminAssignStaffFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const adminId = uid(context) || "";
     let userId = data.userId || "";
     let tempPassword = "";
@@ -187,7 +183,7 @@ export const adminRevokeStaffFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(`delete from staff_user_permissions where user_id = $1`, [data.userId]);
     await q(
       `update staff_assignments set status = 'revoked' where user_id = $1`,
@@ -206,7 +202,7 @@ export const myStaffDeskFn = createLocalFn({ method: "GET" })
   .handler(async ({ context }) => {
     const userId = uid(context);
     if (!userId) return { permissions: [], tabs: [], isStaff: false };
-    if (isAdmin(context)) {
+    if ((await isAdmin(context))) {
       const defs = await q(`select key from staff_permission_defs`);
       return {
         isStaff: true,

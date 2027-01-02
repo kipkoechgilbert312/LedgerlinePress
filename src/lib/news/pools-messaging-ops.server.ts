@@ -2,6 +2,7 @@
  * Prediction pools, savings products/shares, messaging, idle/auth gates, error log.
  * Site URL default: https://www.ledgerlinepress.com
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { canUseInAppMessaging } from "@/lib/news/messaging-access";
@@ -60,8 +61,7 @@ export const adminSetAuthGatesFn = createLocalFn({ method: "POST" })
     sitePublicUrl?: string;
   }) => d)
   .handler(async ({ data, context }: any) => {
-    const role = (context as any)?.user?.role;
-    if (role !== "admin" && role !== "super_admin") throw new Error("Admins only");
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     await q(
       `update site_settings set
         registration_enabled = coalesce($1, registration_enabled),
@@ -129,7 +129,8 @@ export const adminSaveFixtureFn = createLocalFn({ method: "POST" })
     awayScore?: number;
     published?: boolean;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const id = data.id || crypto.randomUUID();
     if (data.id) {
       await q(
@@ -175,7 +176,8 @@ export const adminCreateMarketFn = createLocalFn({ method: "POST" })
     stakeCents: number;
     payoutCents: number;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const id = crypto.randomUUID();
     await q(
       `insert into prediction_markets
@@ -246,7 +248,8 @@ export const placePredictionBetFn = createLocalFn({ method: "POST" })
 export const settleMarketFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { marketId: string; winningOptionKey: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     await q(
       `update prediction_bets set status = 'won', settled_at = now()
        where market_id = $1 and option_key = $2 and payment_status = 'paid'`,
@@ -267,7 +270,8 @@ export const settleMarketFn = createLocalFn({ method: "POST" })
 /** Pull free public fixtures (football-data.org style placeholder; admin can also enter manually) */
 export const syncFixturesFromApiFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     // Free demo: use open football-data.org competitions if API key in env; else no-op seed
     const key = process.env.FOOTBALL_DATA_API_KEY || "";
     let added = 0;
@@ -364,7 +368,8 @@ export const adminSaveSavingsProductFn = createLocalFn({ method: "POST" })
     enabled?: boolean;
     termsMd?: string;
   }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const id = data.id || crypto.randomUUID();
     const slug =
       data.slug ||
@@ -593,7 +598,8 @@ export const logSiteErrorFn = createLocalFn({ method: "POST" })
 
 export const adminListSiteErrorsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
+  .handler(async ({ context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const errors = await q(
       `select * from site_error_logs order by created_at desc limit 200`,
     );
@@ -603,7 +609,8 @@ export const adminListSiteErrorsFn = createLocalFn({ method: "GET" })
 export const adminResolveSiteErrorFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }: any) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     await q(`update site_error_logs set resolved = true where id = $1`, [data.id]);
     return { ok: true };
   });

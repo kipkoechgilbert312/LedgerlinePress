@@ -3,6 +3,7 @@
  * LedgerlinePress collects payment → fee → seller payout details,
  * delivery tracking, buyer ack, invoices.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
@@ -17,12 +18,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 function orderNo() {
   return "LP" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
 }
@@ -81,7 +78,7 @@ export const adminSaveMiniShopComplianceFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, any>) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update market_compliance_settings set
          require_kra_pin = coalesce($1, require_kra_pin),
@@ -192,7 +189,7 @@ export const adminReviewSellerVerificationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; approve: boolean; note?: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const row = await q1(`select * from market_verification_requests where id = $1`, [data.id]);
     if (!row) throw new Error("Not found");
     const status = data.approve ? "approved" : "rejected";
@@ -279,7 +276,7 @@ export const sellerSaveProductFn = createLocalFn({ method: "POST" })
       [userId],
     );
     if ((p as any)?.market_banned) throw new Error("Banned from selling.");
-    if (!(p as any)?.market_verified && !isAdmin(context)) {
+    if (!(p as any)?.market_verified && !(await isAdmin(context))) {
       throw new Error("Complete seller verification before listing products.");
     }
     const disc = Math.min(90, Math.max(0, data.discountPercent || 0));
@@ -488,10 +485,10 @@ export const fulfillMarketOrderPaymentFn = createLocalFn({ method: "POST" })
     if (!order) throw new Error("Order not found");
     if (
       String((order as any).buyer_id) !== uid(context) &&
-      !isAdmin(context)
+      !(await isAdmin(context))
     ) {
       // allow STK system fulfill as admin-like
-      if (!isAdmin(context)) throw new Error("Not allowed");
+      if (!(await isAdmin(context))) throw new Error("Not allowed");
     }
     if ((order as any).status !== "pending_payment" && (order as any).status !== "paid_held") {
       return { ok: true, already: true };
@@ -574,7 +571,7 @@ export const sellerSetTrackingFn = createLocalFn({ method: "POST" })
     const userId = uid(context);
     const order = await q1(`select * from market_orders where id = $1`, [data.orderId]);
     if (!order) throw new Error("Not found");
-    if (String((order as any).seller_id) !== userId && !isAdmin(context)) {
+    if (String((order as any).seller_id) !== userId && !(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     const c = await compliance();
@@ -737,7 +734,7 @@ export const banSellerFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { userId: string; banned: boolean }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update profiles set market_banned = $2, market_verified = case when $2 then false else market_verified end
        where user_id = $1`,

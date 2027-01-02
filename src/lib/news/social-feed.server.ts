@@ -1240,7 +1240,8 @@ export async function runSocialAutoBatch(actorId = "system") {
   let totalCents = 0;
   const batchId = crypto.randomUUID();
   for (const c of candidates) {
-    const bal = num(c.bal);
+    const left = await sql`select ll_earned_balance(${text(c.user_id)}) as n`;
+    const bal = Math.min(num(c.bal), num(left[0]?.n));
     if (bal < minCents) continue;
     const method = text(c.payment_method);
     const details = text(c.payment_details) || text(c.payment_phone);

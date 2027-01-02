@@ -807,11 +807,7 @@ export async function refreshPayoutAlerts(adminId?: string) {
   const month = new Date().toISOString().slice(0, 7);
   const rows = await sql`
     select p.user_id, p.display_name,
-      coalesce((select sum(amount_cents)::int from earnings e
-        where e.user_id = p.user_id and coalesce(e.status,'available') = 'available'
-        and coalesce(e.reverse_reason,'') = ''), 0)
-      - coalesce((select sum(amount_cents)::int from payouts po
-        where po.user_id = p.user_id and po.status in ('pending','approved','processing','paid','complete','scheduled')), 0)
+      ll_earned_balance(p.user_id)
       as balance
     from profiles p
     where p.status = 'active' and coalesce(p.social_banned, false) = false

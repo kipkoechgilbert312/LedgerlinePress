@@ -101,18 +101,8 @@ function taxSplit(grossCents: number, rateBps: number, enabled: boolean) {
 }
 
 async function userBalanceCents(sql: any, userId: string) {
-  const earned = await sql`
-    select coalesce(sum(amount_cents), 0)::int as s from earnings
-    where user_id = ${userId}
-      and coalesce(status, 'available') = 'available'
-      and coalesce(reverse_reason, '') = ''
-  `;
-  const paid = await sql`
-    select coalesce(sum(amount_cents), 0)::int as s from payouts
-    where user_id = ${userId}
-      and status in ('pending', 'approved', 'processing', 'paid', 'complete', 'scheduled', 'sent')
-  `;
-  return Math.max(0, num(earned[0]?.s) - num(paid[0]?.s));
+  const r = await sql`select ll_earned_balance(${userId}) as s`;
+  return num(r[0]?.s);
 }
 
 function parseDestination(method: string, detailsRaw: string) {

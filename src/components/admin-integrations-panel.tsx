@@ -18,7 +18,7 @@ import {
   getPaymentPolicyFn,
   adminSavePaymentPolicyFn,
   adminSaveReceiveAccountFn,
-} from "@/lib/news/platform-payments.server";
+} from "@/lib/news/platform-payments-function";
 import { btnClass, inputClass } from "@/components/ui";
 import {
   paymentGatewaysAdminFn,

@@ -1,3 +1,4 @@
+import { callerId, callerIsAdmin } from "./roles.server";
 import { requireRole, ADMIN_ROLES } from "@/lib/auth/staff-guard.server";
 /**
  * Paid partner direct-receive: pay agreed fee + partner agreement approval
@@ -15,12 +16,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 /** Active paid partner subscription within validity */
 export async function hasActivePartnerDirect(userId: string): Promise<boolean> {
@@ -138,7 +135,7 @@ export async function fulfillPartnerDirectSubFn(opts?: { data?: any; context?: a
       data.subscriptionId,
     ]);
     if (!sub) throw new Error("Not found");
-    if (String((sub as any).user_id) !== uid(context) && !isAdmin(context)) {
+    if (!(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     const policy = await getPaymentPolicy();
@@ -217,7 +214,7 @@ export async function adminReviewPartnerAgreementFn(opts?: { data?: any; context
   const context = opts?.context as any;
   await requireRole(context, ADMIN_ROLES);
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const ag = await q1(`select * from partner_agreements where id = $1`, [data.agreementId]);
     if (!ag) throw new Error("Not found");
     const status = data.approve ? "approved" : "rejected";
@@ -257,7 +254,7 @@ export async function savePublicPayDetailsFn(opts?: { data?: any; context?: any 
 
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
-    if (!(await hasActivePartnerDirect(userId)) && !isAdmin(context)) {
+    if (!(await hasActivePartnerDirect(userId)) && !(await isAdmin(context))) {
       throw new Error(
         "Publish personal till/phone only after paying the partner fee and LedgerlinePress approval. Use /wallet for withdraw destination instead.",
       );
@@ -299,7 +296,7 @@ export async function listPendingPartnerAgreementsFn(opts?: { data?: any; contex
   const context = opts?.context as any;
   await requireRole(context, ADMIN_ROLES);
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     return q(
       `select a.*, p.display_name, p.email
        from partner_agreements a
@@ -317,7 +314,7 @@ export async function adminPlatformWalletFn(opts?: { data?: any; context?: any }
   const context: any = opts?.context;
   await requireRole(context, ADMIN_ROLES);
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const bySource = await q(
       `select source, coalesce(sum(amount_cents),0)::int as total_cents, count(*)::int as n
        from platform_revenue_ledger
@@ -361,7 +358,7 @@ export async function adminWithdrawPlatformFundsFn(opts?: { data?: any; context?
   const context = opts?.context as any;
   await requireRole(context, ADMIN_ROLES);
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const amount = Math.floor(Number(data.amountCents) || 0);
     if (amount < 1) throw new Error("Amount must be at least 1 cent.");
     let destSnap = "";

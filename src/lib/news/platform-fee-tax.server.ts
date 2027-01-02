@@ -261,19 +261,8 @@ export async function creditCreatorNet(input: {
         input.refKey.slice(0, 120),
         `${input.note} (net after fee/tax)`.slice(0, 200),
       ],
-    ).catch(() => null);
+    ).catch((e) => console.error("[earnings] credit failed", input.refKey, e));
 
-    try {
-      await q(`insert into user_wallets (user_id) values ($1) on conflict (user_id) do nothing`, [
-        input.userId,
-      ]);
-      await q(
-        `update user_wallets set available_cents = available_cents + $2, updated_at = now() where user_id = $1`,
-        [input.userId, split.netCents],
-      );
-    } catch {
-      /* */
-    }
   }
 
   await recordPlatformTake({

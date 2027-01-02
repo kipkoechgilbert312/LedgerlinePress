@@ -14,7 +14,8 @@ import { btnClass, btnLine, inputClass, Field } from "@/components/ui";
 import { DashboardAd } from "@/components/dashboard-ad";
 import { requestAccountDeleteFn, setMyCountryFn, myPaymentMethodsFn } from "@/lib/news/api-functions";
 import { EarningsEligibilityNotice } from "@/components/earnings-eligibility-notice";
-import { listEarningsProgrammesFn, getMyWalletFn } from "@/lib/news/platform-core-function";
+import { listEarningsProgrammesFn } from "@/lib/news/platform-core-function";
+import { getMyWalletFn } from "@/lib/news/platform-payments-function";
 
 export const Route = createFileRoute("/earn")({
   loader: async () => {
@@ -141,11 +142,12 @@ function EarnDashboardPage() {
             )}
           </ul>
           {wallet ? (
-            <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-500">Pending</p><p className="font-semibold">{((wallet.balance?.pendingCents||0)/100).toFixed(2)}</p></div>
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-500">Available</p><p className="font-semibold">{((wallet.balance?.availableCents||0)/100).toFixed(2)}</p></div>
-              <div className="rounded-lg bg-slate-50 p-2"><p className="text-xs text-slate-500">Paid</p><p className="font-semibold">{((wallet.balance?.paidCents||0)/100).toFixed(2)}</p></div>
-            </div>
+            <p className="mt-4 text-sm">
+              Wallet (earnings + top-ups):{" "}
+              <strong>{(Number(wallet.totalCents || 0) / 100).toFixed(2)} KES</strong> ·{" "}
+              <a href="/wallet" className="underline">Open wallet</a>
+              <span className="block text-xs text-slate-500">Reading rewards are counted separately.</span>
+            </p>
           ) : null}
         </section>
         <div className="hidden">

@@ -2,6 +2,7 @@
  * CV builder + storage, seeker dashboard, CV boost, top-CV review (no download),
  * employer name/logo on public cards, employer engagement earnings (LedgerlinePress toggle).
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
@@ -14,12 +15,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 async function markRevenue(source: string, ref: string, amount: number) {
   if (amount <= 0) return;
@@ -70,7 +67,7 @@ export const adminSaveEmployerEarnSettingsFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into employer_earn_settings
        (id, enabled, cents_per_job_view, cents_per_advice_view, cents_per_application, daily_cap_cents, updated_at)
@@ -277,7 +274,7 @@ export const fulfillCvBoostFn = createLocalFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const order = await q1(`select * from cv_boost_orders where id = $1`, [data.orderId]);
     if (!order) throw new Error("Not found");
-    if (String((order as any).user_id) !== uid(context) && !isAdmin(context)) {
+    if (!(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     const days = Number((order as any).days) || 7;
@@ -328,7 +325,7 @@ export const fulfillTopCvReviewFn = createLocalFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const order = await q1(`select * from top_cv_review_orders where id = $1`, [data.orderId]);
     if (!order) throw new Error("Not found");
-    if (String((order as any).user_id) !== uid(context) && !isAdmin(context)) {
+    if (!(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     await q(

@@ -18,8 +18,8 @@ export const adminSetRegistrationGateFn = createServerFn({ method: "POST" })
     enabled: d?.enabled === true,
   }))
   .handler(async ({ data, context }) => {
-    const role = (context as any)?.user?.role;
-    if (role !== "admin" && role !== "super_admin") throw new Error("Admins only");
+    const { callerIsAdmin } = await import("./roles.server");
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const mod = await import("./registration-gates.server");
     return mod.setRegistrationGate(data.key, data.enabled);
   });

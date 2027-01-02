@@ -1,3 +1,4 @@
+import { callerId, callerIsAdmin } from "./roles.server";
 import { brandSubject, brandBody, BRAND_FROM_NAME } from "./ledgerlinepress-branding";
 /**
  * Self-serve revenue catalog (43 products).
@@ -18,13 +19,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  const r = ctx?.user?.role;
-  return r === "admin" || r === "super_admin";
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 async function markRevenue(source: string, refId: string, amount: number) {
   if (amount <= 0) return;
@@ -100,7 +96,7 @@ export const adminSaveSelfServeProductFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `update self_serve_products set
          enabled = coalesce($2, enabled),
@@ -144,7 +140,7 @@ export const adminSaveMonetizationDisplayPolicyFn = createLocalFn({ method: "POS
   .middleware([authMiddleware])
   .validator((d: Record<string, boolean>) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `insert into monetization_display_policy
        (id, show_self_serve_in_body, show_self_serve_in_rail, show_self_serve_in_sidebar,
@@ -285,7 +281,7 @@ export const fulfillSelfServeOrderFn = createLocalFn({ method: "POST" })
       (order as any).product_key,
     ]);
     if (!product) throw new Error("Product missing");
-    if (!(product as any).auto_fulfill && !isAdmin(context)) {
+    if (!(product as any).auto_fulfill && !(await isAdmin(context))) {
       // still mark paid; admin can activate later
       await q(
         `update self_serve_orders set status='paid', payment_ref=$2, payment_method=$3, updated_at=now() where id=$1`,
@@ -563,7 +559,7 @@ export const buyerSetNotifyFn = createLocalFn({ method: "POST" })
 export const sendPerformanceDigestsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const portals = await q(
       `select email from buyer_portals where notify_performance = true and unsubscribed_at is null limit 500`,
     );

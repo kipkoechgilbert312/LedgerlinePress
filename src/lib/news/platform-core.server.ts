@@ -178,8 +178,14 @@ export async function getMyWallet(context: unknown) {
   };
 }
 
+async function requireAdmin(context: unknown) {
+  const userId = requireUser(context);
+  const rows = await q(`select role from profiles where user_id = $1`, [userId]);
+  if (!["admin", "super_admin"].includes(text(rows[0]?.role))) throw new Error("LedgerlinePress staff only");
+}
+
 export async function adminListPlatformCore(context: unknown) {
-  requireUser(context);
+  await requireAdmin(context);
   await ensureCoreTables();
   const [services, modules, programmes] = await Promise.all([
     listPlatformServices(false),
@@ -190,7 +196,7 @@ export async function adminListPlatformCore(context: unknown) {
 }
 
 export async function adminSaveService(context: unknown, data: any) {
-  requireUser(context);
+  await requireAdmin(context);
   await ensureCoreTables();
   const slug = text(data.slug).toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 64);
   if (!slug || !text(data.name)) throw new Error("Service slug and name required");
@@ -231,7 +237,7 @@ export async function adminSaveService(context: unknown, data: any) {
 }
 
 export async function adminSaveHomepageModule(context: unknown, data: any) {
-  requireUser(context);
+  await requireAdmin(context);
   await ensureCoreTables();
   const key = text(data.key || data.module_key).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
   if (!key || !text(data.title)) throw new Error("Module key and title required");
@@ -259,7 +265,7 @@ export async function adminSaveHomepageModule(context: unknown, data: any) {
 }
 
 export async function adminSaveEarningsProgramme(context: unknown, data: any) {
-  requireUser(context);
+  await requireAdmin(context);
   await ensureCoreTables();
   const code = text(data.code).toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 64);
   if (!code || !text(data.name)) throw new Error("Programme code and name required");

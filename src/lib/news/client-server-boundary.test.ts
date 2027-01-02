@@ -23,7 +23,6 @@ function walk(dir: string, out: string[] = []): string[] {
 const ALLOWED = new Set([
   "src/components/admin-ai-partners-panel.tsx|@/lib/news/ai-partners.server",
   "src/components/admin-integrations-panel.tsx|@/lib/news/hr-integrations.server",
-  "src/components/admin-integrations-panel.tsx|@/lib/news/platform-payments.server",
   "src/components/admin-payments-bulk-panel.tsx|@/lib/news/engagement-payments-rewards.server",
   "src/components/admin-staff-assign-panel.tsx|@/lib/news/habit-staff.server",
   "src/components/article-tip-checkout.tsx|@/lib/news/phase2-completion.server",

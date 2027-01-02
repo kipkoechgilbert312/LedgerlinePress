@@ -2,6 +2,7 @@
  * Admin nav + chrome: reorder, enable/disable, move top↔footer, add items,
  * sticky / hide top & footer bars.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
@@ -15,10 +16,7 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function isAdmin(ctx: any) {
-  const r = ctx?.user?.role;
-  return r === "admin" || r === "super_admin";
-}
+const isAdmin = callerIsAdmin;
 
 export const getChromeSettingsFn = createLocalFn({ method: "GET" }).handler(async () => {
   const row = await q1(`select * from site_chrome_settings where id = 1`).catch(() => null);
@@ -55,7 +53,7 @@ export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `insert into site_chrome_settings
        (id, top_nav_enabled, top_nav_sticky, footer_nav_enabled, footer_nav_sticky,
@@ -93,7 +91,7 @@ export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
 export const adminListAllNavLinksFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     return q(
       `select * from site_nav_links order by location, sort_order, label`,
     ).catch(() => []);
@@ -159,7 +157,7 @@ export const adminSaveNavLinkFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const id = data.id || crypto.randomUUID();
     const location = ["top", "footer", "both", "none"].includes(data.location || "")
       ? data.location!
@@ -199,7 +197,7 @@ export const adminDeleteNavLinkFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(`delete from site_nav_links where id = $1`, [data.id]);
     return { ok: true };
   });
@@ -213,7 +211,7 @@ export const adminReorderNavLinksFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     for (const it of data.items || []) {
       await q(
         `update site_nav_links set
@@ -233,7 +231,7 @@ export const adminToggleFeatureVisibilityFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { featureKey: string; enabled: boolean; navShow?: boolean; footerShow?: boolean }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     await q(
       `update feature_registry set enabled = $2,
          nav_show = coalesce($3, nav_show),

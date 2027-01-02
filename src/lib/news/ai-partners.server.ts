@@ -2,6 +2,7 @@
  * Multi-AI partners (Grok/xAI, OpenAI, Anthropic, custom) managed by LedgerlinePress.
  * Roles: editor, writer, verifier, etc. Authors see "editorial review" not AI branding.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createServerFn } from "@tanstack/react-start";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -16,12 +17,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 function resolveApiKey(partner: any): string {
   const envKey =
@@ -277,7 +274,7 @@ Review this submission completely.`;
 export const adminListAiPartnersFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const rows = await q(`select id, key, label, provider, base_url, model, enabled, priority, notes,
       case when api_key_enc <> '' then true else false end as has_key
       from ai_partners order by priority`);
@@ -301,7 +298,7 @@ export const adminSaveAiPartnerFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const id = data.id || crypto.randomUUID();
     await q(
       `insert into ai_partners (id, key, label, provider, base_url, model, api_key_enc, enabled, priority, notes, updated_at)
@@ -335,7 +332,7 @@ export const adminSaveAiPartnerFn = createServerFn({ method: "POST" })
 export const adminListAiRolesFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     return q(`select * from ai_role_config order by role_key`);
   });
 
@@ -352,7 +349,7 @@ export const adminSaveAiRoleFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update ai_role_config set
          enabled = coalesce($2, enabled),
@@ -381,7 +378,7 @@ export const getAuthorEditorialFeedbackFn = createLocalFn({ method: "GET" })
     const userId = uid(context);
     const art = await q1(`select author_id from articles where id = $1`, [data.articleId]);
     if (!art) throw new Error("Not found");
-    if (String((art as any).author_id) !== userId && !isAdmin(context)) {
+    if (String((art as any).author_id) !== userId && !(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     const row = await q1(
@@ -406,7 +403,7 @@ export const aiWriteArticleFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { topic: string; category?: string; wordTarget?: number }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context) && !uid(context)) throw new Error("Sign in required");
+    if (!(await isAdmin(context)) && !uid(context)) throw new Error("Sign in required");
     // Writer role must be enabled by LedgerlinePress
     const cfg = await getPartnerForRole("writer");
     if (!cfg) throw new Error("AI writer role is disabled. Enable it in LedgerlinePress AI settings.");
@@ -441,7 +438,7 @@ export const aiWriteArticleFn = createServerFn({ method: "POST" })
 export const seedDefaultEditorPromptFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update ai_role_config set system_prompt = $1, updated_at = now() where role_key = 'editor'`,
       [AI_EDITOR_SYSTEM_PROMPT],

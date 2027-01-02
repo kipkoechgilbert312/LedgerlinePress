@@ -18,10 +18,14 @@ async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
 function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
+  return ctx?.userId || ctx?.user?.id || ctx?.session?.userId || null;
 }
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
+/** The sign-in check only passes the user id, so the role is read from the database. */
+async function isAdmin(ctx: any) {
+  const userId = uid(ctx);
+  if (!userId) return false;
+  const row = await q1<{ role: string }>(`select role from profiles where user_id = $1`, [userId]);
+  return ["admin", "super_admin"].includes(String(row?.role || ""));
 }
 
 export async function getPaymentPolicy() {
@@ -139,18 +143,10 @@ export async function creditWallet(input: {
   );
   const w = await q1(`select available_cents from user_wallets where user_id = $1`, [input.userId]);
   await q(
-    `insert into wallet_ledger (id, user_id, kind, amount_cents, balance_after_cents, ref_type, ref_id, note)
-     values ($1,$2,'credit',$3,$4,$5,$6,$7)`,
-    [
-      crypto.randomUUID(),
-      input.userId,
-      input.amountCents,
-      Number((w as any)?.available_cents || 0),
-      input.refType || "",
-      input.refId || "",
-      input.note || "Credit via LedgerlinePress",
-    ],
-  ).catch(() => null);
+    `insert into wallet_ledger (user_id, kind, amount_cents, reason, source_type, source_id, idempotency_key)
+     values ($1,$2,$3,$4,$5,$6,$7)`,
+    [input.userId, "credit", input.amountCents, input.note || "Credit via LedgerlinePress", input.refType || "", input.refId || "", crypto.randomUUID()],
+  ).catch((e) => console.error("[wallet-ledger]", e));
   return { ok: true };
 }
 
@@ -174,19 +170,10 @@ export async function debitWallet(input: {
   );
   const after = await q1(`select available_cents from user_wallets where user_id = $1`, [input.userId]);
   await q(
-    `insert into wallet_ledger (id, user_id, kind, amount_cents, balance_after_cents, ref_type, ref_id, note)
-     values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [
-      crypto.randomUUID(),
-      input.userId,
-      input.kind || "debit",
-      input.amountCents,
-      Number((after as any)?.available_cents || 0),
-      input.refType || "",
-      input.refId || "",
-      input.note || "",
-    ],
-  ).catch(() => null);
+    `insert into wallet_ledger (user_id, kind, amount_cents, reason, source_type, source_id, idempotency_key)
+     values ($1,$2,$3,$4,$5,$6,$7)`,
+    [input.userId, input.kind || "debit", input.amountCents, input.note || "", input.refType || "", input.refId || "", crypto.randomUUID()],
+  ).catch((e) => console.error("[wallet-ledger]", e));
   return { ok: true };
 }
 
@@ -211,8 +198,8 @@ async function tryAutoDisburse(phone: string, amountCents: number, ref: string) 
 
 // ─── Server functions ────────────────────────────────────────────────────────
 
-export async function getPaymentPolicyFn() {
-
+export async function getPaymentPolicyFn(opts?: { context?: any }) {
+  if (!(await isAdmin(opts?.context))) throw new Error("LedgerlinePress staff only");
   const p = await getPaymentPolicy();
   const accounts = await q(
     `select id, kind, label, identifier, account_name, is_default, active from platform_receive_accounts order by sort_order`,
@@ -226,7 +213,7 @@ export async function adminSavePaymentPolicyFn(opts?: { data?: any; context?: an
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into platform_payment_policy
        (id, force_platform_collect, allow_direct_receive_global, require_agreed_terms_for_direct,
@@ -269,7 +256,7 @@ export async function adminSaveReceiveAccountFn(opts?: { data?: any; context?: a
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const id = data.id || crypto.randomUUID();
     if (data.isDefault) {
       await q(`update platform_receive_accounts set is_default = false`).catch(() => null);
@@ -303,7 +290,7 @@ export async function adminSetUserDirectReceiveFn(opts?: { data?: any; context?:
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update profiles set allow_direct_receive = $2,
          direct_receive_terms_accepted_at = case when $2 then coalesce(direct_receive_terms_accepted_at, now()) else null end
@@ -340,7 +327,22 @@ export async function getMyWalletFn(opts?: { data?: any; context?: any }) {
        from profiles where user_id = $1 or id = $1`,
       [userId],
     );
-    return { wallet: w, ledger, policy, withdrawProfile: profile };
+    const e = await q1<{ earned: number; open: number }>(
+      `select ll_earned_balance($1) as earned, ll_withdrawable_earnings($1) as open`,
+      [userId],
+    );
+    const creditCents = Number((w as any)?.available_cents || 0);
+    const earnedCents = Number(e?.earned || 0);
+    return {
+      wallet: w,
+      ledger,
+      policy,
+      withdrawProfile: profile,
+      earnedCents,
+      creditCents,
+      totalCents: earnedCents + creditCents,
+      withdrawableCents: Number(e?.open || 0) + creditCents,
+    };
   
 }
 
@@ -437,12 +439,9 @@ export async function requestWalletWithdrawFn(opts?: { data?: any; context?: any
     if (amount <= fee) throw new Error("Amount too small after transaction fee.");
     const net = amount - fee;
 
-    await debitWallet({
-      userId,
-      amountCents: amount,
-      refType: "withdraw",
-      note: `Withdraw request (fee ${fee} cents)`,
-    });
+    // Reserve the money first (atomic), then try to send it.
+    const id = crypto.randomUUID();
+    await q(`select ll_wallet_withdraw($1,$2,$3,$4,$5,$6)`, [id, userId, amount, fee, method, JSON.stringify(dest)]);
     if (fee > 0) {
       await q(
         `insert into platform_revenue_ledger (id, source, ref_id, amount_cents, note)
@@ -451,44 +450,17 @@ export async function requestWalletWithdrawFn(opts?: { data?: any; context?: any
       ).catch(() => null);
     }
 
-    const id = crypto.randomUUID();
     let status = "pending";
-    let disburseRef = "";
     if ((policy as any).withdraw_auto_disburse && (method === "mpesa_phone" || method === "airtel")) {
       const phone = method === "airtel" ? dest.airtel : dest.phone;
       const result = await tryAutoDisburse(String(phone), net, id);
-      if (result.sent) {
-        status = "paid";
-        disburseRef = "auto";
-      } else {
-        status = "approved"; // queued for gateway
-        disburseRef = result.reason || "";
-      }
-    }
-
-    await q(
-      `insert into user_withdraw_requests
-       (id, user_id, amount_cents, fee_cents, net_cents, method, details_json, status, destination_snapshot, disbursement_ref)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [
+      status = result.sent ? "paid" : "approved"; // approved = queued for the gateway
+      await q(`update user_withdraw_requests set status = $2, disbursement_ref = $3 where id = $1`, [
         id,
-        userId,
-        amount,
-        fee,
-        net,
-        method,
-        JSON.stringify(dest),
         status,
-        JSON.stringify(dest),
-        disburseRef,
-      ],
-    ).catch(async () => {
-      await q(
-        `insert into user_withdraw_requests (id, user_id, amount_cents, method, details_json, status)
-         values ($1,$2,$3,$4,$5,$6)`,
-        [id, userId, amount, method, JSON.stringify(dest), status],
-      );
-    });
+        result.sent ? "auto" : result.reason || "",
+      ]);
+    }
 
     return {
       ok: true,
@@ -541,14 +513,18 @@ export async function fulfillWalletDepositFn(opts?: { data?: any; context?: any 
 
     const dep = await q1(`select * from user_deposit_intents where id = $1`, [data.depositId]);
     if (!dep) throw new Error("Not found");
-    if (String((dep as any).user_id) !== uid(context) && !isAdmin(context)) {
+    // No context means the server's own verified-payment handler (there is no browser endpoint for this).
+    if (context && String((dep as any).user_id) !== uid(context) && !(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     if ((dep as any).status === "confirmed") return { ok: true, already: true };
-    await q(
-      `update user_deposit_intents set status = 'confirmed', payment_ref = $2, confirmed_at = now() where id = $1`,
+    // Claim the deposit first, so a repeated callback cannot credit it twice.
+    const claimed = await q(
+      `update user_deposit_intents set status = 'confirmed', payment_ref = $2, confirmed_at = now()
+       where id = $1 and status <> 'confirmed' returning id`,
       [data.depositId, data.paymentRef || ""],
     );
+    if (!claimed.length) return { ok: true, already: true };
     await creditWallet({
       userId: String((dep as any).user_id),
       amountCents: Number((dep as any).amount_cents),
@@ -565,17 +541,21 @@ export async function adminProcessWithdrawFn(opts?: { data?: any; context?: any 
   const data = opts?.data as any;
   const context = opts?.context as any;
 
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const row = await q1(`select * from user_withdraw_requests where id = $1`, [data.requestId]);
     if (!row) throw new Error("Not found");
-    if (data.status === "rejected" && ["pending", "approved"].includes(String((row as any).status))) {
-      await creditWallet({
-        userId: String((row as any).user_id),
-        amountCents: Number((row as any).amount_cents),
-        refType: "withdraw_refund",
-        refId: data.requestId,
-        note: "Withdraw rejected — refunded to wallet",
-      });
+    if (String((row as any).status) === "rejected") throw new Error("A rejected request cannot be changed.");
+    if (data.status === "rejected") {
+      if (String((row as any).status) === "paid") throw new Error("A paid request cannot be rejected.");
+      if (Number((row as any).credit_cents) > 0) {
+        await creditWallet({
+          userId: String((row as any).user_id),
+          amountCents: Number((row as any).credit_cents),
+          refType: "withdraw_refund",
+          refId: data.requestId,
+          note: "Withdraw rejected — refunded to wallet",
+        });
+      }
     }
     await q(
       `update user_withdraw_requests set status = $2, admin_note = coalesce($3,''), disbursement_ref = coalesce($4, disbursement_ref),

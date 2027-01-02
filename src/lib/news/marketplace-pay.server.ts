@@ -170,13 +170,6 @@ export async function payoutSeller(input: {
       const { creditCreatorNet } = await import("./platform-fee-tax.server");
       // creditCreatorNet applies earnings fee again — for marketplace we already split.
       // Credit net directly to avoid double fee.
-      await q(`insert into user_wallets (user_id) values ($1) on conflict (user_id) do nothing`, [
-        input.sellerId,
-      ]);
-      await q(
-        `update user_wallets set available_cents = available_cents + $2, updated_at = now() where user_id = $1`,
-        [input.sellerId, split.netCents],
-      );
       await q(
         `insert into earnings (id, user_id, article_id, kind, amount_cents, ref_key, note, status, available_at)
          values ($1,$2,null,$3,$4,$5,$6,'available',now())
@@ -189,7 +182,7 @@ export async function payoutSeller(input: {
           `${input.sourceType}:${input.sourceId}`.slice(0, 120),
           `${input.note} (net)`.slice(0, 200),
         ],
-      ).catch(() => null);
+      ).catch((e) => console.error("[earnings] seller credit failed", input.sourceId, e));
     } catch {
       /* */
     }

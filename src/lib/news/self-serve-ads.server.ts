@@ -2,6 +2,7 @@
  * Self-serve advertising for businesses.
  * Register → select placement → upload advert → campaign dates → pay → track performance.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { adAccountStatus } from "@/lib/news/ad-activation";
@@ -443,11 +444,11 @@ export const markCampaignPaidFn = createLocalFn({ method: "POST" })
   .validator((d: { campaignId: string; paymentRef?: string; method?: string }) => d)
   .handler(async ({ data, context }) => {
     const userId = (context as any)?.userId || (context as any)?.session?.userId;
-    const isStaff = !!(context as any)?.user?.isStaff || !!(context as any)?.user?.role;
+    const isStaff = await callerIsAdmin(context);
 
     const campaign = await q1(`select * from ad_campaigns where id = $1`, [data.campaignId]);
     if (!campaign) throw new Error("Campaign not found");
-    if ((campaign as any).user_id !== userId && !isStaff) throw new Error("Not allowed");
+    if (!isStaff) throw new Error("Not allowed");
 
     await q(
       `update ad_campaigns set status = 'paid', paid_at = now(), payment_method = $2,
@@ -517,7 +518,8 @@ export const markCampaignPaidFn = createLocalFn({ method: "POST" })
 export const adminListAdCampaignsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((d?: { status?: string }) => d || {})
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const status = (data as any)?.status;
     const rows = status
       ? await q(
@@ -544,6 +546,7 @@ export const adminReviewAdCampaignFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
+    if (!(await callerIsAdmin(context))) throw new Error("Admins only");
     const staffId =
       (context as any)?.userId || (context as any)?.session?.userId || "admin";
     const campaign = await q1(`select * from ad_campaigns where id = $1`, [data.campaignId]);

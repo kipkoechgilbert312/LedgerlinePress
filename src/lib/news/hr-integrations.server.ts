@@ -2,6 +2,7 @@
  * Applicant Kanban, job skills/types, notification templates,
  * Twilio/WhatsApp/OpenAI/n8n hooks, theme, 2FA flags, reports.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createServerFn } from "@tanstack/react-start";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -17,12 +18,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 
 function renderTemplate(str: string, vars: Record<string, string>) {
   return (str || "").replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? "");
@@ -73,7 +70,7 @@ export const employerMoveKanbanFn = createLocalFn({ method: "POST" })
        join jobs j on j.id = a.job_id where a.id = $1`,
       [data.applicationId],
     );
-    if (!row || (String((row as any).company_id) !== userId && !isAdmin(context))) {
+    if (!row || (String((row as any).company_id) !== userId && !(await isAdmin(context)))) {
       throw new Error("Not allowed");
     }
     await q(
@@ -118,7 +115,7 @@ export const setJobSkillsFn = createLocalFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = uid(context);
     const job = await q1(`select company_id from jobs where id = $1`, [data.jobId]);
-    if (!job || (String((job as any).company_id) !== userId && !isAdmin(context))) {
+    if (!job || (String((job as any).company_id) !== userId && !(await isAdmin(context)))) {
       throw new Error("Not allowed");
     }
     await q(`delete from job_skill_links where job_id = $1`, [data.jobId]);
@@ -136,7 +133,7 @@ export const setJobSkillsFn = createLocalFn({ method: "POST" })
 export const listNotificationTemplatesFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     return q(`select * from notification_templates order by channel, template_key`).catch(() => []);
   });
 
@@ -154,7 +151,7 @@ export const saveNotificationTemplateFn = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const id = data.id || crypto.randomUUID();
     await q(
       `insert into notification_templates (id, channel, template_key, name, subject, body, enabled, updated_at)
@@ -277,7 +274,7 @@ export async function sendTemplatedMessage(
 export const getIntegrationSettingsFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     return (
       (await q1(`select * from integration_settings where id = 1`)) || {
         recaptcha_enabled: false,
@@ -294,7 +291,7 @@ export const saveIntegrationSettingsFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: Record<string, any>) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into integration_settings
        (id, recaptcha_enabled, recaptcha_site_key, twilio_enabled, twilio_from_number,
@@ -347,7 +344,7 @@ export const saveThemeSettingsFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { mode?: string; primaryColor?: string; fontStyle?: string; rtl?: boolean; defaultLocale?: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into theme_settings (id, mode, primary_color, font_style, rtl, default_locale, updated_at)
        values (1, coalesce($1,'light'), coalesce($2,'#8B0000'), coalesce($3,'serif'), coalesce($4,false), coalesce($5,'en'), now())
@@ -373,7 +370,7 @@ export const triggerN8nWebhookFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { event: string; payload?: any }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     const integ = await q1(`select * from integration_settings where id = 1`);
     if (!(integ as any)?.n8n_enabled || !(integ as any)?.n8n_webhook_url) {
       throw new Error("n8n not enabled or webhook URL missing");

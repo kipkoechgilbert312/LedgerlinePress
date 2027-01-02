@@ -3,20 +3,16 @@
  * Lists migrations/*.sql, shows applied vs pending (_migrations table),
  * applies pending (or a single file) from the Desk — same logic as scripts/migrate.mjs.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getDb, getSql } from "@/lib/db";
 
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
+const uid = callerId;
 
-function isAdmin(ctx: any) {
-  const r = ctx?.user?.role;
-  return r === "admin" || r === "super_admin";
-}
+const isAdmin = callerIsAdmin;
 
 function migrationsDir() {
   // Project root migrations/ (works in Node server context)
@@ -161,7 +157,7 @@ async function applyOne(name: string, runBy: string): Promise<{ name: string; ok
 export const adminListMigrationsFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const files = await listDiskFiles();
     const applied = await listAppliedNames();
     const pending = pendingList(files, applied);
@@ -197,7 +193,7 @@ export const adminRunPendingMigrationsFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d?: { stopOnError?: boolean }) => d || {})
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const runBy = uid(context) || "admin";
     const files = await listDiskFiles();
     const applied = await listAppliedNames();
@@ -231,7 +227,7 @@ export const adminRunOneMigrationFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { name: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("Admins only");
+    if (!(await isAdmin(context))) throw new Error("Admins only");
     const runBy = uid(context) || "admin";
     const r = await applyOne(data.name, runBy);
     if (!r.ok) throw new Error(r.error || "Migration failed");

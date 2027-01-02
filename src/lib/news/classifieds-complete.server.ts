@@ -3,6 +3,7 @@
  * review flow, payment history. Self-serve when verified + paid/subscribed.
  * Earnings deductions controlled by LedgerlinePress.
  */
+import { callerId, callerIsAdmin } from "./roles.server";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
@@ -15,12 +16,8 @@ async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
 async function q1<T = any>(sql: string, params: any[] = []): Promise<T | null> {
   return (await q<T>(sql, params))[0] ?? null;
 }
-function uid(ctx: any) {
-  return ctx?.user?.id || ctx?.session?.userId || null;
-}
-function isAdmin(ctx: any) {
-  return ["admin", "super_admin"].includes(String(ctx?.user?.role || ""));
-}
+const uid = callerId;
+const isAdmin = callerIsAdmin;
 function slugify(s: string) {
   return (
     s
@@ -78,19 +75,9 @@ export async function applyEarningsDeduction(input: {
         net,
         input.sourceKey,
         input.refKey || crypto.randomUUID(),
-        `Net after LedgerlinePress fees (${feeBps / 100}% fee)`,
+        `Net after LedgerlinePress fees (${feeBps / 100}% fee) (net)`,
       ],
     ).catch(() => null);
-    try {
-      const { creditWallet } = await import("./platform-payments.server");
-      await creditWallet({
-        userId: input.userId,
-        amountCents: net,
-        refType: input.sourceKey,
-        refId: input.refKey || "",
-        note: "Earnings credited to wallet via LedgerlinePress",
-      });
-    } catch { /* */ }
   }
   return { netCents: net, feeCents: fee, taxCents: tax };
 }
@@ -98,7 +85,7 @@ export async function applyEarningsDeduction(input: {
 export const listDeductionRulesFn = createLocalFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     return q(`select * from earnings_deduction_rules order by source_key`).catch(() => []);
   });
 
@@ -115,7 +102,7 @@ export const saveDeductionRuleFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into earnings_deduction_rules (id, source_key, label, enabled, fee_bps, tax_bps, min_fee_cents)
        values ($1,$2,coalesce($3,$2),coalesce($4,true),coalesce($5,1000),coalesce($6,0),coalesce($7,0))
@@ -361,7 +348,7 @@ export const adminSaveClassifiedPolicyFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update classified_settings set
          terms_md = coalesce($1, terms_md),
@@ -415,13 +402,13 @@ export const createOrUpdateClassifiedFn = createLocalFn({ method: "POST" })
       `select market_verified, email from profiles where user_id = $1 or id = $1`,
       [userId],
     );
-    if ((settings as any)?.require_verification && !(prof as any)?.market_verified && !isAdmin(context)) {
+    if ((settings as any)?.require_verification && !(prof as any)?.market_verified && !(await isAdmin(context))) {
       throw new Error("Verify your seller account with LedgerlinePress before posting.");
     }
     // Terms acceptance
     const requireTerms = (settings as any)?.require_terms_accept !== false;
     const termsVersion = String((settings as any)?.terms_version || "1");
-    if (requireTerms && data.termsAcceptedVersion !== termsVersion && !isAdmin(context)) {
+    if (requireTerms && data.termsAcceptedVersion !== termsVersion && !(await isAdmin(context))) {
       throw new Error(
         "You must accept the current LedgerlinePress Classifieds Terms and Conditions before listing.",
       );
@@ -654,7 +641,7 @@ export const adminReviewClassifiedFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { id: string; status: "active" | "rejected"; reason?: string }) => d)
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `update classified_listings set status=$2, review_reason=coalesce($3,''), updated_at=now() where id=$1`,
       [data.id, data.status, data.reason ?? ""],
@@ -719,7 +706,7 @@ export const fulfillClassifiedPackageFn = createLocalFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const order = await q1(`select * from classified_user_packages where id = $1`, [data.orderId]);
     if (!order) throw new Error("Not found");
-    if (String((order as any).user_id) !== uid(context) && !isAdmin(context)) {
+    if (!(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     const pkg = await q1(`select * from classified_packages where id = $1`, [
@@ -785,7 +772,7 @@ export const fulfillFeaturedListingFn = createLocalFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const order = await q1(`select * from classified_featured_orders where id=$1`, [data.orderId]);
     if (!order) throw new Error("Not found");
-    if (String((order as any).user_id) !== uid(context) && !isAdmin(context)) {
+    if (!(await isAdmin(context))) {
       throw new Error("Not allowed");
     }
     const days = Number((order as any).days) || 7;
@@ -828,7 +815,7 @@ export const adminClassifiedSettingsFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
-    if (!isAdmin(context)) throw new Error("LedgerlinePress staff only");
+    if (!(await isAdmin(context))) throw new Error("LedgerlinePress staff only");
     await q(
       `insert into classified_settings
        (id, require_package, require_verification, auto_approve, packages_enabled,

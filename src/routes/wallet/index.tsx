@@ -33,7 +33,10 @@ function WalletPage() {
     void load();
   }, []);
 
-  const avail = Number(data?.wallet?.available_cents || 0);
+  const avail = Number(data?.totalCents || 0);
+  const earned = Number(data?.earnedCents || 0);
+  const credit = Number(data?.creditCents || 0);
+  const canTake = Number(data?.withdrawableCents || 0);
   const minW = Number(data?.policy?.withdraw_min_cents || 1);
   const feeBps = Number(data?.policy?.withdraw_fee_bps || 0);
   const feeFlat = Number(data?.policy?.withdraw_fee_flat_cents || 0);
@@ -51,6 +54,11 @@ function WalletPage() {
         <div className="rounded-2xl border p-5">
           <p className="text-xs text-mute">Available</p>
           <p className="text-3xl font-semibold tabular-nums">{(avail / 100).toFixed(2)} KES</p>
+          <p className="text-xs mt-2">
+            Earnings {(earned / 100).toFixed(2)} · Top-ups {(credit / 100).toFixed(2)} · Can withdraw now{" "}
+            {(canTake / 100).toFixed(2)}
+          </p>
+          <p className="text-xs text-mute mt-1">Purchases inside the site are paid from top-ups.</p>
           <p className="text-[10px] text-mute mt-1">
             Withdraw min {minW} cents · fee {feeBps} bps + {feeFlat} cents (if set)
           </p>
@@ -135,7 +143,7 @@ function WalletPage() {
           <ul className="mt-2 text-xs space-y-1">
             {(data?.ledger || []).map((l: any) => (
               <li key={l.id}>
-                {l.kind} {(l.amount_cents / 100).toFixed(2)} · {l.note}
+                {l.kind} {(l.amount_cents / 100).toFixed(2)} · {l.note || l.reason}
               </li>
             ))}
           </ul>

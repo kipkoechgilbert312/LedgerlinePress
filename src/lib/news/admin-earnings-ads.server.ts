@@ -406,125 +406,9 @@ export const requestWithdrawFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { amountCents: number }) => d)
   .handler(async ({ data, context }) => {
-    // Prefer unified platform wallet withdraw (fees, cents, auto-disburse policy)
-    try {
-      const { requestWalletWithdrawFn } = await import("./platform-payments.server");
-      return await requestWalletWithdrawFn({ data: { amountCents: Number(data.amountCents) }, context } as any);
-    } catch (e: any) {
-      if (e?.message && /minimum|maximum|disabled|destination|Insufficient/i.test(String(e.message))) throw e;
-      // fall through to legacy path
-    }
-
-    const userId = requireUser(context);
-    const settings = await getEarningsWithdrawAdsSettings();
-    if (!settings.withdrawalsEnabled) throw new Error("Withdrawals are disabled by LedgerlinePress.");
-    if (!settings.earningsEnabled) throw new Error("Earnings are disabled by LedgerlinePress.");
-
-    const prof = await q(
-      `select coalesce(earnings_disabled, false) as earnings_disabled,
-              payment_method, payment_details, payment_phone, payment_account_name,
-              payment_bank_name, payment_bank_account,
-              last_withdraw_at, coalesce(withdraw_count, 0) as withdraw_count,
-              coalesce(banned, false) as banned
-       from profiles where user_id = $1 or id = $1 limit 1`,
-      [userId],
-    );
-    const p = prof[0];
-    if (!p) throw new Error("Profile not found.");
-    if (flag(p.banned)) throw new Error("Account restricted.");
-    if (flag(p.earnings_disabled)) throw new Error("Your earnings are disabled.");
-
-    const gate = nextWithdrawAllowed(
-      settings.withdrawFrequency,
-      text(p.last_withdraw_at) || null,
-      num(p.withdraw_count),
-      settings.withdrawCooldownHours,
-    );
-    if (!gate.ok) throw new Error(gate.message || "Withdrawal not allowed yet.");
-
-    if (settings.withdrawRequirePaymentDetails) {
-      const has =
-        text(p.payment_method) ||
-        text(p.payment_phone) ||
-        text(p.payment_bank_account) ||
-        text(p.payment_details);
-      if (!has) throw new Error("Set your payment details before withdrawing.");
-    }
-
-    const amount = Math.floor(num(data.amountCents));
-    if (amount < settings.withdrawMinCents) {
-      throw new Error(`Minimum withdrawal is ${settings.withdrawMinCents} cents.`);
-    }
-    if (amount > settings.withdrawMaxCents) {
-      throw new Error(`Maximum withdrawal is ${settings.withdrawMaxCents} cents.`);
-    }
-
-    // Check wallet available
-    const w = await q(`select coalesce(available_cents, 0) as a from user_wallets where user_id = $1`, [
-      userId,
-    ]).catch(() => []);
-    let available = num(w[0]?.a);
-    if (!w[0]) {
-      // Fallback: sum available earnings
-      const e = await q(
-        `select coalesce(sum(amount_cents),0)::int as s from earnings
-         where user_id = $1 and status = 'available'`,
-        [userId],
-      ).catch(() => []);
-      available = num(e[0]?.s);
-    }
-    if (amount > available) throw new Error(`Insufficient balance (available ${available} cents).`);
-
-    // Debit wallet if present
-    if (w[0]) {
-      await q(
-        `update user_wallets set available_cents = available_cents - $2, updated_at = now()
-         where user_id = $1 and available_cents >= $2`,
-        [userId, amount],
-      );
-    } else {
-      // Mark earnings as withdrawn (simple FIFO not implemented — flag pending total)
-      await q(
-        `update earnings set status = 'paid'
-         where user_id = $1 and status = 'available'
-           and id in (
-             select id from earnings where user_id = $1 and status = 'available'
-             order by available_at nulls first limit 500
-           )`,
-        [userId],
-      ).catch(() => null);
-    }
-
-    const details = {
-      method: text(p.payment_method),
-      accountName: text(p.payment_account_name),
-      phone: text(p.payment_phone),
-      bankName: text(p.payment_bank_name),
-      bankAccount: text(p.payment_bank_account),
-      details: text(p.payment_details),
-    };
-    const auto =
-      settings.withdrawAutoApproveUnderCents > 0 && amount <= settings.withdrawAutoApproveUnderCents;
-    const status = auto ? "approved" : "pending";
-    const reqId = id();
-    await q(
-      `insert into user_withdraw_requests (id, user_id, amount_cents, method, details_json, status)
-       values ($1,$2,$3,$4,$5,$6)`,
-      [reqId, userId, amount, details.method, JSON.stringify(details), status],
-    );
-    await q(
-      `update profiles set last_withdraw_at = now(), withdraw_count = coalesce(withdraw_count,0) + 1
-       where user_id = $1 or id = $1`,
-      [userId],
-    );
-
-    return {
-      ok: true,
-      requestId: reqId,
-      status,
-      amountCents: amount,
-      frequency: settings.withdrawFrequency,
-    };
+    // One withdrawal path only: the wallet (it checks the balance and admin switches).
+    const { requestWalletWithdrawFn } = await import("./platform-payments.server");
+    return requestWalletWithdrawFn({ data: { amountCents: Number(data.amountCents) }, context } as any);
   });
 
 export const adminListWithdrawRequestsFn = createLocalFn({ method: "GET" })
@@ -575,13 +459,16 @@ export const adminProcessWithdrawFn = createLocalFn({ method: "POST" })
     if (!["approved", "paid", "rejected"].includes(status)) throw new Error("Invalid status");
     const rows = await q(`select * from user_withdraw_requests where id = $1`, [text(data.requestId)]);
     if (!rows[0]) throw new Error("Request not found");
-    // Refund on reject if was pending/approved and wallet was debited
-    if (status === "rejected" && text(rows[0].status) !== "rejected") {
+    const old = text(rows[0].status);
+    if (old === "rejected") throw new Error("A rejected request cannot be changed.");
+    if (status === "rejected") {
+      if (old === "paid") throw new Error("A paid request cannot be rejected.");
+      // Only topped-up money is refunded here; the earnings part returns by itself.
       await q(
         `update user_wallets set available_cents = available_cents + $2, updated_at = now()
          where user_id = $1`,
-        [text(rows[0].user_id), num(rows[0].amount_cents)],
-      ).catch(() => null);
+        [text(rows[0].user_id), num(rows[0].credit_cents)],
+      );
     }
     await q(
       `update user_withdraw_requests set status = $2, admin_note = $3, processed_at = now(), processed_by = $4

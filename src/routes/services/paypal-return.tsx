@@ -31,6 +31,9 @@ function PaypalReturnPage() {
         if (res.status === "COMPLETED") {
           setOk(true);
           setMsg("Payment confirmed. You can return to the CV builder and download your file.");
+        } else if (res.status === "AWAITING_APPROVAL") {
+          setOk(true);
+          setMsg("Payment received. Once our team approves it, your CV will be emailed to you.");
         } else {
           setMsg(`PayPal status: ${res.status}. If you completed payment, the desk will confirm shortly.`);
         }

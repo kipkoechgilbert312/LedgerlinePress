@@ -209,6 +209,17 @@ export async function capturePaypalServiceOrder(paypalOrderId: string): Promise<
       ? true
       : flag(c.services_auto_confirm);
 
+  const cvOrders = await sql`
+    select o.id from service_orders o join premium_services s on s.id = o.service_id
+    where (o.payment_ref = ${paypalOrderId} or o.id = ${customId}) and s.service_type = 'cv_builder'
+  `;
+  if (status === "COMPLETED" && cvOrders[0]) {
+    await sql`update service_orders set payment_method = 'paypal', payment_ref = ${paypalOrderId},
+      admin_note = 'PayPal captured - awaiting approval', status = 'pending_payment', updated_at = now()
+      where id = ${text(cvOrders[0].id)} and status in ('draft', 'pending_payment')`;
+    return { status: "AWAITING_APPROVAL", orderId: text(cvOrders[0].id) };
+  }
+
   if (status === "COMPLETED" && auto && servicesAuto) {
     // Find by payment_ref (paypal order id) or custom_id
     const orders = await sql`
@@ -232,7 +243,7 @@ export async function capturePaypalServiceOrder(paypalOrderId: string): Promise<
 /** Record bank / USDT payment reference submitted by customer (pending until admin or auto rules). */
 export async function submitManualPaymentRef(input: {
   orderId: string;
-  method: "bank" | "usdt";
+  method: string;
   reference: string;
   note?: string;
 }): Promise<void> {
@@ -265,8 +276,12 @@ export const capturePaypalServiceOrderFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => capturePaypalServiceOrder(data.paypalOrderId));
 
 export const submitManualPaymentRefFn = createServerFn({ method: "POST" })
-  .validator((input: { orderId: string; method: "bank" | "usdt"; reference: string; note?: string }) => input)
+  .validator((input: { orderId: string; method: string; reference: string; note?: string; email?: string }) => input)
   .handler(async ({ data }) => {
+    if (data.email !== undefined) {
+      const { setOrderEmail } = await import("./services");
+      await setOrderEmail(data.orderId, data.email);
+    }
     await submitManualPaymentRef(data);
     return { ok: true };
   });

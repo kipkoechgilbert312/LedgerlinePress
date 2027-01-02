@@ -368,25 +368,13 @@ export async function redeemLivePointsFn(opts?: { data?: any; context?: any }) {
       [redeemId, userId, want, cents],
     );
 
-    // Credit user wallet after site-wide platform fee
-    try {
-      const { creditWalletWithFee } = await import("./platform-fee-tax.server");
-      await creditWalletWithFee({
-        userId,
-        grossCents: cents,
-        sourceType: "points_redeem",
-        sourceId: redeemId,
-        note: "Live points redeemed to wallet",
-        mode: "earnings",
-      });
-    } catch {
-      await q(
-        `insert into earnings (id, user_id, article_id, kind, amount_cents, ref_key, note, status, available_at)
-         values ($1,$2,null,'live_gift',$3,$4,'Live points redeemed', 'available', now())
-         on conflict (ref_key) do nothing`,
-        [id(), userId, cents, `lpr:${redeemId}`],
-      ).catch(() => null);
-    }
+    // Record as earnings (the database trigger takes the platform fee).
+    await q(
+      `insert into earnings (id, user_id, article_id, kind, amount_cents, ref_key, note, status, available_at)
+       values ($1,$2,null,'live_gift',$3,$4,'Live points redeemed', 'available', now())
+       on conflict (ref_key) do nothing`,
+      [id(), userId, cents, `lpr:${redeemId}`],
+    );
 
     const left = await q(`select points from user_live_points where user_id = $1`, [userId]);
     return {
