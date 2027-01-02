@@ -1,49 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { myAdTimeseriesFn } from "@/lib/news/ad-advertiser";
 import { nairobiDay } from "@/lib/news/ad-rules";
 import { adStage } from "@/lib/news/ad-lifecycle";
 import { LineChart, DonutChart, BarChart } from "@/components/dashboard-charts";
-import { btnClass, inputClass } from "@/components/ui";
-
-export type NavItem = [string, string];
-
-const ICONS: Record<string, string> = {
-  overview: "▦",
-  campaigns: "◎",
-  billing: "▤",
-  profile: "◉",
-  support: "?",
-  analytics: "▥",
-  creatives: "▣",
-};
-
-/** Vertical navigation down the left side of the dashboard, on every screen size. */
-export function AdNav({ tabs, tab, onPick }: { tabs: NavItem[]; tab: string; onPick: (key: string) => void }) {
-  return (
-    <nav aria-label="Advertiser dashboard" className="w-40 shrink-0 sm:w-56">
-      <ul className="sticky top-4 space-y-1 border border-line bg-card p-2">
-        {tabs.map(([key, label]) => {
-          const active = tab === key;
-          return (
-            <li key={key}>
-              <button
-                type="button"
-                onClick={() => onPick(key)}
-                aria-current={active ? "page" : undefined}
-                className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-medium ${
-                  active ? "bg-ink text-paper" : "text-ink hover:bg-paper"
-                }`}
-              >
-                <span aria-hidden className="w-4 text-center">{ICONS[key] || "•"}</span>
-                <span>{label}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
+import { AdvIcon } from "@/components/advertiser-layout";
 
 export const money = (cents: number) => `KSh ${(Number(cents || 0) / 100).toLocaleString("en-KE", { maximumFractionDigits: 0 })}`;
 export const ctrOf = (views: number, clicks: number) => (views ? `${((clicks / views) * 100).toFixed(2)}%` : "0.00%");
@@ -69,22 +29,41 @@ export function fillDays(from: string, to: string, rows: DayRow[]): DayRow[] {
   return out;
 }
 
-export function Kpis({ items }: { items: [string, string][] }) {
+export type Kpi = { label: string; value: string; icon?: string; note?: string };
+
+export function Kpis({ items }: { items: Kpi[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {items.map(([label, value]) => (
-        <div key={label} className="rounded-xl border border-line bg-card p-4">
-          <p className="text-xs text-mute">{label}</p>
-          <p className="mt-1 font-serif text-2xl text-ink">{value}</p>
+    <div className="adv-kpis">
+      {items.map((k) => (
+        <div key={k.label} className="adv-card adv-kpi">
+          {k.icon ? <span className="adv-kpi-ico"><AdvIcon name={k.icon} size={20} /></span> : null}
+          <div className="adv-min">
+            <p className="adv-kpi-lbl">{k.label}</p>
+            <p className="adv-kpi-val">{k.value}</p>
+            {k.note ? <p className="adv-kpi-note">{k.note}</p> : null}
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
+/** A titled card that holds one chart or list. */
+export function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="adv-card">
+      <div className="adv-card-head">
+        <h2 className="adv-card-title">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function PeriodFilter({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
-    <select aria-label="Period" className={inputClass + " h-9 w-auto text-sm"} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <select aria-label="Period" className="adv-input" style={{ width: "auto" }} value={value} onChange={(e) => onChange(Number(e.target.value))}>
       <option value={7}>Last 7 days</option>
       <option value={30}>Last 30 days</option>
       <option value={90}>Last 90 days</option>
@@ -92,7 +71,7 @@ export function PeriodFilter({ value, onChange }: { value: number; onChange: (n:
   );
 }
 
-const STAGE_COLORS = ["#7f1733", "#0b1736", "#2563eb", "#d97706", "#16a34a", "#94a3b8", "#dc2626", "#475569"];
+const STAGE_COLORS = ["#1d4ed8", "#0b1736", "#60a5fa", "#d97706", "#16a34a", "#94a3b8", "#dc2626", "#7c3aed"];
 
 export function AdOverview({ ads, onNew, onOpen }: { ads: any[]; onNew: () => void; onOpen: (key: string) => void }) {
   const [days, setDays] = useState(30);
@@ -125,57 +104,53 @@ export function AdOverview({ ads, onNew, onOpen }: { ads: any[]; onNew: () => vo
   const rejected = ads.filter((a) => a.status === "rejected").slice(0, 3);
 
   return (
-    <div className="space-y-6">
+    <div className="adv-stack">
       {rejected.map((a) => (
-        <p key={a.id} className="rounded-lg border border-claret/30 bg-claret/5 px-3 py-2 text-sm">
-          “{a.title}” was rejected: {a.admin_notes || "no reason given"}.{" "}
-          <button type="button" className="underline" onClick={() => onOpen("campaigns")}>Review</button>
-        </p>
+        <div key={a.id} className="adv-alert">
+          <span>“{a.title}” was rejected: {a.admin_notes || "no reason given"}.</span>
+          <button type="button" className="adv-btn-link" onClick={() => onOpen("campaigns")}>Review</button>
+        </div>
       ))}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-mute">Your campaigns at a glance.</p>
-        <div className="flex gap-2">
+      <div className="adv-toolbar">
+        <div className="adv-field is-fixed">
+          <span className="adv-label">Period</span>
           <PeriodFilter value={days} onChange={setDays} />
-          <button type="button" className={btnClass + " h-9 text-sm"} onClick={onNew}>+ New campaign</button>
         </div>
+        <button type="button" className="adv-btn adv-btn-ghost" onClick={() => onOpen("analytics")}>Open analytics</button>
+        <button type="button" className="adv-btn" onClick={onNew}>+ New campaign</button>
       </div>
 
       <Kpis
         items={[
-          ["Views", views.toLocaleString()],
-          ["Clicks", clicks.toLocaleString()],
-          ["Click rate", ctrOf(views, clicks)],
-          ["Live now", String(live)],
+          { label: "Views", value: views.toLocaleString(), icon: "eye" },
+          { label: "Clicks", value: clicks.toLocaleString(), icon: "cursor" },
+          { label: "Click rate", value: ctrOf(views, clicks), icon: "analytics" },
+          { label: "Live now", value: String(live), icon: "campaigns", note: `${money(paid)} paid so far` },
         ]}
       />
-      <p className="text-sm text-mute">Paid so far: <strong className="text-ink">{money(paid)}</strong></p>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="mb-2 font-semibold text-ink">Views per day</h2>
-          {err ? <p className="text-sm text-claret">{err}</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.views }))} />}
-        </div>
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="mb-2 font-semibold text-ink">Clicks per day</h2>
-          {err ? null : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.clicks }))} color="#0b1736" />}
-        </div>
-      </section>
+      <div className="adv-grid-2">
+        <Panel title="Views per day">
+          {err ? <p className="adv-muted">{err}</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.views }))} />}
+        </Panel>
+        <Panel title="Clicks per day">
+          {err ? <p className="adv-muted">{err}</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.clicks }))} color="#0b1736" />}
+        </Panel>
+      </div>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="mb-3 font-semibold text-ink">Campaigns by stage</h2>
-          {slices.length ? <DonutChart slices={slices} /> : <p className="text-sm text-mute">No campaigns yet.</p>}
-        </div>
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="mb-3 font-semibold text-ink">Top campaigns by views</h2>
+      <div className="adv-grid-2">
+        <Panel title="Campaigns by stage">
+          {slices.length ? <DonutChart slices={slices} /> : <p className="adv-muted">No campaigns yet.</p>}
+        </Panel>
+        <Panel title="Top campaigns by views">
           {top.length ? (
             <BarChart bars={top.map((a) => ({ label: String(a.title).slice(0, 8), value: Number(a.impressions || 0) }))} />
           ) : (
-            <p className="text-sm text-mute">No campaigns yet. <button type="button" className="underline" onClick={onNew}>Create your first</button>.</p>
+            <p className="adv-muted">No campaigns yet. <button type="button" className="adv-btn-link" onClick={onNew}>Create your first</button>.</p>
           )}
-        </div>
-      </section>
+        </Panel>
+      </div>
     </div>
   );
 }

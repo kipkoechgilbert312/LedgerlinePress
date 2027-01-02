@@ -14,12 +14,10 @@ export class AdSafeSection extends Component<{ children: ReactNode }, { error: s
   render() {
     if (this.state.error) {
       return (
-        <div className="space-y-2 rounded-xl border border-line bg-card p-4 text-sm">
-          <p className="font-semibold text-ink">This section could not load.</p>
-          <p className="text-mute">{this.state.error}</p>
-          <button type="button" className="underline" onClick={() => this.setState({ error: "" })}>
-            Try again
-          </button>
+        <div className="adv-card adv-stack" style={{ gap: 8 }}>
+          <p style={{ fontWeight: 700, color: "var(--adv-ink)" }}>This section could not load.</p>
+          <p className="adv-muted">{this.state.error}</p>
+          <div><button type="button" className="adv-btn-link" onClick={() => this.setState({ error: "" })}>Try again</button></div>
         </div>
       );
     }

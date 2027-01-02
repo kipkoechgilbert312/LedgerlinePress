@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { myAdTimeseriesFn } from "@/lib/news/ad-advertiser";
 import { LineChart } from "@/components/dashboard-charts";
 import { AdDelivery } from "@/components/ad-delivery";
-import { inputClass } from "@/components/ui";
-import { Kpis, dayRange, fillDays, ctrOf, errText, type DayRow } from "@/components/ad-dashboard";
+import { Kpis, Panel, dayRange, fillDays, ctrOf, errText, type DayRow } from "@/components/ad-dashboard";
 
 /** Analytics with a date range and a campaign filter, charted per day. */
 export function AdAnalytics({ ads }: { ads: any[] }) {
@@ -33,55 +32,54 @@ export function AdAnalytics({ ads }: { ads: any[] }) {
   const activeDays = series.filter((r) => r.views > 0 || r.clicks > 0).length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          <span className="mb-1 block text-mute">From</span>
-          <input type="date" aria-label="From" className={inputClass + " h-9 w-auto text-sm"} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
-        </label>
-        <label className="text-sm">
-          <span className="mb-1 block text-mute">To</span>
-          <input type="date" aria-label="To" className={inputClass + " h-9 w-auto text-sm"} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
-        </label>
-        <label className="text-sm">
-          <span className="mb-1 block text-mute">Campaign</span>
-          <select aria-label="Campaign" className={inputClass + " h-9 w-auto max-w-xs text-sm"} value={adId} onChange={(e) => setAdId(e.target.value)}>
+    <div className="adv-stack">
+      <div className="adv-toolbar">
+        <div className="adv-field is-fixed">
+          <span className="adv-label">From</span>
+          <input type="date" aria-label="From" className="adv-input" style={{ width: "auto" }} value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
+        </div>
+        <div className="adv-field is-fixed">
+          <span className="adv-label">To</span>
+          <input type="date" aria-label="To" className="adv-input" style={{ width: "auto" }} value={range.to} onChange={(e) => setRange({ ...range, to: e.target.value })} />
+        </div>
+        <div className="adv-field">
+          <span className="adv-label">Campaign</span>
+          <select aria-label="Campaign" className="adv-input" value={adId} onChange={(e) => setAdId(e.target.value)}>
             <option value="">All campaigns</option>
             {campaigns.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
           </select>
-        </label>
-        <div className="flex gap-2 text-sm">
+        </div>
+        <div className="adv-row">
           {[7, 30, 90].map((n) => (
-            <button key={n} type="button" className="border border-line bg-card px-3 py-2 hover:bg-paper" onClick={() => setRange(dayRange(n))}>
-              {n} days
-            </button>
+            <button key={n} type="button" className="adv-btn adv-btn-ghost adv-btn-sm" onClick={() => setRange(dayRange(n))}>{n} days</button>
           ))}
         </div>
       </div>
-      {!valid ? <p className="text-sm text-claret">The start date must be before the end date.</p> : null}
-      {err ? <p className="text-sm text-claret">{err}</p> : null}
+      {!valid ? <p className="adv-notice" style={{ background: "#fff1f2", borderColor: "#fecdd3", color: "#881337" }}>The start date must be before the end date.</p> : null}
+      {err ? <p className="adv-notice" style={{ background: "#fff1f2", borderColor: "#fecdd3", color: "#881337" }}>{err}</p> : null}
 
       <Kpis
         items={[
-          ["Views", views.toLocaleString()],
-          ["Clicks", clicks.toLocaleString()],
-          ["Click rate", ctrOf(views, clicks)],
-          ["Days with delivery", `${activeDays} of ${series.length}`],
+          { label: "Views", value: views.toLocaleString(), icon: "eye" },
+          { label: "Clicks", value: clicks.toLocaleString(), icon: "cursor" },
+          { label: "Click rate", value: ctrOf(views, clicks), icon: "analytics" },
+          { label: "Days with delivery", value: `${activeDays} of ${series.length}`, icon: "overview" },
         ]}
       />
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="mb-2 font-semibold text-ink">Views by day</h2>
-          {busy && !series.length ? <p className="text-sm text-mute">Loading…</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.views }))} />}
-        </div>
-        <div className="rounded-xl border border-line bg-card p-4">
-          <h2 className="mb-2 font-semibold text-ink">Clicks by day</h2>
-          {busy && !series.length ? <p className="text-sm text-mute">Loading…</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.clicks }))} color="#0b1736" />}
-        </div>
-      </section>
+      <div className="adv-grid-2">
+        <Panel title="Views by day">
+          {busy && !series.length ? <p className="adv-muted">Loading…</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.views }))} />}
+        </Panel>
+        <Panel title="Clicks by day">
+          {busy && !series.length ? <p className="adv-muted">Loading…</p> : <LineChart points={series.map((r) => ({ x: r.day.slice(5), y: r.clicks }))} color="#0b1736" />}
+        </Panel>
+      </div>
 
-      <AdDelivery />
+      <section className="adv-card">
+        <div className="adv-card-head"><h2 className="adv-card-title">Delivery settings and campaign performance</h2></div>
+        <div className="adv-scroll"><AdDelivery /></div>
+      </section>
     </div>
   );
 }

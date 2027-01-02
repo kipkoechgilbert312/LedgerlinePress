@@ -1,0 +1,30 @@
+ROUND 29 - ADVERTISER DASHBOARD DESIGN AND RESPONSIVE SIDEBAR (v82)
+
+Layout behaviour
+- Desktop (1024px and wider): sidebar expanded by default. The collapse button shrinks it to an icon rail.
+- Tablet (768px to 1023px): collapsible sidebar, icon rail by default until the user expands it.
+- Mobile (below 768px): sidebar hidden. The menu button in the top bar opens it as a drawer over a
+  dimmed background. Choosing a page, tapping the dimmed area, pressing Escape or the close button closes it.
+- The main content resizes smoothly when the sidebar expands or collapses.
+- The sidebar preference is saved in the browser (key ll-advertiser-sidebar) and restored after a refresh.
+- The collapse button is always visible on desktop and tablet.
+- Tooltips appear on hover or keyboard focus over collapsed icons.
+- The active page uses a navy and blue highlight.
+- Transitions respect the reduced-motion setting.
+- The page never scrolls sideways: containers shrink, wide content scrolls inside its own box.
+
+Design
+- New design system in src/styles.css under the .adv-root scope: cards, KPI tiles with icons,
+  toolbars with labelled filters, campaign cards with status badges, the placement picker,
+  numbered steps for New campaign and the creative grid.
+- Dashboard pages rebuilt on that system: Overview, Campaigns, New campaign, Billing, Business,
+  Support, Analytics and Creatives. Their data and server functions are unchanged.
+
+Files
+- src/components/advertiser-layout.tsx (new): responsive frame, top bar, sidebar, drawer, icons.
+- src/components/ad-*.tsx: markup rewritten; logic unchanged.
+- src/routes/advertiser.tsx: uses the new layout.
+- src/styles.css: dashboard design system appended.
+
+After extracting: npm install, npm run build, redeploy, then check sidebar states at desktop,
+tablet and phone widths, and refresh the page with the sidebar collapsed.

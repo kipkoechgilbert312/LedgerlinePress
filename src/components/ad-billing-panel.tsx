@@ -4,8 +4,7 @@ import { AdInvoices } from "@/components/ad-invoices";
 import { AdRefunds } from "@/components/ad-refunds";
 import { AdvertiserCampaigns } from "@/components/finance-operations";
 import { AdSafeSection } from "@/components/ad-safe-section";
-import { inputClass } from "@/components/ui";
-import { money } from "@/components/ad-dashboard";
+import { Kpis, Panel, money } from "@/components/ad-dashboard";
 import { adStage, adPlacements } from "@/lib/news/ad-lifecycle";
 
 /** Billing: what is paid, what is due, plus payment history, invoices and refunds. */
@@ -26,39 +25,56 @@ export function AdBillingPanel({ ads, onChanged }: { ads: any[]; onChanged: () =
   }, [ads, filter]);
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-mute">Paid</p><p className="mt-1 font-serif text-2xl text-ink">{money(paid)}</p></div>
-        <div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-mute">Due now</p><p className="mt-1 font-serif text-2xl text-claret">{money(due)}</p></div>
-        <div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-mute">Awaiting approval</p><p className="mt-1 font-serif text-2xl text-ink">{money(review)}</p></div>
-      </div>
+    <div className="adv-stack">
+      <Kpis
+        items={[
+          { label: "Paid", value: money(paid), icon: "money" },
+          { label: "Due now", value: money(due), icon: "billing" },
+          { label: "Awaiting approval", value: money(review), icon: "overview" },
+        ]}
+      />
 
-      <section className="space-y-3 rounded-xl border border-line bg-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-ink">Campaign payments</h2>
-          <select aria-label="Payment filter" className={inputClass + " h-9 w-auto text-sm"} value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">All priced campaigns</option>
-            <option value="awaiting">Due now</option>
-            <option value="paid">Paid</option>
-            <option value="review">Awaiting approval</option>
-          </select>
-        </div>
-        {!rows.length ? <p className="text-sm text-mute">No campaigns match this filter.</p> : null}
-        {rows.map((a) => (
-          <div key={a.id} className="space-y-2 border-t border-line pt-3 text-sm">
-            <p>
-              <strong className="text-ink">{a.title}</strong> · {adPlacements(a.placements).join(", ") || "placement not chosen"} · {money(a.price_cents)} ·{" "}
-              <span className="text-mute">{a.paid ? "Paid" : adStage(a.status).label}</span>
-            </p>
-            {a.status === "awaiting_payment" && !a.paid ? <AdPayBox ad={a} onDone={async () => { await onChanged(); }} /> : null}
+      <Panel
+        title="Campaign payments"
+        action={
+          <div className="adv-field is-fixed">
+            <select aria-label="Payment filter" className="adv-input" style={{ width: "auto" }} value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="all">All priced campaigns</option>
+              <option value="awaiting">Due now</option>
+              <option value="paid">Paid</option>
+              <option value="review">Awaiting approval</option>
+            </select>
           </div>
-        ))}
-      </section>
+        }
+      >
+        {!rows.length ? <p className="adv-muted">No campaigns match this filter.</p> : null}
+        <div className="adv-stack" style={{ gap: 12 }}>
+          {rows.map((a) => (
+            <div key={a.id} className="adv-campaign">
+              <div className="adv-campaign-head">
+                <div className="adv-min">
+                  <p className="adv-campaign-name">{a.title}</p>
+                  <p className="adv-meta">{adPlacements(a.placements).join(", ") || "placement not chosen"}</p>
+                </div>
+                <div className="adv-row">
+                  <span className="adv-badge">{money(a.price_cents)}</span>
+                  <span className={`adv-badge ${a.paid ? "adv-badge-live" : "adv-badge-warn"}`}>{a.paid ? "Paid" : adStage(a.status).label}</span>
+                </div>
+              </div>
+              {a.status === "awaiting_payment" && !a.paid ? (
+                <div className="adv-scroll">
+                  <AdPayBox ad={a} onDone={async () => { await onChanged(); }} />
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </Panel>
 
-      <AdSafeSection><AdPaymentHistory /></AdSafeSection>
-      <AdSafeSection><AdInvoices /></AdSafeSection>
-      <AdSafeSection><AdRefunds /></AdSafeSection>
-      <AdSafeSection><AdvertiserCampaigns /></AdSafeSection>
+      <AdSafeSection><Panel title="Payment history"><div className="adv-scroll"><AdPaymentHistory /></div></Panel></AdSafeSection>
+      <AdSafeSection><Panel title="Invoices and receipts"><div className="adv-scroll"><AdInvoices /></div></Panel></AdSafeSection>
+      <AdSafeSection><Panel title="Refunds"><div className="adv-scroll"><AdRefunds /></div></Panel></AdSafeSection>
+      <AdSafeSection><Panel title="Prepaid campaigns"><div className="adv-scroll"><AdvertiserCampaigns /></div></Panel></AdSafeSection>
     </div>
   );
 }

@@ -5,10 +5,8 @@ import {
   createAdCampaignFn,
   adFreeTrialEligibilityFn,
 } from "@/lib/news/self-serve-ads-function";
-import { adPlacements } from "@/lib/news/ad-lifecycle";
 import { PaymentOptionsPanel } from "@/components/payment-verify-form";
 import { ImageUploadField } from "@/components/image-upload-field";
-import { btnClass, inputClass, areaClass } from "@/components/ui";
 import { errText } from "@/components/ad-dashboard";
 
 export type CampaignDraft = {
@@ -25,10 +23,7 @@ export type CampaignDraft = {
 const todayISO = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 const plusDaysISO = (n: number) => new Date(Date.now() + 3 * 3600000 + n * 86400000).toISOString().slice(0, 10);
 
-/**
- * New campaign, inside the advertiser dashboard:
- * 1. Choose a placement  2. Upload your advert  3. Campaign dates (with free trial)  4. Pay.
- */
+/** New campaign: 1. Choose a placement  2. Upload your advert  3. Campaign dates  4. Pay. */
 export function AdCampaignForm({
   draft,
   defaultBusiness,
@@ -57,7 +52,6 @@ export function AdCampaignForm({
   const [amount, setAmount] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  // Load the admin's placements and the trial status.
   useEffect(() => {
     void listAdPlacementsFn()
       .then((r: any) => setPlacements(r?.placements || []))
@@ -67,7 +61,7 @@ export function AdCampaignForm({
       .catch(() => setTrialEligible(false));
   }, []);
 
-  // Pre-fill from a duplicated or rejected campaign.
+  // Pre-fill from a duplicated or rejected campaign, or from the creative library.
   useEffect(() => {
     if (!draft) return;
     setBusinessName(draft.businessName || defaultBusiness);
@@ -83,7 +77,6 @@ export function AdCampaignForm({
     setNote("");
   }, [draft]);
 
-  // Match a pre-filled placement to the admin's current placements.
   useEffect(() => {
     if (!placements.length) return;
     const keys = draft?.placementKeys || [];
@@ -97,8 +90,12 @@ export function AdCampaignForm({
     if (!placementId || !startDate || !endDate) return;
     let cancelled = false;
     quoteAdCampaignFn({ data: { placementId, startDate, endDate } })
-      .then((q: any) => !cancelled && setQuote({ days: q.days, amountCents: q.amountCents }))
-      .catch(() => !cancelled && setQuote(null));
+      .then((q: any) => {
+        if (!cancelled) setQuote({ days: q.days, amountCents: q.amountCents });
+      })
+      .catch(() => {
+        if (!cancelled) setQuote(null);
+      });
     return () => {
       cancelled = true;
     };
@@ -136,39 +133,35 @@ export function AdCampaignForm({
     }
   }
 
-  const label = "text-sm font-medium text-ink";
+  const trialDays = freeTrial ? 3 : quote?.days ?? 0;
 
   return (
-    <form onSubmit={submit} className="space-y-6">
-      <section className="space-y-3">
-        <h2 className="font-serif text-xl text-ink">1. Choose a placement</h2>
-        {!placements.length ? <p className="text-sm text-mute">Placements are being prepared. Please check back shortly.</p> : null}
-        <div className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} className="adv-stack">
+      <section className="adv-card">
+        <div className="adv-step"><span className="adv-step-num">1</span><h2 className="adv-step-title">Choose a placement</h2></div>
+        {!placements.length ? <p className="adv-muted">Placements are being prepared. Please check back shortly.</p> : null}
+        <div className="adv-place-grid">
           {placements.map((p: any) => (
             <button
               key={p.id}
               type="button"
-              onClick={() => setPlacementId(p.id)}
+              className={`adv-place${placementId === p.id ? " is-active" : ""}`}
               aria-pressed={placementId === p.id}
-              className={`rounded-xl border p-4 text-left transition ${
-                placementId === p.id ? "border-claret bg-claret/5 ring-1 ring-claret/30" : "border-line bg-card hover:border-slate-300"
-              }`}
+              onClick={() => setPlacementId(p.id)}
             >
-              <div className="flex items-center gap-2">
-                <span className="text-lg">{p.icon || "📢"}</span>
-                <p className="text-sm font-semibold">{p.name}</p>
-                {p.premium ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">Premium</span> : null}
+              <div className="adv-row">
+                <span aria-hidden="true">{p.icon || "📢"}</span>
+                <span className="adv-place-name">{p.name}</span>
+                {p.premium ? <span className="adv-badge adv-badge-warn">Premium</span> : null}
               </div>
-              <p className="mt-1 text-xs text-mute">{p.description}</p>
-              <p className="mt-2 font-serif text-sm text-claret">
+              <p className="adv-muted" style={{ fontSize: 13 }}>{p.description}</p>
+              <p className="adv-price">
                 From KSh {((p.base_price_cents || 0) / 100).toLocaleString()}
                 {p.price_per_day_cents ? ` + ${((p.price_per_day_cents || 0) / 100).toLocaleString()}/day` : ""}
               </p>
               {Array.isArray(p.features) && p.features.length ? (
-                <ul className="mt-2 space-y-0.5 text-[11px] text-mute">
-                  {p.features.slice(0, 3).map((f: string) => (
-                    <li key={f}>• {f}</li>
-                  ))}
+                <ul className="adv-muted" style={{ fontSize: 12, paddingLeft: 16, margin: 0 }}>
+                  {p.features.slice(0, 3).map((f: string) => <li key={f}>{f}</li>)}
                 </ul>
               ) : null}
             </button>
@@ -176,94 +169,91 @@ export function AdCampaignForm({
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-line bg-card p-5">
-        <h2 className="font-serif text-xl text-ink">2. Upload your advert</h2>
-        <div>
-          <label className={label}>Business / campaign name</label>
-          <input className={inputClass + " mt-1 w-full"} required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Acme Ltd" />
+      <section className="adv-card adv-form">
+        <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">2</span><h2 className="adv-step-title">Upload your advert</h2></div>
+        <div className="adv-grid-form">
+          <label className="adv-field">
+            <span className="adv-label">Business / campaign name</span>
+            <input className="adv-input" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Acme Ltd" />
+          </label>
+          <label className="adv-field">
+            <span className="adv-label">Headline</span>
+            <input className="adv-input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Short, clear offer" />
+          </label>
         </div>
-        <div>
-          <label className={label}>Headline</label>
-          <input className={inputClass + " mt-1 w-full"} required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Short, clear offer" />
-        </div>
-        <div>
-          <label className={label}>Body (optional)</label>
-          <textarea className={areaClass + " mt-1 w-full"} rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="One or two lines under the headline" />
-        </div>
+        <label className="adv-field">
+          <span className="adv-label">Body (optional)</span>
+          <textarea className="adv-input" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="One or two lines under the headline" />
+        </label>
         <ImageUploadField label="Advert image" value={imageUrl} onChange={setImageUrl} />
-        <div>
-          <label className={label}>Destination URL</label>
-          <input className={inputClass + " mt-1 w-full"} required value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://yoursite.com or /directory/acme" />
-        </div>
+        <label className="adv-field">
+          <span className="adv-label">Destination URL</span>
+          <input className="adv-input" required value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://yoursite.com or /directory/acme" />
+        </label>
         {selected?.placement_type === "category" ? (
-          <div>
-            <label className={label}>Category slug</label>
-            <input className={inputClass + " mt-1 w-full"} value={categorySlug} onChange={(e) => setCategorySlug(e.target.value)} placeholder="business, tech, lifestyle…" />
-          </div>
+          <label className="adv-field">
+            <span className="adv-label">Category slug</span>
+            <input className="adv-input" value={categorySlug} onChange={(e) => setCategorySlug(e.target.value)} placeholder="business, tech, lifestyle…" />
+          </label>
         ) : null}
-        <label className="flex items-center gap-2 text-sm">
+        <label className="adv-check">
           <input type="checkbox" checked={blink} onChange={(e) => setBlink(e.target.checked)} />
-          Eye-catching blink on image / title
+          <span>Eye-catching blink on image / title</span>
         </label>
       </section>
 
-      <section className="space-y-4 rounded-xl border border-line bg-card p-5">
-        <h2 className="font-serif text-xl text-ink">3. Campaign dates</h2>
+      <section className="adv-card adv-form">
+        <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">3</span><h2 className="adv-step-title">Campaign dates</h2></div>
         {trialEligible ? (
-          <label className="flex items-start gap-2 rounded-lg border border-claret/30 bg-claret/5 px-3 py-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={freeTrial}
-              onChange={(e) => {
-                const on = e.target.checked;
-                setFreeTrial(on);
-                if (on) {
-                  setStartDate(todayISO());
-                  setEndDate(plusDaysISO(2));
-                }
-              }}
-            />
+          <label className="adv-notice adv-check" style={{ background: "#fff7ed", borderColor: "#fed7aa", color: "#7c2d12" }}>
+            <input type="checkbox" checked={freeTrial} onChange={(e) => {
+              const on = e.target.checked;
+              setFreeTrial(on);
+              if (on) {
+                setStartDate(todayISO());
+                setEndDate(plusDaysISO(2));
+              }
+            }} />
             <span>
-              <span className="font-semibold text-ink">Start with a free 3-day trial</span>
-              <span className="block text-xs text-mute">
-                One trial per account. Creative is reviewed before it goes live. Expires automatically after the trial window.
-              </span>
+              <strong>Start with a free 3-day trial</strong>
+              <span style={{ display: "block", fontSize: 12 }}>One trial per account. Creative is reviewed before it goes live. Expires automatically after the trial window.</span>
             </span>
           </label>
         ) : (
-          <p className="text-xs text-mute">The free trial has already been used on this account.</p>
+          <p className="adv-muted" style={{ fontSize: 13 }}>The free trial has already been used on this account.</p>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className={label}>Start</label>
-            <input type="date" className={inputClass + " mt-1 w-full"} required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          </div>
-          <div>
-            <label className={label}>End</label>
-            <input type="date" className={inputClass + " mt-1 w-full"} required disabled={freeTrial} value={freeTrial ? plusDaysISO(2) : endDate} onChange={(e) => setEndDate(e.target.value)} />
-          </div>
+        <div className="adv-grid-form">
+          <label className="adv-field">
+            <span className="adv-label">Start</span>
+            <input type="date" className="adv-input" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          </label>
+          <label className="adv-field">
+            <span className="adv-label">End</span>
+            <input type="date" className="adv-input" required disabled={freeTrial} value={freeTrial ? plusDaysISO(2) : endDate} onChange={(e) => setEndDate(e.target.value)} />
+          </label>
         </div>
         {quote ? (
-          <p className="rounded-lg bg-paper px-3 py-2 text-sm text-ink">
-            <strong>{freeTrial ? 3 : quote.days}</strong> day{(freeTrial ? 3 : quote.days) === 1 ? "" : "s"} ·{" "}
-            <strong className="text-claret">{freeTrial ? "KSh 0 (trial)" : `KSh ${(quote.amountCents / 100).toLocaleString()}`}</strong>
+          <p className="adv-quote">
+            <b>{trialDays}</b> day{trialDays === 1 ? "" : "s"} ·{" "}
+            <b>{freeTrial ? "KSh 0 (trial)" : `KSh ${(quote.amountCents / 100).toLocaleString()}`}</b>
             {selected ? ` · ${selected.name}` : ""}
           </p>
         ) : null}
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className={btnClass} disabled={busy || !placementId}>
+        <div className="adv-row">
+          <button type="submit" className="adv-btn" disabled={busy || !placementId}>
             {busy ? "Submitting…" : quote && quote.amountCents > 0 && !freeTrial ? "Submit & continue to payment" : "Submit for review"}
           </button>
         </div>
-        {note ? <p role="status" className="text-sm font-semibold text-ink">{note}</p> : null}
+        {note ? <p role="status" className="adv-notice">{note}</p> : null}
       </section>
 
       {amount > 0 && campaignId ? (
-        <section className="space-y-3 rounded-xl border border-line bg-card p-5">
-          <h2 className="font-serif text-xl text-ink">4. Pay</h2>
-          <p className="text-sm text-mute">Complete payment to schedule the campaign for your selected dates.</p>
-          <PaymentOptionsPanel featureKey="ads" amountCents={amount} refId={campaignId} description={`Ledgerline ad · ${businessName || title}`} />
+        <section className="adv-card adv-form">
+          <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">4</span><h2 className="adv-step-title">Pay</h2></div>
+          <p className="adv-muted">Complete payment to schedule the campaign for your selected dates.</p>
+          <div className="adv-scroll">
+            <PaymentOptionsPanel featureKey="ads" amountCents={amount} refId={campaignId} description={`Ledgerline ad · ${businessName || title}`} />
+          </div>
         </section>
       ) : null}
     </form>

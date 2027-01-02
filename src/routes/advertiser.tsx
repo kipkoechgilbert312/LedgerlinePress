@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { AdvertiserShell } from "@/components/advertiser-shell";
+import { AdvertiserLayout } from "@/components/advertiser-layout";
 import { EmailVerifyBanner } from "@/components/email-verify-banner";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { getMyAdsFn } from "@/lib/news/ad-advertiser";
-import { AdNav, AdOverview, errText } from "@/components/ad-dashboard";
+import { AdOverview, errText, Panel } from "@/components/ad-dashboard";
 import { AdCampaignForm, type CampaignDraft } from "@/components/ad-campaign-form";
 import { AdCampaignList } from "@/components/ad-campaign-list";
 import { AdAnalytics } from "@/components/ad-analytics";
@@ -13,36 +13,25 @@ import { AdBusinessForm } from "@/components/ad-business-form";
 import { AdCreatives } from "@/components/ad-creatives";
 import { AdSafeSection } from "@/components/ad-safe-section";
 import { SupportThreads } from "@/components/support-threads";
-import { btnClass } from "@/components/ui";
 
 /**
  * Advertiser dashboard. Signed-out visitors are sent to sign in.
- * Everything an advertiser does lives here: overview, campaigns, new campaign,
- * billing, business details, support, analytics and creatives.
+ * Every advertiser can use every tab; business details are kept on the Business tab.
  */
 export const Route = createFileRoute("/advertiser")({
   head: () => ({ meta: [{ title: "Advertiser dashboard · LedgerlinePress" }, { name: "robots", content: "noindex" }] }),
   component: AdvertiserPortal,
 });
 
-const NAV: [string, string][] = [
-  ["overview", "Overview"],
-  ["campaigns", "Campaigns"],
-  ["billing", "Billing"],
-  ["profile", "Business"],
-  ["support", "Support"],
-  ["analytics", "Analytics"],
-  ["creatives", "Creatives"],
-];
-const TITLES: Record<string, string> = {
-  overview: "Overview",
-  campaigns: "Campaigns",
-  create: "New campaign",
-  billing: "Billing",
-  profile: "Business",
-  support: "Support",
-  analytics: "Analytics",
-  creatives: "Creatives",
+const TITLES: Record<string, [string, string]> = {
+  overview: ["Overview", "How your campaigns are performing."],
+  campaigns: ["Campaigns", "Every campaign, its stage and its results."],
+  create: ["New campaign", "Choose a placement, upload your advert, pick dates and pay."],
+  billing: ["Billing", "Payments, invoices, refunds and prepaid campaigns."],
+  profile: ["Business", "Your business details and contact information."],
+  support: ["Support", "Ask us about a campaign or your account."],
+  analytics: ["Analytics", "Views and clicks by day, with date and campaign filters."],
+  creatives: ["Creatives", "Your uploaded adverts, ready to reuse."],
 };
 
 function AdvertiserPortal() {
@@ -61,6 +50,7 @@ function AdvertiserPortal() {
     setTab(key);
     setMsg("");
     if (typeof window !== "undefined") window.history.replaceState(null, "", `#${key}`);
+    window.scrollTo({ top: 0 });
   }, []);
 
   useEffect(() => {
@@ -116,11 +106,12 @@ function AdvertiserPortal() {
   };
 
   const notice = account?.suspended
-    ? "Your account is suspended. Your ads are not showing."
+    ? "Suspended"
     : account?.verified
       ? "Verified advertiser"
       : "";
 
+  const [title, subtitle] = TITLES[tab] || TITLES.overview!;
   const navTab = tab === "create" ? "campaigns" : tab;
 
   function renderTab() {
@@ -129,14 +120,9 @@ function AdvertiserPortal() {
         return <AdOverview ads={ads} onNew={newCampaign} onOpen={show} />;
       case "create":
         return (
-          <div className="space-y-4">
-            <button type="button" className="text-sm underline" onClick={() => show("campaigns")}>← Back to campaigns</button>
-            <AdCampaignForm
-              key={formKey}
-              draft={draft}
-              defaultBusiness={account?.business_name || ""}
-              onSaved={() => load().catch(() => {})}
-            />
+          <div className="adv-stack">
+            <button type="button" className="adv-btn-link adv-back" onClick={() => show("campaigns")}>← Back to campaigns</button>
+            <AdCampaignForm key={formKey} draft={draft} defaultBusiness={account?.business_name || ""} onSaved={() => load().catch(() => {})} />
           </div>
         );
       case "campaigns":
@@ -156,7 +142,7 @@ function AdvertiserPortal() {
       case "profile":
         return <AdBusinessForm account={account} notice={notice} onSaved={() => load()} />;
       case "support":
-        return <SupportThreads />;
+        return <Panel title="Your support tickets"><SupportThreads /></Panel>;
       case "analytics":
         return <AdAnalytics ads={ads} />;
       case "creatives":
@@ -167,41 +153,36 @@ function AdvertiserPortal() {
   }
 
   return (
-    <AdvertiserShell signedIn={Boolean(user)}>
-      <div className="space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-serif text-2xl font-bold text-ink">{TITLES[tab] || "Overview"}</h1>
-            <p className="text-sm text-mute">{account?.business_name || "Advertiser dashboard"}</p>
-          </div>
-          <button type="button" className={btnClass} onClick={newCampaign}>
-            + New campaign
-          </button>
-        </header>
-
-        {isPending ? (
-          <p className="text-sm">Loading…</p>
-        ) : !user ? (
-          <p className="text-sm">
-            Taking you to sign in. <a href="/login/advertiser" className="underline">Sign in</a>
-          </p>
-        ) : (
-          <>
-            {error ? <p role="alert" className="text-sm text-claret">{error}</p> : null}
-            <EmailVerifyBanner />
-            {msg ? <p role="status" className="text-sm text-ink">{msg}</p> : null}
-
-            <div className="flex items-start gap-6">
-              <AdNav tabs={NAV} tab={navTab} onPick={show} />
-              <div className="min-w-0 flex-1">
-                <AdSafeSection key={tab}>
-                  {!loaded && !error ? <p className="text-sm text-mute">Loading your campaigns…</p> : renderTab()}
-                </AdSafeSection>
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </AdvertiserShell>
+    <AdvertiserLayout
+      active={navTab}
+      onNavigate={show}
+      onNewCampaign={newCampaign}
+      businessName={account?.business_name || ""}
+      signedIn={Boolean(user)}
+      title={title}
+      subtitle={subtitle}
+      actions={
+        user ? (
+          <button type="button" className="adv-btn" onClick={newCampaign}>+ New campaign</button>
+        ) : null
+      }
+    >
+      {isPending ? (
+        <p className="adv-muted">Loading…</p>
+      ) : !user ? (
+        <p className="adv-muted">
+          Taking you to sign in. <a href="/login/advertiser">Sign in</a>
+        </p>
+      ) : (
+        <div className="adv-stack">
+          {error ? <p role="alert" className="adv-alert">{error}</p> : null}
+          <EmailVerifyBanner />
+          {msg ? <p role="status" className="adv-notice">{msg}</p> : null}
+          <AdSafeSection key={tab}>
+            {!loaded && !error && tab !== "support" && tab !== "create" ? <p className="adv-muted">Loading your campaigns…</p> : renderTab()}
+          </AdSafeSection>
+        </div>
+      )}
+    </AdvertiserLayout>
   );
 }

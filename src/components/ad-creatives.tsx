@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { addCreativeFn, listCreativesFn, removeCreativeFn } from "@/lib/news/ad-advertiser";
 import { ImageUploadField } from "@/components/image-upload-field";
-import { btnClass, inputClass } from "@/components/ui";
-import { errText } from "@/components/ad-dashboard";
+import { Panel, errText } from "@/components/ad-dashboard";
 
 /** Creative library: upload images once, reuse them in any campaign. */
 export function AdCreatives({ onUse }: { onUse: (url: string) => void }) {
@@ -37,35 +36,38 @@ export function AdCreatives({ onUse }: { onUse: (url: string) => void }) {
   }
 
   return (
-    <section className="space-y-4 text-sm">
-      <div className="space-y-3 rounded-xl border border-line bg-card p-4">
-        <h2 className="font-semibold text-ink">Upload a creative</h2>
-        <ImageUploadField label="Image" value={newUrl} onChange={setNewUrl} />
-        {newUrl ? <button type="button" className={btnClass + " h-9 text-sm"} onClick={() => void addToLibrary()}>Save to library</button> : null}
-      </div>
+    <div className="adv-stack">
+      <Panel title="Upload a creative">
+        <div className="adv-form">
+          <ImageUploadField label="Image" value={newUrl} onChange={setNewUrl} />
+          {newUrl ? <div className="adv-row"><button type="button" className="adv-btn adv-btn-sm" onClick={() => void addToLibrary()}>Save to library</button></div> : null}
+        </div>
+      </Panel>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="font-semibold text-ink">Your library</h2>
-        <select aria-label="Creative filter" className={inputClass + " h-9 w-auto text-sm"} value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All images</option>
-          <option value="used">In use</option>
-          <option value="unused">Not in use</option>
-        </select>
+      <div className="adv-toolbar">
+        <div className="adv-field is-fixed">
+          <span className="adv-label">Show</span>
+          <select aria-label="Creative filter" className="adv-input" style={{ width: "auto" }} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">All images</option>
+            <option value="used">In use</option>
+            <option value="unused">Not in use</option>
+          </select>
+        </div>
       </div>
-      {msg ? <p role="status" className="text-mute">{msg}</p> : null}
+      {msg ? <p role="status" className="adv-muted">{msg}</p> : null}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="adv-creatives">
         {shown.map((r) => (
-          <figure key={r.url} className="border border-line bg-card p-2">
-            <img src={r.url} alt="Uploaded advert image" className="h-28 w-full object-contain" />
-            <figcaption className="mt-2 flex flex-wrap gap-3">
-              <button type="button" className="underline" onClick={() => onUse(r.url)}>Use in new campaign</button>
+          <figure key={r.url} className="adv-creative" style={{ margin: 0 }}>
+            <img src={r.url} alt="Uploaded advert image" className="adv-creative-img" loading="lazy" />
+            <figcaption className="adv-creative-links">
+              <button type="button" className="adv-btn-link" onClick={() => onUse(r.url)}>Use in new campaign</button>
               {r.used ? (
-                <span className="text-mute">In use</span>
+                <span className="adv-badge adv-badge-blue">In use</span>
               ) : (
                 <button
                   type="button"
-                  className="underline"
+                  className="adv-btn-link"
                   onClick={() => window.confirm("Remove from library?") && void removeCreativeFn({ data: { url: r.url } }).then(load).catch((e) => setMsg(errText(e)))}
                 >
                   Remove
@@ -75,6 +77,6 @@ export function AdCreatives({ onUse }: { onUse: (url: string) => void }) {
           </figure>
         ))}
       </div>
-    </section>
+    </div>
   );
 }
