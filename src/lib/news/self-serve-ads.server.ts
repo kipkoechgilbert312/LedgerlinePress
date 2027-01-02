@@ -315,6 +315,20 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
       ).catch(() => null);
     }
 
+    if (!isFree) {
+      const { chargeAdWallet } = await import("@/lib/news/ad-wallet.server");
+      try {
+        await chargeAdWallet(userId, amountCents, `spend:${campaignId}`, `Campaign: ${data.title.trim().slice(0, 80)}`);
+      } catch (e) {
+        // Nothing was charged, so no unpaid campaign is left behind.
+        await q(`delete from ad_campaigns where id = $1`, [campaignId]);
+        await q(`delete from house_ads where id = $1`, [adId]);
+        throw e;
+      }
+      const { activateAdCampaignPaid } = await import("@/lib/news/ad-payment-activation");
+      await activateAdCampaignPaid(campaignId, "wallet", "WALLET");
+    }
+
     return {
       ok: true,
       campaignId,
@@ -546,6 +560,8 @@ export const adminReviewAdCampaignFn = createLocalFn({ method: "POST" })
           data.notes || "",
         ]);
       }
+      const { refundAdWallet } = await import("@/lib/news/ad-wallet.server");
+      await refundAdWallet(data.campaignId);
       return { ok: true, message: "Campaign rejected" };
     }
 

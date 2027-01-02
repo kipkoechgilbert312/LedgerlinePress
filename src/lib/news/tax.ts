@@ -10,7 +10,7 @@
  * Standard VAT rate in Kenya: 16% (configurable in admin as basis points).
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 function text(v: unknown) {
@@ -293,30 +293,14 @@ export async function onServiceOrderPaid(orderId: string): Promise<void> {
   }
 }
 
-async function sendReceiptEmail(tax: TaxSettings, to: string, invoiceNo: string, html: string): Promise<void> {
-  if (!tax.smtpHost || !tax.smtpFromEmail) {
-    console.warn("[tax] SMTP not configured — receipt not emailed");
+async function sendReceiptEmailImpl(tax: TaxSettings, to: string, invoiceNo: string, html: string): Promise<void> {
+  const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+  if (!(await mailReady())) {
+    console.warn("[tax] email not configured — receipt not emailed");
     return;
   }
-  // Lightweight SMTP via nodemailer if available, else log
   try {
-    const nodemailer = await import("nodemailer").catch(() => null);
-    if (!nodemailer) {
-      console.warn("[tax] nodemailer not installed — store receipt only");
-      return;
-    }
-    const sql = await getSql();
-    const rows = await sql`select smtp_password, smtp_secure from site_settings where id = 1`;
-    const pass = text(rows[0]?.smtp_password);
-    const secure = flag(rows[0]?.smtp_secure);
-    const transport = nodemailer.createTransport({
-      host: tax.smtpHost,
-      port: tax.smtpPort || 587,
-      secure,
-      auth: tax.smtpUser ? { user: tax.smtpUser, pass } : undefined,
-    });
-    await transport.sendMail({
-      from: `"${tax.smtpFromName || tax.companyLegalName || "LedgerlinePress"}" <${tax.smtpFromEmail}>`,
+    await sendMail({
       to,
       subject: `Tax Invoice ${invoiceNo} — ${tax.companyLegalName || "LedgerlinePress"}`,
       html,
@@ -513,3 +497,5 @@ export const resendReceiptFn = createServerFn({ method: "POST" })
     await sql`update tax_invoices set status = 'emailed', emailed_at = now() where id = ${data.invoiceId}`;
     return { ok: true };
   });
+
+const sendReceiptEmail = createServerOnlyFn(sendReceiptEmailImpl);

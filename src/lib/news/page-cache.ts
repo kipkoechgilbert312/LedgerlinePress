@@ -13,7 +13,9 @@ type Entry<T> = {
 };
 
 const store = new Map<string, Entry<unknown>>();
-const inflight = new Map<string, Promise<unknown>>();
+// When each stale key last started refreshing. Promises are never stored: on Cloudflare
+// Workers a request cannot wait on another request's promise.
+const refreshing = new Map<string, number>();
 
 export const HOME_CACHE_TTL_MS = Number(process.env.HOME_CACHE_TTL_MS || 30_000);
 export const HOME_CACHE_STALE_MS = Number(process.env.HOME_CACHE_STALE_MS || 300_000);
@@ -97,37 +99,28 @@ export async function cached<T>(
   if (hit && !hit.stale) return hit.value;
 
   if (hit?.stale) {
-    if (!inflight.has(key)) {
-      const p = producer()
-        .then((v) => {
-          cacheSet(key, v, freshMs, staleMs);
-          // If producer returned empty home, still return previous good value
-          if (key.startsWith("home:") && homeStoryCount(v) === 0 && homeStoryCount(hit.value) > 0) {
-            return hit.value;
-          }
-          return v;
-        })
-        .catch((err) => {
-          console.error("[page-cache] background refresh failed", key, err);
-          return hit.value;
-        })
-        .finally(() => inflight.delete(key));
-      inflight.set(key, p);
+    // One request refreshes; others arriving meanwhile get the stale copy at once.
+    if (Date.now() - (refreshing.get(key) ?? 0) < 10_000) return hit.value;
+    refreshing.set(key, Date.now());
+    try {
+      const v = await producer();
+      cacheSet(key, v, freshMs, staleMs);
+      // If producer returned empty home, still return previous good value
+      if (key.startsWith("home:") && homeStoryCount(v) === 0 && homeStoryCount(hit.value) > 0) {
+        return hit.value;
+      }
+      return v;
+    } catch (err) {
+      console.error("[page-cache] refresh failed", key, err);
+      return hit.value;
+    } finally {
+      refreshing.delete(key);
     }
-    return hit.value;
   }
 
-  const existing = inflight.get(key) as Promise<T> | undefined;
-  if (existing) return existing;
-
-  const p = producer()
-    .then((v) => {
-      cacheSet(key, v, freshMs, staleMs);
-      return v;
-    })
-    .finally(() => inflight.delete(key));
-  inflight.set(key, p);
-  return p;
+  const v = await producer();
+  cacheSet(key, v, freshMs, staleMs);
+  return v;
 }
 
 export function publicHtmlCacheControl(): string {

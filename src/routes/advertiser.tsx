@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AdvertiserLayout } from "@/components/advertiser-layout";
+import { AdWalletPanel } from "@/components/ad-wallet-panel";
 import { AdActivationCard } from "@/components/ad-activation-card";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { getMyAdsFn, myAdAccountStatusFn } from "@/lib/news/ad-advertiser";
@@ -27,6 +28,7 @@ const TITLES: Record<string, [string, string]> = {
   overview: ["Overview", "How your campaigns are performing."],
   campaigns: ["Campaigns", "Every campaign, its stage and its results."],
   create: ["New campaign", "Choose a placement, upload your advert, pick dates and pay."],
+  wallet: ["Wallet", "Add money and pay for campaigns."],
   billing: ["Billing", "Payments, invoices, refunds and prepaid campaigns."],
   profile: ["Business", "Your business details and contact information."],
   support: ["Support", "Ask us about a campaign or your account."],
@@ -156,6 +158,8 @@ function AdvertiserPortal() {
             }}
           />
         );
+      case "wallet":
+        return <AdWalletPanel userId={user?.id || ""} />;
       case "billing":
         return <AdBillingPanel ads={ads} onChanged={() => load()} />;
       case "profile":

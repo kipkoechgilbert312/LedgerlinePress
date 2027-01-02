@@ -6,6 +6,7 @@
  * The navbar pages are seeded ONCE (flag `nav_v2`). After that, anything an admin
  * deletes or disables stays that way.
  */
+import { oncePerInstance } from "@/lib/once";
 import { getSql } from "@/lib/db";
 
 const NAV_V2: [string, string, number][] = [
@@ -29,15 +30,7 @@ const NAV_V2: [string, string, number][] = [
   ["HeartBridge", "/heartbridge", 18],
 ];
 
-let ready: Promise<void> | null = null;
-
-export function ensureRuntimeSchema(): Promise<void> {
-  ready ??= run().catch((err) => {
-    ready = null; // retry on the next request
-    throw err;
-  });
-  return ready;
-}
+export const ensureRuntimeSchema = oncePerInstance(() => run());
 
 async function run() {
   const sql = await getSql();

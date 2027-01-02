@@ -57,7 +57,6 @@ export interface Sql {
  * `getSql()`). A failed init clears its slot so the next call retries.
  */
 const globalRef = globalThis as typeof globalThis & {
-  __pgSqlPromise__?: Promise<Sql>;
   __pgliteInstance__?: Promise<import("@electric-sql/pglite").PGlite>;
   __pgliteMigrateChain__?: Promise<void>;
 };
@@ -97,21 +96,52 @@ function toSql(run: Run): Sql {
   return sql;
 }
 
-function createNeonSql(): Promise<Sql> {
-  globalRef.__pgSqlPromise__ ??= (async () => {
-    // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
-    // pooled endpoint. One pool per process; warm serverless instances reuse it.
-    const { Pool } = await import("@neondatabase/serverless");
-    const pool = new Pool({ connectionString: databaseUrl });
-    return toSql(async <T>(text: string, params: unknown[]) => {
-      const res = await pool.query(text, params);
-      return res.rows as T[];
-    });
-  })().catch((err) => {
-    globalRef.__pgSqlPromise__ = undefined;
-    throw err;
+type Session = { query(text: string, params: unknown[]): Promise<{ rows: unknown[] }> };
+type SessionStore = import("node:async_hooks").AsyncLocalStorage<Session>;
+let sessions: SessionStore | undefined;
+
+/**
+ * Neon over HTTP: no socket or pool is kept between requests, which Cloudflare Workers
+ * requires. Inside `withSession` the queries share that call's own connection instead.
+ */
+async function createNeonSql(): Promise<Sql> {
+  const { neon, Client } = await import("@neondatabase/serverless");
+  const http = neon(databaseUrl!);
+  return toSql(async <T>(text: string, params: unknown[]) => {
+    const session = sessions?.getStore();
+    if (session) return (await session.query(text, params)).rows as T[];
+    try {
+      return (await http.query(text, params)) as T[];
+    } catch (err) {
+      // HTTP takes one statement per call. Send multi-statement scripts over their own connection.
+      if (params.length || !String(err).includes("multiple commands")) throw err;
+      const client = new Client(databaseUrl!);
+      await client.connect();
+      try {
+        return (await client.query(text)).rows as T[];
+      } finally {
+        await client.end();
+      }
+    }
   });
-  return globalRef.__pgSqlPromise__;
+}
+
+/**
+ * Run `task` with all its queries on one connection that opens and closes inside this call.
+ * Used for table setup, so dozens of statements do not become dozens of HTTP subrequests.
+ */
+export async function withSession<T>(task: () => Promise<T>): Promise<T> {
+  if (dbSource !== "neon" || sessions?.getStore()) return task();
+  const { AsyncLocalStorage } = await import("node:async_hooks");
+  const { Client } = await import("@neondatabase/serverless");
+  sessions ??= new AsyncLocalStorage<Session>();
+  const client = new Client(databaseUrl!);
+  await client.connect();
+  try {
+    return await sessions.run(client as unknown as Session, task);
+  } finally {
+    await client.end();
+  }
 }
 
 async function createPgliteSql(): Promise<Sql> {
@@ -176,7 +206,9 @@ async function createPgliteSql(): Promise<Sql> {
   });
 }
 
-let sqlPromise: Promise<Sql> | null = null;
+// The Neon client is cached only after it exists: a pending promise must not cross requests.
+let neonSql: Sql | null = null;
+let pgliteSql: Promise<Sql> | null = null;
 
 async function createSql(): Promise<Sql> {
   if (typeof window !== "undefined") {
@@ -185,7 +217,8 @@ async function createSql(): Promise<Sql> {
         "or a server route loader, never from client code.",
     );
   }
-  return dbSource === "neon" ? createNeonSql() : createPgliteSql();
+  if (dbSource === "pglite") return createPgliteSql();
+  return (neonSql ??= await createNeonSql());
 }
 
 /**
@@ -196,11 +229,13 @@ async function createSql(): Promise<Sql> {
  * both backends — define tables there, never inline in server functions.
  */
 export function getSql(): Promise<Sql> {
-  sqlPromise ??= createSql().catch((err) => {
-    sqlPromise = null; // don't memoize failures — let the next call retry
+  if (neonSql) return Promise.resolve(neonSql);
+  if (dbSource === "neon") return createSql();
+  pgliteSql ??= createSql().catch((err) => {
+    pgliteSql = null; // don't memoize failures — let the next call retry
     throw err;
   });
-  return sqlPromise;
+  return pgliteSql;
 }
 
 /**

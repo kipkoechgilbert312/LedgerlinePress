@@ -1,3 +1,4 @@
+import { createServerOnlyFn } from "@tanstack/react-start";
 /**
  * Paid-view protection: dwell time, unique visitor, IP caps, VPN/AdBlock/JS checks.
  */
@@ -22,7 +23,7 @@ export type PaidViewInput = {
   recaptchaToken?: string;
 };
 
-export async function registerPaidView(input: PaidViewInput): Promise<{ ok: boolean; message: string; amountCents?: number }> {
+async function registerPaidViewImpl(input: PaidViewInput): Promise<{ ok: boolean; message: string; amountCents?: number }> {
   const sql = await getSql();
   const settings = await sql`
     select paid_view_min_seconds, paid_view_max_per_ip, paid_view_require_js,
@@ -168,3 +169,5 @@ export function looksLikeProxy(headers: Record<string, string | undefined>): boo
   if (xff.split(",").length > 6) return true;
   return false;
 }
+
+export const registerPaidView = createServerOnlyFn(registerPaidViewImpl);

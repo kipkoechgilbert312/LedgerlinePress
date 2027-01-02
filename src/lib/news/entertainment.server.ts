@@ -3,6 +3,7 @@
  * Service-isolated accounts (preferredRole / service key: entertainment).
  * All monetisation amounts come from site_settings / admin config — never hardcoded payouts.
  */
+import { oncePerInstance } from "@/lib/once";
 import { randomBytes } from "node:crypto";
 import { getSql } from "@/lib/db";
 
@@ -41,16 +42,9 @@ async function requireStaff(userId: string) {
 }
 
 /** Ensure entertainment tables exist (safe for Neon / existing DBs). */
-let entertainmentSchema: Promise<void> | null = null;
 
 /** Run the schema check once per server instance, not on every dashboard load. */
-export function ensureEntertainmentSchema(): Promise<void> {
-  entertainmentSchema ??= createEntertainmentSchema().catch((e) => {
-    entertainmentSchema = null;
-    throw e;
-  });
-  return entertainmentSchema;
-}
+export const ensureEntertainmentSchema = oncePerInstance(() => createEntertainmentSchema());
 
 async function createEntertainmentSchema() {
   await q(`

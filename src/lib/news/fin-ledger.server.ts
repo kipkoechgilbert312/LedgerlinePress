@@ -5,6 +5,7 @@
  * - Entries are never edited or deleted; corrections are reversing entries.
  * - Amounts are integer cents. KES input is rounded down to cents.
  */
+import { oncePerInstance } from "@/lib/once";
 import { getSql } from "@/lib/db";
 
 export type Side = "debit" | "credit";
@@ -42,11 +43,9 @@ const rowsOf = (r: any): any[] => (Array.isArray(r) ? r : (r?.rows ?? []));
 const text = (v: unknown) => (v == null ? "" : String(v));
 const cleanText = (v: unknown, max: number) => text(v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 
-let ready: Promise<void> | null = null;
 
 /** Creates the tables, the append-only guard, the accounts and the settings. Runs once per process. */
-export function ensureFinance(): Promise<void> {
-  ready ??= (async () => {
+export const ensureFinance = oncePerInstance(async () => {
     const sql = await getSql();
     await sql.query(`create table if not exists ledger_accounts (code text primary key, name text not null, normal_side text not null)`);
     await sql.query(`create table if not exists ledger_journal (id text primary key, entry_type text not null, source text not null, reference text not null unique, description text not null default '', created_by text not null, amount_cents bigint not null, currency text not null default 'KES', created_at timestamptz not null default now())`);
@@ -72,12 +71,7 @@ export function ensureFinance(): Promise<void> {
     } catch (err) {
       console.error("[finance] append-only guard not installed", err);
     }
-  })().catch((err) => {
-    ready = null;
-    throw err;
-  });
-  return ready;
-}
+});
 
 async function balanceOf(sql: any, code: string): Promise<number> {
   const r = await sql.query(

@@ -1,14 +1,15 @@
+import { oncePerInstance } from "@/lib/once";
 import { getCookie } from "@tanstack/react-start/server";
 
-let ready: Promise<unknown> | null = null;
+const ensureDevices = oncePerInstance(async () => {
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
+  await sql.query(`create table if not exists user_devices (user_id text not null, device text not null, seen_at timestamptz not null default now(), primary key (user_id, device))`);
+});
 async function db() {
   const { getSql } = await import("@/lib/db");
   const sql = await getSql();
-  ready ??= Promise.resolve(sql.query(`create table if not exists user_devices (user_id text not null, device text not null, seen_at timestamptz not null default now(), primary key (user_id, device))`)).catch((e) => {
-    ready = null;
-    throw e;
-  });
-  await ready;
+  await ensureDevices();
   return sql;
 }
 

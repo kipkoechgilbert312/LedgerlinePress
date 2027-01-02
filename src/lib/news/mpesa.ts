@@ -1,3 +1,4 @@
+import { createServerOnlyFn } from "@tanstack/react-start";
 export type MpesaConfig = {
   enabled: boolean;
   env: "sandbox" | "production";
@@ -97,7 +98,7 @@ export async function getMpesaConfigFromSettings(): Promise<MpesaConfig> {
 }
 
 /** Appends the admin-set secret (Desk → Security) so our handlers can reject forgeries. */
-async function withCallbackToken(url: string) {
+async function withCallbackTokenImpl(url: string) {
   const { getSecuritySettings } = await import("@/lib/security/settings.server");
   const { mpesaCallbackToken } = await getSecuritySettings();
   if (!mpesaCallbackToken) return url;
@@ -105,3 +106,5 @@ async function withCallbackToken(url: string) {
   u.searchParams.set("token", mpesaCallbackToken);
   return u.toString();
 }
+
+const withCallbackToken = createServerOnlyFn(withCallbackTokenImpl);

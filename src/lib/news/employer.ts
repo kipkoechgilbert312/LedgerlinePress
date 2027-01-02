@@ -2,7 +2,7 @@
  * Employer premium dashboard, job expiry, applicant stats, auto shortlist/reject helpers.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 function text(v: unknown) {
@@ -208,7 +208,7 @@ export async function activateEmployerPremium(userId: string, planId: string, pa
 }
 
 /** Apply auto shortlist/reject after match score known. */
-export async function applyAutoDecision(input: {
+async function applyAutoDecisionImpl(input: {
   applicationId: string;
   matchScore: number;
   applicantEmail: string;
@@ -246,22 +246,10 @@ export async function applyAutoDecision(input: {
       decision === "shortlisted" ? settings.shortlistEmailEnabled : settings.rejectEmailEnabled;
     if (enabled && input.applicantEmail && tpl) {
       const body = tpl.replace(/\{jobTitle\}/g, input.jobTitle);
-      const { getTaxSettings } = await import("./tax").catch(() => ({ getTaxSettings: null as any }));
-      // reuse SMTP if tax module has settings
-      const tax = getTaxSettings ? await getTaxSettings() : null;
-      if (tax?.smtpHost && tax?.smtpFromEmail) {
-        const nodemailer = await import("nodemailer").catch(() => null);
-        if (nodemailer) {
-          const sql2 = await getSql();
-          const rows = await sql2`select smtp_password, smtp_secure, smtp_user, smtp_port from site_settings where id = 1`;
-          const transport = nodemailer.createTransport({
-            host: tax.smtpHost,
-            port: num(rows[0]?.smtp_port) || 587,
-            secure: flag(rows[0]?.smtp_secure),
-            auth: tax.smtpUser ? { user: tax.smtpUser, pass: text(rows[0]?.smtp_password) } : undefined,
-          });
-          await transport.sendMail({
-            from: `"${tax.smtpFromName || "Ledgerline Jobs"}" <${tax.smtpFromEmail}>`,
+      const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+      if (await mailReady()) {
+          await sendMail({
+            fromName: "Ledgerline Jobs",
             to: input.applicantEmail,
             subject:
               decision === "shortlisted"
@@ -269,7 +257,6 @@ export async function applyAutoDecision(input: {
                 : `Application update — ${input.jobTitle}`,
             text: body,
           });
-        }
       }
     }
   } catch (e) {
@@ -311,3 +298,5 @@ export const expireJobsFn = createServerFn({ method: "POST" })
     const n = await expireStaleJobs();
     return { expired: n };
   });
+
+export const applyAutoDecision = createServerOnlyFn(applyAutoDecisionImpl);

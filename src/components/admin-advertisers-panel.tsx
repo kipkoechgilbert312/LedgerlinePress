@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { listAdvertisersFn, setAdvertiserFlagFn, setAdvertiserActivationFeeFn } from "@/lib/news/ad-campaigns";
+import { listAdvertisersFn, setAdvertiserFlagFn, setAdvertiserActivationFeeFn, getAdvertiserDepositFn, setAdvertiserDepositFn } from "@/lib/news/ad-campaigns";
 import { adminListPlacementsFn, adminSavePlacementFn, adminEditorialQueueFn, adminMarkDeliveredFn } from "@/lib/news/ad-placements-admin";
 import { PLACEMENT_KEYS, FULFILMENT_OPTIONS, priceLabel } from "@/lib/news/ad-placement-config";
 
@@ -7,10 +7,19 @@ export function AdvertisersPanel() {
   const [rows, setRows] = useState<any[]>([]);
   const [fees, setFees] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
+  const [deposit, setDeposit] = useState("");
   const load = () => listAdvertisersFn().then((r: any) => setRows(r)).catch((e: any) => setMsg(e.message));
   useEffect(() => {
     void load();
+    getAdvertiserDepositFn().then((r) => setDeposit(String(r.kes))).catch((e: any) => setMsg(e.message));
   }, []);
+
+  const saveDeposit = () => {
+    setMsg("");
+    void setAdvertiserDepositFn({ data: { kes: Number(deposit) } })
+      .then(() => setMsg("Deposit saved."))
+      .catch((e: any) => setMsg(e.message));
+  };
 
   const set = (userId: string, flag: "verified" | "suspended", value: boolean) =>
     void setAdvertiserFlagFn({ data: { userId, flag, value } }).then(load).catch((e: any) => setMsg(e.message));
@@ -29,17 +38,25 @@ export function AdvertisersPanel() {
   return (
     <section className="space-y-2 border border-line bg-card p-4 text-sm">
       <h3 className="font-serif text-xl">Advertisers</h3>
-      <p className="text-mute">An advertiser is active once the email is verified or you approve the account. A premium account also needs its activation fee paid.</p>
+      <p className="text-mute">An advertiser is active once the email is verified or you approve the account. If a deposit is set, it must also be paid.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2">
+          Activation deposit for all advertisers (KSh)
+          <input type="number" min={0} className="w-28 border border-line bg-paper px-2 py-1" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
+        </label>
+        <button type="button" className="underline" disabled={deposit === ""} onClick={saveDeposit}>Save deposit</button>
+      </div>
+      <p className="text-mute">0 means email verification is enough. An amount set on one advertiser below overrides this; 0 there uses this one.</p>
       {!rows.length ? <p className="text-mute">No advertisers yet.</p> : null}
       {rows.map((r) => {
         const fee = Number(r.activation_fee_cents || 0);
-        const feeState = fee === 0 ? "no activation fee" : r.activation_paid_at ? `activation fee paid (KSh ${fee / 100})` : `activation fee due: KSh ${fee / 100}`;
+        const feeState = r.activation_paid_at ? "deposit paid" : (fee || Number(deposit) * 100) > 0 ? `deposit due: KSh ${(fee || Number(deposit) * 100) / 100}` : "no deposit required";
         return (
           <div key={r.user_id} className="border-t border-line pt-2">
             <p>
               <strong>{r.business_name}</strong> · {r.account_type}
               {r.verified ? " · approved" : ""}
-              {r.suspended ? " · SUSPENDED" : ""} · <span className="text-mute">{feeState}</span>
+              {r.suspended ? " · SUSPENDED" : ""} · <span className="text-mute">{feeState} · wallet KSh {Number(r.wallet_cents || 0) / 100}</span>
             </p>
             <p className="text-mute">{r.contact_person} · {r.contact_email} · {r.contact_phone}</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -50,7 +67,7 @@ export function AdvertisersPanel() {
                 {r.suspended ? "Restore" : "Suspend"}
               </button>
               <label className="flex items-center gap-2">
-                Activation fee (KSh)
+                Own deposit (KSh)
                 <input
                   type="number"
                   min={0}
@@ -59,7 +76,7 @@ export function AdvertisersPanel() {
                   onChange={(e) => setFees((f) => ({ ...f, [r.user_id]: e.target.value }))}
                 />
               </label>
-              <button type="button" className="underline" onClick={() => saveFee(r.user_id, fee)}>Set fee</button>
+              <button type="button" className="underline" onClick={() => saveFee(r.user_id, fee)}>Set amount</button>
             </div>
           </div>
         );

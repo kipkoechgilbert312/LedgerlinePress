@@ -42,7 +42,7 @@ export function NewsletterEmailPanel() {
       <h3 className="font-serif text-xl">Newsletter email</h3>
       <p className="text-mute">
         Emails go to active subscribers, minus everyone who unsubscribed. Premium issues go to paid subscribers. Failed sends retry automatically.
-        Required server settings: SITE_URL, and the key for your chosen provider (RESEND_API_KEY or POSTMARK_SERVER_TOKEN). For cron, set NEWSLETTER_CRON_SECRET and call
+        Required server settings: SITE_URL, and POSTMARK_SERVER_TOKEN if you choose Postmark. For cron, set NEWSLETTER_CRON_SECRET and call
         POST /api/newsletter/process every few minutes.
       </p>
 
@@ -55,7 +55,7 @@ export function NewsletterEmailPanel() {
           onChange={(e) => run(() => adminSetNewsletterProviderFn({ data: { provider: e.target.value } }), () => "Provider saved.")}
         >
           {state.providers.map((p: string) => (
-            <option key={p} value={p}>{p === "smtp" ? "SMTP (site settings)" : p}</option>
+            <option key={p} value={p}>{p === "smtp" ? "Site email provider (SMTP or Resend)" : p}</option>
           ))}
         </select>
       </label>

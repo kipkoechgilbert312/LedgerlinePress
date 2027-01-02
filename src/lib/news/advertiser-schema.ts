@@ -1,3 +1,4 @@
+import { oncePerInstance } from "@/lib/once";
 import { getSql } from "@/lib/db";
 
 /**
@@ -5,12 +6,7 @@ import { getSql } from "@/lib/db";
  * Every statement is idempotent, so it is safe to run on any database, including one where the
  * earlier migrations did not complete. It runs once per server process before advertiser code reads the table.
  */
-let ready: Promise<void> | null = null;
-
-export function ensureAdvertiserSchema(): Promise<void> {
-  if (!ready) {
-    ready = (async () => {
-      try {
+export const ensureAdvertiserSchema = oncePerInstance(async () => {
         const sql = await getSql();
         await sql`create table if not exists advertiser_profiles (
           user_id text primary key,
@@ -26,12 +22,6 @@ export function ensureAdvertiserSchema(): Promise<void> {
         await sql`alter table advertiser_profiles add column if not exists suspended boolean not null default false`;
         await sql`alter table advertiser_profiles add column if not exists activation_fee_cents bigint not null default 0`;
         await sql`alter table advertiser_profiles add column if not exists activation_paid_at timestamptz`;
+        await sql`alter table site_settings add column if not exists advertiser_deposit_cents bigint not null default 0`;
         await sql`alter table advertiser_profiles add column if not exists updated_at timestamptz not null default now()`;
-      } catch (e) {
-        ready = null; // try again on the next request
-        throw e;
-      }
-    })();
-  }
-  return ready;
-}
+});

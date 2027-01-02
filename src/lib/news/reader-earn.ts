@@ -3,10 +3,10 @@
  * verification deposits, invite + welcome bonuses, simple dashboard.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
-const ensureRuntimeSchema = async () => (await import("./runtime-schema.server")).ensureRuntimeSchema();
+const ensureRuntimeSchema = createServerOnlyFn(async () => (await import("./runtime-schema.server")).ensureRuntimeSchema());
 
 function text(v: unknown) {
   return v == null ? "" : String(v);
@@ -322,7 +322,7 @@ export async function touchActivity(userId: string): Promise<void> {
 
 type EarnKind = "read" | "share" | "like" | "react" | "comment";
 
-export async function claimReaderEarn(input: {
+async function claimReaderEarnImpl(input: {
   userId: string;
   articleId: string;
   kind: EarnKind;
@@ -439,7 +439,7 @@ export async function claimReaderEarn(input: {
   return { ok: true, message: `You earned ${amount} cents.`, amountCents: amount };
 }
 
-export async function getReaderDashboard(userId: string) {
+async function getReaderDashboardImpl(userId: string) {
   const sql = await getSql();
   const settings = await getReaderEarnSettings();
   const profile = await getProfileEarn(sql, userId);
@@ -859,7 +859,7 @@ async function awardReaderShare(
 }
 
 /** Admin: add money to the reward pool. Rewards are only paid from funded money. */
-export async function addRewardPoolFunding(adminId: string, cents: number, note: string) {
+async function addRewardPoolFundingImpl(adminId: string, cents: number, note: string) {
   const mod = await import("./reward-policy.server");
   return mod.fundPools(adminId, cents, note, "funding");
 }
@@ -883,3 +883,9 @@ export async function listRewardPoolLedger() {
     })),
   };
 }
+
+export const claimReaderEarn = createServerOnlyFn(claimReaderEarnImpl);
+
+export const getReaderDashboard = createServerOnlyFn(getReaderDashboardImpl);
+
+export const addRewardPoolFunding = createServerOnlyFn(addRewardPoolFundingImpl);

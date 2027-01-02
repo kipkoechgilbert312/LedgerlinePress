@@ -2003,20 +2003,11 @@ export async function ensureProfile(
     }
     // Email login instructions (best-effort)
     try {
-      const { brandEmailFrom, brandSubject, brandBody } = await import("./ledgerlinepress-branding");
-      const host = process.env.SMTP_HOST;
-      const user = process.env.SMTP_USER;
-      const pass = process.env.SMTP_PASS;
+      const { brandSubject, brandBody } = await import("./ledgerlinepress-branding");
+      const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
       const to = email;
-      if (to && host && user) {
-        const nodemailer = await import("nodemailer");
-        const transporter = nodemailer.createTransport({
-          host,
-          port: Number(process.env.SMTP_PORT || 587),
-          auth: { user, pass },
-        });
-        await transporter.sendMail({
-          from: brandEmailFrom(process.env.SMTP_FROM || user),
+      if (to && (await mailReady())) {
+        await sendMail({
           to,
           subject: brandSubject("Your CareerBridge employer account"),
           text: brandBody(

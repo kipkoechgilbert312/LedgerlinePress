@@ -4,6 +4,7 @@ import { AdPackagesPanel } from "@/components/admin-packages-panel";
 import { AdInvoices } from "@/components/ad-invoices";
 import { AdvertisersPanel, PlacementsPanel } from "@/components/admin-advertisers-panel";
 import { NewsletterEmailPanel } from "@/components/admin-newsletter-email-panel";
+import { EmailProviderPanel } from "@/components/admin-email-provider-panel";
 import { CronPanel } from "@/components/admin-cron-panel";
 import { NavigationManager } from "@/components/admin-navigation-manager";
 import { BottomNavManager } from "@/components/admin-bottom-nav-manager";
@@ -4766,6 +4767,7 @@ function SiteSettingsTab() {
 
   return (
     <section className="space-y-8">
+      <EmailProviderPanel />
       <div className="sticky top-0 z-20 -mx-4 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

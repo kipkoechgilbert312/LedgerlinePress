@@ -11,7 +11,7 @@ import { renderMarkdownSafe } from "@/components/markdown-safe";
  */
 
 export type Audience = "all" | "premium";
-export const PROVIDERS = ["smtp", "resend", "postmark"] as const;
+export const PROVIDERS = ["smtp", "postmark"] as const;
 const MAX_ATTEMPTS = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -85,18 +85,6 @@ async function sendViaProvider(
   const from = cfg.smtp_from_email ? `${cfg.smtp_from_name || "Ledgerline"} <${cfg.smtp_from_email}>` : "";
   const headers = { "List-Unsubscribe": `<${msg.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
 
-  if (cfg.provider === "resend") {
-    const key = process.env.RESEND_API_KEY;
-    if (!key) throw new Error("RESEND_API_KEY is not set on the server.");
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text, headers }),
-    });
-    if (!r.ok) throw new Error(`Resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
-    return;
-  }
-
   if (cfg.provider === "postmark") {
     const token = process.env.POSTMARK_SERVER_TOKEN;
     if (!token) throw new Error("POSTMARK_SERVER_TOKEN is not set on the server.");
@@ -117,16 +105,9 @@ async function sendViaProvider(
     return;
   }
 
-  // SMTP: the settings saved in the admin (site settings).
-  if (!cfg.smtp_host || !cfg.smtp_from_email) throw new Error("SMTP is not configured in site settings.");
-  const nodemailer = (await import("nodemailer")).default;
-  const transport = nodemailer.createTransport({
-    host: cfg.smtp_host,
-    port: Number(cfg.smtp_port) || 587,
-    secure: cfg.smtp_secure === true || cfg.smtp_secure === "t" || Number(cfg.smtp_port) === 465,
-    auth: cfg.smtp_user ? { user: cfg.smtp_user, pass: cfg.smtp_password || "" } : undefined,
-  });
-  await transport.sendMail({ from, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, headers });
+  // Everything else uses the site provider (SMTP or Resend).
+  const { sendMail } = await import("@/lib/email/mailer.server");
+  await sendMail({ to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, headers });
 }
 
 /** Sends due deliveries. Failed sends retry with a growing delay, up to a fixed number of attempts. */

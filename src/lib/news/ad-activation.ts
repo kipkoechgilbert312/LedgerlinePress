@@ -1,3 +1,4 @@
+import { createServerOnlyFn } from "@tanstack/react-start";
 import { getSql } from "@/lib/db";
 
 export type AdAccess = {
@@ -20,7 +21,7 @@ export type AdAccess = {
  * Active when: not suspended, AND (email verified OR admin-approved), AND
  * any activation fee the admin set has been paid.
  */
-export async function adAccountStatus(userId: string): Promise<AdAccess> {
+async function adAccountStatusImpl(userId: string): Promise<AdAccess> {
   const { ensureAdvertiserSchema } = await import("./advertiser-schema");
   await ensureAdvertiserSchema();
   const sql = await getSql();
@@ -34,9 +35,14 @@ export async function adAccountStatus(userId: string): Promise<AdAccess> {
   const adminApproved = Boolean(p.verified);
   const emailVerified = Boolean(email.verified);
   const eligible = adminApproved || emailVerified;
-  const feeCents = Number(p.activation_fee_cents || 0);
+  // An amount set for this advertiser overrides the site-wide deposit. 0 for both means none.
+  const site: any = (await sql`select advertiser_deposit_cents as c from site_settings where id = 1`)[0];
+  const feeCents = Number(p.activation_fee_cents || 0) || Number(site?.c || 0);
   const feeDue = feeCents > 0 && !p.activation_paid_at;
   const active = !suspended && eligible && !feeDue;
+
+  // The payment is recorded on the profile row, so it must exist before anyone pays.
+  if (feeDue) await sql`insert into advertiser_profiles (user_id) values (${userId}) on conflict (user_id) do nothing`;
 
   const stage: AdAccess["stage"] = suspended
     ? "suspended"
@@ -52,7 +58,7 @@ export async function adAccountStatus(userId: string): Promise<AdAccess> {
       : stage === "awaiting_verification"
         ? "Verify your email address or wait for admin approval before creating a campaign."
         : stage === "awaiting_payment"
-          ? `Pay the activation fee of KSh ${(feeCents / 100).toLocaleString("en-KE")} to activate your account.`
+          ? `Pay the activation deposit of KSh ${(feeCents / 100).toLocaleString("en-KE")} to activate your account.`
           : "";
 
   return {
@@ -70,3 +76,5 @@ export async function adAccountStatus(userId: string): Promise<AdAccess> {
     message,
   };
 }
+
+export const adAccountStatus = createServerOnlyFn(adAccountStatusImpl);

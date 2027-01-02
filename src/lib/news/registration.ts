@@ -3,7 +3,7 @@
  * auto or admin approval, welcome emails, follows.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 function text(v: unknown) {
@@ -137,24 +137,9 @@ export async function verifyOtp(destination: string, code: string, purpose = "ve
   return true;
 }
 
-async function sendPlainEmail(to: string, subject: string, body: string) {
-  const sql = await getSql();
-  const rows = await sql`
-    select smtp_host, smtp_port, smtp_user, smtp_password, smtp_secure, smtp_from_email, smtp_from_name
-    from site_settings where id = 1
-  `;
-  const r = rows[0] || {};
-  if (!text(r.smtp_host) || !text(r.smtp_from_email)) throw new Error("SMTP not configured.");
-  const nodemailer = await import("nodemailer").catch(() => null);
-  if (!nodemailer) throw new Error("nodemailer not installed.");
-  const transport = nodemailer.createTransport({
-    host: text(r.smtp_host),
-    port: num(r.smtp_port) || 587,
-    secure: flag(r.smtp_secure),
-    auth: text(r.smtp_user) ? { user: text(r.smtp_user), pass: text(r.smtp_password) } : undefined,
-  });
-  await transport.sendMail({
-    from: `"${text(r.smtp_from_name) || "LedgerlinePress"}" <${text(r.smtp_from_email)}>`,
+async function sendPlainEmailImpl(to: string, subject: string, body: string) {
+  const { sendMail } = await import("@/lib/email/mailer.server");
+  await sendMail({
     to,
     subject,
     text: body,
@@ -399,3 +384,5 @@ export const adminAccountStatusFn = createServerFn({ method: "POST" })
     await adminSetAccountStatus((context as any).userId, data.userId, data.status);
     return { ok: true };
   });
+
+const sendPlainEmail = createServerOnlyFn(sendPlainEmailImpl);

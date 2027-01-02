@@ -7,6 +7,7 @@ const PREF_KEY = "ll-advertiser-sidebar";
 export const ADV_NAV: [string, string][] = [
   ["overview", "Overview"],
   ["campaigns", "Campaigns"],
+  ["wallet", "Wallet"],
   ["billing", "Billing"],
   ["profile", "Business"],
   ["support", "Support"],
@@ -17,6 +18,7 @@ export const ADV_NAV: [string, string][] = [
 const PATHS: Record<string, ReactNode> = {
   overview: (<><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /></>),
   campaigns: (<><path d="M12 3 2 8l10 5 10-5-10-5Z" /><path d="m2 13 10 5 10-5" /></>),
+  wallet: (<><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5h14" /><path d="M16 14h2" /></>),
   billing: (<><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /><path d="M6 15h4" /></>),
   profile: (<><path d="M3 21h18" /><path d="M5 21V7l7-4 7 4v14" /><path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4" /></>),
   support: (<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />),

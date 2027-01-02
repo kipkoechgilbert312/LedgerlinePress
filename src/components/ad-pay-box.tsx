@@ -1,28 +1,17 @@
 import { useEffect, useState } from "react";
-import { listManualPaymentMethodsFn } from "@/lib/news/api-functions";
-import { myAdPaymentsFn, payAdManualFn, payAdMpesaFn, payAdWalletFn } from "@/lib/news/ad-pay";
-import { btnClass, inputClass } from "@/components/ui";
+import { myAdPaymentsFn, payAdWalletFn } from "@/lib/news/ad-pay";
+import { btnClass } from "@/components/ui";
 
 export function AdPayBox({ ad, onDone }: { ad: any; onDone: () => Promise<unknown> }) {
-  const [methods, setMethods] = useState<any[]>([]);
-  const [method, setMethod] = useState("mpesa");
-  const [value, setValue] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void (listManualPaymentMethodsFn as any)({ data: { enabledOnly: true } }).then((r: any) => setMethods(r?.methods || [])).catch(() => setMethods([]));
-  }, []);
-  const chosen = methods.find((m) => m.id === method);
-  const amount = `KSh ${Math.ceil(ad.price_cents / 100).toLocaleString()}`;
+  const amount = `KSh ${(ad.price_cents / 100).toLocaleString()}`;
 
   async function pay() {
     setBusy(true);
     try {
-      if (method === "mpesa") await payAdMpesaFn({ data: { adId: ad.id, phone: value } });
-      else if (method === "wallet") await payAdWalletFn({ data: { adId: ad.id } });
-      else await payAdManualFn({ data: { adId: ad.id, method, reference: value } });
-      setMsg(method === "mpesa" ? "Enter your PIN on your phone, then press Refresh status." : method === "wallet" ? "Paid." : "Reference sent. We will confirm it.");
-      setValue("");
+      await payAdWalletFn({ data: { adId: ad.id } });
+      setMsg("Paid.");
       await onDone();
     } catch (e: any) {
       setMsg(e.message);
@@ -33,23 +22,7 @@ export function AdPayBox({ ad, onDone }: { ad: any; onDone: () => Promise<unknow
   return (
     <div className="my-2 space-y-2 border border-line p-3">
       <p className="font-semibold">Amount due: {amount}</p>
-      <select className={inputClass} value={method} onChange={(e) => { setMethod(e.target.value); setValue(""); setMsg(""); }}>
-        <option value="mpesa">M-Pesa prompt to my phone</option>
-        <option value="wallet">My wallet balance</option>
-        {methods.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-      </select>
-      {chosen ? (
-        <div>
-          <p>{chosen.instructions}</p>
-          <p>{chosen.accountLabel} {chosen.accountValue}</p>
-          <p>{chosen.accountLabel2} {chosen.accountValue2}</p>
-        </div>
-      ) : null}
-      {method !== "wallet" ? (
-        <input className={inputClass} value={value} onChange={(e) => setValue(e.target.value)} placeholder={method === "mpesa" ? "07XX XXX XXX" : "Transaction reference"} />
-      ) : null}
-      <button type="button" className={btnClass} disabled={busy} onClick={() => void pay()}>{chosen ? "Send reference" : `Pay ${amount}`}</button>{" "}
-      <button type="button" className="underline" onClick={() => void onDone()}>Refresh status</button>
+      <button type="button" className={btnClass} disabled={busy} onClick={() => void pay()}>Pay {amount} from wallet</button>
       {msg ? <p role="status">{msg}</p> : null}
     </div>
   );

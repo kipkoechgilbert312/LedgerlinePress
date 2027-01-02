@@ -34,7 +34,7 @@ import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { randomBytes } from "node:crypto";
-import { Pool } from "@neondatabase/serverless";
+import { Client } from "@neondatabase/serverless";
 import { ensureDbReady, getPglite } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
 import { sendAuthEmail } from "./send-auth-email";
@@ -146,7 +146,16 @@ const appUserInfoUrl = `${issuerBase}/api/auth/oauth2/userinfo`;
 // schema from `migrations/auth/0001_auth.sql`, copied into `migrations/` when
 // the app turns sign-in on.
 const database = databaseUrl
-  ? new Pool({ connectionString: databaseUrl })
+  ? {
+      // One connection per checkout, closed on release: nothing is shared between requests,
+      // as Cloudflare Workers requires, and transactions still work.
+      async connect() {
+        const client = new Client(databaseUrl);
+        await client.connect();
+        return Object.assign(client, { release: () => void client.end() });
+      },
+      async end() {},
+    }
   : { dialect: pgliteDialect(() => getPglite()), type: "postgres" as const };
 
 /** Session token cookie name — also read by the live-preview popup completion page. */

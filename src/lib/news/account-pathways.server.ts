@@ -4,6 +4,7 @@
  * are not pathways: they are created by the admin and sign in through the normal login.
  * All text is stored in the database and edited by the admin.
  */
+import { oncePerInstance } from "@/lib/once";
 import { getSql } from "@/lib/db";
 import { serviceKeyFor } from "@/lib/auth/service-identity";
 import { getRegistrationGates } from "./registration-gates.server";
@@ -41,11 +42,9 @@ const SEED: (PathwayFields & { key: string })[] = [
   { key: "event_organizer", icon: "🎟️", sortOrder: 13, title: "Event organiser", kicker: "EventsHub", heading: "Fill your events with the right people", blurb: "Publish your events, sell tickets and reach people across Kenya who are looking for what you are hosting.", benefits: "Publish events with dates, venues and prices\nSell tickets and track registrations\nReach a community that searches EventsHub every week\nSend updates to attendees", earnNote: "Ticket and promotion fees follow the EventsHub rates set by LedgerlinePress.", loginSubtitle: "Sign in to manage your events and registrations.", dashboardLabel: "Organiser dashboard", readyMessage: "Your organiser account is ready. Sign in to publish your first event." },
 ];
 
-let ready: Promise<void> | null = null;
 
 /** Creates the table and adds any missing starting rows. Saved rows are never overwritten. */
-export function ensurePathways(): Promise<void> {
-  ready ??= (async () => {
+export const ensurePathways = oncePerInstance(async () => {
     const sql = await getSql();
     await sql.query(`create table if not exists account_pathways (
       key text primary key, title text not null default '', kicker text not null default '',
@@ -60,12 +59,7 @@ export function ensurePathways(): Promise<void> {
         [p.key, p.title, p.kicker, p.heading, p.blurb, p.benefits, p.earnNote, p.loginSubtitle, p.dashboardLabel, p.readyMessage, p.icon, p.sortOrder],
       );
     }
-  })().catch((err) => {
-    ready = null;
-    throw err;
-  });
-  return ready;
-}
+});
 
 function rowToPathway(r: any, gates: Record<string, boolean>): Pathway {
   const gateKey = serviceKeyFor(String(r.key));

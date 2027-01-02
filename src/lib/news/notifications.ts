@@ -3,7 +3,7 @@ import { brandEmailFrom, brandSubject, brandBody, brandNotificationTitle, brandN
  * Topic email subscriptions, favorites, in-app notifications, awards, messaging.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 function text(v: unknown) {
@@ -76,25 +76,11 @@ export async function pushNotification(input: {
   return id;
 }
 
-async function tryEmail(to: string, subject: string, body: string) {
+async function tryEmailImpl(to: string, subject: string, body: string) {
   try {
-    const sql = await getSql();
-    const rows = await sql`
-      select smtp_host, smtp_port, smtp_user, smtp_password, smtp_secure, smtp_from_email, smtp_from_name
-      from site_settings where id = 1
-    `;
-    const r = rows[0] || {};
-    if (!text(r.smtp_host) || !text(r.smtp_from_email)) return;
-    const nodemailer = await import("nodemailer").catch(() => null);
-    if (!nodemailer) return;
-    const transport = nodemailer.createTransport({
-      host: text(r.smtp_host),
-      port: num(r.smtp_port) || 587,
-      secure: flag(r.smtp_secure),
-      auth: text(r.smtp_user) ? { user: text(r.smtp_user), pass: text(r.smtp_password) } : undefined,
-    });
-    await transport.sendMail({
-      from: `"${text(r.smtp_from_name) || "LedgerlinePress"}" <${text(r.smtp_from_email)}>`,
+    const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+    if (!(await mailReady())) return;
+    await sendMail({
       to,
       subject: brandSubject(subject),
       text: brandBody(body),
@@ -496,3 +482,5 @@ export const notifySettingsPublicFn = createServerFn({ method: "GET" }).handler(
   const s = await getNotifySettings();
   return { topics: s.topics, currency: s.currency };
 });
+
+const tryEmail = createServerOnlyFn(tryEmailImpl);

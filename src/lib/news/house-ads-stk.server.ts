@@ -415,10 +415,19 @@ export async function fulfillStkIntentRecord(intent: any): Promise<string[]> {
     console.error(label, e);
   };
   // Fulfill by feature
+  if (["ad_wallet_deposit", "advertiser_activation"].includes(intent.feature_key) && intent.ref_id) {
+    try {
+      const { creditAdWallet } = await import("@/lib/news/ad-wallet.server");
+      await creditAdWallet(String(intent.ref_id), Number(intent.amount_cents || 0), `stk:${intent.id}`, "M-Pesa deposit");
+    } catch (e) {
+      fail("ad wallet deposit", e);
+    }
+  }
   if (intent.feature_key === "advertiser_activation" && intent.ref_id) {
     await q(
       `update advertiser_profiles set activation_paid_at = now(), updated_at = now()
-       where user_id = $1 and activation_fee_cents > 0 and activation_fee_cents <= $2 and activation_paid_at is null`,
+       where user_id = $1 and coalesce(nullif(activation_fee_cents, 0), (select advertiser_deposit_cents from site_settings where id = 1), 0) > 0
+         and coalesce(nullif(activation_fee_cents, 0), (select advertiser_deposit_cents from site_settings where id = 1), 0) <= $2 and activation_paid_at is null`,
       [intent.ref_id, Number(intent.amount_cents || 0)],
     );
   }

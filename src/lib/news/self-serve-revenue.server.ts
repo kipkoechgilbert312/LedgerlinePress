@@ -1,4 +1,4 @@
-import { brandEmailFrom, brandSubject, brandBody, BRAND_FROM_NAME } from "./ledgerlinepress-branding";
+import { brandSubject, brandBody, BRAND_FROM_NAME } from "./ledgerlinepress-branding";
 /**
  * Self-serve revenue catalog (43 products).
  * Auto-fulfill after verified payment, paginated placements (scale to millions),
@@ -52,18 +52,9 @@ async function enqueueEmail(
   ).catch(() => null);
   // best-effort SMTP
   try {
-    const host = process.env.SMTP_HOST;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-    if (host && user) {
-      const nodemailer = await import("nodemailer");
-      const transporter = nodemailer.createTransport({
-        host,
-        port: Number(process.env.SMTP_PORT || 587),
-        auth: { user, pass },
-      });
-      await transporter.sendMail({
-        from: brandEmailFrom(process.env.SMTP_FROM || user),
+    const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+    if (await mailReady()) {
+      await sendMail({
         to,
         subject,
         text: body,

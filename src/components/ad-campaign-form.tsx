@@ -5,7 +5,6 @@ import {
   createAdCampaignFn,
   adFreeTrialEligibilityFn,
 } from "@/lib/news/self-serve-ads-function";
-import { PaymentOptionsPanel } from "@/components/payment-verify-form";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { AdCreativeEditor, EMPTY_CREATIVE, type CreativeValue } from "@/components/ad-creative-editor";
 import { FORMAT_LABEL, formatForPlacementKeys } from "@/lib/news/ad-creative";
@@ -266,21 +265,12 @@ export function AdCampaignForm({
         ) : null}
         <div className="adv-row">
           <button type="submit" className="adv-btn" disabled={busy || !placementId || !!quoteError}>
-            {busy ? "Submitting…" : quote && quote.amountCents > 0 && !freeTrial ? "Submit & continue to payment" : "Submit for review"}
+            {busy ? "Submitting…" : quote && quote.amountCents > 0 && !freeTrial ? "Pay from wallet & submit" : "Submit for review"}
           </button>
         </div>
         {note ? <p role="status" className="adv-notice">{note}</p> : null}
       </section>
 
-      {amount > 0 && campaignId ? (
-        <section className="adv-card adv-form">
-          <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">4</span><h2 className="adv-step-title">Pay</h2></div>
-          <p className="adv-muted">Complete payment to schedule the campaign for your selected dates.</p>
-          <div className="adv-scroll">
-            <PaymentOptionsPanel featureKey="ads" amountCents={amount} refId={campaignId} description={`Ledgerline ad · ${businessName || title}`} />
-          </div>
-        </section>
-      ) : null}
     </form>
   );
 }

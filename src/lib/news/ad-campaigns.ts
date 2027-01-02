@@ -80,6 +80,8 @@ export const rejectCampaignFn = createServerFn({ method: "POST" })
     const sql = await adminSql((context as any).userId);
     await sql`update house_ads set status = 'rejected', admin_notes = ${data.reason.slice(0, 300)}, updated_at = now() where id = ${data.id}`;
     await sql`insert into ad_audit (ad_id, actor_id, action) values (${data.id}, ${(context as any).userId}, 'rejected')`;
+    const { refundAdWallet } = await import("@/lib/news/ad-wallet.server");
+    await refundAdWallet(data.id);
     return { ok: true };
   });
 
@@ -87,7 +89,10 @@ export const listAdvertisersFn = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     const sql = await adminSql((context as any).userId);
-    return await sql`select * from advertiser_profiles order by updated_at desc limit 500`;
+    const { ensureAdWallet } = await import("@/lib/news/ad-wallet.server");
+    await ensureAdWallet();
+    return await sql`select p.*, coalesce(w.balance_cents, 0) as wallet_cents from advertiser_profiles p
+      left join ad_wallets w on w.user_id = p.user_id order by p.updated_at desc limit 500`;
   });
 
 export const setAdvertiserFlagFn = createServerFn({ method: "POST" })
@@ -112,5 +117,29 @@ export const setAdvertiserActivationFeeFn = createServerFn({ method: "POST" })
     // Changing the fee does not undo a payment already made.
     await sql`update advertiser_profiles set activation_fee_cents = ${kes * 100}, updated_at = now() where user_id = ${d.userId}`;
     await sql`insert into ad_audit (ad_id, actor_id, action) values (${d.userId}, ${(context as any).userId}, ${`advertiser activation fee: KSh ${kes}`})`;
+    return { ok: true };
+  });
+
+export const getAdvertiserDepositFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await adminSql((context as any).userId);
+    const { ensureAdvertiserSchema } = await import("./advertiser-schema");
+    await ensureAdvertiserSchema();
+    const r: any = (await sql`select advertiser_deposit_cents as c from site_settings where id = 1`)[0];
+    return { kes: Number(r?.c || 0) / 100 };
+  });
+
+export const setAdvertiserDepositFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { kes: number }) => d)
+  .handler(async ({ context, data: d }) => {
+    const sql = await adminSql((context as any).userId);
+    const { ensureAdvertiserSchema } = await import("./advertiser-schema");
+    await ensureAdvertiserSchema();
+    const kes = Math.floor(Number(d.kes));
+    if (!Number.isFinite(kes) || kes < 0 || kes > 1000000) throw new Error("Enter an amount from 0 to 1,000,000 KSh. 0 means no deposit.");
+    await sql`update site_settings set advertiser_deposit_cents = ${kes * 100} where id = 1`;
+    await sql`insert into ad_audit (ad_id, actor_id, action) values ('site', ${(context as any).userId}, ${`advertiser activation deposit: KSh ${kes}`})`;
     return { ok: true };
   });

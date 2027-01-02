@@ -191,18 +191,9 @@ export async function sendTemplatedMessage(
 
   if (channel === "email") {
     try {
-      const host = process.env.SMTP_HOST;
-      const user = process.env.SMTP_USER;
-      const pass = process.env.SMTP_PASS;
-      if (host && user) {
-        const nodemailer = await import("nodemailer");
-        const t = nodemailer.createTransport({
-          host,
-          port: Number(process.env.SMTP_PORT || 587),
-          auth: { user, pass },
-        });
-        await t.sendMail({
-          from: `"${BRAND_NAME}" <${process.env.SMTP_FROM || user}>`,
+      const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+      if (await mailReady()) {
+        await sendMail({
           to,
           subject,
           text: body,

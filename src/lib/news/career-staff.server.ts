@@ -316,6 +316,12 @@ export async function adminResolvePaymentVerificationFn({ data, context }: { dat
     );
     if (data.status === "approved") {
       // Fulfill common features
+      if (["ad_wallet_deposit", "advertiser_activation"].includes(row.feature_key) && row.ref_id) {
+        const { creditAdWallet } = await import("@/lib/news/ad-wallet.server");
+        // Keyed by the transaction code, so the same payment cannot be approved twice.
+        const code = String(row.proof_ref || "").trim().toUpperCase();
+        await creditAdWallet(String(row.ref_id), Number(row.amount_cents || 0), `manual:${code || row.id}`, "Deposit confirmed by admin");
+      }
       if (row.feature_key === "predictions" && row.ref_id) {
         await q(
           `insert into prediction_unlocks (id, prediction_id, user_id, amount_cents, payment_method, payment_ref)
@@ -340,7 +346,8 @@ export async function adminResolvePaymentVerificationFn({ data, context }: { dat
       if (row.feature_key === "advertiser_activation" && row.ref_id) {
         await q(
           `update advertiser_profiles set activation_paid_at = now(), updated_at = now()
-           where user_id = $1 and activation_fee_cents > 0 and activation_fee_cents <= $2 and activation_paid_at is null`,
+           where user_id = $1 and coalesce(nullif(activation_fee_cents, 0), (select advertiser_deposit_cents from site_settings where id = 1), 0) > 0
+         and coalesce(nullif(activation_fee_cents, 0), (select advertiser_deposit_cents from site_settings where id = 1), 0) <= $2 and activation_paid_at is null`,
           [row.ref_id, Number(row.amount_cents || 0)],
         ).catch(() => null);
       }

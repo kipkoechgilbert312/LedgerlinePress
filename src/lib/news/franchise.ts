@@ -1,20 +1,19 @@
-import { createServerFn } from "@tanstack/react-start";
+import { oncePerInstance } from "@/lib/once";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 
 const DDL: string[] = ["create table if not exists franchises (id text primary key, name text not null, slug text not null unique, description text not null default '', guidelines text not null default '', cover text not null default '', icon text not null default '', accent text not null default '#be123c', active boolean not null default true, submissions boolean not null default true, homepage boolean not null default true, sort int not null default 100, seo_title text not null default '', seo_description text not null default '', created_by text not null default '', created_at timestamptz not null default now(), updated_at timestamptz not null default now())", "alter table articles add column if not exists franchise_id text references franchises(id)", "alter table articles add column if not exists franchise_image text not null default ''", "alter table articles add column if not exists reviewed_at timestamptz", "create table if not exists franchise_audit (id bigserial primary key, actor text not null, action text not null, target text not null, note text not null default '', at timestamptz not null default now())", "insert into franchises (id,name,slug,description,icon,accent,sort) values ('fr-the-life-nobody-sees','The Life Nobody Sees','the-life-nobody-sees','Human stories','💗','#be185d',1),('fr-the-kenyan-reality-check','The Kenyan Reality Check','the-kenyan-reality-check','Money and everyday life','👛','#1d4ed8',2),('fr-nobody-told-me-this','Nobody Told Me This','nobody-told-me-this','Lessons and experiences','💡','#b45309',3),('fr-kenya-you-probably-dont-know','Kenya You Probably Don''t Know','kenya-you-probably-dont-know','Discoveries','🧭','#047857',4),('fr-the-great-kenyan-debate','The Great Kenyan Debate','the-great-kenyan-debate','Reader participation','💬','#6d28d9',5),('fr-the-business-nobody-notices','The Business Nobody Notices','the-business-nobody-notices','Business discoveries','🏪','#c2410c',6),('fr-if-we-could-turn-back-time','If We Could Turn Back Time','if-we-could-turn-back-time','Nostalgia','🕰️','#475569',7),('fr-the-opportunity-radar','The Opportunity Radar','the-opportunity-radar','Practical opportunities','🎯','#0f766e',8) on conflict do nothing", "alter table franchises add column if not exists archived boolean not null default false", "alter table articles add column if not exists franchise_publish_at timestamptz", "create table if not exists franchise_polls (id text primary key, question text not null, yes_label text not null, no_label text not null, active boolean not null default true, created_at timestamptz not null default now())", "create table if not exists franchise_votes (poll_id text not null references franchise_polls(id), user_id text not null, choice int not null, primary key (poll_id, user_id))", "create table if not exists franchise_rates (id int primary key, post int, view int, \"like\" int, comment int, share int, updated_at timestamptz not null default now())", "alter table franchise_rates add column if not exists show_to_authors boolean not null default true", "alter table franchise_rates add column if not exists authors_can_create boolean not null default true"];
-let ready: Promise<any> | null = null;
+const ensureTables = oncePerInstance(async () => {
+  const { getSql } = await import("@/lib/db");
+  const sql = await getSql();
+  for (const s of DDL) await sql.query(s);
+});
 /** Runs a query, creating and seeding the franchise tables on first use. */
 async function db() {
   const { getSql } = await import("@/lib/db");
   const sql = await getSql();
   const run = (text: string, params: unknown[] = []): Promise<any[]> => sql.query(text, params) as any;
-  ready ??= (async () => {
-    for (const s of DDL) await run(s);
-  })().catch((e) => {
-    ready = null;
-    throw e;
-  });
-  await ready;
+  await ensureTables();
   await run(`update articles set status='approved', published_at=franchise_publish_at, franchise_publish_at=null where franchise_id is not null and status='draft' and franchise_publish_at <= now()`);
   return run;
 }
@@ -94,7 +93,7 @@ export const franchiseSaveFn = createServerFn({ method: "POST" })
  * Saves a franchise story for a signed-in author or staff member. Shared by the franchise desk
  * and the article composers, so every route applies the same rules.
  */
-export async function saveFranchiseStory(userId: string, data: any) {
+async function saveFranchiseStoryImpl(userId: string, data: any) {
     const { run, admin, reviewer } = await who(userId);
     if (!reviewer && !(await policy(run)).authorsCanCreate) {
       throw new Error("Franchise stories are closed to authors right now. Your editor can reopen them.");
@@ -379,3 +378,5 @@ export const franchisePolicySaveFn = createServerFn({ method: "POST" })
     );
     return { showRatesToAuthors: show, authorsCanCreate: create };
   });
+
+export const saveFranchiseStory = createServerOnlyFn(saveFranchiseStoryImpl);

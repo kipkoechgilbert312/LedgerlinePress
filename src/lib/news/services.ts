@@ -3,7 +3,7 @@
  * Admin manages catalogue; customers preview free and pay to unlock delivery/download.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { renderPremiumCvHtml } from "./cv-templates";
 
@@ -441,23 +441,15 @@ export async function deliverCvAfterPayment(orderId: string): Promise<{ emailed:
   return { emailed, reason: emailed ? undefined : "SMTP not configured or send failed" };
 }
 
-async function sendCvEmail(opts: {
+async function sendCvEmailImpl(opts: {
   to: string;
   subject: string;
   customerName: string;
   htmlCv: string;
   filename: string;
 }): Promise<boolean> {
-  const { getSql } = await import("@/lib/db");
-  const sql = await getSql();
-  const rows = await sql`
-    select smtp_host, smtp_port, smtp_user, smtp_password, smtp_secure, smtp_from_email, smtp_from_name
-    from site_settings where id = 1
-  `;
-  const r = rows[0] || {};
-  const host = String(r.smtp_host || "");
-  const fromEmail = String(r.smtp_from_email || "");
-  const bodyText =
+  const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+const bodyText =
     `Hi ${opts.customerName},\n\n` +
     `Your professional CV is ready. Open the attached HTML file on your phone or computer, then use Print → Save as PDF if you need a PDF.\n\n` +
     `You can also return to the CV builder and download again anytime with your order link.\n\n` +
@@ -467,25 +459,11 @@ async function sendCvEmail(opts: {
     `<p>Your professional CV is ready. The full document is attached as <strong>${opts.filename}</strong>.</p>` +
     `<p>On your phone: open the attachment in a browser, then use <em>Share / Print → Save as PDF</em> if needed.</p>` +
     `<p>— LedgerlinePress</p>`;
-  if (!host || !fromEmail) {
-    console.warn("[cv-email] SMTP not configured; CV not emailed to", opts.to);
-    console.info("[cv-email] subject", opts.subject);
+  if (!(await mailReady())) {
+    console.warn("[cv-email] email not configured; CV not emailed to", opts.to);
     return false;
   }
-  const nodemailer = await import("nodemailer").catch(() => null);
-  if (!nodemailer) {
-    console.error("[cv-email] nodemailer missing");
-    return false;
-  }
-  const port = Number(r.smtp_port) || 587;
-  const transport = nodemailer.createTransport({
-    host,
-    port,
-    secure: r.smtp_secure === true || r.smtp_secure === "t" || r.smtp_secure === "true",
-    auth: r.smtp_user ? { user: String(r.smtp_user), pass: String(r.smtp_password || "") } : undefined,
-  });
-  await transport.sendMail({
-    from: `"${String(r.smtp_from_name || "LedgerlinePress")}" <${fromEmail}>`,
+  await sendMail({
     to: opts.to,
     subject: opts.subject,
     text: bodyText,
@@ -1072,3 +1050,5 @@ export const deliverCvOrderFn = createServerFn({ method: "POST" })
     }
     return deliverCvAfterPayment(data.orderId);
   });
+
+const sendCvEmail = createServerOnlyFn(sendCvEmailImpl);

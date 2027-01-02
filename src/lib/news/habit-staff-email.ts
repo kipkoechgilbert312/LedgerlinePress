@@ -7,19 +7,11 @@ export async function sendStaffInviteEmail(input: {
   siteUrl: string;
 }) {
   try {
-    const nodemailer = await import("nodemailer");
-    const host = process.env.SMTP_HOST || "";
-    const user = process.env.SMTP_USER || "";
-    const pass = process.env.SMTP_PASS || "";
-    if (!host || !user) {
+    const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+    if (!(await mailReady())) {
       console.info("[staff-invite] SMTP not configured; skip email to", input.to);
       return { sent: false };
     }
-    const transporter = nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT || 587),
-      auth: { user, pass },
-    });
     const loginUrl = `${input.siteUrl.replace(/\/$/, "")}/login`;
     const body = [
       `You have been assigned a staff role: ${input.title}`,
@@ -30,8 +22,7 @@ export async function sendStaffInviteEmail(input: {
       ``,
       `Please change your password after first login.\n\n— From LedgerlinePress`,
     ].join("\n");
-    await transporter.sendMail({
-      from: `"LedgerlinePress" <${process.env.SMTP_FROM || user}>`,
+    await sendMail({
       to: input.to,
       subject: `LedgerlinePress staff access — ${input.title}`,
       text: body,

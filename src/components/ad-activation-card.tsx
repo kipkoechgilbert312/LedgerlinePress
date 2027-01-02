@@ -37,7 +37,7 @@ export function AdActivationCard({ access, userId, onRefresh }: { access: Access
     access.stage === "suspended"
       ? "Account suspended"
       : access.stage === "awaiting_payment"
-        ? "Activate your premium account"
+        ? "Pay your activation deposit"
         : "Activate your advertiser account";
 
   return (
@@ -45,7 +45,9 @@ export function AdActivationCard({ access, userId, onRefresh }: { access: Access
       <div>
         <h2 id="adv-activate-title" className="adv-card-title">{title}</h2>
         <p className="adv-muted" style={{ marginTop: 4 }}>
-          Your account becomes active once your email is verified or an admin approves it. Campaigns can be created after that.
+          {access.feeCents > 0
+            ? `Verify your email (or get admin approval), then pay the ${money(access.feeCents)} activation deposit. Campaigns can be created after that.`
+            : "Your account becomes active once your email is verified or an admin approves it. Campaigns can be created after that."}
         </p>
       </div>
 
@@ -55,7 +57,7 @@ export function AdActivationCard({ access, userId, onRefresh }: { access: Access
 
       {access.stage === "awaiting_verification" ? (
         <div className="adv-notice adv-stack" style={{ gap: 10 }}>
-          <p>Verify your email address ({deliverableAddress(access.email)}) to activate your account, or wait for admin approval.</p>
+          <p>Verify your email address ({deliverableAddress(access.email)}) {access.feeCents > 0 ? "to continue" : "to activate your account"}, or wait for admin approval.</p>
           <div className="adv-row">
             <button type="button" className="adv-btn adv-btn-ghost adv-btn-sm" disabled={sending} onClick={() => void send()}>
               {sending ? "Sending…" : "Send verification link"}
@@ -68,13 +70,13 @@ export function AdActivationCard({ access, userId, onRefresh }: { access: Access
       {access.stage === "awaiting_payment" ? (
         <div className="adv-stack" style={{ gap: 12 }}>
           <p>{access.message}</p>
-          <p className="adv-muted">Activation fee: <strong style={{ color: "var(--adv-ink)" }}>{money(access.feeCents)}</strong></p>
+          <p className="adv-muted">Added to your wallet to pay for campaigns. Activation deposit: <strong style={{ color: "var(--adv-ink)" }}>{money(access.feeCents)}</strong></p>
           <div className="adv-scroll">
             <PaymentOptionsPanel
               featureKey="advertiser_activation"
               amountCents={access.feeCents}
               refId={userId}
-              description={`Advertiser activation · ${access.businessName || "account"}`}
+              description={`Advertiser activation deposit · ${access.businessName || "account"}`}
             />
           </div>
           <div className="adv-row">

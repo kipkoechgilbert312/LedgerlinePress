@@ -1,8 +1,8 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 
-async function ready(userId: string, adminOnly: boolean) {
+async function readyImpl(userId: string, adminOnly: boolean) {
   const { ensureAdBilling } = await import("./ad-billing.server");
   await ensureAdBilling();
   const sql = await getSql();
@@ -43,3 +43,5 @@ export const saveAdBillingFn = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+const ready = createServerOnlyFn(readyImpl);

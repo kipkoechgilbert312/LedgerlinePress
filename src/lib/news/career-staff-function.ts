@@ -1,3 +1,4 @@
+import { authMiddleware } from "@/lib/auth/middleware";
 import { createServerFn } from "@tanstack/react-start";
 
 const server = () => import("./career-staff.server");
@@ -115,17 +116,17 @@ export const submitPaymentVerificationFn = createServerFn({ method: "POST" })
     (await server()).submitPaymentVerificationFn({ data, context }),
   );
 
-export const adminListPaymentVerificationsFn = createServerFn({ method: "GET" }).handler(
-  async ({ context }) => {
-    try {
-      return await (await server()).adminListPaymentVerificationsFn({ context } as any);
-    } catch {
-      return await (await server()).adminListPaymentVerificationsFn();
-    }
-  },
-);
+export const adminListPaymentVerificationsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const { requireRole, ADMIN_ROLES } = await import("@/lib/auth/staff-guard.server");
+    await requireRole(context, ADMIN_ROLES);
+    return (await server()).adminListPaymentVerificationsFn({ context } as any);
+  });
 
+// Approving a payment releases money and paid features, so only admins may do it.
 export const adminResolvePaymentVerificationFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
   .validator(
     (d: {
       id: string;
@@ -133,9 +134,11 @@ export const adminResolvePaymentVerificationFn = createServerFn({ method: "POST"
       adminNote?: string;
     }) => d,
   )
-  .handler(async ({ data, context }) =>
-    (await server()).adminResolvePaymentVerificationFn({ data, context }),
-  );
+  .handler(async ({ data, context }) => {
+    const { requireRole, ADMIN_ROLES } = await import("@/lib/auth/staff-guard.server");
+    await requireRole(context, ADMIN_ROLES);
+    return (await server()).adminResolvePaymentVerificationFn({ data, context });
+  });
 
 export const getFeatureAutoPaymentFn = createServerFn({ method: "GET" })
   .validator((d: { featureKey: string }) => d)

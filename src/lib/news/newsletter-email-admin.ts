@@ -23,7 +23,7 @@ export const adminNewsletterEmailStateFn = createServerFn({ method: "GET" })
       (select title from newsletter_issues i where i.id = j.issue_id) as issue_title
       from newsletter_send_jobs j order by j.created_at desc limit 20`;
     const pending = await sql`select count(*)::int as n from newsletter_deliveries where status in ('queued','sending')`;
-    return { provider: String(settings?.provider || "smtp"), providers: PROVIDERS, issues, jobs, pending: Number(pending[0]?.n || 0) };
+    return { provider: settings?.provider === "postmark" ? "postmark" : "smtp", providers: PROVIDERS, issues, jobs, pending: Number(pending[0]?.n || 0) };
   });
 
 export const adminSetNewsletterProviderFn = createServerFn({ method: "POST" })

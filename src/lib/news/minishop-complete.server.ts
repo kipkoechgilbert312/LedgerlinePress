@@ -6,7 +6,7 @@
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
-import { brandEmailFrom, brandSubject, brandBody, BRAND_NAME } from "./ledgerlinepress-branding";
+import { brandSubject, brandBody, BRAND_NAME } from "./ledgerlinepress-branding";
 import { applyEarningsDeduction } from "./classifieds-complete.server";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
@@ -30,18 +30,9 @@ function orderNo() {
 async function sendMail(to: string, subject: string, body: string) {
   if (!to || !to.includes("@")) return;
   try {
-    const host = process.env.SMTP_HOST;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-    if (!host || !user) return;
-    const nodemailer = await import("nodemailer");
-    const t = nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT || 587),
-      auth: { user, pass },
-    });
-    await t.sendMail({
-      from: brandEmailFrom(process.env.SMTP_FROM || user),
+    const { mailReady, sendMail: deliver } = await import("@/lib/email/mailer.server");
+    if (!(await mailReady())) return;
+    await deliver({
       to,
       subject: brandSubject(subject),
       text: brandBody(body),

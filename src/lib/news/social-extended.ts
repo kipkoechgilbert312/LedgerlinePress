@@ -2,7 +2,7 @@
  * Social extensions: reports, blocks, inbox, pages/groups, profile lock, reels, admin tools.
  */
 import { getSql } from "@/lib/db";
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { canUseInAppMessaging } from "@/lib/news/messaging-access";
 import { createNotification } from "./reader";
@@ -628,7 +628,7 @@ export async function updateSocialProfile(
 
 // ── Enhanced create post (word limit, media kinds, share, page) ───
 
-export async function createRichPost(input: {
+async function createRichPostImpl(input: {
   userId: string;
   body: string;
   imageUrl?: string;
@@ -1357,3 +1357,5 @@ export const saveAdSurfacesFn = createServerFn({ method: "POST" })
     if (!context.userId) throw new Error("Sign in");
     return saveAdSurfaces(context.userId, data);
   });
+
+export const createRichPost = createServerOnlyFn(createRichPostImpl);

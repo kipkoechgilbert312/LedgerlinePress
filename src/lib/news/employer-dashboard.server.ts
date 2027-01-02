@@ -1,4 +1,4 @@
-import { brandEmailFrom, brandSubject, brandBody } from "./ledgerlinepress-branding";
+import { brandSubject, brandBody } from "./ledgerlinepress-branding";
 /**
  * Elegant employer dashboard: company profile, jobs, applicants, screening
  * (timer + anti-cheat flags), interviews, career advice / CV services (premium).
@@ -111,10 +111,8 @@ async function requireEmployer(ctx: any) {
 async function enqueueMail(to: string, subject: string, body: string) {
   if (!to || !to.includes("@")) return;
   try {
-    const host = process.env.SMTP_HOST;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-    if (!host || !user) {
+    const { mailReady, sendMail } = await import("@/lib/email/mailer.server");
+    if (!(await mailReady())) {
       await q(
         `insert into employer_notifications (id, to_email, subject, body, status, kind)
          values ($1,$2,$3,$4,'pending','message')`,
@@ -122,13 +120,7 @@ async function enqueueMail(to: string, subject: string, body: string) {
       ).catch(() => null);
       return;
     }
-    const nodemailer = await import("nodemailer");
-    const t = nodemailer.createTransport({
-      host,
-      port: Number(process.env.SMTP_PORT || 587),
-      auth: { user, pass },
-    });
-    await t.sendMail({ from: brandEmailFrom(process.env.SMTP_FROM || user), to, subject: brandSubject(subject), text: brandBody(body) });
+    await sendMail({ to, subject: brandSubject(subject), text: brandBody(body) });
     await q(
       `insert into employer_notifications (id, to_email, subject, body, status, kind)
        values ($1,$2,$3,$4,'sent','message')`,
