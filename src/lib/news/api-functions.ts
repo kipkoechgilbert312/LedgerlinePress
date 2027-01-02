@@ -935,6 +935,8 @@ export {
   floatAdjustFn,
   floatAccountMetaFn,
   floatCreateAccountFn,
+  floatTopupsFn,
+  initiateFloatTopupFn,
 } from "./float";
 
 export { listReportsFn } from "./reports";

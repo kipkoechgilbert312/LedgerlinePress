@@ -335,6 +335,107 @@ export async function resolveMpesaFloatAccount(shortcode: string): Promise<strin
   return text(any[0]?.id) || "float-mpesa-paybill";
 }
 
+
+/** A float top-up paid by M-Pesa STK push. */
+export type FloatTopupRow = {
+  id: string;
+  accountId: string;
+  accountLabel: string;
+  phone: string;
+  amountCents: number;
+  status: string;
+  mpesaReceipt: string;
+  resultDesc: string;
+  createdAt: string;
+  completedAt: string;
+};
+
+export async function listFloatTopups(accountId?: string, limit = 20): Promise<FloatTopupRow[]> {
+  const sql = await getSql();
+  const lim = Math.min(100, Math.max(1, limit));
+  const rows = accountId
+    ? await sql`
+        select t.*, a.label as account_label
+        from float_topups t join float_accounts a on a.id = t.account_id
+        where t.account_id = ${accountId}
+        order by t.created_at desc
+        limit ${lim}
+      `
+    : await sql`
+        select t.*, a.label as account_label
+        from float_topups t join float_accounts a on a.id = t.account_id
+        order by t.created_at desc
+        limit ${lim}
+      `;
+  return rows.map((r: Record<string, any>) => ({
+    id: text(r.id),
+    accountId: text(r.account_id),
+    accountLabel: text(r.account_label),
+    phone: text(r.phone),
+    amountCents: num(r.amount_cents),
+    status: text(r.status),
+    mpesaReceipt: text(r.mpesa_receipt),
+    resultDesc: text(r.result_desc),
+    createdAt: text(r.created_at),
+    completedAt: text(r.completed_at),
+  }));
+}
+
+/**
+ * Called by the M-Pesa STK callback. Only a pending top-up that matches the
+ * CheckoutRequestID is settled, and it is credited once. The amount must match
+ * what was requested; a mismatch is recorded as failed and credits nothing.
+ */
+export async function settleFloatTopup(input: {
+  checkoutRequestId: string;
+  succeeded: boolean;
+  receipt: string;
+  amountKes: number;
+  resultDesc: string;
+}): Promise<"credited" | "failed" | "ignored"> {
+  const sql = await getSql();
+  const checkout = text(input.checkoutRequestId).slice(0, 120);
+  if (!checkout) return "ignored";
+  const found = await sql`
+    select id, account_id, phone, amount_cents, created_by
+    from float_topups
+    where checkout_request_id = ${checkout} and status = 'pending'
+    limit 1
+  `;
+  const row = found[0];
+  if (!row) return "ignored";
+
+  const receipt = text(input.receipt).slice(0, 60);
+  let status: "completed" | "failed" = input.succeeded ? "completed" : "failed";
+  let detail = text(input.resultDesc).slice(0, 300);
+  const expectedCents = num(row.amount_cents);
+  const paidCents = Math.round(num(input.amountKes) * 100);
+  if (input.succeeded && Math.abs(expectedCents - paidCents) > 100) {
+    status = "failed";
+    detail = `Amount mismatch: requested KES ${expectedCents / 100}, M-Pesa reported KES ${input.amountKes}.`;
+  }
+
+  const claimed = await sql`
+    update float_topups
+    set status = ${status}, mpesa_receipt = ${receipt}, result_desc = ${detail}, completed_at = now()
+    where id = ${row.id} and status = 'pending'
+    returning id
+  `;
+  if (!claimed[0]) return "ignored";
+  if (status !== "completed") return "failed";
+
+  await creditInboundDeposit({
+    source: "mpesa_stk",
+    externalRef: receipt || checkout,
+    accountId: text(row.account_id),
+    amountCents: expectedCents,
+    payer: text(row.phone),
+    detail: "Float top-up via M-Pesa",
+    actorId: text(row.created_by) || "system",
+  });
+  return "credited";
+}
+
 // ---------- Server functions ----------
 
 export const floatAccountsFn = createServerFn({ method: "GET" })
@@ -428,4 +529,60 @@ export const floatCreateAccountFn = createServerFn({ method: "POST" })
     await requireAdmin((context as any).userId);
     const id = await createFloatAccount(data);
     return { id };
+  });
+
+export const floatTopupsFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((input: { accountId?: string; limit?: number } = {}) => input)
+  .handler(async ({ context, data }) => {
+    await requireAdmin((context as any).userId);
+    return listFloatTopups(data?.accountId, data?.limit);
+  });
+
+/** Sends an M-Pesa STK prompt to the customer's phone for a Till or Paybill float account. */
+export const initiateFloatTopupFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((input: { accountId: string; amountKes: number; phone: string }) => input)
+  .handler(async ({ context, data }) => {
+    const userId = (context as any).userId as string;
+    await requireAdmin(userId);
+    const sql = await getSql();
+
+    const kes = Math.round(Number(data.amountKes));
+    if (!Number.isFinite(kes) || kes < 1 || kes > 250000) {
+      throw new Error("Enter an amount between KES 1 and KES 250,000.");
+    }
+    const phone = text(data.phone).replace(/\D/g, "");
+    if (phone.length < 9 || phone.length > 12) {
+      throw new Error("Enter the M-Pesa phone number that will receive the prompt.");
+    }
+
+    const acc = await sql`select id, kind, identifier, active from float_accounts where id = ${text(data.accountId)}`;
+    const account = acc[0];
+    if (!account || !flag(account.active)) throw new Error("Choose an active float account.");
+    if (!["mpesa_till", "mpesa_paybill"].includes(text(account.kind))) {
+      throw new Error("M-Pesa top-ups go to a Till or Paybill account.");
+    }
+
+    const { getMpesaConfigFromSettings, stkPush } = await import("./mpesa");
+    const cfg = await getMpesaConfigFromSettings();
+    if (!cfg.enabled || !cfg.shortcode) throw new Error("M-Pesa is not enabled. Turn it on in Settings first.");
+    const numbersOnAccount = text(account.identifier).split(/\D+/);
+    if (!numbersOnAccount.includes(cfg.shortcode)) {
+      throw new Error(
+        `This account's number does not match the M-Pesa shortcode ${cfg.shortcode}. Update the account details first.`,
+      );
+    }
+
+    const origin = (typeof process !== "undefined" && process.env.BETTER_AUTH_URL) || "";
+    const callbackUrl = `${origin.replace(/\/$/, "")}/api/mpesa/stk-callback`;
+    const push = await stkPush(cfg, phone, kes, "FLOATTOPUP", "Float top-up", callbackUrl);
+    if (!push.checkoutRequestId) throw new Error("M-Pesa did not return a checkout reference. Try again.");
+
+    const id = crypto.randomUUID();
+    await sql`
+      insert into float_topups (id, account_id, phone, amount_cents, checkout_request_id, status, created_by)
+      values (${id}, ${text(account.id)}, ${phone}, ${kes * 100}, ${push.checkoutRequestId}, 'pending', ${userId})
+    `;
+    return { id, checkoutRequestId: push.checkoutRequestId, amountKes: kes, shortcode: cfg.shortcode };
   });

@@ -7,6 +7,7 @@ import { assertRegistrationAllowedFn, ensureProfileFn } from "@/lib/news/api-fun
 import { saveBusinessFn } from "@/lib/news/ad-advertiser";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { AuthShell } from "@/components/auth-shell";
+import { Eye, EyeOff } from "lucide-react";
 
 const field = "ll-field";
 
@@ -16,6 +17,9 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [remember, setRemember] = useState(false);
   const register = mode === "register";
   const { user, isPending } = useCurrentUserState();
   useEffect(() => {
@@ -50,7 +54,7 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
           /* finished on the dashboard */
         }
       } else {
-        const r = await authClient.signIn.email({ email: authEmail, password, fetchOptions });
+        const r = await authClient.signIn.email({ email: authEmail, password, rememberMe: remember, fetchOptions });
         if (r.error) throw new Error(r.error.message || tx("Email or password is incorrect."));
       }
       window.location.assign("/advertiser");
@@ -72,11 +76,38 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
     }
   }
 
-  const input = (name: string, label: string, type = "text", auto = "off") => (
-    <label className="ll-label">{tx(label)}
-      <input name={name} type={type} autoComplete={auto} required minLength={type === "password" ? 8 : undefined} className={field} />
-    </label>
-  );
+  const input = (name: string, label: string, type = "text", auto = "off") => {
+    const isPassword = type === "password";
+    const isConfirm = name === "confirm";
+    const shown = isConfirm ? showConfirm : showPw;
+    const toggle = isConfirm ? setShowConfirm : setShowPw;
+    return (
+      <label className="ll-label">{tx(label)}
+        <span className="relative block">
+          <input
+            name={name}
+            type={isPassword && shown ? "text" : type}
+            autoComplete={auto}
+            required
+            minLength={isPassword ? 8 : undefined}
+            className={isPassword ? `${field} pr-12` : field}
+          />
+          {isPassword ? (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-label={shown ? tx("Hide password") : tx("Show password")}
+              title={shown ? tx("Hide password") : tx("Show password")}
+              onClick={() => toggle((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            >
+              {shown ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          ) : null}
+        </span>
+      </label>
+    );
+  };
 
   const story = {
     icon: "📣",
@@ -118,7 +149,13 @@ export function AdvertiserAuth({ mode }: { mode: "register" | "login" }) {
             <span>{tx("I accept the")}{" "}<a href="/terms" target="_blank" className="underline">{tx("terms")}</a>{" "}{tx("and")}{" "}<a href="/privacy" target="_blank" className="underline">{tx("privacy policy")}</a>.</span>
           </label>
         ) : (
-          <button type="button" className="block text-sm font-semibold underline" onClick={(e) => void reset(e.currentTarget.form)}>{tx("Forgot password?")}</button>
+          <div className="flex items-center justify-between gap-3 text-sm">
+            <label className="flex cursor-pointer items-center gap-2 text-slate-600">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
+              {tx("Remember me")}
+            </label>
+            <button type="button" className="font-semibold underline" onClick={(e) => void reset(e.currentTarget.form)}>{tx("Forgot password?")}</button>
+          </div>
         )}
         {error ? <p role="alert" className="ll-alert">{tx(error)}</p> : null}
         {info ? <p role="status" className="text-sm">{tx(info)}</p> : null}

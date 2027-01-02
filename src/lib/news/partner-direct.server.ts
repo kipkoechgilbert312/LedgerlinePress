@@ -166,7 +166,7 @@ export async function fulfillPartnerDirectSubFn(opts?: { data?: any; context?: a
       const { recordFloatMovement } = await import("./float");
       await recordFloatMovement({
         accountId: "float-platform-revenue",
-        kind: "credit",
+        kind: "sponsorship_in",
         amountCents: Number((sub as any).amount_cents),
         note: "Partner direct-receive fee",
         ref: data.subscriptionId,
@@ -380,8 +380,8 @@ export async function adminWithdrawPlatformFundsFn(opts?: { data?: any; context?
       const { recordFloatMovement } = await import("./float");
       await recordFloatMovement({
         accountId: "float-platform-revenue",
-        kind: "debit",
-        amountCents: amount,
+        kind: "payout_out",
+        amountCents: -amount,
         note: data.note || "Admin platform withdrawal",
         ref: crypto.randomUUID(),
         actorId: uid(context) || "",

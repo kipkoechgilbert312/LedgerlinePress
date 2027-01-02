@@ -35,7 +35,8 @@ import {
   EventsHubReconciliationPanel,
 } from "@/components/eventshub-desk-panels";
 import { RewardPolicyPanel } from "@/components/reward-policy-admin";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, Clock, Info, Landmark, Layers, Lock, Minus, Smartphone, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { AdminNavLayoutPanel } from "@/components/admin-nav-layout-panel";
 import { AdminAccountPathwaysPanel } from "@/components/admin-account-pathways-panel";
 import { AdminServiceEditor, AdminRevampSubmissions } from "@/components/admin-services-editor";
@@ -66,7 +67,7 @@ import {
   adsFn,
 } from "@/lib/news/api-functions";
 import { categoryLabel, kindLabel, money, statusLabel } from "@/lib/news/format";
-import { CATEGORIES, type DeskData, type DeskStory, type PersonRow, type Result } from "@/lib/news/types";
+import { CATEGORIES, type DeskData, type DeskStory, type LedgerRow, type Payable, type PersonRow, type Result } from "@/lib/news/types";
 import { DEFAULT_CATEGORIES } from "@/lib/news/categories";
 import { deskTabsForRole, STAFF_ROLES, CONTRIBUTOR_ROLE_IDS, isContributorRole } from "@/lib/news/staff";
 import {
@@ -114,97 +115,6 @@ const WRITER = ["Overview", "Stories", "Earnings", "Comments", "Payouts", "Refer
 const EDITOR_EXTRA = ["Graphics"];
 
 /** Country-aware payout methods (admin gateways + user country). */
-function PayoutMethodSelect({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const [methods, setMethods] = useState<{ code: string; name: string }[]>([]);
-  const [country, setCountry] = useState("KE");
-  const [busyCc, setBusyCc] = useState(false);
-
-  async function loadFor(cc?: string) {
-    try {
-      const m = await import("@/lib/news/api-functions");
-      if (cc) {
-        try {
-          await m.setMyCountryFn({ data: { country: cc } });
-        } catch { /* */ }
-      }
-      const mine = await m.myPaymentMethodsFn();
-      setCountry(String(mine.country || cc || "KE").toUpperCase().slice(0, 2) || "KE");
-      if (mine.methods?.length) {
-        setMethods(mine.methods.map((x: any) => ({ code: x.code, name: x.name })));
-        return;
-      }
-    } catch { /* */ }
-    try {
-      const { withdrawalMethodsFn } = await import("@/lib/news/api-functions");
-      const rows = await withdrawalMethodsFn();
-      const enabled = (rows || [])
-        .filter((m: { enabled?: boolean }) => m.enabled !== false)
-        .map((m: { code: string; name: string }) => ({ code: m.code, name: m.name }));
-      setMethods(
-        enabled.length
-          ? enabled
-          : [
-              { code: "mpesa", name: "M-Pesa" },
-              { code: "bank", name: "Bank" },
-              { code: "paypal", name: "PayPal" },
-              { code: "usdt", name: "USDT" },
-            ],
-      );
-    } catch {
-      setMethods([
-        { code: "mpesa", name: "M-Pesa" },
-        { code: "bank", name: "Bank" },
-        { code: "paypal", name: "PayPal" },
-      ]);
-    }
-  }
-
-  useEffect(() => {
-    void loadFor();
-  }, []);
-
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-[9rem] flex-1 text-xs">
-          <span className="mb-1 block font-semibold text-mute">Your country</span>
-          <select
-            className={inputClass}
-            value={country}
-            disabled={busyCc}
-            onChange={(e) => {
-              const cc = e.target.value;
-              setBusyCc(true);
-              void loadFor(cc).finally(() => setBusyCc(false));
-            }}
-          >
-            {["KE", "TZ", "UG", "RW", "NG", "GH", "ZA", "US", "GB", "CA", "DE", "FR", "IN", "AE", "OTHER"].map((c) => (
-              <option key={c} value={c}>
-                {c === "OTHER" ? "Other / rest of world" : c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="pb-2 text-xs text-mute">Methods available for your country.</p>
-      </div>
-      <select className={inputClass} value={value} onChange={(e) => onChange(e.target.value)}>
-        {methods.map((m) => (
-          <option key={m.code} value={m.code}>
-            {m.name}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-
 /** Instant desk shell so login never waits on network before the UI paints. */
 
 /** Ensure every desk list field is an array so UI never crashes on partial/cache data. */
@@ -1662,46 +1572,245 @@ function Stories({
   );
 }
 
-function Earnings({ data }: { data: DeskData }) {
-  // Elegant author hub also available at /author/dashboard
+/** Friendly name for a payout method code. */
+function methodLabelFor(code: string): string {
+  const labels: Record<string, string> = { mpesa: "M-Pesa", bank: "Bank", paypal: "PayPal", usdt: "USDT", other: "Other" };
+  if (labels[code]) return labels[code];
+  return code ? code.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Not set";
+}
 
-  const currency = (data.chrome?.rates?.currency || "KES");
+/** Next payout date in Nairobi time, for the payout day set by the admin. */
+function nextPayoutLabel(day: number): string {
+  const clampedDay = Math.min(31, Math.max(1, Math.floor(day) || 28));
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value || 0);
+  const year = part("year");
+  const month = part("month") - 1;
+  const today = part("day");
+  const thisMonth = today <= clampedDay;
+  const targetYear = thisMonth ? year : month === 11 ? year + 1 : year;
+  const targetMonth = thisMonth ? month : (month + 1) % 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const date = new Date(Date.UTC(targetYear, targetMonth, Math.min(clampedDay, lastDay)));
+  return date.toLocaleDateString("en-GB", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+}
+
+type MetricTone = "amber" | "emerald" | "claret" | "stone";
+const METRIC_TONES: Record<MetricTone, string> = {
+  amber: "bg-amber-50 text-amber-700 ring-amber-600/15",
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+  claret: "bg-claret/10 text-claret ring-claret/15",
+  stone: "bg-stone-100 text-stone-600 ring-stone-500/15",
+};
+
+/** Icon tile with a label, a serif figure and an optional hint. */
+function MetricTile({
+  icon: Icon,
+  tone,
+  label,
+  value,
+  hint,
+}: {
+  icon: LucideIcon;
+  tone: MetricTone;
+  label: string;
+  value: ReactNode;
+  hint?: string;
+}) {
   return (
-    <section className="space-y-4">
-      <h2 className="font-serif text-3xl">Ledger</h2>
-      <p className="max-w-2xl text-sm text-mute">
-        Your own likes, comments, shares, and reads do not create a credit. Reads pay once per signed-in reader per
-        day. Changing the rates later does not rewrite these lines.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(data.breakdown || []).map((row) => (
-          <Stat key={row.kind} label={`${kindLabel(row.kind)} · ${row.count}`} value={money(row.amount, currency)} />
-        ))}
+    <div className="flex items-start gap-4 rounded-2xl border border-line bg-card p-5 shadow-sm">
+      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${METRIC_TONES[tone]}`}>
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-mute">{label}</p>
+        <p className="mt-1 font-serif text-2xl tabular-nums text-ink">{value}</p>
+        {hint ? <p className="mt-1 text-xs leading-snug text-mute">{hint}</p> : null}
       </div>
-      <Table>
-        <thead>
-          <tr>
-            <Th>When</Th>
-            <Th>Kind</Th>
-            <Th>Story</Th>
-            <Th>Amount</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {(data.ledger || []).map((row) => (
-            <tr key={row.id} className="border-t border-line">
-              <Td>{row.createdOn}</Td>
-              <Td>{kindLabel(row.kind)}</Td>
-              <Td>{row.storyTitle}</Td>
-              <Td>{money(row.amount, currency)}</Td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-      {(data.ledger || []).length === 0 ? <p className="text-sm text-mute">No credits yet.</p> : null}
+    </div>
+  );
+}
+
+/** Dark hero card that leads the screen with the money that matters most. */
+function HeroCard({
+  eyebrow,
+  amount,
+  caption,
+  children,
+  footer,
+}: {
+  eyebrow: string;
+  amount: string;
+  caption: string;
+  children?: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-3xl bg-ink p-7 text-paper shadow-xl sm:p-10">
+      <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-claret/40 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-28 left-1/4 h-64 w-64 rounded-full bg-paper/10 blur-3xl" />
+      <div className="relative grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-end">
+        <div>
+          <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-paper/60">
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            {eyebrow}
+          </p>
+          <p className="mt-4 font-serif text-5xl leading-none tabular-nums sm:text-6xl">{amount}</p>
+          <p className="mt-4 text-sm leading-relaxed text-paper/75">{caption}</p>
+          {footer ? <div className="mt-6">{footer}</div> : null}
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const PAYOUT_DOT: Record<string, string> = {
+  paid: "bg-emerald-600",
+  complete: "bg-emerald-600",
+  approved: "bg-amber-500",
+  processing: "bg-amber-500",
+  failed: "bg-claret",
+  cancelled: "bg-claret",
+  held: "bg-claret",
+};
+
+function Earnings({ data }: { data: DeskData }) {
+  const currency = data.chrome?.rates?.currency || "KES";
+  const ledger = data.ledger || [];
+  const breakdown = data.breakdown || [];
+  const pending = data.pending ?? 0;
+  const totalSource = breakdown.reduce((sum, row) => sum + row.amount, 0);
+  const largestSource = Math.max(1, ...breakdown.map((row) => row.amount));
+  const credits = breakdown.reduce((sum, row) => sum + row.count, 0);
+
+  return (
+    <section className="space-y-8">
+      <p className="max-w-2xl text-sm leading-relaxed text-mute">
+        Your own likes, comments, shares and reads do not create a credit. Reads pay once per signed-in reader per day.
+        Changing the rates later does not rewrite these lines.
+      </p>
+
+      <HeroCard
+        eyebrow="Available now"
+        amount={money(data.balance, currency)}
+        caption="Counts toward your next payout once it clears the hold period."
+        footer={
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            <span className="rounded-full bg-paper/10 px-3 py-1.5 text-paper/85">
+              {credits} credit{credits === 1 ? "" : "s"}
+            </span>
+            <span className="rounded-full bg-paper/10 px-3 py-1.5 text-paper/85">{breakdown.length} source{breakdown.length === 1 ? "" : "s"}</span>
+          </div>
+        }
+      >
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-paper/15 pt-6 text-sm lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div>
+            <dt className="text-paper/60">Pending</dt>
+            <dd className="mt-1 font-serif text-xl tabular-nums">{money(pending, currency)}</dd>
+            <dd className="mt-0.5 text-xs text-paper/60">
+              {pending > 0 ? (data.pendingUntil ? `Clears from ${data.pendingUntil}` : "Clears after the hold period") : "Nothing waiting"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-paper/60">Paid out</dt>
+            <dd className="mt-1 font-serif text-xl tabular-nums">{money(data.paid || 0, currency)}</dd>
+            <dd className="mt-0.5 text-xs text-paper/60">Completed transfers</dd>
+          </div>
+        </dl>
+      </HeroCard>
+
+      {breakdown.length > 0 ? (
+        <div className="rounded-3xl border border-line bg-card p-6 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-serif text-2xl text-ink">Where it comes from</h3>
+            <p className="text-xs text-mute">
+              Total {money(totalSource, currency)}
+            </p>
+          </div>
+          <ul className="mt-6 space-y-5">
+            {breakdown.map((row) => (
+              <li key={row.kind}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <p className="font-semibold text-ink">
+                    {kindLabel(row.kind)}
+                    <span className="ml-2 text-xs font-normal text-mute">
+                      {row.count} credit{row.count === 1 ? "" : "s"}
+                    </span>
+                  </p>
+                  <p className="tabular-nums text-sm font-semibold text-ink">{money(row.amount, currency)}</p>
+                </div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                  <div
+                    className="h-full rounded-full bg-claret transition-all duration-700"
+                    style={{ width: `${Math.max(3, Math.round((row.amount / largestSource) * 100))}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div>
+        <div className="mb-4 flex items-baseline justify-between gap-3">
+          <h3 className="font-serif text-2xl text-ink">Recent credits</h3>
+          {ledger.length >= 20 ? <p className="text-xs text-mute">Latest 20</p> : null}
+        </div>
+        {ledger.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-line bg-card px-6 py-14 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500">
+              <Layers className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="mt-4 font-serif text-xl text-ink">No credits yet</p>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-mute">
+              Publish a story and readers who sign in will start earning you credits.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
+            {ledger.map((row) => (
+              <li key={row.id} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-stone-50/60 sm:px-6">
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${
+                    row.reversed ? "bg-claret/10 text-claret ring-claret/15" : "bg-stone-100 text-stone-600 ring-line"
+                  }`}
+                >
+                  {row.reversed ? <Minus className="h-4 w-4" aria-hidden="true" /> : <TrendingUp className="h-4 w-4" aria-hidden="true" />}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-ink">{kindLabel(row.kind)}</p>
+                  <p className="truncate text-sm text-mute">{row.storyTitle}</p>
+                  <p className="mt-0.5 text-xs text-mute">{row.createdOn}</p>
+                </div>
+                <div className="shrink-0 text-right">
+                  <p className={`font-semibold tabular-nums ${row.reversed ? "text-mute line-through" : "text-ink"}`}>
+                    {money(row.amount, currency)}
+                  </p>
+                  <div className="mt-1.5 flex justify-end">
+                    <LedgerStatus row={row} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }
+
+function LedgerStatus({ row }: { row: LedgerRow }) {
+  if (row.reversed) return <DeskPill tone="off">Reversed</DeskPill>;
+  if (row.status === "pending") return <DeskPill tone="warn">Pending</DeskPill>;
+  return <DeskPill tone="ok">Available</DeskPill>;
+}
+
 
 function Comments({
   data,
@@ -1752,6 +1861,115 @@ function Comments({
   );
 }
 
+function PayoutMethodSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const [methods, setMethods] = useState<{ code: string; name: string }[]>([]);
+  const [country, setCountry] = useState("KE");
+  const [busyCc, setBusyCc] = useState(false);
+
+  async function loadFor(cc?: string) {
+    try {
+      const m = await import("@/lib/news/api-functions");
+      if (cc) {
+        try {
+          await m.setMyCountryFn({ data: { country: cc } });
+        } catch { /* */ }
+      }
+      const mine = await m.myPaymentMethodsFn();
+      setCountry(String(mine.country || cc || "KE").toUpperCase().slice(0, 2) || "KE");
+      if (mine.methods?.length) {
+        setMethods(mine.methods.map((x: any) => ({ code: x.code, name: x.name })));
+        return;
+      }
+    } catch { /* */ }
+    try {
+      const { withdrawalMethodsFn } = await import("@/lib/news/api-functions");
+      const rows = await withdrawalMethodsFn();
+      const enabled = (rows || [])
+        .filter((m: { enabled?: boolean }) => m.enabled !== false)
+        .map((m: { code: string; name: string }) => ({ code: m.code, name: m.name }));
+      setMethods(
+        enabled.length
+          ? enabled
+          : [
+              { code: "mpesa", name: "M-Pesa" },
+              { code: "bank", name: "Bank" },
+              { code: "paypal", name: "PayPal" },
+              { code: "usdt", name: "USDT" },
+            ],
+      );
+    } catch {
+      setMethods([
+        { code: "mpesa", name: "M-Pesa" },
+        { code: "bank", name: "Bank" },
+        { code: "paypal", name: "PayPal" },
+      ]);
+    }
+  }
+
+  useEffect(() => {
+    void loadFor();
+  }, []);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-[10rem] flex-1">
+          <span className="mb-1.5 block text-sm font-semibold text-ink">Your country</span>
+          <select
+            className={inputClass}
+            value={country}
+            disabled={busyCc}
+            onChange={(e) => {
+              const cc = e.target.value;
+              setBusyCc(true);
+              void loadFor(cc).finally(() => setBusyCc(false));
+            }}
+          >
+            {["KE", "TZ", "UG", "RW", "NG", "GH", "ZA", "US", "GB", "CA", "DE", "FR", "IN", "AE", "OTHER"].map((c) => (
+              <option key={c} value={c}>
+                {c === "OTHER" ? "Other / rest of world" : c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="pb-3 text-xs text-mute">Methods available in your country.</p>
+      </div>
+
+      <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Payout method">
+        {methods.map((m) => {
+          const active = m.code === value;
+          const Icon = m.code === "mpesa" ? Smartphone : m.code === "bank" ? Landmark : Wallet;
+          return (
+            <button
+              key={m.code}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(m.code)}
+              className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                active ? "border-ink bg-ink text-paper shadow-sm" : "border-line bg-card text-ink hover:border-ink/40"
+              }`}
+            >
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? "bg-paper/15" : "bg-stone-100"}`}>
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 truncate">{m.name}</span>
+              {active ? <Check className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+            </button>
+          );
+        })}
+        {methods.length === 0 ? <p className="text-sm text-mute sm:col-span-2">Loading payment methods…</p> : null}
+      </div>
+    </div>
+  );
+}
+
 function Payouts({
   data,
   busy,
@@ -1769,91 +1987,221 @@ function Payouts({
   const [branch, setBranch] = useState(payment?.branch ?? "");
   const [phone, setPhone] = useState(payment?.phone ?? "");
   const [paypalEmail, setPaypalEmail] = useState(payment?.paypalEmail ?? "");
-  const currency = (data.chrome?.rates?.currency || "KES");
+  const currency = data.chrome?.rates?.currency || "KES";
+  const rates = data.chrome?.rates;
+  const minimum = rates?.minPayout || 0;
+  const payoutDay = rates?.payoutDay || 28;
+  const auto = Boolean(rates?.autoPayout);
+  const balance = data.balance || 0;
+  const toGo = Math.max(0, minimum - balance);
+  const progress = minimum > 0 ? Math.min(100, Math.round((balance / minimum) * 100)) : 100;
+  const ready = minimum <= 0 || balance >= minimum;
+  const history = data.payouts || [];
+  const savedTo = payment?.phone || payment?.accountNumber || payment?.paypalEmail || "";
+
   return (
-    <section className="grid gap-8 lg:grid-cols-2">
-      <form className="rounded-2xl border border-line bg-card p-5 shadow-sm space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void act(
-            paymentFn({
-              data: { method, accountName, bankName, accountNumber, branch, phone, paypalEmail },
-            }),
-          );
-        }}
+    <section className="space-y-8">
+      <p className="max-w-2xl text-sm leading-relaxed text-mute">
+        {auto
+          ? "Approval is automatic on payout day when you are above the minimum and have payment details saved."
+          : "An admin approves each payout batch. Once approved, the transfer is sent to the details you save below."}
+      </p>
+
+      <HeroCard
+        eyebrow="Available now"
+        amount={money(balance, currency)}
+        caption={
+          ready
+            ? "You are above the minimum and ready for payout."
+            : `${money(toGo, currency)} more to reach the ${money(minimum, currency)} minimum.`
+        }
+        footer={
+          minimum > 0 ? (
+            <div role="progressbar" aria-label="Progress to minimum payout" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+              <div className="flex justify-between text-xs text-paper/60">
+                <span>Minimum {money(minimum, currency)}</span>
+                <span className="tabular-nums">{progress}%</span>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-paper/15">
+                <div className="h-full rounded-full bg-paper transition-all duration-700" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          ) : null
+        }
       >
-        <h2 className="font-serif text-3xl">Where to pay you</h2>
-        <p className="text-sm text-mute">
-          Only you and an admin can see this. The desk records the destination. It does not move the money itself.
-        </p>
-        <Field label="Method">
-          <PayoutMethodSelect value={method} onChange={setMethod} />
-        </Field>
-        <Field label="Name on the account">
-          <input className={inputClass} value={accountName} onChange={(e) => setAccountName(e.target.value)} />
-        </Field>
-        {method === "mpesa" ? (
-          <Field label="M-Pesa number">
-            <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="2547XXXXXXXX" />
-          </Field>
-        ) : null}
-        {method === "bank" ? (
-          <BankPayoutFields
-            bankName={bankName}
-            setBankName={setBankName}
-            accountNumber={accountNumber}
-            setAccountNumber={setAccountNumber}
-            branch={branch}
-            setBranch={setBranch}
-            countryCode={(data.profile as any)?.countryCode || (data.profile as any)?.country || "KE"}
-          />
-        ) : null}
-        {method === "paypal" ? (
-          <Field label="PayPal email">
-            <input className={inputClass} value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} />
-          </Field>
-        ) : null}
-        {method !== "mpesa" && method !== "bank" && method !== "paypal" ? (
-          <Field label="Account / wallet details">
-            <input
-              className={inputClass}
-              value={accountNumber}
-              onChange={(e) => setAccountNumber(e.target.value)}
-              placeholder="Wallet address, account id, or instructions"
-            />
-          </Field>
-        ) : null}
-        <button type="submit" className={btnClass} disabled={busy}>
-          Save payment details
-        </button>
-      </form>
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-serif text-3xl">Payouts</h2>
-          <a href="/author/dashboard" className="text-xs font-semibold text-claret underline">
-            Open elegant author dashboard
-          </a>
-        </div>
-        <p className="mt-2 text-sm text-mute">
-          Balance {money(data.balance, currency)}. Minimum {money((data.chrome?.rates?.minPayout || 0), currency)}. Payout day{" "}
-          {(data.chrome?.rates?.payoutDay || 25)} (Nairobi).{" "}
-          {(data.chrome?.rates?.autoPayout || false) ? "Automatic approval is on." : "An admin approves each batch."}
-        </p>
-        <ul className="mt-4 divide-y divide-line border-y border-line">
-          {(data.payouts || []).length === 0 ? <li className="py-3 text-sm text-mute">No payout yet.</li> : null}
-          {(data.payouts || []).map((row) => (
-            <li key={row.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-              <span>
-                {row.createdOn} · {row.method} · {row.status}
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-t border-paper/15 pt-6 text-sm lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <div>
+            <dt className="text-paper/60">Next payout</dt>
+            <dd className="mt-1 font-serif text-xl">{nextPayoutLabel(payoutDay)}</dd>
+          </div>
+          <div>
+            <dt className="text-paper/60">Payout day</dt>
+            <dd className="mt-1 font-serif text-xl">{payoutDay} · Nairobi</dd>
+          </div>
+          <div>
+            <dt className="text-paper/60">Approval</dt>
+            <dd className="mt-1 font-semibold">{auto ? "Automatic" : "Admin batch"}</dd>
+          </div>
+          <div>
+            <dt className="text-paper/60">Minimum</dt>
+            <dd className="mt-1 font-semibold">{minimum > 0 ? money(minimum, currency) : "None"}</dd>
+          </div>
+        </dl>
+      </HeroCard>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <MetricTile
+          icon={Clock}
+          tone="amber"
+          label="Pending"
+          value={money(data.pending ?? 0, currency)}
+          hint={data.pendingUntil ? `Clears from ${data.pendingUntil}` : "Clears after the hold period"}
+        />
+        <MetricTile icon={Check} tone="emerald" label="Paid out" value={money(data.paid || 0, currency)} hint="Completed transfers" />
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[1.05fr_1fr]">
+        <form
+          className="space-y-6 rounded-3xl border border-line bg-card p-6 shadow-sm sm:p-8"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void act(
+              paymentFn({
+                data: { method, accountName, bankName, accountNumber, branch, phone, paypalEmail },
+              }),
+            );
+          }}
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="font-serif text-2xl text-ink">Where to pay you</h3>
+              <p className="mt-1 text-sm leading-relaxed text-mute">
+                The desk records the destination. It does not move the money itself.
+              </p>
+            </div>
+            <span className="mt-1 flex shrink-0 items-center gap-1.5 rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+              Private
+            </span>
+          </div>
+
+          <div
+            className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm ring-1 ring-inset ${
+              payment ? "bg-emerald-50/70 ring-emerald-600/15" : "bg-stone-50 ring-line"
+            }`}
+          >
+            {payment ? (
+              <>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="min-w-0 truncate text-ink">
+                  Saved for <span className="font-semibold">{methodLabelFor(payment.method)}</span>
+                  {savedTo ? <span className="text-mute"> · {savedTo}</span> : null}
+                </p>
+              </>
+            ) : (
+              <>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-stone-200 text-stone-600">
+                  <Info className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <p className="text-mute">No payment details saved yet.</p>
+              </>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mute">1 · Method</p>
+            <PayoutMethodSelect value={method} onChange={setMethod} />
+          </div>
+
+          <div className="space-y-4 border-t border-line pt-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mute">2 · Account details</p>
+            <Field label="Name on the account">
+              <input className={inputClass} value={accountName} onChange={(e) => setAccountName(e.target.value)} />
+            </Field>
+            {method === "mpesa" ? (
+              <Field label="M-Pesa number">
+                <input className={inputClass} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="2547XXXXXXXX" inputMode="tel" />
+              </Field>
+            ) : null}
+            {method === "bank" ? (
+              <BankPayoutFields
+                bankName={bankName}
+                setBankName={setBankName}
+                accountNumber={accountNumber}
+                setAccountNumber={setAccountNumber}
+                branch={branch}
+                setBranch={setBranch}
+                countryCode={(data.profile as any)?.countryCode || (data.profile as any)?.country || "KE"}
+              />
+            ) : null}
+            {method === "paypal" ? (
+              <Field label="PayPal email">
+                <input className={inputClass} type="email" value={paypalEmail} onChange={(e) => setPaypalEmail(e.target.value)} />
+              </Field>
+            ) : null}
+            {method !== "mpesa" && method !== "bank" && method !== "paypal" ? (
+              <Field label="Account / wallet details">
+                <input
+                  className={inputClass}
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  placeholder="Wallet address, account id, or instructions"
+                />
+              </Field>
+            ) : null}
+          </div>
+
+          <button type="submit" className={btnClass + " w-full"} disabled={busy}>
+            {busy ? "Saving…" : "Save payment details"}
+          </button>
+        </form>
+
+        <div className="rounded-3xl border border-line bg-card p-6 shadow-sm sm:p-8">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-serif text-2xl text-ink">Payout history</h3>
+            <a href="/author/dashboard" className="text-xs font-semibold text-claret underline-offset-4 hover:underline">
+              Author dashboard
+            </a>
+          </div>
+          {history.length === 0 ? (
+            <div className="mt-8 rounded-2xl border border-dashed border-line px-6 py-12 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-500">
+                <Wallet className="h-5 w-5" aria-hidden="true" />
               </span>
-              <span className="tabular-nums">{money(row.amount, currency)}</span>
-            </li>
-          ))}
-        </ul>
+              <p className="mt-4 font-serif text-xl text-ink">No payouts yet</p>
+              <p className="mx-auto mt-2 max-w-xs text-sm text-mute">Approved payouts will appear here with their status.</p>
+            </div>
+          ) : (
+            <ol className="relative mt-8 space-y-7 border-l border-line pl-7">
+              {history.map((row) => (
+                <li key={row.id} className="relative">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-[33px] top-1.5 h-3 w-3 rounded-full ring-4 ring-card ${PAYOUT_DOT[row.status] || "bg-stone-400"}`}
+                  />
+                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                    <div className="min-w-0">
+                      <p className="font-serif text-xl tabular-nums text-ink">{money(row.amount, currency)}</p>
+                      <p className="mt-0.5 text-xs text-mute">
+                        {methodLabelFor(row.method)}
+                        {row.period ? ` · ${row.period}` : ""} · {row.createdOn}
+                      </p>
+                      {row.detail ? <p className="mt-1 truncate text-xs text-mute">{row.detail}</p> : null}
+                    </div>
+                    <RunStatus status={row.status} />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       </div>
     </section>
   );
 }
+
 
 function Queue({
   data,
@@ -2604,6 +2952,74 @@ function Advertising({
   );
 }
 
+type DeskTone = "ok" | "warn" | "off" | "muted";
+
+function DeskPill({ tone, children }: { tone: DeskTone; children: ReactNode }) {
+  const tones: Record<DeskTone, string> = {
+    ok: "bg-emerald-50 text-emerald-800 ring-emerald-600/20",
+    warn: "bg-amber-50 text-amber-900 ring-amber-600/25",
+    off: "bg-claret/10 text-claret ring-claret/25",
+    muted: "bg-stone-100 text-stone-700 ring-stone-500/20",
+  };
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${tones[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+function DeskStat({ label, value, hint, accent = false }: { label: string; value: ReactNode; hint?: string; accent?: boolean }) {
+  return (
+    <div className={`rounded-2xl border p-5 shadow-sm ${accent ? "border-ink bg-ink text-paper" : "border-line bg-card"}`}>
+      <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${accent ? "text-paper/70" : "text-mute"}`}>{label}</p>
+      <p className="mt-3 font-serif text-3xl leading-none tabular-nums">{value}</p>
+      {hint ? <p className={`mt-2 text-xs ${accent ? "text-paper/70" : "text-mute"}`}>{hint}</p> : null}
+    </div>
+  );
+}
+
+function DeskSwitch({
+  checked,
+  disabled = false,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:cursor-not-allowed disabled:opacity-50 ${checked ? "bg-emerald-600" : "bg-stone-300"}`}
+    >
+      <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${checked ? "translate-x-6" : "translate-x-1"}`} />
+    </button>
+  );
+}
+
+function PayableStatus({ payable }: { payable: Payable }) {
+  if (payable.eligible) return <DeskPill tone="ok">Ready to pay</DeskPill>;
+  if (payable.blockCode === "site") return <DeskPill tone="off">Off for all</DeskPill>;
+  if (payable.blockCode === "writer") return <DeskPill tone="off">Withdrawals off</DeskPill>;
+  if (payable.blockCode === "earnings") return <DeskPill tone="off">Earnings disabled</DeskPill>;
+  if (payable.blockCode === "details") return <DeskPill tone="warn">Needs payment details</DeskPill>;
+  return <DeskPill tone="muted">{payable.reason || "Held"}</DeskPill>;
+}
+
+function RunStatus({ status }: { status: string }) {
+  if (status === "paid" || status === "complete") return <DeskPill tone="ok">Paid</DeskPill>;
+  if (status === "approved") return <DeskPill tone="warn">Awaiting transfer</DeskPill>;
+  if (status === "pending" || status === "processing" || status === "scheduled") return <DeskPill tone="muted">{status}</DeskPill>;
+  return <DeskPill tone="off">{status || "Held"}</DeskPill>;
+}
+
 function Payroll({
   data,
   busy,
@@ -2613,94 +3029,260 @@ function Payroll({
   busy: boolean;
   act: (promise: Promise<Result>) => Promise<void>;
 }) {
-  const currency = (data.chrome?.rates?.currency || "KES");
+  const currency = data.chrome?.rates?.currency || "KES";
+  const payables = data.payables || [];
+  const ready = payables.filter((p) => p.eligible);
+  const held = payables.filter((p) => !p.eligible);
+  const readyTotal = ready.reduce((sum, p) => sum + p.balance, 0);
+  const heldTotal = held.reduce((sum, p) => sum + p.balance, 0);
+  const runs = data.payroll || [];
+  const awaiting = runs.filter((r) => r.status === "approved");
+  const awaitingTotal = awaiting.reduce((sum, r) => sum + r.amount, 0);
+  const paidTotal = runs
+    .filter((r) => r.status === "paid" || r.status === "complete")
+    .reduce((sum, r) => sum + r.amount, 0);
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  const [siteOpen, setSiteOpen] = useState<boolean | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { getPaymentGatesFn } = await import("@/lib/news/api-functions");
+        const gates = await getPaymentGatesFn({ data: {} });
+        setSiteOpen(Boolean(gates?.global?.withdrawals));
+      } catch {
+        setSiteOpen(null);
+      }
+    })();
+  }, []);
+
+  function setSiteWithdrawals(next: boolean) {
+    void act(
+      (async () => {
+        const { adminSetGlobalPaymentGatesFn } = await import("@/lib/news/api-functions");
+        await adminSetGlobalPaymentGatesFn({ data: { withdrawalsEnabled: next } });
+        setSiteOpen(next);
+        return {
+          ok: true,
+          message: next
+            ? "Withdrawals are on for all contributors."
+            : "Withdrawals are off for all contributors. No payouts can be approved until you turn them on.",
+        } as Result;
+      })(),
+    );
+  }
+
+  function setWriterWithdrawals(row: Payable, allow: boolean) {
+    void act(
+      (async () => {
+        const { adminSetUserPaymentGatesFn } = await import("@/lib/news/api-functions");
+        await adminSetUserPaymentGatesFn({ data: { userId: row.userId, withdrawalsEnabled: allow ? null : false } });
+        return { ok: true, message: `Withdrawals ${allow ? "on" : "off"} for ${row.name || "this writer"}.` } as Result;
+      })(),
+    );
+  }
+
+  function approve() {
+    setConfirming(false);
+    void act(payrollFn({ data: true }));
+  }
+
+  const canApprove = !busy && siteOpen !== false && ready.length > 0;
+
   return (
-    <section className="space-y-6">
-      <div>
-        <h2 className="font-serif text-3xl">Payroll</h2>
-        <p className="mt-2 max-w-2xl text-sm text-mute">
-          On the payout day, if automatic approval is on, every active writer with payment details and a balance over
-          the minimum is marked paid. Ledgerline does not send M-Pesa or PayPal by itself. Use this list to pay from
-          your till, then the ledger already shows the approval.
+    <section className="space-y-8">
+      <header className="border-b border-line pb-6">
+        <h2 className="font-serif text-4xl">Payroll</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mute">
+          On payout day, writers with payment details and a balance above the minimum are approved. LedgerlinePress records
+          each approval. You then send the money from your M-Pesa or PayPal account, and the ledger already shows it.
         </p>
-        <button type="button" className={btnClass + " mt-3"} disabled={busy} onClick={() => void act(payrollFn({ data: true }))}>
-          Approve eligible payouts now
-        </button>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <DeskStat label="Ready to approve" value={money(readyTotal, currency)} hint={plural(ready.length, "writer")} accent />
+        <DeskStat label="Held back" value={money(heldTotal, currency)} hint={plural(held.length, "writer") + " blocked"} />
+        <DeskStat label="Awaiting transfer" value={money(awaitingTotal, currency)} hint={plural(awaiting.length, "approval")} />
+        <DeskStat label="Paid out" value={money(paidTotal, currency)} hint="Completed transfers" />
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-left text-sm">
-          <thead>
-            <tr>
-              <Th>Writer</Th>
-              <Th>Balance</Th>
-              <Th>Method</Th>
-              <Th>Destination</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {(data.payables || []).map((row) => (
-              <tr key={row.userId} className="border-t border-line">
-                <Td>{row.name}</Td>
-                <Td>{money(row.balance, currency)}</Td>
-                <Td>{row.method}</Td>
-                <Td>{row.destination}</Td>
-              </tr>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-card p-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="font-serif text-xl">Withdrawals</h3>
+              <p className="mt-1 text-sm leading-relaxed text-mute">
+                Turn withdrawals off for every contributor at once. While they are off, nobody can request a payout and no
+                approvals run.
+              </p>
+            </div>
+            {siteOpen === null ? (
+              <DeskPill tone="muted">Checking…</DeskPill>
+            ) : (
+              <DeskPill tone={siteOpen ? "ok" : "off"}>{siteOpen ? "On for all" : "Off for all"}</DeskPill>
+            )}
+          </div>
+          <div className="mt-5 flex items-center justify-between gap-4 rounded-xl bg-stone-50 px-4 py-3">
+            <span className="text-sm font-semibold text-ink">All contributors</span>
+            <DeskSwitch
+              label="Withdrawals for all contributors"
+              checked={siteOpen === true}
+              disabled={busy || siteOpen === null}
+              onChange={(next) => setSiteWithdrawals(next)}
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-line bg-card p-6 shadow-sm">
+          <h3 className="font-serif text-xl">Approve payouts</h3>
+          <p className="mt-1 text-sm leading-relaxed text-mute">
+            Marks every ready writer as approved for this period. Send the money yourself, then the transfer shows as awaiting
+            until it is complete.
+          </p>
+          {siteOpen === false ? (
+            <p className="mt-4 rounded-xl border border-claret/30 bg-claret/5 px-4 py-3 text-sm text-claret">
+              Withdrawals are off for all contributors. Turn them on to approve payouts.
+            </p>
+          ) : null}
+          {!confirming ? (
+            <button
+              type="button"
+              className={btnClass + " mt-5 w-full sm:w-auto"}
+              disabled={!canApprove}
+              onClick={() => setConfirming(true)}
+            >
+              Approve {plural(ready.length, "payout")} · {money(readyTotal, currency)}
+            </button>
+          ) : (
+            <div className="mt-5 space-y-3 rounded-xl border border-ink/20 bg-stone-50 p-4">
+              <p className="text-sm text-ink">
+                Approve {plural(ready.length, "payout")} totalling <strong>{money(readyTotal, currency)}</strong>?
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={btnClass} disabled={busy} onClick={approve}>
+                  Yes, approve
+                </button>
+                <button type="button" className={btnLine} onClick={() => setConfirming(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-sm">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h3 className="font-serif text-xl">Writers owed</h3>
+          <span className="text-sm text-mute">{plural(payables.length, "balance")}</span>
+        </div>
+        {payables.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-mute">No balances waiting.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[46rem] text-left text-sm">
+              <thead className="bg-stone-50 text-xs uppercase tracking-wider text-mute">
+                <tr>
+                  <th className="px-5 py-3 font-semibold">Writer</th>
+                  <th className="px-3 py-3 font-semibold">Balance</th>
+                  <th className="px-3 py-3 font-semibold">Method</th>
+                  <th className="px-3 py-3 font-semibold">Destination</th>
+                  <th className="px-3 py-3 font-semibold">Status</th>
+                  <th className="px-5 py-3 text-right font-semibold">Withdrawals</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {payables.map((p) => (
+                  <tr key={p.userId} className="align-middle">
+                    <td className="px-5 py-3 font-semibold text-ink">{p.name || "Writer"}</td>
+                    <td className="px-3 py-3 tabular-nums">{money(p.balance, currency)}</td>
+                    <td className="px-3 py-3">{p.method}</td>
+                    <td className="px-3 py-3 text-mute">{p.destination}</td>
+                    <td className="px-3 py-3">
+                      <PayableStatus payable={p} />
+                    </td>
+                    <td className="px-5 py-3 text-right">
+                      {p.blockCode === "" || p.blockCode === "writer" ? (
+                        <DeskSwitch
+                          label={`Withdrawals for ${p.name || "this writer"}`}
+                          checked={p.blockCode === ""}
+                          disabled={busy}
+                          onChange={(next) => setWriterWithdrawals(p, next)}
+                        />
+                      ) : (
+                        <span className="text-xs text-mute">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+          <h3 className="font-serif text-xl">Recent approvals</h3>
+          {runs.length === 0 ? (
+            <p className="mt-3 text-sm text-mute">No approvals yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {runs.map((row) => (
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold tabular-nums">
+                      {money(row.amount, currency)} <span className="font-normal text-mute">· {row.method || "—"}</span>
+                    </p>
+                    <p className="truncate text-xs text-mute">
+                      {row.createdOn}
+                      {row.detail ? ` · ${row.detail}` : ""}
+                    </p>
+                  </div>
+                  <RunStatus status={row.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+          <h3 className="font-serif text-xl">Subscribers</h3>
+          <ul className="mt-3 divide-y divide-line">
+            {(data.subscribers || []).length === 0 ? <li className="py-2 text-sm text-mute">No subscribers yet.</li> : null}
+            {(data.subscribers || []).map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                <span className="min-w-0 truncate">
+                  {row.email} {row.name ? `· ${row.name}` : ""} · <span className="text-mute">{row.status}</span>
+                </span>
+                <button
+                  type="button"
+                  className={btnLine}
+                  disabled={busy}
+                  onClick={() =>
+                    void act(
+                      subscriberFn({
+                        data: { id: row.id, status: row.status === "active" ? "unsubscribed" : "active" },
+                      }),
+                    )
+                  }
+                >
+                  {row.status === "active" ? "Unsubscribe" : "Restore"}
+                </button>
+              </li>
             ))}
-          </tbody>
-        </table>
-        {(data.payables || []).length === 0 ? <p className="mt-3 text-sm text-mute">No balances waiting.</p> : null}
-        <BatchPayoutTaxPanel />
-        <FinalizeAdminPanel />
-        <CmsPagesPanel />
-        <MeDirectoryCmsPanel />
-            <HubCategoriesCmsPanel />
-            <EventsModerationPanel />
-            <EventHubSettingsPanel />
+          </ul>
+        </div>
       </div>
-      <PaymentGatewaysPanel />
-      <div>
-        <h3 className="font-serif text-2xl">Recent approvals</h3>
-        <ul className="mt-2 divide-y divide-line">
-          {(data.payroll || []).map((row) => (
-            <li key={row.id} className="py-2 text-sm">
-              {row.createdOn} · {money(row.amount, currency)} · {row.method} · {row.status} · {row.detail}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <h3 className="font-serif text-2xl">Subscribers</h3>
-        <ul className="mt-2 divide-y divide-line">
-          {(data.subscribers || []).length === 0 ? <li className="py-2 text-sm text-mute">No subscribers yet.</li> : null}
-          {(data.subscribers || []).map((row) => (
-            <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-              <span>
-                {row.email} {row.name ? `· ${row.name}` : ""} · {row.status}
-              </span>
-              <button
-                type="button"
-                className={btnLine}
-                disabled={busy}
-                onClick={() =>
-                  void act(
-                    subscriberFn({
-                      data: { id: row.id, status: row.status === "active" ? "unsubscribed" : "active" },
-                    }),
-                  )
-                }
-              >
-                {row.status === "active" ? "Unsubscribe" : "Restore"}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <h3 className="font-serif text-2xl">Messages</h3>
-        <ul className="mt-2 space-y-3">
+
+      <div className="rounded-2xl border border-line bg-card p-5 shadow-sm">
+        <h3 className="font-serif text-xl">Messages</h3>
+        <ul className="mt-3 space-y-3">
           {(data.messages || []).length === 0 ? <li className="text-sm text-mute">No messages.</li> : null}
           {(data.messages || []).map((row) => (
-            <li key={row.id} className="border border-line p-3 text-sm">
+            <li key={row.id} className="rounded-xl border border-line p-3 text-sm">
               <p className="font-semibold">
                 {row.name} · {row.email} · {row.createdOn}
               </p>
@@ -2708,6 +3290,18 @@ function Payroll({
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="space-y-8 border-t border-line pt-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-mute">Payout tools and settings</p>
+        <BatchPayoutTaxPanel />
+        <FinalizeAdminPanel />
+        <PaymentGatewaysPanel />
+        <CmsPagesPanel />
+        <MeDirectoryCmsPanel />
+        <HubCategoriesCmsPanel />
+        <EventsModerationPanel />
+        <EventHubSettingsPanel />
       </div>
     </section>
   );
@@ -3340,317 +3934,506 @@ function ServicesAdminTab() {
 }
 
 
+type FloatAccountRow = {
+  id: string;
+  kind: string;
+  label: string;
+  identifier: string;
+  currency: string;
+  balanceCents: number;
+  lowThresholdCents: number;
+  notes: string;
+  isLow: boolean;
+};
+
+type FloatLedgerItem = {
+  id: string;
+  accountId: string;
+  kind: string;
+  amountCents: number;
+  balanceAfterCents: number;
+  note: string;
+  ref: string;
+  createdAt: string;
+};
+
+type FloatTopupItem = {
+  id: string;
+  accountId: string;
+  accountLabel: string;
+  phone: string;
+  amountCents: number;
+  status: string;
+  mpesaReceipt: string;
+  resultDesc: string;
+  createdAt: string;
+  completedAt: string;
+};
+
+const FLOAT_KIND_LABEL: Record<string, string> = {
+  mpesa_till: "M-Pesa Till",
+  mpesa_paybill: "M-Pesa Paybill",
+  mpesa_phone: "M-Pesa phone",
+  bank: "Bank",
+  paypal: "PayPal",
+  usdt: "USDT",
+  other: "Other",
+  platform_revenue: "Platform revenue",
+};
+
+function floatFmt(cents: number, currency: string) {
+  const n = (Number(cents || 0) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${currency || "KES"} ${n}`;
+}
+
+function floatWhen(value: string) {
+  return String(value || "").slice(0, 16).replace("T", " ");
+}
+
+function TopupStatus({ status }: { status: string }) {
+  if (status === "completed") return <DeskPill tone="ok">Credited</DeskPill>;
+  if (status === "failed") return <DeskPill tone="off">Failed</DeskPill>;
+  return <DeskPill tone="warn">Waiting for PIN</DeskPill>;
+}
+
 function FloatTab() {
-  const [accounts, setAccounts] = useState<{
-    id: string; kind: string; label: string; identifier: string; currency: string;
-    balanceCents: number; lowThresholdCents: number; notes: string; isLow: boolean;
-  }[]>([]);
-  const [ledger, setLedger] = useState<{
-    id: string; accountId: string; kind: string; amountCents: number;
-    balanceAfterCents: number; note: string; ref: string; createdAt: string;
-  }[]>([]);
+  const [accounts, setAccounts] = useState<FloatAccountRow[]>([]);
+  const [ledger, setLedger] = useState<FloatLedgerItem[]>([]);
+  const [topups, setTopups] = useState<FloatTopupItem[]>([]);
   const [selected, setSelected] = useState("");
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [ref, setRef] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [mpesaAmount, setMpesaAmount] = useState("");
+  const [mpesaPhone, setMpesaPhone] = useState("");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [ref, setRef] = useState("");
   const [newLabel, setNewLabel] = useState("");
   const [newKind, setNewKind] = useState("bank");
   const [newIdentifier, setNewIdentifier] = useState("");
   const [newCurrency, setNewCurrency] = useState("KES");
-  const [editId, setEditId] = useState("");
   const [editLabel, setEditLabel] = useState("");
   const [editIdentifier, setEditIdentifier] = useState("");
   const [editThreshold, setEditThreshold] = useState("");
+  const pollCount = useRef(0);
 
-  async function reload() {
-    const { floatAccountsFn, floatLedgerFn } = await import("@/lib/news/api-functions");
-    const [accs, led] = await Promise.all([
-      floatAccountsFn(),
-      floatLedgerFn({ data: { accountId: selected || undefined, limit: 40 } }),
+  async function reload(accountId = selected) {
+    const api = await import("@/lib/news/api-functions");
+    const [accs, led, tops] = await Promise.all([
+      api.floatAccountsFn(),
+      api.floatLedgerFn({ data: { accountId: accountId || undefined, limit: 40 } }),
+      api.floatTopupsFn({ data: { accountId: accountId || undefined, limit: 12 } }),
     ]);
     setAccounts(accs);
     setLedger(led);
+    setTopups(tops);
+    setLoaded(true);
   }
 
   useEffect(() => {
-    void (async () => {
-      try {
-        await reload();
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : "Could not load float accounts.");
-      }
-    })();
+    void reload().catch((e) => setErr(e instanceof Error ? e.message : "Could not load float accounts."));
   }, [selected]);
 
-  function fmt(cents: number, currency: string) {
-    const n = (cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return `${currency} ${n}`;
+  const hasPending = topups.some((t) => t.status === "pending");
+  useEffect(() => {
+    if (!hasPending) {
+      pollCount.current = 0;
+      return;
+    }
+    const timer = window.setInterval(() => {
+      pollCount.current += 1;
+      if (pollCount.current > 40) {
+        window.clearInterval(timer);
+        return;
+      }
+      void reload().catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [hasPending, selected]);
+
+  const current = accounts.find((a) => a.id === selected) || null;
+  const low = accounts.filter((a) => a.isLow);
+  const kesTotal = accounts.filter((a) => a.currency === "KES").reduce((sum, a) => sum + a.balanceCents, 0);
+  const canMpesa = current ? current.kind === "mpesa_till" || current.kind === "mpesa_paybill" : false;
+
+  function selectAccount(a: FloatAccountRow) {
+    setSelected(a.id);
+    setEditLabel(a.label);
+    setEditIdentifier(a.identifier);
+    setEditThreshold(String((a.lowThresholdCents || 0) / 100));
+    setMsg("");
+    setErr("");
   }
 
-  async function topup() {
-    setBusy(true); setErr(""); setMsg("");
+  async function run(task: () => Promise<string>) {
+    setBusy(true);
+    setErr("");
+    setMsg("");
     try {
-      if (!selected) throw new Error("Select an account.");
-      const cents = Math.round(Number(amount) * 100);
-      if (!Number.isFinite(cents) || cents <= 0) throw new Error("Enter a positive amount.");
-      const { floatTopupFn } = await import("@/lib/news/api-functions");
-      await floatTopupFn({
-        data: { accountId: selected, amountCents: cents, note, ref, kind: "topup" },
-      });
-      setAmount(""); setNote(""); setRef("");
-      setMsg("Top-up recorded.");
+      setMsg(await task());
       await reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Top-up failed.");
+      setErr(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function adjust(sign: 1 | -1) {
-    setBusy(true); setErr(""); setMsg("");
-    try {
-      if (!selected) throw new Error("Select an account.");
+  function startMpesaTopup() {
+    void run(async () => {
+      if (!current) throw new Error("Choose an account first.");
+      if (!canMpesa) throw new Error("M-Pesa top-ups go to a Till or Paybill account.");
+      const kes = Math.round(Number(mpesaAmount));
+      if (!Number.isFinite(kes) || kes < 1) throw new Error("Enter an amount in KES.");
+      const { initiateFloatTopupFn } = await import("@/lib/news/api-functions");
+      const result = await initiateFloatTopupFn({
+        data: { accountId: current.id, amountKes: kes, phone: mpesaPhone },
+      });
+      setMpesaAmount("");
+      return `M-Pesa prompt sent to ${mpesaPhone} for KES ${result.amountKes.toLocaleString()}. Balance updates when it is confirmed.`;
+    });
+  }
+
+  function recordDeposit() {
+    void run(async () => {
+      if (!current) throw new Error("Choose an account first.");
+      const cents = Math.round(Number(amount) * 100);
+      if (!Number.isFinite(cents) || cents <= 0) throw new Error("Enter a positive amount.");
+      const { floatTopupFn } = await import("@/lib/news/api-functions");
+      await floatTopupFn({ data: { accountId: current.id, amountCents: cents, note, ref, kind: "topup" } });
+      setAmount("");
+      setNote("");
+      setRef("");
+      return "Deposit recorded.";
+    });
+  }
+
+  function adjust(sign: 1 | -1) {
+    void run(async () => {
+      if (!current) throw new Error("Choose an account first.");
       const cents = Math.round(Number(amount) * 100) * sign;
       if (!Number.isFinite(cents) || cents === 0) throw new Error("Enter a non-zero amount.");
       const { floatAdjustFn } = await import("@/lib/news/api-functions");
       await floatAdjustFn({
         data: {
-          accountId: selected,
+          accountId: current.id,
           amountCents: cents,
           note: note || (sign > 0 ? "Manual credit" : "Manual debit"),
           ref,
           kind: "adjustment",
         },
       });
-      setAmount(""); setNote(""); setRef("");
-      setMsg(sign > 0 ? "Credit recorded." : "Debit recorded.");
-      await reload();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Adjustment failed.");
-    } finally {
-      setBusy(false);
-    }
+      setAmount("");
+      setNote("");
+      setRef("");
+      return sign > 0 ? "Credit recorded." : "Debit recorded.";
+    });
   }
 
-  if (err && !accounts.length) return <p className="text-sm text-mute">{err}</p>;
+  function saveAccount() {
+    void run(async () => {
+      if (!current) throw new Error("Choose an account first.");
+      const { floatAccountMetaFn } = await import("@/lib/news/api-functions");
+      const low = editThreshold === "" ? undefined : Math.round(Number(editThreshold) * 100);
+      await floatAccountMetaFn({
+        data: { id: current.id, label: editLabel || undefined, identifier: editIdentifier, lowThresholdCents: low },
+      });
+      return "Account saved.";
+    });
+  }
 
-  const low = accounts.filter((a) => a.isLow);
+  function createAccount() {
+    void run(async () => {
+      const { floatCreateAccountFn } = await import("@/lib/news/api-functions");
+      await floatCreateAccountFn({
+        data: { kind: newKind, label: newLabel, identifier: newIdentifier, currency: newCurrency },
+      });
+      setNewLabel("");
+      setNewIdentifier("");
+      return "Account added.";
+    });
+  }
+
+  if (err && !loaded) return <p className="text-sm text-claret">{err}</p>;
 
   return (
     <section className="space-y-8">
-      <div>
-        <h2 className="font-serif text-3xl">Float & account balances</h2>
-        <p className="mt-2 text-sm text-mute">
-          Live balances for every receiving account (M-Pesa Till, Paybill, bank, PayPal, and any account you add).
-          Automatic credits: M-Pesa C2B/STK and PayPal webhooks increase balances when money arrives.
-          Bank transfers usually need a payment claim or a manual top-up below — most banks do not push deposits to websites without a banking partner API.
+      <header className="border-b border-line pb-6">
+        <h2 className="font-serif text-4xl">Float</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mute">
+          Every receiving account and its balance. Top up a Till or Paybill with an M-Pesa prompt, or record a deposit you made
+          by bank or cash. Money from M-Pesa, PayPal and bank claims is credited automatically where the provider confirms it.
         </p>
+      </header>
+
+      {msg ? <p className="rounded-xl border border-emerald-600/20 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{msg}</p> : null}
+      {err ? <p className="rounded-xl border border-claret/30 bg-claret/5 px-4 py-3 text-sm text-claret">{err}</p> : null}
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <DeskStat label="Total in KES" value={floatFmt(kesTotal, "KES")} hint={`${accounts.length} receiving account${accounts.length === 1 ? "" : "s"}`} accent />
+        <DeskStat label="Low balance" value={String(low.length)} hint={low.length ? "Needs a top-up" : "All accounts healthy"} />
+        <DeskStat label="Recent top-ups" value={String(topups.length)} hint={hasPending ? "Waiting for confirmation" : "None waiting"} />
       </div>
 
-      {low.length > 0 && (
-        <div className="rounded border border-claret/40 bg-claret/5 p-4 text-sm">
+      {low.length > 0 ? (
+        <div className="rounded-2xl border border-claret/30 bg-claret/5 p-5">
           <p className="font-semibold text-claret">Low float</p>
-          <ul className="mt-1 list-disc pl-5 text-mute">
+          <ul className="mt-2 space-y-1 text-sm text-ink">
             {low.map((a) => (
-              <li key={a.id}>{a.label} — {fmt(a.balanceCents, a.currency)} (threshold {fmt(a.lowThresholdCents, a.currency)})</li>
+              <li key={a.id}>
+                {a.label} is at {floatFmt(a.balanceCents, a.currency)}, below the threshold of {floatFmt(a.lowThresholdCents, a.currency)}.
+              </li>
             ))}
           </ul>
         </div>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {accounts.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            onClick={() => { setSelected(a.id); setEditLabel(a.label); setEditIdentifier(a.identifier); setEditThreshold(String((a.lowThresholdCents || 0) / 100)); }}
-            className={
-              "rounded border p-4 text-left transition " +
-              (selected === a.id ? "border-claret ring-1 ring-claret" : "border-line hover:border-ink") +
-              (a.isLow ? " bg-claret/5" : " bg-card")
-            }
-          >
-            <p className="text-xs font-semibold uppercase tracking-wider text-mute">{a.kind.replace(/_/g, " ")}</p>
-            <p className="mt-1 font-serif text-xl">{a.label}</p>
-            {a.identifier ? <p className="mt-0.5 text-xs text-mute">{a.identifier}</p> : null}
-            <p className={"mt-3 text-2xl font-semibold " + (a.isLow ? "text-claret" : "text-ink")}>
-              {fmt(a.balanceCents, a.currency)}
-            </p>
-            {a.isLow ? <p className="mt-1 text-xs text-claret">Below threshold</p> : null}
-          </button>
-        ))}
-      </div>
-
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Receiving accounts</h3>
-        <p className="text-sm text-mute">
-          Change Till / Paybill / bank / PayPal numbers in <strong>Settings → Receiving accounts</strong>, or create extra accounts here.
-          Account numbers shown on cards sync from Settings when you save them there.
-        </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="New account label">
-            <input className={inputClass} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Equity KES account" />
-          </Field>
-          <Field label="Kind">
-            <select className={inputClass} value={newKind} onChange={(e) => setNewKind(e.target.value)}>
-              <option value="mpesa_till">M-Pesa Till</option>
-              <option value="mpesa_paybill">M-Pesa Paybill</option>
-              <option value="mpesa_phone">M-Pesa phone</option>
-              <option value="bank">Bank</option>
-              <option value="paypal">PayPal</option>
-              <option value="usdt">USDT / crypto</option>
-              <option value="other">Other</option>
-            </select>
-          </Field>
-          <Field label="Account number / Till / email">
-            <input className={inputClass} value={newIdentifier} onChange={(e) => setNewIdentifier(e.target.value)} />
-          </Field>
-          <Field label="Currency">
-            <input className={inputClass} value={newCurrency} onChange={(e) => setNewCurrency(e.target.value)} placeholder="KES" />
-          </Field>
-        </div>
-        <button
-          type="button"
-          className={btnClass}
-          disabled={busy || !newLabel.trim()}
-          onClick={() => void (async () => {
-            setBusy(true); setErr(""); setMsg("");
-            try {
-              const { floatCreateAccountFn } = await import("@/lib/news/api-functions");
-              await floatCreateAccountFn({
-                data: { kind: newKind, label: newLabel, identifier: newIdentifier, currency: newCurrency },
-              });
-              setNewLabel(""); setNewIdentifier("");
-              setMsg("Account created.");
-              await reload();
-            } catch (e) {
-              setErr(e instanceof Error ? e.message : "Could not create account.");
-            } finally {
-              setBusy(false);
-            }
-          })()}
-        >
-          Add receiving account
-        </button>
-        {selected ? (
-          <div className="mt-4 space-y-2 border-t border-line pt-4">
-            <h4 className="font-semibold text-sm">Edit selected account</h4>
-            <Field label="Label">
-              <input className={inputClass} value={editLabel} onChange={(e) => setEditLabel(e.target.value)} placeholder="Display name" />
-            </Field>
-            <Field label="Account / Till / Paybill / email">
-              <input className={inputClass} value={editIdentifier} onChange={(e) => setEditIdentifier(e.target.value)} />
-            </Field>
-            <Field label="Low-balance alert threshold (major units)">
-              <input className={inputClass} type="number" step="0.01" value={editThreshold} onChange={(e) => setEditThreshold(e.target.value)} />
-            </Field>
-            <button
-              type="button"
-              className={btnLine}
-              disabled={busy}
-              onClick={() => void (async () => {
-                setBusy(true); setErr(""); setMsg("");
-                try {
-                  const { floatAccountMetaFn } = await import("@/lib/news/api-functions");
-                  const low = editThreshold === "" ? undefined : Math.round(Number(editThreshold) * 100);
-                  await floatAccountMetaFn({
-                    data: {
-                      id: selected,
-                      label: editLabel || undefined,
-                      identifier: editIdentifier,
-                      lowThresholdCents: low,
-                    },
-                  });
-                  setMsg("Account updated.");
-                  await reload();
-                } catch (e) {
-                  setErr(e instanceof Error ? e.message : "Update failed.");
-                } finally {
-                  setBusy(false);
-                }
-              })()}
-            >
-              Save account details
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="rounded border border-line p-4 space-y-3">
-        <h3 className="font-serif text-xl">Top up / adjust</h3>
-        <p className="text-sm text-mute">
-          Select an account above, enter the amount you deposited (or a correction), and save. This only updates the dashboard ledger — move money in the real bank or M-Pesa app separately.
-        </p>
-        <Field label="Selected account">
-          <select className={inputClass} value={selected} onChange={(e) => setSelected(e.target.value)}>
-            <option value="">Choose account…</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>{a.label} ({fmt(a.balanceCents, a.currency)})</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Amount (major units, e.g. 5000.00)">
-          <input className={inputClass} type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
-        </Field>
-        <Field label="Reference (M-Pesa code, bank ref…)">
-          <input className={inputClass} value={ref} onChange={(e) => setRef(e.target.value)} />
-        </Field>
-        <Field label="Note">
-          <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
-        </Field>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className={btnClass} disabled={busy || !selected} onClick={() => void topup()}>
-            Record top-up
-          </button>
-          <button type="button" className={btnLine} disabled={busy || !selected} onClick={() => void adjust(1)}>
-            Credit (adjust +)
-          </button>
-          <button type="button" className={btnLine} disabled={busy || !selected} onClick={() => void adjust(-1)}>
-            Debit (adjust −)
-          </button>
-        </div>
-        {msg ? <p className="text-sm text-green-800">{msg}</p> : null}
-        {err ? <p className="text-sm text-claret">{err}</p> : null}
-      </div>
+      ) : null}
 
       <div>
-        <h3 className="font-serif text-2xl">Recent movements</h3>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left text-sm">
-            <thead>
-              <tr className="border-b border-line text-mute">
-                <th className="py-2">When</th>
-                <th>Kind</th>
-                <th>Amount</th>
-                <th>Balance after</th>
-                <th>Ref / note</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ledger.map((row) => {
-                const acc = accounts.find((a) => a.id === row.accountId);
-                const cur = acc?.currency || "KES";
-                return (
-                  <tr key={row.id} className="border-b border-line">
-                    <td className="py-2 text-mute">{String(row.createdAt).slice(0, 19).replace("T", " ")}</td>
-                    <td>{row.kind}</td>
-                    <td className={row.amountCents >= 0 ? "text-green-800" : "text-claret"}>
-                      {row.amountCents >= 0 ? "+" : ""}{fmt(row.amountCents, cur)}
+        <h3 className="font-serif text-2xl">Accounts</h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {accounts.map((a) => {
+            const isSelected = a.id === selected;
+            return (
+              <button
+                key={a.id}
+                type="button"
+                onClick={() => selectAccount(a)}
+                className={`relative overflow-hidden rounded-2xl border bg-card p-5 text-left shadow-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                  isSelected ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink/50 hover:shadow"
+                }`}
+              >
+                <span className={`absolute inset-x-0 top-0 h-1 ${a.isLow ? "bg-claret" : isSelected ? "bg-ink" : "bg-stone-200"}`} />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-mute">
+                    {FLOAT_KIND_LABEL[a.kind] || a.kind.replace(/_/g, " ")}
+                  </span>
+                  {a.isLow ? <DeskPill tone="off">Low</DeskPill> : null}
+                </div>
+                <p className="mt-2 font-serif text-xl text-ink">{a.label}</p>
+                {a.identifier ? <p className="mt-0.5 truncate text-xs text-mute">{a.identifier}</p> : null}
+                <p className={`mt-4 text-2xl font-semibold tabular-nums ${a.isLow ? "text-claret" : "text-ink"}`}>
+                  {floatFmt(a.balanceCents, a.currency)}
+                </p>
+              </button>
+            );
+          })}
+          {loaded && accounts.length === 0 ? <p className="text-sm text-mute">No receiving accounts yet.</p> : null}
+        </div>
+      </div>
+
+      {current ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-line bg-card p-6 shadow-sm">
+            <h3 className="font-serif text-2xl">Top up by M-Pesa</h3>
+            <p className="mt-1 text-sm leading-relaxed text-mute">
+              The phone that pays receives an M-Pesa prompt for <strong className="text-ink">{current.label}</strong>. The balance
+              is credited automatically once M-Pesa confirms, and the receipt is stored with it.
+            </p>
+            {canMpesa ? (
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <Field label="Amount (KES)">
+                  <input
+                    className={inputClass}
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    value={mpesaAmount}
+                    onChange={(e) => setMpesaAmount(e.target.value)}
+                    placeholder="5000"
+                  />
+                </Field>
+                <Field label="Phone that pays">
+                  <input
+                    className={inputClass}
+                    inputMode="tel"
+                    value={mpesaPhone}
+                    onChange={(e) => setMpesaPhone(e.target.value)}
+                    placeholder="07XX XXX XXX"
+                  />
+                </Field>
+                <div className="sm:col-span-2">
+                  <button
+                    type="button"
+                    className={btnClass + " w-full sm:w-auto"}
+                    disabled={busy || !mpesaAmount || !mpesaPhone}
+                    onClick={startMpesaTopup}
+                  >
+                    Send M-Pesa prompt
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-5 rounded-xl bg-stone-50 px-4 py-3 text-sm text-mute">
+                M-Pesa top-ups work for Till and Paybill accounts. Use the deposit form for other accounts.
+              </p>
+            )}
+            {topups.length > 0 ? (
+              <div className="mt-6">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-mute">Recent top-ups</h4>
+                <ul className="mt-2 divide-y divide-line">
+                  {topups.map((t) => (
+                    <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold tabular-nums">
+                          {floatFmt(t.amountCents, current.currency)} <span className="font-normal text-mute">from {t.phone}</span>
+                        </p>
+                        <p className="truncate text-xs text-mute">
+                          {floatWhen(t.createdAt)}
+                          {t.mpesaReceipt ? ` · ${t.mpesaReceipt}` : ""}
+                          {t.status === "failed" && t.resultDesc ? ` · ${t.resultDesc}` : ""}
+                        </p>
+                      </div>
+                      <TopupStatus status={t.status} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="rounded-2xl border border-line bg-card p-6 shadow-sm">
+            <h3 className="font-serif text-2xl">Record a deposit</h3>
+            <p className="mt-1 text-sm leading-relaxed text-mute">
+              For bank transfers, cash, or money that arrived outside M-Pesa. This updates the ledger only, so move the money in
+              your bank or M-Pesa app separately.
+            </p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Field label="Amount (KES)">
+                <input
+                  className={inputClass}
+                  type="number"
+                  step="0.01"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="0.00"
+                />
+              </Field>
+              <Field label="Reference">
+                <input className={inputClass} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Bank or M-Pesa code" />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="Note">
+                  <input className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
+                </Field>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button type="button" className={btnClass} disabled={busy || !amount} onClick={recordDeposit}>
+                Record deposit
+              </button>
+              <button type="button" className={btnLine} disabled={busy || !amount} onClick={() => adjust(1)}>
+                Credit
+              </button>
+              <button type="button" className={btnLine} disabled={busy || !amount} onClick={() => adjust(-1)}>
+                Debit
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="rounded-2xl border border-dashed border-line px-5 py-8 text-center text-sm text-mute">
+          Select an account above to top it up or record a deposit.
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-card p-6 shadow-sm">
+          <h3 className="font-serif text-xl">{current ? "Account details" : "Add an account"}</h3>
+          {current ? (
+            <div className="mt-4 space-y-4">
+              <Field label="Label">
+                <input className={inputClass} value={editLabel} onChange={(e) => setEditLabel(e.target.value)} placeholder="Display name" />
+              </Field>
+              <Field label="Account, Till, Paybill or email">
+                <input className={inputClass} value={editIdentifier} onChange={(e) => setEditIdentifier(e.target.value)} />
+              </Field>
+              <Field label="Low-balance alert (KES)">
+                <input
+                  className={inputClass}
+                  type="number"
+                  step="0.01"
+                  value={editThreshold}
+                  onChange={(e) => setEditThreshold(e.target.value)}
+                />
+              </Field>
+              <button type="button" className={btnLine} disabled={busy} onClick={saveAccount}>
+                Save account details
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Label">
+                  <input className={inputClass} value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Equity KES account" />
+                </Field>
+                <Field label="Kind">
+                  <select className={inputClass} value={newKind} onChange={(e) => setNewKind(e.target.value)}>
+                    <option value="mpesa_till">M-Pesa Till</option>
+                    <option value="mpesa_paybill">M-Pesa Paybill</option>
+                    <option value="mpesa_phone">M-Pesa phone</option>
+                    <option value="bank">Bank</option>
+                    <option value="paypal">PayPal</option>
+                    <option value="usdt">USDT</option>
+                    <option value="other">Other</option>
+                  </select>
+                </Field>
+                <Field label="Account, Till, Paybill or email">
+                  <input className={inputClass} value={newIdentifier} onChange={(e) => setNewIdentifier(e.target.value)} />
+                </Field>
+                <Field label="Currency">
+                  <input className={inputClass} value={newCurrency} onChange={(e) => setNewCurrency(e.target.value)} placeholder="KES" />
+                </Field>
+              </div>
+              <button type="button" className={btnClass} disabled={busy || !newLabel.trim()} onClick={createAccount}>
+                Add receiving account
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-line bg-card p-6 shadow-sm">
+          <h3 className="font-serif text-xl">Recent movements</h3>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[32rem] text-left text-sm">
+              <thead className="text-xs uppercase tracking-wider text-mute">
+                <tr className="border-b border-line">
+                  <th className="py-2 font-semibold">When</th>
+                  <th className="font-semibold">Kind</th>
+                  <th className="font-semibold">Amount</th>
+                  <th className="font-semibold">Balance</th>
+                  <th className="font-semibold">Ref / note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledger.map((row) => {
+                  const acc = accounts.find((a) => a.id === row.accountId);
+                  const cur = acc?.currency || "KES";
+                  return (
+                    <tr key={row.id} className="border-b border-line">
+                      <td className="py-2.5 text-mute">{floatWhen(row.createdAt)}</td>
+                      <td className="capitalize">{row.kind.replace(/_/g, " ")}</td>
+                      <td className={`tabular-nums ${row.amountCents >= 0 ? "text-emerald-800" : "text-claret"}`}>
+                        {row.amountCents >= 0 ? "+" : ""}
+                        {floatFmt(row.amountCents, cur)}
+                      </td>
+                      <td className="tabular-nums">{floatFmt(row.balanceAfterCents, cur)}</td>
+                      <td className="text-mute">{[row.ref, row.note].filter(Boolean).join(" — ") || "—"}</td>
+                    </tr>
+                  );
+                })}
+                {ledger.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-4 text-mute">
+                      No movements yet.
                     </td>
-                    <td>{fmt(row.balanceAfterCents, cur)}</td>
-                    <td className="text-mute">{[row.ref, row.note].filter(Boolean).join(" — ") || "—"}</td>
                   </tr>
-                );
-              })}
-              {!ledger.length ? (
-                <tr><td colSpan={5} className="py-4 text-mute">No movements yet.</td></tr>
-              ) : null}
-            </tbody>
-          </table>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>

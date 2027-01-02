@@ -236,6 +236,8 @@ export type LedgerRow = {
   note: string;
   createdOn: string;
   storyTitle: string;
+  status?: string;
+  reversed?: boolean;
 };
 
 export type PayoutRow = {
@@ -366,12 +368,17 @@ export type EarningKind = {
   count: number;
 };
 
+export type PayableBlock = "" | "site" | "writer" | "earnings" | "details" | "minimum";
+
 export type Payable = {
   userId: string;
   name: string;
   balance: number;
   method: string;
   destination: string;
+  eligible: boolean;
+  blockCode: PayableBlock;
+  reason: string;
 };
 
 export type MessageRow = {
@@ -390,6 +397,8 @@ export type DeskData = {
   balance: number;
   earned: number;
   paid: number;
+  pending?: number;
+  pendingUntil?: string;
   blocked: boolean;
   breakdown: EarningKind[];
   threads: ReplyThread[];

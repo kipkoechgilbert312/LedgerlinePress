@@ -21,6 +21,7 @@ import {
   type PaymentDetails,
   type PayoutRow,
   type PersonRow,
+  type PayableBlock,
   type Profile,
   type Rates,
   type ReplyThread,
@@ -530,6 +531,36 @@ async function balanceOf(sql: Sql, userId: string): Promise<{ earned: number; pa
   const earned = num(rows[0]?.earned);
   const paid = num(rows[0]?.paid);
   return { earned, paid, balance: earned - paid };
+}
+
+/** Site-wide withdrawal switch (Payroll → Withdrawals). Unset counts as on. */
+async function siteWithdrawalsOpen(sql: Sql): Promise<boolean> {
+  const rows = await sql<Record<string, any>>`select withdrawals_enabled from site_settings where id = 1`.catch(() => []);
+  const v = rows[0]?.withdrawals_enabled;
+  return v == null ? true : v === true || v === "t" || v === "true" || v === 1;
+}
+
+/** Why a writer's payout is held, or "" when it can be paid. Same rules as settlePeriod. */
+async function payoutBlock(
+  sql: Sql,
+  userId: string,
+  opts: { siteOpen: boolean; minimum: number; balance: number; method: string; details: string },
+): Promise<{ code: PayableBlock; reason: string }> {
+  if (!opts.siteOpen) return { code: "site", reason: "Withdrawals are off for all contributors" };
+  const rows = await sql<Record<string, any>>`
+    select coalesce(p.earnings_disabled, false) as earnings_disabled, g.withdrawals_enabled as gate
+    from profiles p
+    left join user_payment_gates g on g.user_id = p.user_id
+    where p.user_id = ${userId}
+  `.catch(() => []);
+  const r = rows[0] || {};
+  const earningsOff = r.earnings_disabled === true || r.earnings_disabled === "t";
+  const gateOff = r.gate === false || r.gate === "f";
+  if (earningsOff) return { code: "earnings", reason: "Earnings are disabled for this writer" };
+  if (gateOff) return { code: "writer", reason: "Withdrawals are off for this writer" };
+  if (!opts.method || !opts.details) return { code: "details", reason: "Payment details missing" };
+  if (opts.balance < opts.minimum) return { code: "minimum", reason: "Below the payout minimum" };
+  return { code: "", reason: "" };
 }
 
 async function requireProfile(sql: Sql, userId: string): Promise<Profile> {
@@ -2055,6 +2086,11 @@ async function settlePeriod(sql: Sql, settings: Settings, period: string, actorI
       and user_id <> ${DESK_ID}
       and payment_method <> ''
       and payment_details <> ''
+      and coalesce(earnings_disabled, false) = false
+      and not exists (
+        select 1 from user_payment_gates g
+        where g.user_id = profiles.user_id and g.withdrawals_enabled = false
+      )
   `;
   let count = 0;
   for (const person of people) {
@@ -2086,6 +2122,9 @@ async function settlePeriod(sql: Sql, settings: Settings, period: string, actorI
 
 export async function maybeSettle(actorId: string | null, force: boolean): Promise<string> {
   const sql = await getSql();
+  if (!(await siteWithdrawalsOpen(sql))) {
+    return "Withdrawals are turned off for all contributors. Turn them on in Payroll before approving payouts.";
+  }
   const settings = await readSettings(sql);
   const now = nairobi();
   if (!force) {
@@ -2127,6 +2166,8 @@ function blankDesk(profile: Profile, chrome: Chrome, blocked: boolean): DeskData
     balance: 0,
     earned: 0,
     paid: 0,
+    pending: 0,
+    pendingUntil: "",
     breakdown: [],
     stories: [],
     ledger: [],
@@ -2492,7 +2533,7 @@ export async function loadDesk(userId: string): Promise<DeskData> {
     balanceOf(sql, userId),
     sql<{ kind: string; amount: number; count: number }>`
       select kind, coalesce(sum(amount_cents), 0)::int as amount, count(*)::int as count
-      from earnings where user_id = ${userId} group by kind
+      from earnings where user_id = ${userId} and coalesce(reverse_reason, '') = '' group by kind
     `,
     sql.query<CardRow>(
       `${CARD_SQL().replace("as comments", "as comments, a.body, a.editor_note, coalesce((select sum(amount_cents)::int from earnings e where e.article_id = a.id and e.user_id = a.author_id), 0) as earned")}
@@ -2500,7 +2541,7 @@ export async function loadDesk(userId: string): Promise<DeskData> {
       [userId],
     ),
     sql<Record<string, any>>`
-      select e.id, e.kind, e.amount_cents, e.note,
+      select e.id, e.kind, e.amount_cents, e.note, e.status, e.reverse_reason,
         to_char(e.created_at at time zone 'UTC', 'DD Mon YYYY') as created_on,
         coalesce(a.title, '') as story_title
       from earnings e
@@ -2553,6 +2594,8 @@ export async function loadDesk(userId: string): Promise<DeskData> {
     note: text(r.note),
     createdOn: text(r.created_on),
     storyTitle: text(r.story_title) || "Untitled",
+    status: text(r.status) || "available",
+    reversed: text(r.reverse_reason) !== "",
   }));
   const payouts: PayoutRow[] = payoutRows.map(mapPayout);
   const threads: ReplyThread[] = threadRows.map((r) => ({
@@ -2571,6 +2614,14 @@ export async function loadDesk(userId: string): Promise<DeskData> {
   data.stories = stories;
   data.ledger = ledger;
   data.payouts = payouts;
+  const pendingRows = await sql<Record<string, any>>`
+    select coalesce(sum(amount_cents), 0)::int as amount,
+      to_char(min(available_at) at time zone 'Africa/Nairobi', 'DD Mon YYYY') as until
+    from earnings
+    where user_id = ${userId} and status = 'pending' and coalesce(reverse_reason, '') = ''
+  `.catch(() => []);
+  data.pending = num(pendingRows[0]?.amount);
+  data.pendingUntil = text(pendingRows[0]?.until);
   data.threads = threads;
   data.referrals = referralRows.map((r) => ({
     name: text(r.display_name),
@@ -2722,15 +2773,30 @@ export async function loadDesk(userId: string): Promise<DeskData> {
       where role in ('author', 'editor', 'admin') and user_id <> ${DESK_ID} and status = 'active'
     `;
     const payables: Payable[] = [];
+    const payrollSettings = await readSettings(sql);
+    const siteOpen = await siteWithdrawalsOpen(sql);
     for (const person of earners) {
-      const bal = await balanceOf(sql, text(person.user_id));
+      const userId = text(person.user_id);
+      const bal = await balanceOf(sql, userId);
       if (bal.balance <= 0) continue;
+      const method = text(person.payment_method);
+      const details = text(person.payment_details);
+      const block = await payoutBlock(sql, userId, {
+        siteOpen,
+        minimum: payrollSettings.minPayout,
+        balance: bal.balance,
+        method,
+        details,
+      });
       payables.push({
-        userId: text(person.user_id),
+        userId,
         name: text(person.display_name),
         balance: bal.balance,
-        method: text(person.payment_method) || "Not set",
-        destination: destination(text(person.payment_method), text(person.payment_details)) || "No payment details",
+        method: method || "Not set",
+        destination: destination(method, details) || "No payment details",
+        eligible: block.code === "",
+        blockCode: block.code,
+        reason: block.reason,
       });
     }
     data.payables = payables;

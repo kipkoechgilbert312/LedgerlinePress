@@ -101,6 +101,22 @@ export const Route = createFileRoute("/api/mpesa/stk-callback")({
         }
       }
 
+      // Float top-ups (Desk → Float): matched by CheckoutRequestID, credited once.
+      if (checkoutId) {
+        try {
+          const { settleFloatTopup } = await import("@/lib/news/float");
+          await settleFloatTopup({
+            checkoutRequestId: checkoutId,
+            succeeded: Number(resultCode) === 0,
+            receipt: mpesaReceipt,
+            amountKes: amount,
+            resultDesc,
+          });
+        } catch (e) {
+          console.error("[stk-callback] float top-up", e);
+        }
+      }
+
       if (checkoutId) {
         try {
           await sql`
