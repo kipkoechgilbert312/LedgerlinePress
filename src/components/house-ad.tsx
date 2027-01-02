@@ -1,82 +1,46 @@
 import { useEffect, useState } from "react";
-import {
-  getHouseAdsForPlacementFn,
-  recordHouseAdClickFn,
-  recordHouseAdImpressionFn,
-} from "@/lib/news/api-functions";
+import { getHouseAdsForPlacementFn } from "@/lib/news/api-functions";
+import { AdCreative, type AdCreativeData } from "@/components/ad-creative";
+import { formatForSlot, type AdFormat } from "@/lib/news/ad-creative";
 
-export type HouseAdItem = {
-  id: string;
-  title: string;
-  body?: string;
-  image_url?: string;
-  link_url: string;
-  link_external?: boolean;
-  blink?: boolean;
-  cta_label?: string;
-  advertiser_name?: string;
-  is_premium?: boolean;
-};
+export type HouseAdItem = AdCreativeData & { id: string };
 
-/** Single creative styled like a labeled display / native ad */
-export function HouseAdCard({ ad }: { ad: HouseAdItem }) {
-  useEffect(() => {
-    void recordHouseAdImpressionFn({ data: { id: ad.id } });
-  }, [ad.id]);
-
-  const href = ad.link_url || "#";
-  const external = ad.link_external !== false && /^https?:\/\//i.test(href);
-
-  return (
-    <a
-      href={href}
-      target={external ? "_blank" : undefined}
-      rel={external ? "noopener noreferrer sponsored" : "noopener"}
-      onClick={() => void recordHouseAdClickFn({ data: { id: ad.id } })}
-      className="block overflow-hidden rounded-lg border border-line bg-card no-underline transition hover:border-mute"
-    >
-      <p className="border-b border-line px-2 py-1 text-[10px] font-semibold uppercase tracking-widest text-mute">
-        Advertisement
-        {ad.is_premium ? " · Featured" : ""}
-        {ad.advertiser_name ? ` · ${ad.advertiser_name}` : ""}
-      </p>
-      {ad.image_url ? (
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-line/30">
-          <img
-            src={ad.image_url}
-            alt=""
-            className={`h-full w-full object-cover ${ad.blink ? "animate-pulse" : ""}`}
-          />
-        </div>
-      ) : null}
-      <div className="p-3">
-        <p className={`text-sm font-semibold text-ink ${ad.blink ? "animate-pulse" : ""}`}>
-          {ad.title}
-        </p>
-        {ad.body ? <p className="mt-1 line-clamp-2 text-xs text-mute">{ad.body}</p> : null}
-        <p className="mt-2 text-xs font-semibold text-claret">{ad.cta_label || "Learn more"} →</p>
-      </div>
-    </a>
-  );
+/** A single advert card. */
+export function HouseAdCard({ ad, format = "native" }: { ad: HouseAdItem; format?: AdFormat }) {
+  return <AdCreative ad={ad} format={format} />;
 }
 
-/** Rotates admin/self-serve house ads for a placement; Google-like label */
+/**
+ * One advert per slot, rotated fairly. The slot has a fixed width, so adverts never
+ * overlap other content, no matter how many adverts exist in the database.
+ */
 export function HouseAdSlot({
   placement,
   className = "",
   rotateSec = 12,
+  format,
 }: {
   placement: string;
   className?: string;
   rotateSec?: number;
+  format?: AdFormat;
 }) {
+  const resolved = format ?? formatForSlot(placement);
   const [ads, setAds] = useState<HouseAdItem[]>([]);
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     void getHouseAdsForPlacementFn({ data: { placement } })
-      .then((r) => setAds(r.ads || []))
-      .catch(() => setAds([]));
+      .then((r) => {
+        if (!cancelled) setAds(r.ads || []);
+      })
+      .catch(() => {
+        if (!cancelled) setAds([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [placement]);
 
   useEffect(() => {
@@ -86,10 +50,14 @@ export function HouseAdSlot({
   }, [ads.length, rotateSec]);
 
   if (!ads.length) return null;
-  const ad = ads[idx % ads.length];
+  const ad = ads[idx % ads.length]!;
   return (
-    <aside className={className} aria-label="Advertisement">
-      <HouseAdCard ad={ad} />
+    <aside
+      className={className}
+      aria-label="Advertisement"
+      style={{ width: "100%", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}
+    >
+      <HouseAdCard key={ad.id} ad={ad} format={resolved} />
     </aside>
   );
 }

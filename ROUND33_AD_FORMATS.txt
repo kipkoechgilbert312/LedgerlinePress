@@ -1,0 +1,29 @@
+ROUND 33 - ADVERTISEMENT FORMATS PER PLACEMENT (v86)
+
+Each placement renders in its own format, as shown in the reference images:
+- Homepage banner: large premium image-led advertisement (wide image, domain label on the image,
+  full-width call to action, "Premium placement" tag when premium).
+- Category page ad: native sponsored promotional card (logo, name, "Sponsored" line, headline,
+  image, domain, full-width call to action).
+- Article rail: image advertisement (image-first card, compact headline and call to action).
+- Article in-content: sponsored story card (label, headline, text, image, call to action).
+- Sponsored article: branded editorial content (serif headline, "Paid partnership" byline,
+  image, full body text, "Read more").
+- Newsletter sponsorship: branded email creative (centred logo and headline, image, body,
+  call to action, "Sponsored by" footer). Shown in the creative preview; the newsletter send is
+  not part of the site.
+- Featured business announcement: business promotional card (large logo, "Featured business"
+  tag, name, description, call to action).
+- Site-wide premium: combination of the major formats (banner image, identity, headline,
+  text and call to action).
+
+Labels: every format shows "Sponsored" for paid adverts or "Advertisement" for house adverts.
+Business logos and names are shown in every format.
+
+Creative editor: the live preview uses the format of the chosen placement, so advertisers see
+their advert in its real layout on desktop and mobile before submitting.
+
+Placement cards in the New campaign page list the format for each placement.
+
+Not covered: the newsletter's email send and the homepage-strip layout for featured businesses
+depend on the homepage section, which needs a browser check.

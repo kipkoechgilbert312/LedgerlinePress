@@ -199,6 +199,7 @@ import { Route as MarketDealsRouteImport } from './routes/market/deals'
 import { Route as MarketSellRouteImport } from './routes/market/sell'
 import { Route as MarketSellerRouteImport } from './routes/market/seller'
 import { Route as NewsletterSponsorRouteImport } from './routes/newsletter/sponsor'
+import { Route as NewsletterUnsubscribeRouteImport } from './routes/newsletter/unsubscribe'
 import { Route as OpenFeedCreatorRouteImport } from './routes/open-feed/creator'
 import { Route as PageSlugRouteImport } from './routes/page/$slug'
 import { Route as PartnerIndexRouteImport } from './routes/partner/index'
@@ -254,6 +255,7 @@ import { Route as SpaceDashboardIndexRouteImport } from './routes/space-dashboar
 import { Route as SpacesIndexRouteImport } from './routes/spaces/index'
 import { Route as SpacesSpaceSlugRouteImport } from './routes/spaces/$spaceSlug'
 import { Route as SpacesSearchRouteImport } from './routes/spaces/search'
+import { Route as SponsorClickIdRouteImport } from './routes/sponsor-click.$id'
 import { Route as StaffDashboardRouteImport } from './routes/staff/dashboard'
 import { Route as StorySlugRouteImport } from './routes/story/$slug'
 import { Route as TSlugRouteImport } from './routes/t/$slug'
@@ -266,6 +268,7 @@ import { Route as TendersSubscribeRouteImport } from './routes/tenders/subscribe
 import { Route as WalletIndexRouteImport } from './routes/wallet/index'
 import { Route as WriterHandleRouteImport } from './routes/writer/$handle'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCronTickRouteImport } from './routes/api/cron/tick'
 import { Route as ApiFootballLiveRouteImport } from './routes/api/football/live'
 import { Route as ApiGoCodeRouteImport } from './routes/api/go/$code'
 import { Route as ApiMediaIdRouteImport } from './routes/api/media/$id'
@@ -273,6 +276,7 @@ import { Route as ApiMpesaB2cCallbackRouteImport } from './routes/api/mpesa/b2c-
 import { Route as ApiMpesaC2bConfirmationRouteImport } from './routes/api/mpesa/c2b-confirmation'
 import { Route as ApiMpesaC2bValidationRouteImport } from './routes/api/mpesa/c2b-validation'
 import { Route as ApiMpesaStkCallbackRouteImport } from './routes/api/mpesa/stk-callback'
+import { Route as ApiNewsletterProcessRouteImport } from './routes/api/newsletter/process'
 import { Route as ApiPaypalWebhookRouteImport } from './routes/api/paypal/webhook'
 import { Route as ApiV1CategoriesRouteImport } from './routes/api/v1/categories'
 import { Route as ApiV1ServicesRouteImport } from './routes/api/v1/services'
@@ -1242,6 +1246,11 @@ const NewsletterSponsorRoute = NewsletterSponsorRouteImport.update({
   path: '/sponsor',
   getParentRoute: () => NewsletterRoute,
 } as any)
+const NewsletterUnsubscribeRoute = NewsletterUnsubscribeRouteImport.update({
+  id: '/unsubscribe',
+  path: '/unsubscribe',
+  getParentRoute: () => NewsletterRoute,
+} as any)
 const OpenFeedCreatorRoute = OpenFeedCreatorRouteImport.update({
   id: '/creator',
   path: '/creator',
@@ -1517,6 +1526,11 @@ const SpacesSearchRoute = SpacesSearchRouteImport.update({
   path: '/spaces/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SponsorClickIdRoute = SponsorClickIdRouteImport.update({
+  id: '/sponsor-click/$id',
+  path: '/sponsor-click/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StaffDashboardRoute = StaffDashboardRouteImport.update({
   id: '/staff/dashboard',
   path: '/staff/dashboard',
@@ -1577,6 +1591,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronTickRoute = ApiCronTickRouteImport.update({
+  id: '/api/cron/tick',
+  path: '/api/cron/tick',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFootballLiveRoute = ApiFootballLiveRouteImport.update({
   id: '/api/football/live',
   path: '/api/football/live',
@@ -1610,6 +1629,11 @@ const ApiMpesaC2bValidationRoute = ApiMpesaC2bValidationRouteImport.update({
 const ApiMpesaStkCallbackRoute = ApiMpesaStkCallbackRouteImport.update({
   id: '/api/mpesa/stk-callback',
   path: '/api/mpesa/stk-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNewsletterProcessRoute = ApiNewsletterProcessRouteImport.update({
+  id: '/api/newsletter/process',
+  path: '/api/newsletter/process',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPaypalWebhookRoute = ApiPaypalWebhookRouteImport.update({
@@ -1872,6 +1896,7 @@ export interface FileRoutesByFullPath {
   '/market/sell': typeof MarketSellRoute
   '/market/seller': typeof MarketSellerRoute
   '/newsletter/sponsor': typeof NewsletterSponsorRoute
+  '/newsletter/unsubscribe': typeof NewsletterUnsubscribeRoute
   '/open-feed/creator': typeof OpenFeedCreatorRoute
   '/page/$slug': typeof PageSlugRoute
   '/platform/tenants': typeof PlatformTenantsRoute
@@ -1917,6 +1942,7 @@ export interface FileRoutesByFullPath {
   '/sitemap/writers.xml': typeof SitemapWritersDotxmlRoute
   '/spaces/$spaceSlug': typeof SpacesSpaceSlugRouteWithChildren
   '/spaces/search': typeof SpacesSearchRoute
+  '/sponsor-click/$id': typeof SponsorClickIdRoute
   '/staff/dashboard': typeof StaffDashboardRoute
   '/story/$slug': typeof StorySlugRoute
   '/t/$slug': typeof TSlugRoute
@@ -1954,6 +1980,7 @@ export interface FileRoutesByFullPath {
   '/tenders/': typeof TendersIndexRoute
   '/wallet/': typeof WalletIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/tick': typeof ApiCronTickRoute
   '/api/football/live': typeof ApiFootballLiveRoute
   '/api/go/$code': typeof ApiGoCodeRoute
   '/api/media/$id': typeof ApiMediaIdRoute
@@ -1961,6 +1988,7 @@ export interface FileRoutesByFullPath {
   '/api/mpesa/c2b-confirmation': typeof ApiMpesaC2bConfirmationRoute
   '/api/mpesa/c2b-validation': typeof ApiMpesaC2bValidationRoute
   '/api/mpesa/stk-callback': typeof ApiMpesaStkCallbackRoute
+  '/api/newsletter/process': typeof ApiNewsletterProcessRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/api/v1/categories': typeof ApiV1CategoriesRoute
   '/api/v1/services': typeof ApiV1ServicesRoute
@@ -2153,6 +2181,7 @@ export interface FileRoutesByTo {
   '/market/sell': typeof MarketSellRoute
   '/market/seller': typeof MarketSellerRoute
   '/newsletter/sponsor': typeof NewsletterSponsorRoute
+  '/newsletter/unsubscribe': typeof NewsletterUnsubscribeRoute
   '/open-feed/creator': typeof OpenFeedCreatorRoute
   '/page/$slug': typeof PageSlugRoute
   '/platform/tenants': typeof PlatformTenantsRoute
@@ -2198,6 +2227,7 @@ export interface FileRoutesByTo {
   '/sitemap/writers.xml': typeof SitemapWritersDotxmlRoute
   '/spaces/$spaceSlug': typeof SpacesSpaceSlugRouteWithChildren
   '/spaces/search': typeof SpacesSearchRoute
+  '/sponsor-click/$id': typeof SponsorClickIdRoute
   '/staff/dashboard': typeof StaffDashboardRoute
   '/story/$slug': typeof StorySlugRoute
   '/t/$slug': typeof TSlugRoute
@@ -2235,6 +2265,7 @@ export interface FileRoutesByTo {
   '/tenders': typeof TendersIndexRoute
   '/wallet': typeof WalletIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/tick': typeof ApiCronTickRoute
   '/api/football/live': typeof ApiFootballLiveRoute
   '/api/go/$code': typeof ApiGoCodeRoute
   '/api/media/$id': typeof ApiMediaIdRoute
@@ -2242,6 +2273,7 @@ export interface FileRoutesByTo {
   '/api/mpesa/c2b-confirmation': typeof ApiMpesaC2bConfirmationRoute
   '/api/mpesa/c2b-validation': typeof ApiMpesaC2bValidationRoute
   '/api/mpesa/stk-callback': typeof ApiMpesaStkCallbackRoute
+  '/api/newsletter/process': typeof ApiNewsletterProcessRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/api/v1/categories': typeof ApiV1CategoriesRoute
   '/api/v1/services': typeof ApiV1ServicesRoute
@@ -2436,6 +2468,7 @@ export interface FileRoutesById {
   '/market/sell': typeof MarketSellRoute
   '/market/seller': typeof MarketSellerRoute
   '/newsletter/sponsor': typeof NewsletterSponsorRoute
+  '/newsletter/unsubscribe': typeof NewsletterUnsubscribeRoute
   '/open-feed/creator': typeof OpenFeedCreatorRoute
   '/page/$slug': typeof PageSlugRoute
   '/platform/tenants': typeof PlatformTenantsRoute
@@ -2481,6 +2514,7 @@ export interface FileRoutesById {
   '/sitemap/writers.xml': typeof SitemapWritersDotxmlRoute
   '/spaces/$spaceSlug': typeof SpacesSpaceSlugRouteWithChildren
   '/spaces/search': typeof SpacesSearchRoute
+  '/sponsor-click/$id': typeof SponsorClickIdRoute
   '/staff/dashboard': typeof StaffDashboardRoute
   '/story/$slug': typeof StorySlugRoute
   '/t/$slug': typeof TSlugRoute
@@ -2518,6 +2552,7 @@ export interface FileRoutesById {
   '/tenders/': typeof TendersIndexRoute
   '/wallet/': typeof WalletIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/cron/tick': typeof ApiCronTickRoute
   '/api/football/live': typeof ApiFootballLiveRoute
   '/api/go/$code': typeof ApiGoCodeRoute
   '/api/media/$id': typeof ApiMediaIdRoute
@@ -2525,6 +2560,7 @@ export interface FileRoutesById {
   '/api/mpesa/c2b-confirmation': typeof ApiMpesaC2bConfirmationRoute
   '/api/mpesa/c2b-validation': typeof ApiMpesaC2bValidationRoute
   '/api/mpesa/stk-callback': typeof ApiMpesaStkCallbackRoute
+  '/api/newsletter/process': typeof ApiNewsletterProcessRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/api/v1/categories': typeof ApiV1CategoriesRoute
   '/api/v1/services': typeof ApiV1ServicesRoute
@@ -2720,6 +2756,7 @@ export interface FileRouteTypes {
     | '/market/sell'
     | '/market/seller'
     | '/newsletter/sponsor'
+    | '/newsletter/unsubscribe'
     | '/open-feed/creator'
     | '/page/$slug'
     | '/platform/tenants'
@@ -2765,6 +2802,7 @@ export interface FileRouteTypes {
     | '/sitemap/writers.xml'
     | '/spaces/$spaceSlug'
     | '/spaces/search'
+    | '/sponsor-click/$id'
     | '/staff/dashboard'
     | '/story/$slug'
     | '/t/$slug'
@@ -2802,6 +2840,7 @@ export interface FileRouteTypes {
     | '/tenders/'
     | '/wallet/'
     | '/api/auth/$'
+    | '/api/cron/tick'
     | '/api/football/live'
     | '/api/go/$code'
     | '/api/media/$id'
@@ -2809,6 +2848,7 @@ export interface FileRouteTypes {
     | '/api/mpesa/c2b-confirmation'
     | '/api/mpesa/c2b-validation'
     | '/api/mpesa/stk-callback'
+    | '/api/newsletter/process'
     | '/api/paypal/webhook'
     | '/api/v1/categories'
     | '/api/v1/services'
@@ -3001,6 +3041,7 @@ export interface FileRouteTypes {
     | '/market/sell'
     | '/market/seller'
     | '/newsletter/sponsor'
+    | '/newsletter/unsubscribe'
     | '/open-feed/creator'
     | '/page/$slug'
     | '/platform/tenants'
@@ -3046,6 +3087,7 @@ export interface FileRouteTypes {
     | '/sitemap/writers.xml'
     | '/spaces/$spaceSlug'
     | '/spaces/search'
+    | '/sponsor-click/$id'
     | '/staff/dashboard'
     | '/story/$slug'
     | '/t/$slug'
@@ -3083,6 +3125,7 @@ export interface FileRouteTypes {
     | '/tenders'
     | '/wallet'
     | '/api/auth/$'
+    | '/api/cron/tick'
     | '/api/football/live'
     | '/api/go/$code'
     | '/api/media/$id'
@@ -3090,6 +3133,7 @@ export interface FileRouteTypes {
     | '/api/mpesa/c2b-confirmation'
     | '/api/mpesa/c2b-validation'
     | '/api/mpesa/stk-callback'
+    | '/api/newsletter/process'
     | '/api/paypal/webhook'
     | '/api/v1/categories'
     | '/api/v1/services'
@@ -3283,6 +3327,7 @@ export interface FileRouteTypes {
     | '/market/sell'
     | '/market/seller'
     | '/newsletter/sponsor'
+    | '/newsletter/unsubscribe'
     | '/open-feed/creator'
     | '/page/$slug'
     | '/platform/tenants'
@@ -3328,6 +3373,7 @@ export interface FileRouteTypes {
     | '/sitemap/writers.xml'
     | '/spaces/$spaceSlug'
     | '/spaces/search'
+    | '/sponsor-click/$id'
     | '/staff/dashboard'
     | '/story/$slug'
     | '/t/$slug'
@@ -3365,6 +3411,7 @@ export interface FileRouteTypes {
     | '/tenders/'
     | '/wallet/'
     | '/api/auth/$'
+    | '/api/cron/tick'
     | '/api/football/live'
     | '/api/go/$code'
     | '/api/media/$id'
@@ -3372,6 +3419,7 @@ export interface FileRouteTypes {
     | '/api/mpesa/c2b-confirmation'
     | '/api/mpesa/c2b-validation'
     | '/api/mpesa/stk-callback'
+    | '/api/newsletter/process'
     | '/api/paypal/webhook'
     | '/api/v1/categories'
     | '/api/v1/services'
@@ -3526,6 +3574,7 @@ export interface RootRouteChildren {
   SeekerDashboardRoute: typeof SeekerDashboardRoute
   SpacesSpaceSlugRoute: typeof SpacesSpaceSlugRouteWithChildren
   SpacesSearchRoute: typeof SpacesSearchRoute
+  SponsorClickIdRoute: typeof SponsorClickIdRoute
   StaffDashboardRoute: typeof StaffDashboardRoute
   StorySlugRoute: typeof StorySlugRoute
   TSlugRoute: typeof TSlugRoute
@@ -3562,6 +3611,7 @@ export interface RootRouteChildren {
   TendersIndexRoute: typeof TendersIndexRoute
   WalletIndexRoute: typeof WalletIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCronTickRoute: typeof ApiCronTickRoute
   ApiFootballLiveRoute: typeof ApiFootballLiveRoute
   ApiGoCodeRoute: typeof ApiGoCodeRoute
   ApiMediaIdRoute: typeof ApiMediaIdRoute
@@ -3569,6 +3619,7 @@ export interface RootRouteChildren {
   ApiMpesaC2bConfirmationRoute: typeof ApiMpesaC2bConfirmationRoute
   ApiMpesaC2bValidationRoute: typeof ApiMpesaC2bValidationRoute
   ApiMpesaStkCallbackRoute: typeof ApiMpesaStkCallbackRoute
+  ApiNewsletterProcessRoute: typeof ApiNewsletterProcessRoute
   ApiPaypalWebhookRoute: typeof ApiPaypalWebhookRoute
   ApiV1CategoriesRoute: typeof ApiV1CategoriesRoute
   ApiV1ServicesRoute: typeof ApiV1ServicesRoute
@@ -4909,6 +4960,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsletterSponsorRouteImport
       parentRoute: typeof NewsletterRoute
     }
+    '/newsletter/unsubscribe': {
+      id: '/newsletter/unsubscribe'
+      path: '/unsubscribe'
+      fullPath: '/newsletter/unsubscribe'
+      preLoaderRoute: typeof NewsletterUnsubscribeRouteImport
+      parentRoute: typeof NewsletterRoute
+    }
     '/open-feed/creator': {
       id: '/open-feed/creator'
       path: '/creator'
@@ -5294,6 +5352,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpacesSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sponsor-click/$id': {
+      id: '/sponsor-click/$id'
+      path: '/sponsor-click/$id'
+      fullPath: '/sponsor-click/$id'
+      preLoaderRoute: typeof SponsorClickIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/staff/dashboard': {
       id: '/staff/dashboard'
       path: '/staff/dashboard'
@@ -5378,6 +5443,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/tick': {
+      id: '/api/cron/tick'
+      path: '/api/cron/tick'
+      fullPath: '/api/cron/tick'
+      preLoaderRoute: typeof ApiCronTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/football/live': {
       id: '/api/football/live'
       path: '/api/football/live'
@@ -5425,6 +5497,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mpesa/stk-callback'
       fullPath: '/api/mpesa/stk-callback'
       preLoaderRoute: typeof ApiMpesaStkCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/newsletter/process': {
+      id: '/api/newsletter/process'
+      path: '/api/newsletter/process'
+      fullPath: '/api/newsletter/process'
+      preLoaderRoute: typeof ApiNewsletterProcessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/paypal/webhook': {
@@ -5760,10 +5839,12 @@ const LoginRouteWithChildren = LoginRoute._addFileChildren(LoginRouteChildren)
 
 interface NewsletterRouteChildren {
   NewsletterSponsorRoute: typeof NewsletterSponsorRoute
+  NewsletterUnsubscribeRoute: typeof NewsletterUnsubscribeRoute
 }
 
 const NewsletterRouteChildren: NewsletterRouteChildren = {
   NewsletterSponsorRoute: NewsletterSponsorRoute,
+  NewsletterUnsubscribeRoute: NewsletterUnsubscribeRoute,
 }
 
 const NewsletterRouteWithChildren = NewsletterRoute._addFileChildren(
@@ -6027,6 +6108,7 @@ const rootRouteChildren: RootRouteChildren = {
   SeekerDashboardRoute: SeekerDashboardRoute,
   SpacesSpaceSlugRoute: SpacesSpaceSlugRouteWithChildren,
   SpacesSearchRoute: SpacesSearchRoute,
+  SponsorClickIdRoute: SponsorClickIdRoute,
   StaffDashboardRoute: StaffDashboardRoute,
   StorySlugRoute: StorySlugRoute,
   TSlugRoute: TSlugRoute,
@@ -6063,6 +6145,7 @@ const rootRouteChildren: RootRouteChildren = {
   TendersIndexRoute: TendersIndexRoute,
   WalletIndexRoute: WalletIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCronTickRoute: ApiCronTickRoute,
   ApiFootballLiveRoute: ApiFootballLiveRoute,
   ApiGoCodeRoute: ApiGoCodeRoute,
   ApiMediaIdRoute: ApiMediaIdRoute,
@@ -6070,6 +6153,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMpesaC2bConfirmationRoute: ApiMpesaC2bConfirmationRoute,
   ApiMpesaC2bValidationRoute: ApiMpesaC2bValidationRoute,
   ApiMpesaStkCallbackRoute: ApiMpesaStkCallbackRoute,
+  ApiNewsletterProcessRoute: ApiNewsletterProcessRoute,
   ApiPaypalWebhookRoute: ApiPaypalWebhookRoute,
   ApiV1CategoriesRoute: ApiV1CategoriesRoute,
   ApiV1ServicesRoute: ApiV1ServicesRoute,

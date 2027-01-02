@@ -170,6 +170,33 @@ export function AdminNavLayoutPanel() {
                 void adminSaveChromeSettingsFn({ data: { showServicesInTop: v } }).then(load)
               }
             />
+            <ChromeToggle
+              label="Search box"
+              checked={chrome.show_search !== false}
+              onChange={(v) =>
+                void adminSaveChromeSettingsFn({ data: { showSearch: v } }).then(load)
+              }
+            />
+            <ChromeToggle
+              label="Account controls"
+              checked={chrome.show_account !== false}
+              onChange={(v) =>
+                void adminSaveChromeSettingsFn({ data: { showAccount: v } }).then(load)
+              }
+            />
+            <label className="flex items-center gap-2 text-xs border rounded-lg px-2 py-1.5">
+              Links in the top bar
+              <input
+                type="number"
+                min={4}
+                max={14}
+                className="w-16 border border-line bg-paper px-1 py-0.5"
+                defaultValue={chrome.top_nav_visible_count ?? 8}
+                onBlur={(e) =>
+                  void adminSaveChromeSettingsFn({ data: { topNavVisibleCount: Number(e.target.value) } }).then(load)
+                }
+              />
+            </label>
           </div>
         ) : null}
       </section>

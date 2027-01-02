@@ -92,3 +92,15 @@ export function categoryLabelOf(categories: SiteCategory[], slug: string): strin
 export function isValidCategory(categories: SiteCategory[], slug: string): boolean {
   return categories.some((c) => c.slug === slug);
 }
+
+/**
+ * Prepares the admin's category list for saving. The list is checked and cleaned first, so a long
+ * list is never cut off into broken JSON (which would silently bring back the default categories).
+ * An empty list is stored as "[]", which means the defaults.
+ */
+export function categoriesForSave(raw: unknown): string {
+  const parsed = parseCategoriesJson(raw);
+  const json = JSON.stringify(parsed);
+  if (json.length > 20000) throw new Error("The category list is too long. Remove some categories and save again.");
+  return json;
+}

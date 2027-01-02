@@ -29,6 +29,10 @@ export function adStage(status: string): AdStage {
       return { key: "rejected", label: "Rejected", detail: "Read the reason below, edit the campaign and resubmit." };
     case "awaiting_payment":
       return { key: "payment", label: "Placement approved", detail: "Pay with M-Pesa to start your campaign." };
+    case "in_production":
+      return { key: "production", label: "In production", detail: "Our editors are preparing your article or newsletter slot. The link appears here once it is published." };
+    case "delivered":
+      return { key: "delivered", label: "Delivered", detail: "Published by our editors. Use the link below to view it." };
     case "live":
       return { key: "active", label: "Active", detail: "Your campaign is running." };
     case "paused_by_owner":

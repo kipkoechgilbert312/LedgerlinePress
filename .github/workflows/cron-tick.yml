@@ -1,0 +1,18 @@
+# Runs the scheduled jobs from GitHub Actions, for hosts without their own cron.
+# Set repository secrets: SITE_URL (for example https://yoursite.com) and CRON_SECRET (same value as on the server).
+# GitHub runs schedules at five-minute intervals at the earliest, and may delay them.
+name: Cron tick
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run due jobs
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" -H "x-cron-source: github" "$SITE_URL/api/cron/tick"

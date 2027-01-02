@@ -1,0 +1,32 @@
+ROUND 35 - NEWSLETTER EMAIL DELIVERY, SPONSOR PAGE, FEATURED STRIP (v88)
+
+Newsletter email delivery
+- Provider is a site setting: smtp (the SMTP settings already in admin), resend (RESEND_API_KEY),
+  or postmark (POSTMARK_SERVER_TOKEN). Default is smtp. Recommended: postmark, with a verified
+  sending domain. I have not tested live sending with any provider.
+- Audiences: "all" = active subscribers; "premium" = paid subscribers with an active plan.
+- Suppression: everyone who unsubscribes is added to newsletter_unsubscribes and never emailed again.
+- Queue: one delivery row per recipient per issue (no duplicates). Sends are claimed with row locks,
+  retried up to 5 times with growing delays, then marked failed. Stuck sends are reclaimed after 10 minutes.
+- Unsubscribe: every email has a unique link to /newsletter/unsubscribe. Emails carry List-Unsubscribe headers.
+- Cron: POST /api/newsletter/process with header x-cron-secret (NEWSLETTER_CRON_SECRET).
+- Admin: Newsletter email panel in the desk. Choose provider, email an issue to all or premium
+  subscribers, see queue and job status, send the queue now.
+- Sponsor blocks in an issue (approved ad sponsorships) are included in the email, with tracked links.
+
+Required server settings
+- SITE_URL (used for links in email), NEWSLETTER_CRON_SECRET, and the key for the chosen provider.
+
+Older sponsor page
+- /newsletter/sponsor now redirects to the advertiser dashboard's New campaign tab.
+- The old order function is disabled, so no sponsorship can be auto-approved. Every newsletter
+  sponsorship now goes through the ad campaign review and payment.
+
+Homepage featured business
+- Kept separate from the homepage banner: placement "home_featured", its own homepage strip, its
+  own price, eligibility, format and admin controls. It is connected to advertiser campaigns through
+  the placement settings.
+
+Migrations to run: 0275, 0276, 0277, 0278.
+Not verified in this environment: live email sending, the unsubscribe page in a browser, and the
+homepage strip rendering. Use the test suite and a test send to a seed list before going live.

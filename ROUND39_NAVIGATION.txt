@@ -1,0 +1,27 @@
+ROUND 39 - NAVIGATION REDESIGN, HEADER CONTROLS, CATEGORIES (v92)
+
+Top navigation
+- One clean list with soft grey dividers and a modern sans-serif. The active page has a dark underline.
+- Desktop: the first links show, the rest go under "More". The number shown before "More" is set in the admin (4 to 14).
+- Mobile: every link in one scrolling row. Desktop and mobile layouts are separate.
+- "All services" is always available at the end of the bar.
+- Duplicates are removed: the same label or the same destination appears once. Links that repeat a category are hidden.
+- Hardcoded fallback links are removed. Only items configured in the admin list appear.
+
+Categories bar
+- Shows every admin-managed category on every page, including the homepage.
+- The homepage ribbon that repeated some of them is removed.
+- Categories come from the same list the desk editor saves.
+- Saving the list is fixed: it used to be cut at 2,000 characters, which broke the list and silently
+  brought back the default categories. It is now checked and cleaned before saving. Lists over
+  20,000 characters are refused with a message.
+- Removing every category brings back the default list. Keep at least one.
+
+Header controls (Admin > Navbar & footer chrome)
+- Search box: show or hide the header search. It submits to /search.
+- Account controls: show or hide Sign in, Register and Dashboard.
+- Top links before "More": 4 to 14.
+
+Migration to run: 0282_nav_controls.sql (plus earlier migrations 0275 to 0281 if not yet run).
+Not verified here: the layout in a browser at desktop, tablet and Android sizes. Run the layout test suite
+and review the header on a phone before release.

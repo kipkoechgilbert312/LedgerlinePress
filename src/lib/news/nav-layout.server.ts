@@ -31,6 +31,9 @@ export const getChromeSettingsFn = createLocalFn({ method: "GET" }).handler(asyn
       show_categories_in_top: true,
       show_services_in_top: true,
       mobile_menu_enabled: true,
+      show_search: true,
+      show_account: true,
+      top_nav_visible_count: 8,
     }
   );
 });
@@ -46,6 +49,9 @@ export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
       showCategoriesInTop?: boolean;
       showServicesInTop?: boolean;
       mobileMenuEnabled?: boolean;
+      showSearch?: boolean;
+      showAccount?: boolean;
+      topNavVisibleCount?: number;
     }) => d,
   )
   .handler(async ({ data, context }) => {
@@ -53,8 +59,9 @@ export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
     await q(
       `insert into site_chrome_settings
        (id, top_nav_enabled, top_nav_sticky, footer_nav_enabled, footer_nav_sticky,
-        show_categories_in_top, show_services_in_top, mobile_menu_enabled, updated_at)
-       values (1,$1,$2,$3,$4,$5,$6,$7,now())
+        show_categories_in_top, show_services_in_top, mobile_menu_enabled, show_search, show_account,
+        top_nav_visible_count, updated_at)
+       values (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now())
        on conflict (id) do update set
          top_nav_enabled = coalesce($1, site_chrome_settings.top_nav_enabled),
          top_nav_sticky = coalesce($2, site_chrome_settings.top_nav_sticky),
@@ -63,6 +70,9 @@ export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
          show_categories_in_top = coalesce($5, site_chrome_settings.show_categories_in_top),
          show_services_in_top = coalesce($6, site_chrome_settings.show_services_in_top),
          mobile_menu_enabled = coalesce($7, site_chrome_settings.mobile_menu_enabled),
+         show_search = coalesce($8, site_chrome_settings.show_search),
+         show_account = coalesce($9, site_chrome_settings.show_account),
+         top_nav_visible_count = coalesce($10, site_chrome_settings.top_nav_visible_count),
          updated_at = now()`,
       [
         data.topNavEnabled ?? null,
@@ -72,6 +82,9 @@ export const adminSaveChromeSettingsFn = createLocalFn({ method: "POST" })
         data.showCategoriesInTop ?? null,
         data.showServicesInTop ?? null,
         data.mobileMenuEnabled ?? null,
+        data.showSearch ?? null,
+        data.showAccount ?? null,
+        data.topNavVisibleCount == null ? null : Math.min(14, Math.max(4, Math.round(Number(data.topNavVisibleCount)))),
       ],
     );
     return { ok: true };

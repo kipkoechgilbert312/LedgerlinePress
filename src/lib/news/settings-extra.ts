@@ -2,6 +2,7 @@
  * Email, SEO, Analytics, timezone, logos, country CPM, ad slots.
  */
 import { getSql } from "@/lib/db";
+import { categoriesForSave } from "@/lib/news/categories";
 
 function text(v: unknown) { return v == null ? "" : String(v); }
 function num(v: unknown) { const n = typeof v === "number" ? v : Number(v); return Number.isFinite(n) ? n : 0; }
@@ -641,7 +642,7 @@ export async function saveExtraSettings(input: ExtraSettings): Promise<void> {
       sources_enabled = ${Boolean(input.sourcesEnabled)},
       max_author_topics = ${Math.max(1, Math.min(12, Number(input.maxAuthorTopics) || 4))},
       topic_edit_days = ${Math.max(1, Number(input.topicEditDays) || 30)},
-      allowed_categories = ${String(input.allowedCategories || "[]").slice(0, 2000)},
+      allowed_categories = ${categoriesForSave(input.allowedCategories)},
       enabled_editors = ${String(input.enabledEditors || "[]").slice(0, 500)},
       default_editor = ${String(input.defaultEditor || "markdown").slice(0, 20)},
       tags_enabled = ${Boolean(input.tagsEnabled)},

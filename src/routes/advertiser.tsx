@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AdvertiserLayout } from "@/components/advertiser-layout";
-import { EmailVerifyBanner } from "@/components/email-verify-banner";
+import { AdActivationCard } from "@/components/ad-activation-card";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { getMyAdsFn } from "@/lib/news/ad-advertiser";
+import { getMyAdsFn, myAdAccountStatusFn } from "@/lib/news/ad-advertiser";
 import { AdOverview, errText, Panel } from "@/components/ad-dashboard";
 import { AdCampaignForm, type CampaignDraft } from "@/components/ad-campaign-form";
 import { AdCampaignList } from "@/components/ad-campaign-list";
@@ -39,6 +39,7 @@ function AdvertiserPortal() {
   const [tab, setTab] = useState("overview");
   const [ads, setAds] = useState<any[]>([]);
   const [account, setAccount] = useState<any>(null);
+  const [access, setAccess] = useState<any>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -69,9 +70,10 @@ function AdvertiserPortal() {
   }, [isPending, user]);
 
   const load = useCallback(async () => {
-    const r: any = await getMyAdsFn();
+    const [r, st] = await Promise.all([getMyAdsFn(), myAdAccountStatusFn()]);
     setAds(r?.ads || []);
     setAccount(r?.account || null);
+    setAccess(st);
     setLoaded(true);
     setError("");
   }, []);
@@ -105,20 +107,37 @@ function AdvertiserPortal() {
     show("create");
   };
 
-  const notice = account?.suspended
+  const notice = access?.stage === "suspended"
     ? "Suspended"
-    : account?.verified
-      ? "Verified advertiser"
-      : "";
+    : access?.active
+      ? "Active account"
+      : "Not active yet";
 
-  const [title, subtitle] = TITLES[tab] || TITLES.overview!;
+  const firstName = String(access?.contactPerson || user?.displayName || account?.business_name || "there").trim().split(/\s+/)[0];
+  const active = Boolean(access?.active);
+
+  const [title, baseSubtitle] = TITLES[tab] || TITLES.overview!;
+  const subtitle = tab === "overview" ? `Welcome back, ${firstName}. ${baseSubtitle}` : baseSubtitle;
   const navTab = tab === "create" ? "campaigns" : tab;
 
   function renderTab() {
     switch (tab) {
       case "overview":
-        return <AdOverview ads={ads} onNew={newCampaign} onOpen={show} />;
+        return (
+          <div className="adv-stack">
+            {!active && access ? <AdActivationCard access={access} userId={user?.id || ""} onRefresh={() => load().catch(() => {})} /> : null}
+            <AdOverview ads={ads} onNew={newCampaign} onOpen={show} />
+          </div>
+        );
       case "create":
+        if (access && !active) {
+          return (
+            <div className="adv-stack">
+              <button type="button" className="adv-btn-link adv-back" onClick={() => show("overview")}>← Back to overview</button>
+              <AdActivationCard access={access} userId={user?.id || ""} onRefresh={() => load().catch(() => {})} />
+            </div>
+          );
+        }
         return (
           <div className="adv-stack">
             <button type="button" className="adv-btn-link adv-back" onClick={() => show("campaigns")}>← Back to campaigns</button>
@@ -176,7 +195,6 @@ function AdvertiserPortal() {
       ) : (
         <div className="adv-stack">
           {error ? <p role="alert" className="adv-alert">{error}</p> : null}
-          <EmailVerifyBanner />
           {msg ? <p role="status" className="adv-notice">{msg}</p> : null}
           <AdSafeSection key={tab}>
             {!loaded && !error && tab !== "support" && tab !== "create" ? <p className="adv-muted">Loading your campaigns…</p> : renderTab()}

@@ -1,44 +1,102 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { getChromeSettingsFn, listPublicNavFn } from "@/lib/news/nav-layout-function";
+import { getNavLayoutFn, DEFAULT_BRAND } from "@/lib/news/nav-layout-manager";
 
 /**
- * Top navigation (For you, Community Reporters, Open Feed, …) and the topics strip
- * (Home, Politics, …). Both come only from the admin nav list: no hardcoded fallback,
- * so a link that is disabled or deleted never appears.
+ * Site navigation, laid out by the admin.
+ *  - Top bar: the links pinned by the admin and an icon-only menu button.
+ *  - Menu drawer: every link grouped into the admin's sections, in admin order.
+ *    Links not yet placed appear in their own group, so nothing is hidden.
+ *  - Topics bar: every admin-managed category, on every page including the homepage.
+ * Colours come from the admin brand settings.
  */
+
+const norm = (s: unknown) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+const normHref = (h: unknown) => String(h || "/").trim().replace(/\/+$/, "") || "/";
+
+type Item = { id: string; label: string; href: string; icon?: string; open_new_tab?: boolean };
+type Layout = {
+  sections: { id: string; title: string; sort_order: number; enabled: boolean }[];
+  assignments: Record<string, { section_id: string; pinned: boolean; sort_order: number }>;
+  brand: typeof DEFAULT_BRAND;
+};
+
+/** Drops repeats: the same label or the same destination. The first one in admin order is kept. */
+export function uniqueLinks<T extends { label: string; href: string }>(links: T[]): T[] {
+  const labels = new Set<string>();
+  const hrefs = new Set<string>();
+  const out: T[] = [];
+  for (const l of links) {
+    const a = norm(l.label);
+    const b = normHref(l.href);
+    if (!a || labels.has(a) || hrefs.has(b)) continue;
+    labels.add(a);
+    hrefs.add(b);
+    out.push(l);
+  }
+  return out;
+}
 
 function isActive(path: string, href: string) {
   return href === "/" ? path === "/" : path === href || path.startsWith(href + "/");
 }
 
-function iconGlyph(icon: unknown) {
-  const s = String(icon || "").trim();
-  return s ? <span className="mr-1.5 text-[13px] leading-none opacity-90">{s}</span> : null;
+/** Shapes the links into sections and the pinned top-bar set, following the admin layout. */
+export function buildMenu(items: Item[], layout: Layout | null) {
+  const clean = uniqueLinks(items.filter((i) => normHref(i.href) !== "/more" && norm(i.label) !== "more"));
+  const place = (i: Item) => layout?.assignments[i.id];
+  const sorted = [...clean].sort((a, b) => (place(a)?.sort_order ?? 100) - (place(b)?.sort_order ?? 100));
+
+  const sections = (layout?.sections || []).filter((s) => s.enabled).sort((a, b) => a.sort_order - b.sort_order);
+  const groups: { id: string; title: string; items: Item[] }[] = sections.map((s) => ({ id: s.id, title: s.title, items: [] }));
+  const loose: Item[] = [];
+  for (const it of sorted) {
+    const g = groups.find((x) => x.id === place(it)?.section_id);
+    if (g) g.items.push(it);
+    else loose.push(it);
+  }
+  const populated = groups.filter((g) => g.items.length);
+  if (loose.length) populated.push({ id: "other", title: "Also on Ledgerline", items: loose });
+
+  const pinnedAdmin = sorted.filter((it) => place(it)?.pinned);
+  const pinned = pinnedAdmin.length ? pinnedAdmin : sorted.slice(0, 5);
+  return { groups: populated, pinned };
 }
 
-// Shown only if the admin list cannot be loaded or comes back empty.
-const FALLBACK = [
-  ["For you", "/"], ["Discover", "/discover"], ["Community Reporters", "/reporters"], ["BizConnect", "/directory"],
-  ["CV Builder", "/services/cv-builder"], ["Career Advice", "/career-resources"], ["Recipes", "/recipes"],
-].map(([label, href]) => ({ id: href, label, href, icon: "", open_new_tab: false }));
+/** Brand colours as CSS variables, so every part of the navigation uses the admin's palette. */
+export function brandStyle(b: typeof DEFAULT_BRAND): CSSProperties {
+  return {
+    "--nav-header": b.header,
+    "--nav-accent": b.accent,
+    "--nav-highlight": b.highlight,
+    "--nav-divider": b.divider,
+    "--nav-text": b.text,
+  } as CSSProperties;
+}
 
-const EDGES = ["border-amber-400", "border-sky-400", "border-emerald-400", "border-fuchsia-400", "border-orange-400"];
-
-export function ChromeTopNav() {
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const [chrome, setChrome] = useState<any>(null);
-  // Starts empty and fills only from the admin nav list, so no stale or hardcoded link can appear.
-  const [links, setLinks] = useState<any[] | null>(null);
-
+let layoutCache: Layout | null = null;
+export function useNavLayout(): Layout {
+  const [layout, setLayout] = useState<Layout>(layoutCache || { sections: [], assignments: {}, brand: DEFAULT_BRAND });
   useEffect(() => {
-    void getChromeSettingsFn().then(setChrome).catch(() => null);
+    void getNavLayoutFn()
+      .then((l: any) => {
+        if (l && Array.isArray(l.sections)) {
+          layoutCache = l;
+          setLayout(l);
+        }
+      })
+      .catch(() => null);
+  }, []);
+  return layout;
+}
+
+function useLinks() {
+  const [links, setLinks] = useState<Item[] | null>(null);
+  useEffect(() => {
     const load = (retries: number) => {
       void listPublicNavFn({ data: { location: "top" } })
-        .then((r: any) => {
-          const raw = Array.isArray(r) ? r : r?.links || [];
-          setLinks(raw);
-        })
+        .then((r: any) => setLinks(Array.isArray(r) ? r : r?.links || []))
         .catch(() => {
           if (retries > 0) setTimeout(() => load(retries - 1), 2000);
           else setLinks([]);
@@ -46,69 +104,17 @@ export function ChromeTopNav() {
     };
     load(2);
   }, []);
-
-  const topics = useTopics();
-  const stem = (v: unknown) => String(v || "").trim().toLowerCase().replace(/s$/, "");
-  const taken = new Set(topics.flatMap((t) => [stem(t.label), stem(t.slug)]));
-  const visible: any[] = (links?.length ? links : FALLBACK).filter((l: any) => !taken.has(stem(l.label)) && l.href !== "/more" && stem(l.label) !== "more");
-
-  if (chrome && chrome.top_nav_enabled === false) return null;
-  const sticky = chrome?.top_nav_sticky !== false;
-
-  return (
-    <nav
-      className={
-        (sticky ? "sm:sticky sm:top-0 sm:z-[45] " : "") +
-        "relative border-b border-white/5 bg-[#0b1020] bg-gradient-to-r from-[#0b1020] via-[#111a33] to-[#0b1020] text-white shadow-[0_8px_24px_-12px_rgba(2,6,23,0.6)]"
-      }
-      aria-label="Product navigation"
-    >
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 px-3 py-3 sm:px-5">
-        {visible.map((l, i) => {
-          const href = String(l.href || "/");
-          const active = isActive(path, href);
-          return (
-            <Link
-              key={l.id}
-              to={href}
-              target={l.open_new_tab ? "_blank" : undefined}
-              className={
-                "shrink-0 whitespace-nowrap rounded-xl border-b-4 px-3.5 py-1.5 text-[12px] font-extrabold no-underline transition hover:-translate-y-0.5 " +
-                (active ? "border-rose-500 bg-white text-slate-950" : "bg-white/10 text-white hover:bg-white/20 " + EDGES[i % EDGES.length])
-              }
-            >
-              {iconGlyph(l.icon)}
-              {l.label}
-            </Link>
-          );
-        })}
-        {/* Permanent entry point: never hidden by the admin list, so every service stays findable. */}
-        <Link
-          to="/explore-services"
-          className="shrink-0 whitespace-nowrap rounded-xl border-b-4 border-amber-400 bg-amber-400 px-3.5 py-1.5 text-[12px] font-extrabold text-slate-950 no-underline transition hover:-translate-y-0.5"
-        >
-          All services
-        </Link>
-      </div>
-    </nav>
-  );
+  return links;
 }
 
-const TOPIC_TONES = [
-  "bg-rose-500", "bg-amber-500", "bg-emerald-500", "bg-sky-500", "bg-violet-500",
-  "bg-orange-500", "bg-teal-500", "bg-fuchsia-500", "bg-indigo-500", "bg-lime-600",
-];
-
-// Keeps the last good list across page changes, so the strip never blanks out.
-let topicCache: { slug: string; label: string }[] = ["News", "Business", "Sports", "Politics", "World", "Entertainment", "Health", "Technology"].map(
-  (label) => ({ slug: label.toLowerCase(), label }),
-);
+/** Categories from the admin list. Kept across page changes; never invented. */
+let topicCache: { slug: string; label: string }[] = [];
 
 function useTopics() {
   const [cats, setCats] = useState(topicCache);
   useEffect(() => {
     const keep = (rows: any) => {
-      if (!Array.isArray(rows) || !rows.length) return; // a failed reply never empties the bar
+      if (!Array.isArray(rows) || !rows.length) return;
       topicCache = rows;
       setCats(rows);
       try {
@@ -130,61 +136,222 @@ function useTopics() {
   return cats;
 }
 
-// The header strip takes the first six categories; the homepage ribbon takes the rest.
-const HEADER_TOPICS = 6;
+/** Search and account visibility, as set in the admin. Shown by default until the settings load. */
+export function useChromeFlags() {
+  const [flags, setFlags] = useState({ showSearch: true, showAccount: true });
+  useEffect(() => {
+    void getChromeSettingsFn()
+      .then((c: any) => setFlags({ showSearch: c?.show_search !== false, showAccount: c?.show_account !== false }))
+      .catch(() => null);
+  }, []);
+  return flags;
+}
 
+const LINK = "relative flex shrink-0 items-center whitespace-nowrap px-3.5 font-medium tracking-tight no-underline transition-colors";
+const LINK_TEXT = "text-[color:var(--nav-text)] opacity-75 hover:opacity-100";
+const LINK_ACTIVE = "!opacity-100 font-semibold after:absolute after:inset-x-3.5 after:bottom-0 after:h-[2px] after:rounded-full after:bg-[color:var(--nav-accent)] text-[color:var(--nav-accent)]";
+const DIVIDER = <span aria-hidden="true" className="my-3.5 h-4 w-px shrink-0 bg-[color:var(--nav-divider)]" />;
+
+function TopLink({ l, active, size }: { l: Item; active: boolean; size: "top" | "topics" }) {
+  const href = String(l.href || "/");
+  return (
+    <Link
+      to={href as any}
+      target={l.open_new_tab ? "_blank" : undefined}
+      aria-current={active ? "page" : undefined}
+      className={`${LINK} ${size === "top" ? "py-3 text-[14px]" : "py-2.5 text-[13px]"} ${active ? LINK_ACTIVE : LINK_TEXT}`}
+    >
+      {l.icon ? <span className="mr-1.5 opacity-80">{l.icon}</span> : null}
+      {l.label}
+    </Link>
+  );
+}
+
+/** Full-screen sections drawer. Opened from the top bar. */
+function ExploreDrawer({
+  open,
+  onClose,
+  groups,
+  path,
+  searchVisible,
+}: {
+  open: boolean;
+  onClose: () => void;
+  groups: { id: string; title: string; items: Item[] }[];
+  path: string;
+  searchVisible: boolean;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", key);
+    };
+  }, [open, onClose]);
+
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[70] flex font-sans" role="dialog" aria-modal="true" aria-label="Site navigation">
+      <button type="button" aria-label="Close" className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
+      <aside className="relative flex h-full w-[min(390px,92vw)] flex-col bg-white shadow-2xl">
+        <header className="flex items-center justify-between px-5 py-4 text-white" style={{ background: "var(--nav-header)" }}>
+          <span className="text-[15px] font-bold uppercase tracking-[0.18em]">Ledgerline</span>
+          <button type="button" onClick={onClose} className="rounded-full px-2 py-1 text-lg leading-none hover:bg-white/10" aria-label="Close menu">
+            ✕
+          </button>
+        </header>
+
+        {searchVisible ? (
+          <form action="/search" method="get" role="search" className="border-b border-[color:var(--nav-divider)] px-5 py-3">
+            <input
+              name="q"
+              type="search"
+              placeholder="Search stories, jobs and services"
+              className="h-10 w-full rounded-full border border-[color:var(--nav-divider)] px-4 text-[14px] outline-none focus:border-[color:var(--nav-accent)]"
+            />
+          </form>
+        ) : null}
+
+        <div className="flex-1 overflow-y-auto px-5 pb-6">
+          {groups.map((g, gi) => (
+            <section key={g.id} className="border-b border-[color:var(--nav-divider)] py-5 last:border-0">
+              <h2 className="flex items-baseline gap-3">
+                <span className="text-[15px] font-bold tabular-nums" style={{ color: "var(--nav-highlight)" }}>
+                  {String(gi + 1).padStart(2, "0")}
+                </span>
+                <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-[color:var(--nav-text)]">{g.title}</span>
+              </h2>
+              <ul className="mt-2">
+                {g.items.map((l) => {
+                  const active = isActive(path, String(l.href || "/"));
+                  return (
+                    <li key={l.id}>
+                      <Link
+                        to={String(l.href || "/") as any}
+                        target={l.open_new_tab ? "_blank" : undefined}
+                        onClick={onClose}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center justify-between border-l-2 py-2.5 pl-3 text-[16px] no-underline transition-colors ${
+                          active ? "border-[color:var(--nav-accent)] font-semibold text-[color:var(--nav-accent)]" : "border-transparent text-[color:var(--nav-text)] hover:text-[color:var(--nav-accent)]"
+                        }`}
+                      >
+                        <span>
+                          {l.icon ? <span className="mr-2">{l.icon}</span> : null}
+                          {l.label}
+                        </span>
+                        <span aria-hidden="true" className="text-[color:var(--nav-divider)]">›</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+export function ChromeTopNav() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const [chrome, setChrome] = useState<any>(null);
+  const [open, setOpen] = useState(false);
+  const layout = useNavLayout();
+  const links = useLinks();
+  const topics = useTopics();
+  const flags = useChromeFlags();
+
+  useEffect(() => {
+    void getChromeSettingsFn().then(setChrome).catch(() => null);
+  }, []);
+  // The bottom bar's Menu button opens this drawer.
+  useEffect(() => {
+    const openDrawer = () => setOpen(true);
+    window.addEventListener("ll:open-nav", openDrawer);
+    return () => window.removeEventListener("ll:open-nav", openDrawer);
+  }, []);
+
+  const barHidden = !!chrome && chrome.top_nav_enabled === false;
+
+  const topicLabels = new Set(topics.map((t) => norm(t.label)));
+  const { groups, pinned } = buildMenu(
+    (links || []).filter((l: any) => !topicLabels.has(norm(l.label))) as Item[],
+    layout,
+  );
+  const limit = Math.min(14, Math.max(3, Number(chrome?.top_nav_visible_count) || 6));
+  const shown = pinned.slice(0, limit);
+  const sticky = chrome?.top_nav_sticky !== false;
+  const close = () => setOpen(false);
+
+  if (barHidden) {
+    return <ExploreDrawer open={open} onClose={close} groups={groups} path={path} searchVisible={flags.showSearch} />;
+  }
+
+  return (
+    <div style={brandStyle(layout.brand)} className={(sticky ? "sticky top-0 z-[45] " : "") + "font-sans"}>
+      <nav aria-label="Product navigation" className="border-b border-[color:var(--nav-divider)] bg-white">
+        <div className="mx-auto flex h-12 max-w-[1400px] items-stretch px-2 sm:px-5">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Open menu"
+            aria-expanded={open}
+            className="flex shrink-0 items-center gap-2 pr-3 text-[13px] font-semibold text-white"
+          >
+            <span className="flex h-8 items-center gap-2 rounded-full px-3.5" style={{ background: "var(--nav-header)" }}>
+              <span aria-hidden="true" className="flex flex-col gap-[3px]">
+                <span className="block h-[2px] w-4 rounded bg-white" />
+                <span className="block h-[2px] w-4 rounded bg-white" />
+                <span className="block h-[2px] w-4 rounded bg-white" />
+              </span>
+            </span>
+          </button>
+
+          <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto scrollbar-none">
+            {shown.map((l, i) => (
+              <Fragment key={l.id}>
+                {i > 0 ? DIVIDER : null}
+                <TopLink l={l} active={isActive(path, String(l.href || "/"))} size="top" />
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      </nav>
+
+      <ExploreDrawer open={open} onClose={close} groups={groups} path={path} searchVisible={flags.showSearch} />
+    </div>
+  );
+}
+
+/** Categories bar: every admin-managed category, on every page including the homepage. */
 export function ChromeTopicsNav({ className = "" }: { className?: string }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [chrome, setChrome] = useState<any>(null);
   const cats = useTopics();
+  const layout = useNavLayout();
   useEffect(() => {
     void getChromeSettingsFn().then(setChrome).catch(() => null);
   }, []);
   if (chrome && chrome.show_categories_in_top === false) return null;
-  const shown = path === "/" ? cats.slice(0, HEADER_TOPICS) : cats;
-  const items = [{ slug: "home", label: "Home", href: "/" }, ...shown.map((c) => ({ ...c, href: `/section/${c.slug}` }))];
-  return (
-    <nav className={"bg-gradient-to-r from-rose-700 via-red-600 to-orange-600 " + className} aria-label="Topics">
-      <div className="mx-auto flex max-w-[1400px] items-center gap-2 overflow-x-auto px-3 py-2.5 scrollbar-none sm:px-5">
-        {items.map((l) => {
-          const active = l.href === "/" ? path === "/" : path === l.href;
-          return (
-            <Link
-              key={l.slug}
-              to={l.href as any}
-              className={
-                "shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[13px] font-extrabold no-underline " +
-                (active ? "bg-white text-rose-700 shadow-lg" : "border border-white/40 bg-black/15 text-white hover:bg-black/30")
-              }
-            >
-              {l.label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
 
-/** Homepage ribbon: only the categories that the header strip does not show. */
-export function TopicsRibbon({ followed = [] }: { followed?: string[] } = {}) {
-  const all = useTopics().slice(HEADER_TOPICS);
-  // Followed topics first, then the admin order. Every topic stays in the ribbon.
-  const rest = [...all.filter((c) => followed.includes(c.slug)), ...all.filter((c) => !followed.includes(c.slug))];
-  if (!rest.length) return null;
+  const items: Item[] = uniqueLinks([
+    { id: "home", label: "Home", href: "/" },
+    ...cats.map((c) => ({ id: c.slug, label: c.label, href: `/section/${c.slug}` })),
+  ]) as Item[];
+
   return (
-    <nav className="bg-gradient-to-r from-emerald-950 via-teal-900 to-cyan-950" aria-label="More sections">
-      <div className="mx-auto flex max-w-[1400px] items-stretch gap-1 overflow-x-auto px-3 py-2 scrollbar-none sm:px-5">
-        {rest.map((c) => (
-          <Link
-            key={c.slug}
-            to="/section/$category"
-            params={{ category: c.slug }}
-            className="shrink-0 whitespace-nowrap border-r border-white/15 px-4 py-2 font-serif text-[15px] font-bold text-white no-underline last:border-r-0 hover:text-amber-300"
-          >
-            <span className="mr-1.5 text-amber-300" aria-hidden="true">◆</span>
-            {c.label}
-          </Link>
+    <nav className={"border-b border-[color:var(--nav-divider)] bg-white font-sans " + className} aria-label="Topics" style={brandStyle(layout.brand)}>
+      <div className="mx-auto flex max-w-[1400px] items-stretch overflow-x-auto px-2 scrollbar-none sm:px-5">
+        {items.map((l, i) => (
+          <Fragment key={l.id}>
+            {i > 0 ? DIVIDER : null}
+            <TopLink l={l} active={isActive(path, String(l.href))} size="topics" />
+          </Fragment>
         ))}
       </div>
     </nav>
@@ -213,7 +380,7 @@ export function ChromeFooterNav() {
       aria-label="Additional footer links"
     >
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 text-xs font-semibold text-neutral-600">
-        {links.map((l) => (
+        {uniqueLinks(links).map((l) => (
           <Link key={l.id} to={l.href} className="no-underline transition-colors hover:text-rose-700">
             {l.label}
           </Link>

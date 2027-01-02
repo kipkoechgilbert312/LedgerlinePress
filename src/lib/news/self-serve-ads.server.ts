@@ -4,6 +4,9 @@
  */
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { adAccountStatus } from "@/lib/news/ad-activation";
+import { applyEditorialFulfilment } from "@/lib/news/ad-payment-activation";
+import { validateCreative } from "@/lib/news/ad-creative";
 import { getDb } from "@/lib/db";
 
 async function q<T = any>(sql: string, params: any[] = []): Promise<T[]> {
@@ -43,14 +46,19 @@ function priceForPlacement(
     price_per_day_cents: number;
     min_days: number;
     max_days: number;
+    name?: string;
   },
   startDate: string,
   endDate: string,
 ): { days: number; amountCents: number } {
-  let days = daysBetween(startDate, endDate);
-  days = Math.max(placement.min_days || 1, Math.min(placement.max_days || 90, days));
-  const amountCents =
-    (placement.base_price_cents || 0) + days * (placement.price_per_day_cents || 0);
+  // Dates outside the placement's limits are refused, never silently changed.
+  const days = daysBetween(startDate, endDate);
+  const min = Number(placement.min_days || 1);
+  const max = Number(placement.max_days || 90);
+  if (days < min || days > max) {
+    throw new Error(`${placement.name || "This placement"} runs for ${min} to ${max} days. Your dates give ${days}.`);
+  }
+  const amountCents = (placement.base_price_cents || 0) + days * (placement.price_per_day_cents || 0);
   return { days, amountCents };
 }
 
@@ -145,6 +153,11 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
       startDate: string;
       endDate: string;
       blink?: boolean;
+      logoUrl?: string;
+      mediaType?: string;
+      videoUrl?: string;
+      sponsoredText?: string;
+      ctaLabel?: string;
       /** First-time advertisers may request a short free trial (capped server-side) */
       freeTrial?: boolean;
     }) => d,
@@ -152,6 +165,19 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const userId = (context as any)?.userId || (context as any)?.session?.userId;
     if (!userId) throw new Error("Sign in required");
+    const access = await adAccountStatus(userId);
+    if (!access.active) throw new Error(access.message || "Your advertiser account is not active yet.");
+    const creative = validateCreative({
+      businessName: data.businessName,
+      headline: data.title,
+      sponsoredText: data.body ? String(data.body) : data.sponsoredText,
+      logoUrl: data.logoUrl,
+      mediaType: data.mediaType,
+      imageUrl: data.imageUrl,
+      videoUrl: data.videoUrl,
+      linkUrl: data.linkUrl,
+      ctaLabel: data.ctaLabel,
+    });
     if (!data.businessName?.trim()) throw new Error("Business name required");
     if (!data.title?.trim()) throw new Error("Headline required");
     if (!data.linkUrl?.trim()) throw new Error("Destination URL required");
@@ -163,6 +189,9 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
     ]);
     if (!placement) throw new Error("Placement not found or disabled");
 
+    if (data.freeTrial && Number(placement.min_days || 1) > 3) {
+      throw new Error("The free trial is not available for this placement.");
+    }
     let { days, amountCents } = priceForPlacement(
       placement as any,
       data.startDate,
@@ -259,6 +288,15 @@ export const createAdCampaignFn = createLocalFn({ method: "POST" })
         amountCents,
         status,
       ],
+    );
+
+    await q(
+      `update house_ads set logo_url=$2, media_type=$3, video_url=$4, sponsored_text=$5, cta_label=$6 where id=$1`,
+      [adId, creative.logoUrl, creative.mediaType, creative.videoUrl, creative.sponsoredText, creative.ctaLabel],
+    );
+    await q(
+      `update ad_campaigns set logo_url=$2, media_type=$3, video_url=$4, sponsored_text=$5, cta_label=$6 where id=$1`,
+      [campaignId, creative.logoUrl, creative.mediaType, creative.videoUrl, creative.sponsoredText, creative.ctaLabel],
     );
 
     // Keep the advert image in the advertiser's creative library so it can be reused.
@@ -435,6 +473,8 @@ export const markCampaignPaidFn = createLocalFn({ method: "POST" })
       }
     }
 
+    await applyEditorialFulfilment(data.campaignId).catch(() => null);
+
     // Platform revenue float (best-effort)
     try {
       const amount = Number((campaign as any).amount_cents || 0);
@@ -577,67 +617,6 @@ export const adminReviewAdCampaignFn = createLocalFn({ method: "POST" })
           : "Approved and set live.",
     };
   });
-
-export const adminUpsertAdPlacementFn = createLocalFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(
-    (d: {
-      id: string;
-      name: string;
-      description?: string;
-      placementKeys: string[];
-      placementType?: string;
-      basePriceCents?: number;
-      pricePerDayCents?: number;
-      minDays?: number;
-      maxDays?: number;
-      premium?: boolean;
-      enabled?: boolean;
-      sortOrder?: number;
-      icon?: string;
-      features?: string[];
-    }) => d,
-  )
-  .handler(async ({ data }) => {
-    await q(
-      `insert into ad_placements
-       (id, name, description, placement_keys, placement_type, base_price_cents, price_per_day_cents,
-        min_days, max_days, premium, enabled, sort_order, icon, features)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-       on conflict (id) do update set
-         name = excluded.name,
-         description = excluded.description,
-         placement_keys = excluded.placement_keys,
-         placement_type = excluded.placement_type,
-         base_price_cents = excluded.base_price_cents,
-         price_per_day_cents = excluded.price_per_day_cents,
-         min_days = excluded.min_days,
-         max_days = excluded.max_days,
-         premium = excluded.premium,
-         enabled = excluded.enabled,
-         sort_order = excluded.sort_order,
-         icon = excluded.icon,
-         features = excluded.features`,
-      [
-        data.id,
-        data.name,
-        data.description || "",
-        JSON.stringify(data.placementKeys || []),
-        data.placementType || "display",
-        data.basePriceCents ?? 0,
-        data.pricePerDayCents ?? 0,
-        data.minDays ?? 1,
-        data.maxDays ?? 90,
-        !!data.premium,
-        data.enabled !== false,
-        data.sortOrder ?? 100,
-        data.icon || "📢",
-        JSON.stringify(data.features || []),
-      ],
-    );
-    return { ok: true };
-  });
-
 
 /** Mark finished campaigns expired so inventory turns over (call from cron / desk). */
 export async function expireEndedAdCampaigns(): Promise<number> {

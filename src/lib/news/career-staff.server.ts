@@ -1,3 +1,4 @@
+import { activateAdCampaignPaid } from "@/lib/news/ad-payment-activation";
 /**
  * Career applications, staff capabilities, role dashboards, payment verification.
  */
@@ -336,10 +337,15 @@ export async function adminResolvePaymentVerificationFn({ data, context }: { dat
           [row.ref_id, row.user_id, row.amount_cents, row.method_code, row.proof_ref],
         ).catch(() => null);
       }
+      if (row.feature_key === "advertiser_activation" && row.ref_id) {
+        await q(
+          `update advertiser_profiles set activation_paid_at = now(), updated_at = now()
+           where user_id = $1 and activation_fee_cents > 0 and activation_fee_cents <= $2 and activation_paid_at is null`,
+          [row.ref_id, Number(row.amount_cents || 0)],
+        ).catch(() => null);
+      }
       if (row.feature_key === "ads" && row.ref_id) {
-        await q(`update ad_orders set status = 'paid', paid_at = now() where id = $1`, [
-          row.ref_id,
-        ]).catch(() => null);
+        await activateAdCampaignPaid(row.ref_id, String(row.method_code || "manual"), String(row.proof_ref || ""));
       }
     }
     return { ok: true };

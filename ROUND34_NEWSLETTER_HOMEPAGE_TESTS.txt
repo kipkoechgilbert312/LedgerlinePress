@@ -1,0 +1,39 @@
+ROUND 34 - NEWSLETTER SPONSORSHIP, FEATURED STRIP, BROWSER TESTS (v87)
+
+Fixed
+- The newsletter sponsorship table was defined twice with different columns. The sponsor order
+  page would fail on its insert. Migration 0277 adds the missing columns and makes the old
+  required name optional.
+
+Newsletter (connected to the existing issues and subscriptions)
+- A paid newsletter-placement campaign becomes an approved sponsorship (ad_campaign_id links them).
+  Admin review and payment still happen before it is approved.
+- Publishing an issue adds up to three approved sponsorships to the issue body: the brand,
+  the headline and blurb, and a "Learn more" link. Each sponsorship is then marked sent.
+- Sponsor links go through /sponsor-click/:id, which counts the click and sends the reader to the
+  advertiser's URL. Clicks are stored on the sponsorship.
+
+Homepage
+- Featured business announcements have their own placement, "home_featured", separate from the
+  homepage banner. The homepage shows a featured-business strip below the sponsored article.
+- Admin placement keys include the new key, so admins can keep it.
+
+Browser tests
+- scripts/e2e-ads-layout.test.mjs checks desktop (1440), tablet (768), Android (412) and iPhone (390)
+  for /, /newsletter and /advertise: no sideways scrolling, adverts within the screen and their boxes,
+  a visible Sponsored or Advertisement label, no overlapping adverts, and cropped (not stretched) images.
+- Run: BASE_URL=https://your-site npm run test:ads-layout
+  First time: npx playwright install chromium
+- The advertiser dashboard is only checked for the sign-in redirect. Its sidebar needs a signed-in account.
+
+NOT DONE (needs decisions or a browser)
+- Newsletter email delivery to subscribers. Issues are published on the website only. Sending by
+  email needs a provider choice, a subscriber audience query, a queue and unsubscribe handling.
+  The provider should be configurable; none is assumed here.
+- The older sponsor page (/newsletter/sponsor) still approves orders automatically. That bypasses
+  admin approval, which the ad system requires. Recommended: send it to the ad placement instead.
+- Browser check of the site. I could not run a browser here. Run the test suite and review
+  the results on real Android hardware.
+- Category-page and article-rail adverts were checked only in code. Confirm them in the browser.
+
+Migrations to run before deploying: 0275, 0276, 0277.

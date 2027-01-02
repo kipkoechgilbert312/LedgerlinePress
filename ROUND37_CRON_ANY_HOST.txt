@@ -1,0 +1,30 @@
+ROUND 37 - SCHEDULED JOBS ON ANY HOST (v90)
+
+The jobs no longer depend on Cloudflare. Any scheduler that can call a URL every minute runs them.
+
+Ways to run the scheduler (pick one; several can run together, because jobs are locked while running)
+1. Cloudflare Cron Trigger: automatic when the app is deployed to Cloudflare Workers (wrangler.jsonc).
+2. cPanel cron (Truehost and similar), or a VPS crontab. Every minute:
+   curl -fsS -X POST -H "x-cron-secret: YOUR_CRON_SECRET" -H "x-cron-source: cpanel" https://yoursite.com/api/cron/tick > /dev/null
+3. External service (cron-job.org or similar): POST https://yoursite.com/api/cron/tick every minute,
+   with the header x-cron-secret.
+4. GitHub Actions: .github/workflows/cron-tick.yml, every 5 minutes. Needs repository secrets
+   SITE_URL and CRON_SECRET.
+
+Endpoint
+- POST or GET /api/cron/tick. Authentication: x-cron-secret header or Authorization: Bearer.
+- The secret is compared in constant time.
+- The source of each tick is recorded (cloudflare, cpanel, github, or http). The admin panel shows it.
+
+Admin desk, Scheduled jobs
+- "Set up the scheduler for your hosting" shows the URL, the header, and copy-paste commands.
+- The panel shows scheduler health and the source of the last tick.
+- The secret is never displayed.
+
+Server settings
+- CRON_SECRET must be set in the server environment. On Truehost, set it in the environment of the Node
+  app, or in .env if the host reads it. Use the same value in the scheduler.
+
+Migrations to run: 0275 to 0280.
+Not verified here: a real cPanel run on Truehost and the GitHub workflow. Check the panel after setup:
+the scheduler line should show a recent tick and the source.

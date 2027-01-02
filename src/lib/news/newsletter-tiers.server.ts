@@ -277,6 +277,20 @@ export const adminPublishNewsletterIssueFn = async ({ data, context }: { data: {
         .replace(/[^a-z0-9]+/g, "-")
         .slice(0, 80) ||
       id.slice(0, 8);
+    // Approved newsletter sponsorships go into this issue, each with a tracked link.
+    const sponsors = (await q(
+      `select id, brand_name, sponsor_name, headline, blurb from newsletter_sponsorships
+       where status = 'approved' and (issue_date is null or issue_date <= current_date)
+       order by created_at limit 3`,
+    )) as any[];
+    const sponsorBlocks = sponsors
+      .map(
+        (s) =>
+          `\n\n---\n\n**Sponsored by ${s.brand_name || s.sponsor_name || "our partner"}**\n\n` +
+          (s.headline ? `**${s.headline}**\n\n` : "") +
+          `${s.blurb || ""}\n\n[Learn more](/sponsor-click/${s.id})`,
+      )
+      .join("");
     await q(
       `insert into newsletter_issues (id, title, slug, body_md, is_premium, tier, published_at)
        values ($1,$2,$3,$4,$5,$6,now())
@@ -290,10 +304,17 @@ export const adminPublishNewsletterIssueFn = async ({ data, context }: { data: {
         id,
         text(data.title).slice(0, 200),
         slug,
-        text(data.bodyMd).slice(0, 100000),
+        (text(data.bodyMd) + sponsorBlocks).slice(0, 100000),
         data.isPremium !== false,
         text(data.tier) || "general",
       ],
     );
+    if (sponsors.length) {
+      await q(
+        `update newsletter_sponsorships set status = 'sent', issue_date = current_date, issue_id = $2
+         where id = any($1::text[])`,
+        [sponsors.map((x: any) => x.id), id],
+      );
+    }
     return { id, slug };
   };

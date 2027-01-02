@@ -1,6 +1,7 @@
 /**
  * Admin & self-serve house ads (Google-like) + M-Pesa STK prompts for enabled services.
  */
+import { applyEditorialFulfilment } from "@/lib/news/ad-payment-activation";
 import { createLocalFn } from "@/lib/local-fn.server";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getDb } from "@/lib/db";
@@ -68,7 +69,8 @@ export const getHouseAdsForPlacementFn = createLocalFn({ method: "GET" })
       await (await import("./ad-billing.server")).ensureAdBilling();
       const rows = await q(
         `select id, title, body, image_url, link_url, link_external, blink, cta_label,
-                advertiser_name, is_premium, placements
+                advertiser_name, is_premium, placements, logo_url, media_type, video_url, sponsored_text,
+                (advertiser_user_id = '') as house
          from house_ads
          where status = 'live'
            and ad_can_serve(house_ads.id)
@@ -80,7 +82,9 @@ export const getHouseAdsForPlacementFn = createLocalFn({ method: "GET" })
            and target_device in ('all', $3)
            and (freq_cap = 0 or coalesce((select n from ad_events e where e.ad_id = house_ads.id and e.visitor = $1 and e.kind = 'view' and e.day = $2::date), 0) < freq_cap)
            and (daily_cap = 0 or coalesce((select sum(n) from ad_events e where e.ad_id = house_ads.id and e.kind = 'view' and e.day = $2::date), 0) < daily_cap)
-         order by is_premium desc, sort_order, created_at desc
+         order by is_premium desc, (advertiser_user_id = '') asc,
+           coalesce((select sum(n) from ad_events e where e.ad_id = house_ads.id and e.kind = 'view' and e.day = $2::date), 0) asc,
+           random()
          limit 40`,
         [v.id, v.day, v.device],
       );
@@ -89,7 +93,8 @@ export const getHouseAdsForPlacementFn = createLocalFn({ method: "GET" })
         const places = parsePlacements(a.placements);
         return places.length === 0 || places.includes(placement) || places.includes("all");
       });
-      return { ads };
+      const paid = ads.filter((a: any) => !a.house);
+      return { ads: paid.length ? paid : ads.filter((a: any) => a.house) };
     } catch {
       return { ads: [] };
     }
@@ -410,6 +415,13 @@ export async function fulfillStkIntentRecord(intent: any): Promise<string[]> {
     console.error(label, e);
   };
   // Fulfill by feature
+  if (intent.feature_key === "advertiser_activation" && intent.ref_id) {
+    await q(
+      `update advertiser_profiles set activation_paid_at = now(), updated_at = now()
+       where user_id = $1 and activation_fee_cents > 0 and activation_fee_cents <= $2 and activation_paid_at is null`,
+      [intent.ref_id, Number(intent.amount_cents || 0)],
+    );
+  }
   if (intent.feature_key === "ads" && intent.ref_id) {
     await q(
       `update ad_orders set status = 'paid', paid_at = now() where id = $1`,
@@ -448,6 +460,7 @@ export async function fulfillStkIntentRecord(intent: any): Promise<string[]> {
           [intent.ref_id],
         );
       }
+      await applyEditorialFulfilment(intent.ref_id).catch(() => null);
     } else {
       const order = await q1(`select * from ad_orders where id = $1`, [intent.ref_id]);
       if (order?.house_ad_id) {

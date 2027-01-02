@@ -1,4 +1,5 @@
 /** Advertiser self-service. Every query is scoped to the signed-in user. */
+import { adAccountStatus } from "@/lib/news/ad-activation";
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
@@ -25,7 +26,7 @@ export const getMyAdsFn = createServerFn({ method: "GET" })
     const sql = await getSql();
     const account = await sql`select business_name, contact_email, contact_phone, account_type, contact_person, terms_version, verified, suspended from advertiser_profiles where user_id = ${id}`;
     const ads = await sql`
-      select id, title, body, image_url, link_url, status, placements, package_id, admin_notes, price_cents, payment_ref, paid_at is not null as paid, impressions, clicks,
+      select id, title, body, image_url, link_url, status, placements, package_id, admin_notes, price_cents, payment_ref, paid_at is not null as paid, impressions, clicks, delivery_url,
         to_char(start_at at time zone 'Africa/Nairobi', 'YYYY-MM-DD') as starts,
         to_char(end_at at time zone 'Africa/Nairobi', 'YYYY-MM-DD') as ends
       from house_ads where advertiser_user_id = ${id} order by updated_at desc limit 100`;
@@ -293,3 +294,8 @@ export const addCreativeFn = createServerFn({ method: "POST" })
     await sql`insert into ad_creatives (user_id, url) values (${user}, ${url}) on conflict do nothing`;
     return { ok: true };
   });
+
+/** Activation state for the signed-in advertiser (email, admin approval, activation fee). */
+export const myAdAccountStatusFn = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => adAccountStatus(uid(context)));

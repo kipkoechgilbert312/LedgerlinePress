@@ -1,0 +1,42 @@
+ROUND 40 - NAVIGATION DRAWER, SECTIONS AND BRAND COLOURS (v93)
+
+Top bar
+- No "More" menu. The top bar shows the links the admin pins, an "Explore" button, and "All services".
+- Desktop and mobile use the same top bar. Pinned links scroll sideways on small screens.
+
+Explore drawer
+- Opens from the top bar on all sizes. Shows every link grouped into the admin's sections, in admin order,
+  with numbered section headings.
+- Links with no section appear under "Also on Ledgerline", so nothing is hidden.
+- Search box (admin-controlled) and an "All services" button at the foot.
+- Closes on a link, the close button, the dimmed area, or Escape.
+
+Admin: Site navigation (desk)
+- Brand colours: header, accent (active state and buttons), highlight (section numbers), dividers, text.
+  Six-digit hex values only.
+- Sections: rename, reorder, show or hide, add, delete. Deleting a section moves its links to "Also on Ledgerline".
+- Links: choose the section, pin to the top bar, set the order within the section.
+- "Apply the suggested starting layout" places the existing links into the six sections, matched by name
+  (News, Kenya, World, Politics → News & Current Affairs, and so on).
+
+Settings
+- Header controls (search, account, links shown in the top bar) remain in Navbar & footer chrome.
+- The old "More" label is now "Links in the top bar".
+
+Brand
+- Colours come from the admin settings. Defaults follow the brand sheet: header #101A2C, background white,
+  accent #168BFF, highlight #E21D46, dividers soft grey #E5E7EB, text #101A2C.
+
+Migration to run: 0283_navigation_layout.sql (plus 0275 to 0282 if not yet run).
+Not included in this round: the bottom mobile navigation. Ask if you want it redesigned to match.
+Not verified here: the drawer and top bar in a browser on Android. Check on a real phone before release.
+
+Update (v94)
+- The "Explore" label and the "All services" links are removed from the top bar and the drawer.
+  The menu button is icon-only (aria-label "Open menu").
+- The /explore-services page still exists. Add it as a regular link in the admin navigation if you want it in the menu.
+
+Update (v94)
+- The "Explore" label and the "All services" links are removed from the top bar and the drawer.
+  The menu button is icon-only (aria-label "Open menu").
+- The /explore-services page still exists. Add it as a regular link in the admin navigation if you want it in the menu.

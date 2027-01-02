@@ -1,0 +1,41 @@
+ROUND 31 - AD PLACEMENTS: ADMIN CONTROL, PRICING AND DELIVERY (v84)
+
+Placements
+- Seven placements from the brief are seeded with the prices you listed (migration 0103). Prices are
+  stored in cents: base price plus price per day, with minimum and maximum run lengths.
+- Each placement has a delivery type:
+  - Served automatically on site slots: Homepage banner, Category page ad, Article rail and
+    in-content, Featured business announcement, Site-wide premium.
+  - Delivered by editors: Sponsored article and Newsletter sponsorship. These are not shown
+    as ads. After payment they go to the editor queue.
+
+Admin (desk, Ad placements panel)
+- Add, edit, enable and disable placements.
+- Set the name, icon, description, features, base price, price per day, minimum and maximum
+  days, sort order, and the premium badge.
+- Choose where each placement shows (homepage, story, sidebar, category, community, jobs,
+  directory, classifieds, courses, events) and how it is delivered.
+- Every value is validated on the server. Bad input returns a clear message.
+- Editor queue: lists paid editor-delivered campaigns. "Mark delivered" takes the published link
+  (https:// or a site path). The advertiser then sees "Delivered" with a "View published delivery" link.
+
+Advertiser dashboard
+- Placement cards show the live price, run length, and how the placement is delivered.
+- The end date adjusts to the placement's allowed run length when a placement is chosen.
+- The free trial is only offered for placements that can run for 3 days or less.
+- Dates outside a placement's limits show the reason instead of a silent change.
+- Campaigns show "In production" and "Delivered" stages, with a filter for each.
+
+Payment fixes
+- Manually approved payments (staff approve the proof) now make the campaign paid and live
+  (or pending until its start date). Before, they only updated the order, so the campaign never started.
+- Editor-delivered campaigns stay out of the live ad feed after payment.
+- Changing a price affects new campaigns only. Paid campaigns keep the amount they were charged.
+
+Security
+- The old placement save function had no admin check. It was unused and has been removed.
+  Placement management now goes through admin-only functions.
+
+Migration
+- migrations/0275_placement_management.sql adds the delivery type to placements and a delivery link
+  to campaigns. Run it before deploying.

@@ -2,7 +2,9 @@ import { EndlessFeed } from "@/components/endless-feed";
 import { useIsReading, useRefreshContent } from "@/components/feed-refresh";
 import { feedFor } from "@/lib/news/feed-rules";
 import { AuthModalTrigger } from "@/components/auth-modal";
-import { ChromeTopNav, ChromeTopicsNav } from "@/components/chrome-nav";
+import { ChromeTopNav, ChromeTopicsNav, useChromeFlags, useNavLayout, brandStyle } from "@/components/chrome-nav";
+import { getBottomNavFn } from "@/lib/news/bottom-nav-manager";
+import { DEFAULT_BOTTOM_ITEMS, type BottomItem } from "@/lib/news/bottom-nav";
 import { getChromeSettingsFn } from "@/lib/news/nav-layout-function";
 import { PresenceBeacon, ReturnVisitGoodie } from "@/components/keep-reading-engine";
 import { ReactNode, useEffect, useState } from "react";
@@ -139,6 +141,7 @@ export function SiteFrame({
   }, [chromeProp]);
 
   const categories = chrome.categories?.length ? chrome.categories : DEFAULT_CATEGORIES;
+  const navFlags = useChromeFlags();
 
   if (isAppShellPath) {
     return <>{children}</>;
@@ -207,6 +210,7 @@ export function SiteFrame({
             </Link>
 
             {/* Search */}
+            {navFlags.showSearch ? (
             <form action="/search" method="get" className="min-w-0 flex-1" role="search">
               <label className="sr-only" htmlFor="site-search">
                 Search articles and stories
@@ -229,8 +233,10 @@ export function SiteFrame({
                 />
               </div>
             </form>
+            ) : <div className="flex-1" />}
 
             {/* Auth / actions */}
+            {navFlags.showAccount ? (
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <SignedOut>
                 <AuthModalTrigger
@@ -258,6 +264,7 @@ export function SiteFrame({
                 </a>
               </SignedIn>
             </div>
+            ) : null}
           </div>
 
           {/* Topics / categories — admin-managed via location "topics" (no hardcoded items) */}
@@ -325,12 +332,57 @@ export function StoryMark({ category, title, tall }: { category: string; title: 
   );
 }
 
+const GLYPHS: Record<string, any> = {
+  home: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  space: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
+  me: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
+  refresh: <><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 3v6h-6" /></>,
+  bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
+  bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" /><path d="M10 21h4" /></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5h6v2" /></>,
+  book: <path d="M4 4h10a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z" />,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  heart: <path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" />,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  tag: <><path d="M3 12V3h9l9 9-9 9z" /><circle cx="7.5" cy="7.5" r="1.2" /></>,
+  star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
+};
+
+function NavGlyph({ name }: { name: string }) {
+  return (
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      {GLYPHS[name] || GLYPHS.bookmark}
+    </svg>
+  );
+}
+
+let bottomCache: BottomItem[] | null = null;
+/** The admin-managed items. Falls back to the defaults only if the list cannot be loaded. */
+function useBottomItems(): BottomItem[] {
+  const [items, setItems] = useState<BottomItem[]>(bottomCache || DEFAULT_BOTTOM_ITEMS);
+  useEffect(() => {
+    void getBottomNavFn()
+      .then((r: any) => {
+        if (Array.isArray(r)) {
+          bottomCache = r;
+          setItems(r);
+        }
+      })
+      .catch(() => null);
+  }, []);
+  return items;
+}
+
 function MobileBottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const { user, isPending } = useCurrentUserState();
   const [spaceRoles, setSpaceRoles] = useState<string[]>([]);
   const { busy, refresh } = useRefreshContent();
   const reading = useIsReading();
+  const layout = useNavLayout();
+  const items = useBottomItems();
   useEffect(() => {
     // Private: the signed-in owner's own roles, used only to choose the My Space destination.
     if (isPending || !user) {
@@ -356,43 +408,63 @@ function MobileBottomNav() {
   ) {
     return null;
   }
-  const item = (to: string, label: string, icon: string, match?: string) => {
-    const active = match ? path.startsWith(match) : path === to;
+  if (!items.length) return null;
+
+  const isOn = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+  const tabClass = (on: boolean) =>
+    "flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold tracking-tight transition-colors " +
+    (on ? "text-[color:var(--nav-accent)]" : "text-[color:var(--nav-text)] opacity-60 hover:opacity-100");
+  const pill = (on: boolean) => (on ? { background: "color-mix(in srgb, var(--nav-accent) 14%, transparent)" } : undefined);
+  const canRefresh = reading && feedFor(path).canRefresh;
+
+  const render = (it: BottomItem) => {
+    if (it.kind === "menu") {
+      return (
+        <button key={it.id} type="button" onClick={() => window.dispatchEvent(new Event("ll:open-nav"))} aria-label={it.label} className={tabClass(false)}>
+          <span className="flex h-8 w-14 items-center justify-center rounded-full"><NavGlyph name={it.icon} /></span>
+          {it.label}
+        </button>
+      );
+    }
+    if (it.kind === "home" && canRefresh) {
+      return (
+        <button
+          key={it.id}
+          type="button"
+          data-home-refresh
+          onClick={() => void refresh()}
+          disabled={busy}
+          aria-label="Refresh page"
+          className={tabClass(false) + " !text-[color:var(--nav-accent)] !opacity-100"}
+        >
+          <span className="flex h-8 w-14 items-center justify-center rounded-full" style={pill(true)}>
+            <span className={busy ? "animate-spin" : ""}><NavGlyph name="refresh" /></span>
+          </span>
+          Refresh
+        </button>
+      );
+    }
+    const href = it.kind === "my_space" ? mySpaceTarget(spaceRoles) : it.href;
+    const matchHref = it.kind === "my_space" ? "/my-space" : href;
+    const on = isOn(matchHref);
     return (
-      <Link
-        to={to}
-        className={
-          "flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold transition-colors " +
-          (active ? "text-claret" : "text-mute")
-        }
-      >
-        <span className="text-lg leading-none" aria-hidden>
-          {icon}
+      <Link key={it.id} to={href} className={tabClass(on)} aria-current={on ? "page" : undefined}>
+        <span className="flex h-8 w-14 items-center justify-center rounded-full" style={pill(on)}>
+          <NavGlyph name={it.icon} />
         </span>
-        {label}
+        {it.label}
       </Link>
     );
   };
+
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-line bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:hidden"
+      style={{ ...brandStyle(layout.brand), gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[color:var(--nav-divider)] bg-white/95 font-sans shadow-[0_-8px_24px_-16px_rgba(16,26,44,0.25)] backdrop-blur supports-[backdrop-filter]:bg-white/90 sm:hidden"
       aria-label="Primary"
     >
-      <div className="mx-auto flex max-w-lg items-stretch justify-between px-1 pb-[env(safe-area-inset-bottom)]">
-        {/* Three stable destinations, plus one contextual My Space (decision 4). */}
-        {reading && feedFor(path).canRefresh ? (
-          <button type="button" data-home-refresh onClick={() => void refresh()} disabled={busy} aria-label="Refresh page"
-            className="flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-semibold text-claret">
-            <span className={"text-lg leading-none" + (busy ? " animate-spin" : "")} aria-hidden>↻</span>
-            Refresh
-          </button>
-        ) : (
-          item("/", "Home", "⌂")
-        )}
-        {item("/explore-services", "Explore", "☰", "/explore-services")}
-        {item("/search", "Search", "⌕", "/search")}
-        {item(mySpaceTarget(spaceRoles), "My Space", "◉", "/my-space")}
-        {item("/me", "Me pages", "▤", "/me")}
+      <div className="mx-auto grid max-w-lg gap-1 px-2 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-1.5" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+        {items.map(render)}
       </div>
     </nav>
   );

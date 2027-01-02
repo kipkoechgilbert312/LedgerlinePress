@@ -101,3 +101,16 @@ export const setAdvertiserFlagFn = createServerFn({ method: "POST" })
     await sql`insert into ad_audit (ad_id, actor_id, action) values (${d.userId}, ${(context as any).userId}, ${`advertiser ${d.flag}: ${on}`})`;
     return { ok: true };
   });
+
+export const setAdvertiserActivationFeeFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((d: { userId: string; kes: number }) => d)
+  .handler(async ({ context, data: d }) => {
+    const sql = await adminSql((context as any).userId);
+    const kes = Math.floor(Number(d.kes));
+    if (!Number.isFinite(kes) || kes < 0 || kes > 1000000) throw new Error("Enter an amount from 0 to 1,000,000 KSh. 0 removes the fee.");
+    // Changing the fee does not undo a payment already made.
+    await sql`update advertiser_profiles set activation_fee_cents = ${kes * 100}, updated_at = now() where user_id = ${d.userId}`;
+    await sql`insert into ad_audit (ad_id, actor_id, action) values (${d.userId}, ${(context as any).userId}, ${`advertiser activation fee: KSh ${kes}`})`;
+    return { ok: true };
+  });

@@ -7,6 +7,8 @@ import {
 } from "@/lib/news/self-serve-ads-function";
 import { PaymentOptionsPanel } from "@/components/payment-verify-form";
 import { ImageUploadField } from "@/components/image-upload-field";
+import { AdCreativeEditor, EMPTY_CREATIVE, type CreativeValue } from "@/components/ad-creative-editor";
+import { FORMAT_LABEL, formatForPlacementKeys } from "@/lib/news/ad-creative";
 import { errText } from "@/components/ad-dashboard";
 
 export type CampaignDraft = {
@@ -22,6 +24,9 @@ export type CampaignDraft = {
 
 const todayISO = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 const plusDaysISO = (n: number) => new Date(Date.now() + 3 * 3600000 + n * 86400000).toISOString().slice(0, 10);
+/** Inclusive number of days between two ISO dates. */
+const dayCount = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000) + 1;
+const addDaysISO = (iso: string, n: number) => new Date(Date.parse(iso + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
 /** New campaign: 1. Choose a placement  2. Upload your advert  3. Campaign dates  4. Pay. */
 export function AdCampaignForm({
@@ -44,9 +49,11 @@ export function AdCampaignForm({
   const [startDate, setStartDate] = useState(todayISO());
   const [endDate, setEndDate] = useState(plusDaysISO(7));
   const [blink, setBlink] = useState(true);
+  const [creative, setCreative] = useState<CreativeValue>({ ...EMPTY_CREATIVE, businessName: defaultBusiness });
   const [freeTrial, setFreeTrial] = useState(false);
   const [trialEligible, setTrialEligible] = useState(false);
   const [quote, setQuote] = useState<{ days: number; amountCents: number } | null>(null);
+  const [quoteError, setQuoteError] = useState("");
   const [note, setNote] = useState("");
   const [campaignId, setCampaignId] = useState("");
   const [amount, setAmount] = useState(0);
@@ -69,6 +76,7 @@ export function AdCampaignForm({
     setBody(draft.body || "");
     setImageUrl(draft.image || "");
     setLinkUrl(draft.link || "");
+    setCreative({ ...EMPTY_CREATIVE, businessName: draft.businessName || defaultBusiness, headline: draft.title || "", sponsoredText: draft.body || "", imageUrl: draft.image || "", linkUrl: draft.link || "" });
     setStartDate(draft.starts || todayISO());
     setEndDate(draft.ends || plusDaysISO(7));
     setFreeTrial(false);
@@ -86,15 +94,36 @@ export function AdCampaignForm({
 
   const selected = useMemo(() => placements.find((p) => p.id === placementId), [placements, placementId]);
 
+  // Keep the end date inside the chosen placement's allowed run length.
+  useEffect(() => {
+    if (!selected || !startDate || !endDate || freeTrial) return;
+    const days = dayCount(startDate, endDate);
+    const min = Number(selected.min_days || 1);
+    const max = Number(selected.max_days || 90);
+    const clamped = Math.min(Math.max(days, min), max);
+    if (clamped !== days) setEndDate(addDaysISO(startDate, clamped - 1));
+  }, [placementId, selected?.min_days, selected?.max_days, startDate]);
+
+  // The free trial is only for placements that can run for 3 days.
+  useEffect(() => {
+    if (selected && Number(selected.min_days || 1) > 3) setFreeTrial(false);
+  }, [selected?.min_days]);
+
   useEffect(() => {
     if (!placementId || !startDate || !endDate) return;
     let cancelled = false;
     quoteAdCampaignFn({ data: { placementId, startDate, endDate } })
       .then((q: any) => {
-        if (!cancelled) setQuote({ days: q.days, amountCents: q.amountCents });
+        if (!cancelled) {
+          setQuote({ days: q.days, amountCents: q.amountCents });
+          setQuoteError("");
+        }
       })
-      .catch(() => {
-        if (!cancelled) setQuote(null);
+      .catch((e) => {
+        if (!cancelled) {
+          setQuote(null);
+          setQuoteError(errText(e));
+        }
       });
     return () => {
       cancelled = true;
@@ -109,11 +138,16 @@ export function AdCampaignForm({
       const res: any = await createAdCampaignFn({
         data: {
           placementId,
-          businessName,
-          title,
-          body,
-          imageUrl,
-          linkUrl,
+          businessName: creative.businessName,
+          title: creative.headline,
+          body: creative.sponsoredText,
+          sponsoredText: creative.sponsoredText,
+          logoUrl: creative.logoUrl,
+          mediaType: creative.mediaType,
+          imageUrl: creative.imageUrl,
+          videoUrl: creative.videoUrl,
+          ctaLabel: creative.ctaLabel,
+          linkUrl: creative.linkUrl,
           categorySlug: selected?.placement_type === "category" ? categorySlug : "",
           startDate,
           endDate: freeTrial ? plusDaysISO(2) : endDate,
@@ -155,6 +189,12 @@ export function AdCampaignForm({
                 {p.premium ? <span className="adv-badge adv-badge-warn">Premium</span> : null}
               </div>
               <p className="adv-muted" style={{ fontSize: 13 }}>{p.description}</p>
+              <p className="adv-muted" style={{ fontSize: 12 }}>
+                {p.fulfilment === "editorial" ? "Written and published by our editors" : "Shown on the site"} · {p.min_days} to {p.max_days} days
+              </p>
+              <p className="adv-muted" style={{ fontSize: 12 }}>
+                Format: {FORMAT_LABEL[formatForPlacementKeys(p.placement_keys || [])]}
+              </p>
               <p className="adv-price">
                 From KSh {((p.base_price_cents || 0) / 100).toLocaleString()}
                 {p.price_per_day_cents ? ` + ${((p.price_per_day_cents || 0) / 100).toLocaleString()}/day` : ""}
@@ -170,26 +210,8 @@ export function AdCampaignForm({
       </section>
 
       <section className="adv-card adv-form">
-        <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">2</span><h2 className="adv-step-title">Upload your advert</h2></div>
-        <div className="adv-grid-form">
-          <label className="adv-field">
-            <span className="adv-label">Business / campaign name</span>
-            <input className="adv-input" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Acme Ltd" />
-          </label>
-          <label className="adv-field">
-            <span className="adv-label">Headline</span>
-            <input className="adv-input" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Short, clear offer" />
-          </label>
-        </div>
-        <label className="adv-field">
-          <span className="adv-label">Body (optional)</span>
-          <textarea className="adv-input" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="One or two lines under the headline" />
-        </label>
-        <ImageUploadField label="Advert image" value={imageUrl} onChange={setImageUrl} />
-        <label className="adv-field">
-          <span className="adv-label">Destination URL</span>
-          <input className="adv-input" required value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://yoursite.com or /directory/acme" />
-        </label>
+        <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">2</span><h2 className="adv-step-title">Create your advert</h2></div>
+        <AdCreativeEditor value={creative} onChange={setCreative} placementLabel={selected?.name || ""} format={formatForPlacementKeys(selected?.placement_keys || [])} />
         {selected?.placement_type === "category" ? (
           <label className="adv-field">
             <span className="adv-label">Category slug</span>
@@ -198,13 +220,13 @@ export function AdCampaignForm({
         ) : null}
         <label className="adv-check">
           <input type="checkbox" checked={blink} onChange={(e) => setBlink(e.target.checked)} />
-          <span>Eye-catching blink on image / title</span>
+          <span>Eye-catching blink on the headline</span>
         </label>
       </section>
 
       <section className="adv-card adv-form">
         <div className="adv-step" style={{ marginBottom: 0 }}><span className="adv-step-num">3</span><h2 className="adv-step-title">Campaign dates</h2></div>
-        {trialEligible ? (
+        {trialEligible && selected && Number(selected.min_days || 1) <= 3 ? (
           <label className="adv-notice adv-check" style={{ background: "#fff7ed", borderColor: "#fed7aa", color: "#7c2d12" }}>
             <input type="checkbox" checked={freeTrial} onChange={(e) => {
               const on = e.target.checked;
@@ -219,9 +241,9 @@ export function AdCampaignForm({
               <span style={{ display: "block", fontSize: 12 }}>One trial per account. Creative is reviewed before it goes live. Expires automatically after the trial window.</span>
             </span>
           </label>
-        ) : (
+        ) : !trialEligible ? (
           <p className="adv-muted" style={{ fontSize: 13 }}>The free trial has already been used on this account.</p>
-        )}
+        ) : null}
         <div className="adv-grid-form">
           <label className="adv-field">
             <span className="adv-label">Start</span>
@@ -239,8 +261,11 @@ export function AdCampaignForm({
             {selected ? ` · ${selected.name}` : ""}
           </p>
         ) : null}
+        {quoteError ? (
+          <p role="alert" className="adv-notice" style={{ background: "#fff1f2", borderColor: "#fecdd3", color: "#881337" }}>{quoteError}</p>
+        ) : null}
         <div className="adv-row">
-          <button type="submit" className="adv-btn" disabled={busy || !placementId}>
+          <button type="submit" className="adv-btn" disabled={busy || !placementId || !!quoteError}>
             {busy ? "Submitting…" : quote && quote.amountCents > 0 && !freeTrial ? "Submit & continue to payment" : "Submit for review"}
           </button>
         </div>

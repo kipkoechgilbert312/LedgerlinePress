@@ -248,6 +248,7 @@ export const startNewsletterSponsorFn = createLocalFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data, context }) => {
+    throw new Error("Newsletter sponsorship is booked from the advertiser dashboard (New campaign) and approved by an administrator.");
     const userId = uid(context);
     if (!userId) throw new Error("Sign in required");
     const feat = await requireFeature("newsletter_sponsor");
@@ -275,6 +276,7 @@ export const fulfillNewsletterSponsorFn = createLocalFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((d: { orderId: string; paymentRef?: string }) => d)
   .handler(async ({ data }) => {
+    throw new Error("Newsletter sponsorship is booked from the advertiser dashboard (New campaign) and approved by an administrator.");
     const order = await q1(`select * from newsletter_sponsorships where id=$1`, [data.orderId]);
     if (!order) throw new Error("Not found");
     const auto = await autoApprove("newsletter_sponsor");

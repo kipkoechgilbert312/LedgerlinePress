@@ -1,0 +1,20 @@
+ROUND 42 - PHONE BOTTOM BAR MANAGED FROM THE ADMIN (v96)
+
+What admins can do (desk > Phone bottom bar)
+- Add items, edit them, reorder them, turn them on or off, and remove them.
+- Each item has a label (up to 14 characters), an icon from a list of 15, and what it does:
+  - Page link: a page on the site, or an https:// address.
+  - Home: becomes Refresh while someone is reading a story.
+  - Menu: opens the sections drawer.
+  - My Space: sends each signed-in user to the space that fits their roles.
+- Up to 7 items can be on at once. Saving an eighth is refused with a message.
+
+Kept as before
+- Refresh while reading, My Space, the drawer, and hiding on dashboards.
+
+Fallback
+- If the list cannot be loaded, the phone shows the default five items, so the bar never disappears
+  because of a slow connection. An admin who turns every item off gets an empty bar.
+
+Migration to run: 0284_bottom_nav.sql (plus 0275 to 0283 if not yet run).
+Not verified here: the bar in a browser on Android. Check it on a real phone before release.

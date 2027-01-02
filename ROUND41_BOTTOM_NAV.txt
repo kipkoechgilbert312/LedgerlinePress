@@ -1,0 +1,18 @@
+ROUND 41 - BOTTOM NAVIGATION ON MOBILE (v95)
+
+Bottom bar (phones)
+- Five items: Home (or Refresh while reading a story), Menu, Search, My Space, Me.
+- Line icons replace the text symbols. The active item shows in the brand accent colour with a soft tinted pill.
+- White background, soft grey top divider, brand colours from Site navigation in the desk.
+- Respects the phone's bottom safe area.
+- My Space still shows the destination that fits the signed-in owner's roles. The bar still hides on dashboards.
+
+Menu button
+- Opens the same sections drawer as the top bar. The drawer still opens when the top bar is switched off in the admin.
+- The word "Explore" is removed from the bottom bar.
+
+Not changed
+- The destinations themselves and the admin settings for the top bar.
+- The bottom bar's five slots are fixed. Admins do not choose them.
+
+Not verified here: the bar in a browser on Android. Check it on a real phone before release.

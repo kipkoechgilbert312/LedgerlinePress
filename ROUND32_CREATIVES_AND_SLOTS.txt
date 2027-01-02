@@ -1,0 +1,36 @@
+ROUND 32 - CREATIVE EDITOR, PREVIEW, VIEWABLE TRACKING, FAIR ROTATION (v85)
+
+Creative editor (New campaign, section 2)
+- Advertiser logo upload, business name, sponsored post text (140 characters), main image or video,
+  advertisement headline, website URL, call-to-action selection (10 options).
+- Live preview on desktop and mobile. The preview uses the same renderer as the live site, with
+  links disabled.
+- Video: an https link to an .mp4 or .webm file. Uploading video files is not included, because the
+  upload service only accepts images.
+- Server-side checks reject a missing business name, headline or main media, unsafe URLs, and CTAs
+  not on the list. The creative is saved to the campaign and, once approved, to the live advert.
+
+Rendering (every advert)
+- Shows the logo (or an initial badge), the business name, and a visible label:
+  "Sponsored" for paid adverts, "Advertisement" for house adverts.
+- Media keeps a fixed shape (banner 3:1, card 16:9, rail 4:3). Images are cropped, never stretched.
+- Each slot renders one advert in normal page flow with a fixed width, so adverts cannot overlap,
+  however many exist in the database.
+- Homepage: the home banner slot is followed by a sponsored-article slot, which shows the most
+  recently delivered sponsored article.
+
+Tracking
+- Impressions count only when at least half the advert is on screen for one second, once per
+  page view. Before, they counted whenever the component mounted.
+- Clicks count once per five seconds per advert.
+
+Delivery and rotation
+- Paid adverts are served before house adverts. House adverts only appear when no paid advert
+  is eligible for the placement.
+- Within the eligible set, the advert shown least often today goes first, with a random tiebreak.
+- Still enforced: live status only, start and end dates, total and daily impression limits,
+  frequency cap per visitor, budget, and suspended advertisers. Rejected, expired and exhausted
+  campaigns are never served.
+
+Migration
+- migrations/0276_ad_creatives_v2.sql adds the creative fields to campaigns and live adverts.

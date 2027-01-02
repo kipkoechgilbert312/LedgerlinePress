@@ -10,6 +10,8 @@ const GROUPS: [string, string[]][] = [
   ["Draft", ["draft"]],
   ["Submitted", ["pending"]],
   ["Awaiting payment", ["awaiting_payment"]],
+  ["In production", ["in_production"]],
+  ["Delivered", ["delivered"]],
   ["Active", ["live"]],
   ["Paused", ["paused_by_owner", "paused"]],
   ["Completed", ["expired"]],
@@ -21,6 +23,8 @@ const BADGE: Record<string, string> = {
   review: "adv-badge-blue",
   rejected: "adv-badge-bad",
   payment: "adv-badge-warn",
+  production: "adv-badge-warn",
+  delivered: "adv-badge-live",
   active: "adv-badge-live",
   completed: "adv-badge-blue",
   cancelled: "adv-badge-bad",
@@ -135,6 +139,8 @@ export function AdCampaignList({
               </div>
 
               {a.status === "rejected" && a.admin_notes ? <p className="adv-alert">Reason: {a.admin_notes}</p> : null}
+
+              {a.delivery_url ? <a className="adv-btn-link" href={a.delivery_url} target="_blank" rel="noreferrer">View published delivery</a> : null}
 
               {stage.key === "completed" ? (() => {
                 const r = reportFor(a);

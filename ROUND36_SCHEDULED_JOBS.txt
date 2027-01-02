@@ -1,0 +1,26 @@
+ROUND 36 - SCHEDULED JOBS MANAGED FROM THE ADMIN DESK (v89)
+
+How it runs
+- wrangler.jsonc has a Cron Trigger that runs every minute. src/server.ts exports a scheduled
+  handler that runs the jobs that are due.
+- A job runs only when it is enabled and due. Each job has its own interval (1 to 1440 minutes).
+  Row locks prevent the same job running twice at once.
+- POST /api/cron/tick runs the same logic. It needs the x-cron-secret header (CRON_SECRET, or
+  NEWSLETTER_CRON_SECRET if CRON_SECRET is not set). Use it for tests or an external scheduler.
+
+Jobs (src/lib/cron/cron-runner.ts; add new jobs there)
+- Send newsletter email queue: every 5 minutes by default.
+- Expire finished ad campaigns: every 60 minutes by default.
+
+Admin desk, Scheduled jobs panel
+- Scheduler health: shows the last tick and warns when it has not run for over three minutes.
+- Per job: enable or disable, change the interval, run now, and see the last result, last error,
+  run count and next run.
+- Every change is recorded in the audit log.
+
+Deploy
+- Deploy with wrangler so the Cron Trigger is created. Set CRON_SECRET if you want the manual endpoint.
+- Migration 0279_scheduled_jobs.sql must run before the first tick.
+
+Not verified here: the Cron Trigger itself and the panel in a browser. After deploying, check that
+"Scheduler" in the panel shows a recent tick within a minute or two.

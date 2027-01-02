@@ -12,11 +12,11 @@ import { n as routerContext } from "./assets/useRouter-B3-b4d5V.js";
 import { t as Matches } from "./assets/Matches-DgV7aSib.js";
 import { a as getStartOptions, c as MAX_FRAMED_STREAMS, d as TSS_FORMDATA_CONTEXT, f as TSS_SERVER_FUNCTION, h as mergeHeaders, i as safeObjectMerge, l as MAX_FRAME_PAYLOAD_SIZE, m as X_TSS_SERIALIZED, n as flattenMiddlewares, o as getStartContext, p as X_TSS_RAW_RESPONSE, r as createNullProtoObject, s as runWithStartContext, u as TSS_CONTENT_TYPE_FRAMED_VERSIONED } from "./assets/createServerFn-Co30mfp4.js";
 import { a as requestHandler, i as getResponse } from "./assets/server-BEyVq8C3.js";
-import { n as getServerFnById } from "./assets/createSsrRpc-DJtlifd9.js";
-import { r as createMiddleware } from "./assets/middleware-B8P8VtAI.js";
-import { t as loadSeoRules } from "./assets/seo-manager-C0i1g5MZ.js";
+import { n as getServerFnById } from "./assets/createSsrRpc-D0MuBYh0.js";
+import { r as createMiddleware } from "./assets/middleware-B-Jx73pK.js";
+import { t as loadSeoRules } from "./assets/seo-manager-BU1MUZ8e.js";
 import { n as resolveRedirect, r as trimSlash } from "./assets/seo-redirect-rules-CfJhfAgn.js";
-import { t as loadRedirects } from "./assets/seo-redirects-gGwj-NNr.js";
+import { t as loadRedirects } from "./assets/seo-redirects-BTboxZ1F.js";
 import { PassThrough, Readable } from "node:stream";
 //#region node_modules/@tanstack/router-core/dist/esm/ssr/ssr-match-id.js
 function dehydrateSsrMatchId(id) {
@@ -13557,7 +13557,7 @@ var HEADERS = { TSS_SHELL: "X-TSS_SHELL" };
 * the dev styles URL for route-scoped CSS collection.
 */
 async function getStartManifest(matchedRoutes) {
-	const { tsrStartManifest } = await import("./assets/_tanstack-start-manifest_v-CSDdcS4I.js");
+	const { tsrStartManifest } = await import("./assets/_tanstack-start-manifest_v-DVuhh4bG.js");
 	const startManifest = tsrStartManifest();
 	let routes = startManifest.routes;
 	routes[rootRouteId];
@@ -14715,7 +14715,7 @@ var getBaseManifest = getProdBaseManifest;
 var createEarlyHintsForRequest = createEarlyHintsCollector;
 async function loadEntries() {
 	const [routerEntry, startEntry, pluginAdapters] = await Promise.all([
-		import("./assets/router-DepEvhQO.js"),
+		import("./assets/router-BMlPQoM_.js"),
 		import("./assets/start-5Z2QO8AU.js"),
 		import("./assets/empty-plugin-adapters-D9UWiqvJ.js")
 	]);
@@ -15194,29 +15194,35 @@ var FILTERS = [
 ];
 //#endregion
 //#region \0virtual:cloudflare/worker-entry
-var worker_entry_default = createServerEntry({ async fetch(request) {
-	const url = new URL(request.url);
-	if (!((request.method === "GET" || request.method === "HEAD") && !/^\/(api\/|_)/.test(url.pathname) && !url.pathname.includes("."))) return server_default$1.fetch(request);
-	const path = trimSlash(url.pathname).replace(/^\/{2,}/, "/");
-	const target = resolveRedirect(path, await loadRedirects().catch(() => []));
-	if (target || path !== url.pathname) return new Response(null, {
-		status: target ? 301 : 308,
-		headers: { location: (target || path) + url.search }
-	});
-	const response = await server_default$1.fetch(request);
-	let robots = "";
-	if (PRIVATE.test(path)) robots = "noindex, nofollow";
-	else if (FILTERS.some((k) => url.searchParams.has(k))) robots = "noindex, follow";
-	else if ((await loadSeoRules().catch(() => [])).some((r) => r.noindex && r.path === path)) robots = "noindex";
-	if (!robots) return response;
-	const headers = new Headers(response.headers);
-	headers.set("x-robots-tag", robots);
-	return new Response(response.body, {
-		status: response.status,
-		statusText: response.statusText,
-		headers
-	});
-} }) ?? {};
+var worker_entry_default = {
+	fetch: createServerEntry({ async fetch(request) {
+		const url = new URL(request.url);
+		if (!((request.method === "GET" || request.method === "HEAD") && !/^\/(api\/|_)/.test(url.pathname) && !url.pathname.includes("."))) return server_default$1.fetch(request);
+		const path = trimSlash(url.pathname).replace(/^\/{2,}/, "/");
+		const target = resolveRedirect(path, await loadRedirects().catch(() => []));
+		if (target || path !== url.pathname) return new Response(null, {
+			status: target ? 301 : 308,
+			headers: { location: (target || path) + url.search }
+		});
+		const response = await server_default$1.fetch(request);
+		let robots = "";
+		if (PRIVATE.test(path)) robots = "noindex, nofollow";
+		else if (FILTERS.some((k) => url.searchParams.has(k))) robots = "noindex, follow";
+		else if ((await loadSeoRules().catch(() => [])).some((r) => r.noindex && r.path === path)) robots = "noindex";
+		if (!robots) return response;
+		const headers = new Headers(response.headers);
+		headers.set("x-robots-tag", robots);
+		return new Response(response.body, {
+			status: response.status,
+			statusText: response.statusText,
+			headers
+		});
+	} }).fetch,
+	async scheduled(_controller, _env, ctx) {
+		const { runDueJobs } = await import("./assets/cron-runner-Bn2lO6Im.js");
+		ctx.waitUntil(runDueJobs("cloudflare").catch((e) => console.error("[cron] tick failed", e)));
+	}
+};
 //#endregion
 export { worker_entry_default as default };
 

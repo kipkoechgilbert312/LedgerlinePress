@@ -16,7 +16,6 @@ import { scoreStory } from "@/lib/news/page-selection";
 import { freshFirst } from "@/lib/news/home-pools";
 import { useHomePrefs } from "@/lib/news/use-home-prefs";
 import { pickForBlock, rankItems, type RankItem, type RankPrefs } from "@/lib/news/home-rank";
-import { TopicsRibbon } from "@/components/chrome-nav";
 import { getCrossRecommendationsFn } from "@/lib/news/api-functions";
 import { T, useCopy } from "@/lib/site-copy";
 import { LiveScoresStrip } from "@/components/football-widgets";
@@ -24,6 +23,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFrame } from "@/components/site-frame";
 import { PageAd } from "@/components/page-ad";
+import { SponsoredArticleSlot } from "@/components/sponsored-article-slot";
+import { HouseAdSlot } from "@/components/house-ad";
 import { DistributionPlacement } from "@/components/distribution-placement";
 import { CrossDiscoveryRail } from "@/components/cross-discovery-rail";
 import { FairHomeFeed } from "@/components/fair-home-feed";
@@ -657,14 +658,14 @@ function Home() {
       <div className="ll-home-premium bg-[#f7f5f2] text-[#0a0a0a]">
         {/* Masthead strip: breaking news only, or the date when there is none */}
         <BreakingMasthead today={today} />
-
-        <TopicsRibbon followed={prefs.topics} />
         <PersonalHomeBar />
         {visible("contributions") ? <ContributionsModule /> : null}
         {visible("career-next-step") ? <CareerNextStep /> : null}
         {visible("franchises") ? <FranchiseRail followed={prefs.franchises} /> : null}
 
         <PageAd pageKey="home" placement="home" className="mx-auto max-w-[1400px] px-3 pt-3" />
+        <SponsoredArticleSlot className="mx-auto max-w-[1400px] px-3 pt-3" />
+        <HouseAdSlot placement="home_featured" className="mx-auto max-w-[1400px] px-3 pt-3" />
         <DistributionPlacement
           placement="home_sponsored"
           limit={3}

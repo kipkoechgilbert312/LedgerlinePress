@@ -1,0 +1,22 @@
+ROUND 38 - CRON SETUP MANAGED FROM THE ADMIN DESK (v91)
+
+Configurable in Admin > Scheduled jobs > Set up the scheduler
+- Site address: saved once (for example https://yoursite.com). It is used in every generated command.
+- Where the scheduler runs: cPanel, VPS or Linux server, external service, or GitHub Actions.
+  The x-cron-source value in the command follows this choice.
+- Schedule: the crontab expression, default "* * * * *" (every minute).
+- Command: built from the settings above, ready to copy:
+    curl -fsS -X POST -H "x-cron-secret: YOUR_CRON_SECRET" -H "x-cron-source: cpanel" https://yoursite.com/api/cron/tick > /dev/null
+  After a new secret is generated, the command shows the real value.
+- Generate new secret: creates a random 32-byte secret, shown once. Only its SHA-256 hash is stored.
+  Rotating it stops any scheduler using the old secret until it is updated. Confirmation is required.
+- Run the scheduler now: runs the due jobs from the desk, without a secret.
+
+Secret checks
+- The tick endpoint accepts the admin-managed secret. If none is generated, it falls back to the
+  CRON_SECRET environment variable (or NEWSLETTER_CRON_SECRET).
+- The comparison takes the same time for any input.
+
+Migrations to run: 0275 to 0281.
+Not verified here: generating a secret in a live desk, and a real cPanel run. After setup, check the
+scheduler line: it should show a tick within a minute or two, with the source.

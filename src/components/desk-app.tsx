@@ -2,7 +2,11 @@ import { AdRefunds } from "@/components/ad-refunds";
 import { AdDelivery } from "@/components/ad-delivery";
 import { AdPackagesPanel } from "@/components/admin-packages-panel";
 import { AdInvoices } from "@/components/ad-invoices";
-import { AdvertisersPanel } from "@/components/admin-advertisers-panel";
+import { AdvertisersPanel, PlacementsPanel } from "@/components/admin-advertisers-panel";
+import { NewsletterEmailPanel } from "@/components/admin-newsletter-email-panel";
+import { CronPanel } from "@/components/admin-cron-panel";
+import { NavigationManager } from "@/components/admin-navigation-manager";
+import { BottomNavManager } from "@/components/admin-bottom-nav-manager";
 import { AdCampaignsPanel } from "@/components/admin-campaigns-panel";
 import { AdCodeManager } from "@/components/admin-ad-code-manager";
 import { FranchiseRates } from "@/components/franchise-rates";
@@ -2476,6 +2480,11 @@ function Advertising({
       <AdCampaignsPanel />
       <AdPackagesPanel />
       <AdvertisersPanel />
+      <PlacementsPanel />
+      <NewsletterEmailPanel />
+      <CronPanel />
+      <NavigationManager />
+      <BottomNavManager />
       <><><AdInvoices all /><AdRefunds all /></><AdDelivery all /></>
 
       <form

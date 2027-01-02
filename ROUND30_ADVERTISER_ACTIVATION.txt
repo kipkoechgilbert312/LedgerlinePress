@@ -1,0 +1,34 @@
+ROUND 30 - ADVERTISER ACCOUNT ACTIVATION, GREETING, ACTIVATION FEE (v83)
+
+Activation rules
+- An advertiser account is active when all of these are true:
+  1. It is not suspended.
+  2. The email is verified OR an admin has approved the account.
+  3. Any activation fee the admin set has been paid.
+- Until active, the advertiser cannot create campaigns. The server rejects the request too,
+  not only the screen.
+- Active accounts do not see the email verification message.
+
+Dashboard
+- Welcome message with the owner's first name (contact person, otherwise the display name).
+- Inactive accounts see an activation card on Overview and on New campaign:
+  - Unverified email: shows the email address and a "Send verification link" button.
+  - Activation fee due: shows the fee and the payment options (feature key advertiser_activation).
+  - Suspended: shows a notice to contact support.
+
+Admin
+- Advertisers panel: "Approve account" (was "Verify"), Suspend/Restore, and an "Activation fee (KSh)"
+  field with "Set fee". A fee of 0 removes it.
+- Changing the fee does not undo a payment already made.
+
+Payments
+- An activation payment marks the account as paid only when the amount is at least the fee.
+  This is checked for STK payments and for manual proofs approved by staff.
+
+Database
+- migrations/0274_advertiser_activation.sql adds activation_fee_cents and activation_paid_at
+  to advertiser_profiles. Run migrations before deploying.
+
+Not changed
+- Campaigns that were already live keep running if the account later becomes inactive. Suspension
+  stops them as before. Tell us if you want inactive accounts' live ads paused automatically.
